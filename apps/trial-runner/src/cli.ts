@@ -8,7 +8,7 @@
  *   pnpm eval   --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017
  *   pnpm review --out runs/my-eval --teacher openrouter/google/gemini-4-neon
  *   pnpm report --out runs/my-eval
- *   pnpm list
+ *   pnpm run list
  */
 import { join, resolve } from "node:path";
 import { PAGE_VIEWS, type PageView } from "@claire/agent";

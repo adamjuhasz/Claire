@@ -4,7 +4,7 @@ Scores models on the scenarios of the [EDD eval](../../evals/edd), run on the [E
 
 ```sh
 cd apps/trial-runner
-pnpm list                                   # scenarios, model sets, page views
+pnpm run list                               # scenarios, model sets, page views
 pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5
 pnpm eval  --scenarios tasks --models default --runs 5 --out ../../runs/first
 pnpm eval  --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017 --out ../../runs/reliability
