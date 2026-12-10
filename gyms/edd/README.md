@@ -38,6 +38,19 @@ const result = await gym.grade(episode.id, { finalAnswer: "..." });
 
 The same from a shell: `pnpm --filter @claire/edd-gym episode <scenarios | new | mail | advance | grade>`.
 
+A trial runner can also start the gym in its own process, on a free port, and stop it when done:
+
+```ts
+import { startGym } from "@claire/edd-gym";
+
+const server = await startGym();   // { origin, port, store, close() }
+const gym = new GymClient({ baseUrl: server.origin });
+// ...
+await server.close();
+```
+
+`startGym` is the only thing a runner should import from this package. The agent should import nothing from it.
+
 Episodes can also be told apart by host name: `http://ep-<id>.localhost:4010` reaches episode `ep-<id>` with no cookie, which helps when several agents run at once.
 
 ## Scenarios
@@ -137,7 +150,7 @@ Site responses carry `x-gym-form: invalid` when a form came back with errors. Th
 
 ## Notes for agent builders
 
-- The agent needs the mailbox. Login codes, the account confirmation link and the password reset link arrive at `/mail`. A harness can also read them from the control API and hand them over, playing the user.
+- The agent needs the mailbox. Login codes, the account confirmation link and the password reset link arrive at `/mail`. A harness can also read them with `GymClient.mail(episodeId)` and hand them over, playing the user.
 - Dates are typed as `MM/DD/YYYY` or `MMDDYYYY`.
 - Follow-up questions appear when an answer calls for them. Hidden follow-ups are ignored by the server.
 - An application that was never saved as a draft is gone when the session ends.
@@ -147,7 +160,9 @@ Site responses carry `x-gym-form: invalid` when a form came back with errors. Th
 
 ```
 src/
-  server.ts          Starts the HTTP server
+  index.ts           What other packages may import: startGym, createApp, the store and types
+  start.ts           startGym: run the gym in this process
+  server.ts          Command-line entry
   http/              App wiring, episode and session handling, page helpers
   sites/             myEDD, registration, SDI Online, DI and PFL applications, mailbox
   views/, public/    Page layout, form parts, CSS and page script

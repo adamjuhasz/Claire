@@ -44,8 +44,7 @@ async function main(): Promise<void> {
     }
     case "mail": {
       const id = need(args[0], "episode id");
-      const response = await fetch(`${baseUrl}/__gym/episodes/${id}/mail`);
-      console.log(JSON.stringify(await response.json(), null, 2));
+      console.log(JSON.stringify(await client.mail(id), null, 2));
       return;
     }
     case "advance": {

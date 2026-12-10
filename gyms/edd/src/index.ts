@@ -1,4 +1,9 @@
-/** Programmatic entry: build the gym app without starting a server (tests, embedding). */
+/**
+ * Programmatic entry. `startGym` runs a server in this process; `createApp`
+ * builds the app without one (tests, embedding in another server).
+ */
+export { startGym } from "./start.ts";
+export type { RunningGym, StartGymOptions } from "./start.ts";
 export { createApp } from "./http/app.tsx";
 export { EpisodeStore, UnknownScenarioError } from "./core/store.ts";
 export { EpisodeRuntime, DEFAULT_FAULTS } from "./core/episode.ts";

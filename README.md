@@ -7,21 +7,32 @@ This repo is a pnpm workspace. The first piece built is the **EDD gym**: a local
 ## Layout
 
 ```
-packages/
+packages/         Shared code. Depends on nothing outside packages/.
   gym-protocol/   Types and a typed client for a gym's control API. No gym-specific code.
   edd-rules/      SDI rules as pure functions: base period, benefit amounts, filing windows.
-gyms/
+gyms/             One folder per simulated site.
   edd/            The simulated EDD sites, back office, scenarios and graders.
 apps/             Where the agent and the trial runner go. Empty for now.
+scripts/          Repo tooling: the boundary check.
 ```
 
 How the pieces depend on each other:
 
+```
+apps/agent ----------> gym-protocol, edd-rules
+apps/trial-runner ---> gym-protocol, edd-gym (only to start it)
+gyms/edd ------------> gym-protocol, edd-rules
+packages/* ----------> nothing
+```
+
 - `gym-protocol` depends on nothing. An agent or trial runner imports it to talk to any gym.
 - `edd-rules` depends on nothing. The gym uses it to decide claims. The agent can use it too, for example to tell a user what to expect.
-- `gyms/edd` depends on both. Nothing depends on the gym: an agent talks to it over HTTP only.
+- `gyms/edd` depends on both, and on nothing in `apps/`.
+- The agent talks to the gym over HTTP only and never imports it, so it cannot see scenario answers or grader code. A trial runner may import `startGym` from `@claire/edd-gym` to bring a gym up in its own process; after that it too uses HTTP.
 
-Packages export TypeScript source and run through `tsx`. There is no build step.
+`pnpm check:boundaries` enforces the layering: `packages/*` may use only `packages/*`, `gyms/*` may use only `packages/*`, `apps/*` may use both, and code names another package by its package name, never by a relative path or a path inside it.
+
+Packages export TypeScript source and run through `tsx`. There is no build step. To add a package, make a folder under `packages/`, `gyms/` or `apps/` with a `package.json` named `@claire/<name>` and a `tsconfig.json` that extends `tsconfig.base.json`.
 
 ## Quick start
 
@@ -48,8 +59,10 @@ See [gyms/edd/README.md](gyms/edd/README.md) for scenarios, the control API, fau
 ## Checks
 
 ```sh
-pnpm typecheck      # every package
-pnpm test           # every package
+pnpm check              # all three below
+pnpm check:boundaries   # package layering
+pnpm typecheck          # every package
+pnpm test               # every package
 ```
 
 ## What the gym is and is not

@@ -99,6 +99,24 @@ export interface Episode {
   enterUrl: string;
 }
 
+/**
+ * One message in the simulated user's own mailbox: email, text or post. This
+ * is where sign-in codes and notices from the simulated agency land. A browser
+ * reads the same messages at `/mail`.
+ */
+export interface MailMessage {
+  id: string;
+  channel: "email" | "sms" | "postal";
+  to: string;
+  from: string;
+  subject: string;
+  body: string;
+  /** Link the message's main button points at. */
+  link?: { label: string; href: string };
+  sentAt: IsoDateTime;
+  read: boolean;
+}
+
 export type GymEventKind =
   | "episode.created"
   | "http.request"

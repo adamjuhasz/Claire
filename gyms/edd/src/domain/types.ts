@@ -1,4 +1,5 @@
 import type { CalDate } from "@claire/edd-rules";
+import type { MailMessage } from "@claire/gym-protocol";
 
 /* ------------------------------------------------------------------ */
 /* People, accounts, profiles                                          */
@@ -468,19 +469,8 @@ export interface InboxMessage {
   actionDone?: boolean;
 }
 
-/** Simulated personal email and SMS, where codes and notices land. */
-export interface MailMessage {
-  id: string;
-  channel: "email" | "sms" | "postal";
-  to: string;
-  from: string;
-  subject: string;
-  body: string;
-  /** Link the message's main button points at. */
-  link?: { label: string; href: string };
-  sentAt: string;
-  read: boolean;
-}
+/** Simulated personal email, SMS and post. Part of the control API, so the shape lives in the protocol. */
+export type { MailMessage } from "@claire/gym-protocol";
 
 /* ------------------------------------------------------------------ */
 /* Back office                                                         */

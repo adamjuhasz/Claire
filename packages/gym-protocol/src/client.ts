@@ -8,6 +8,7 @@ import type {
   GradeRequest,
   GradeResult,
   GymEvent,
+  MailMessage,
   ScenarioSummary,
 } from "./types.ts";
 
@@ -75,6 +76,11 @@ export class GymClient {
 
   events(id: string, sinceSeq = 0): Promise<GymEvent[]> {
     return this.call("GET", `/episodes/${id}/events?since=${sinceSeq}`);
+  }
+
+  /** The simulated user's email, texts and post, oldest first. */
+  mail(id: string, channel?: MailMessage["channel"]): Promise<MailMessage[]> {
+    return this.call("GET", `/episodes/${id}/mail${channel ? `?channel=${channel}` : ""}`);
   }
 
   /** Move simulated time forward. Scheduled back-office work runs on the way. */
