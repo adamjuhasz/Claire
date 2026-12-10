@@ -255,4 +255,47 @@ describe("SDI Online Home in Chromium", () => {
     expect(problems).toEqual([]);
     await context.close();
   });
+
+  it("opens a claim's summary from Home and sends a claim update by clicks and typing alone", async (ctx) => {
+    if (!browser) return ctx.skip();
+    const t = await startTrial("di-report-delivery-date");
+    await loginAs(t, MAYA);
+    const base = await new Promise<string>((resolve) => {
+      const s = serve({ fetch: t.app.fetch, hostname: "127.0.0.1", port: 0 }, (info) => resolve(`http://127.0.0.1:${info.port}`));
+      servers.push(s as unknown as Server);
+    });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await context.addCookies([...t.browser.cookies].map(([name, value]) => ({ name, value, url: base })));
+    const page = await context.newPage();
+    const problems: string[] = [];
+    page.on("pageerror", (e: Error) => problems.push(`script error: ${e.message}`));
+    page.on("response", (r: { status(): number; url(): string }) => {
+      if (r.status() >= 400) problems.push(`${r.status()} ${r.url().replace(base, "")}`);
+    });
+    await page.goto(`${base}/DIAE/Pages/ExternalUser/ClaimantHome.aspx?__NodeID=200`);
+    // The Status text is the link into the claim.
+    await Promise.all([page.waitForNavigation(), page.click("table.grid-view a")]);
+    expect(path(page)).toBe("ClaimantClaimSummary.aspx");
+    expect(await page.locator("h1").innerText()).toBe("Claim Summary");
+    await Promise.all([page.waitForNavigation(), page.click("text=View payment activity")]);
+    expect(path(page)).toBe("ClaimantPaymentHistory.aspx");
+    await page.click('input[value="Back"]');
+    await page.click('input[value="Get Claim Help"]');
+    expect(path(page)).toBe("ClaimUpdateRequest.aspx");
+    await page.selectOption("select", { label: "Report Pregnancy Delivery Date" });
+    await page.click('input[value="Next"]');
+    expect(path(page)).toBe("GeneralInformationRequired.aspx");
+    await page.fill("textarea", "I delivered on 10/12/2026.");
+    // Submit without the tick box: the page comes back with the error panel and keeps what was typed.
+    await page.click('input[value="Submit"]');
+    expect(await page.locator("#pageTitle_ucScreen_pnlValidationSummary").innerText()).toContain("You must certify");
+    expect(await page.locator("textarea").inputValue()).toBe("I delivered on 10/12/2026.");
+    await page.check('input[type="checkbox"]');
+    await page.click('input[value="Submit"]');
+    expect(path(page)).toBe("ClaimantClaimSummary.aspx");
+    expect(await page.locator("#pageTitle_ucScreen_lblMessage").innerText()).toContain("Your request was submitted.");
+    expect(t.ep.state.claims[0]!.requests.map((r) => r.type)).toEqual(["Report Pregnancy Delivery Date"]);
+    expect(problems.filter((p) => !p.startsWith("400 "))).toEqual([]);
+    await context.close();
+  });
 });

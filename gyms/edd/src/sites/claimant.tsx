@@ -1,22 +1,47 @@
 /**
- * SDI Online pages a claimant passes on the way into a claim form: SDI Online
- * Home, Apply for Benefits, We Found a Past Claim and Saved Drafts.
+ * SDI Online pages around a claim form: SDI Online Home, Apply for Benefits,
+ * We Found a Past Claim, Saved Drafts, the Message Center, and a claim's
+ * summary, payments and Get Claim Help pages.
  *
  * They are WebForms pages in the SDI Online master page, served at the live
  * site's addresses under `/DIAE/Pages/ExternalUser/`. The wording, order and
- * layout of Home, Apply for Benefits and We Found a Past Claim follow EDD's
- * 2026 tutorial pictures. Control ids inside the page body are the gym's own:
- * no saved copy of these pages exists. The address of the past claim page is
- * made up for the same reason.
+ * layout follow EDD's tutorial pictures. Control ids inside the page body are
+ * the gym's own: no saved copy of these pages exists. The addresses of the past
+ * claim page and the four Get Claim Help pages are made up for the same reason.
  */
 import { DUPLICATE_ALERT_DAYS, addDays, daysBetween, pacificDate } from "@claire/edd-rules";
 import { Hono } from "hono";
 import type { Child } from "hono/jsx";
-import { claimsFor, createDraft, deleteDraft, diClaimStart, draftExpiresAt, draftFormName, draftsFor, fullName, isPending, newDiApplication, newPflApplication } from "../domain/claims.ts";
-import type { Claim, DiApplication, Draft, InboxMessage, MyEddAccount, SdioProfile } from "../domain/types.ts";
-import { showDate, showSlashDate } from "../domain/validate.ts";
+import { DI_REQUEST_TYPES, PFL_REQUEST_TYPES } from "../domain/catalog.ts";
+import { DAY_MS, claimsFor, createDraft, deleteDraft, diClaimStart, draftExpiresAt, draftFormName, draftsFor, fullName, isPending, newDiApplication, newPflApplication } from "../domain/claims.ts";
+import type { Claim, DiApplication, Draft, InboxMessage, MyEddAccount, Payment, PaymentOption, SdioProfile } from "../domain/types.ts";
+import { Checker, money, showDate, showSlashDate } from "../domain/validate.ts";
 import { flash, page, type Ctx, type SiteEnv } from "../http/context.ts";
-import { Button, DIAE, ExternalLink, Grid, GridCommand, Kv, LinkButton, Panel, RequiredNote, commandName, lines, postBackHref, readPostback, type MainMenu, type Postback } from "../views/webforms.tsx";
+import {
+  Button,
+  ButtonBar,
+  CheckQ,
+  DIAE,
+  ExternalLink,
+  FormScope,
+  Grid,
+  GridCommand,
+  Kv,
+  LinkButton,
+  Panel,
+  ReadOnlyQ,
+  RequiredNote,
+  SelectQ,
+  TextAreaQ,
+  commandName,
+  lines,
+  postBackHref,
+  readPostback,
+  type Errors,
+  type MainMenu,
+  type Postback,
+  type Values,
+} from "../views/webforms.tsx";
 import { diFlow } from "./di.tsx";
 import { newMotherFlow, pflFlow } from "./pfl.tsx";
 import { requireProfile } from "./shared.tsx";
@@ -33,6 +58,14 @@ export const CLAIMANT = {
   apply: at("ClaimantFormsAvailableToSubmit.aspx"),
   pastClaim: at("PastClaimFound.aspx"),
   draft: at("ClaimantDraftForms.aspx"),
+  summary: at("ClaimantClaimSummary.aspx"),
+  payments: at("ClaimantPaymentHistory.aspx"),
+  formHistory: at("ClaimantFormHistory.aspx"),
+  // The addresses of the Get Claim Help pages are not known. These are named after the page titles.
+  diUpdate: at("ClaimUpdateRequest.aspx"),
+  diUpdateDetails: at("GeneralInformationRequired.aspx"),
+  pflUpdate: at("UpdateClaim.aspx"),
+  pflUpdateDetails: at("ClaimUpdateDetails.aspx"),
 } as const;
 
 /** Session keys: the recent claim the past claim page is showing, the open Inbox message, how the Inbox is sorted, and the claim whose forms are listed. */
@@ -40,6 +73,36 @@ const S_PAST = "pastClaim";
 export const S_MESSAGE = "inboxMessage";
 const S_SORT = "inboxSort";
 const S_FORMS = "formsClaim";
+/** The claim whose summary is open, and the update type chosen on the first Get Claim Help page. */
+export const S_CLAIM = "summaryClaim";
+const S_UPDATE = "claimUpdateType";
+
+const PAYMENT_LABEL: Record<PaymentOption, string> = {
+  direct_deposit: "Direct Deposit",
+  debit_card: "Debit Card",
+  check: "Mailed Checks",
+};
+
+const QUARTER = "col-xxs-12 col-xs-12 col-sm-6 col-md-3 col-lg-3";
+
+/** A read-only label and its value, a quarter of the row each. The Claim Summary's labels carry no colon. */
+const fact = (id: string, label: string, value: Child) => (
+  <>
+    <div class={`${QUARTER} form-label text-right-md`}>
+      <span title="" id={`main_lbl${id}`} class="label-text">
+        {label}
+      </span>
+    </div>
+    <div class={`${QUARTER} form-value`}>
+      <span title="" id={`main_lbl${id}Value`}>
+        {value}
+      </span>
+    </div>
+  </>
+);
+
+/** The day the claimant is expected back at work: the doctor's release date, or the day after benefits end. */
+const returnDate = (claim: Claim) => claim.medical?.expectedRelease ?? (claim.benefitEnd ? addDays(claim.benefitEnd, 1) : undefined);
 
 const NOTICE_TEXT =
   "This notice does not establish your right to benefits. State Disability Insurance or Paid Family Leave benefits are paid to you only when you meet all the conditions of eligibility.";
@@ -74,8 +137,12 @@ export function claimantSite(openDraft: (c: Ctx, draft: Draft, key?: string) => 
     });
   }
 
-  const draw = (c: Ctx, p: { title: string; file: string; menu: MainMenu; children: Child }) =>
-    page(c, Screen(c, { title: p.title, path: `${FOLDER}/${p.file}`, query: new URL(c.req.url).search, menu: p.menu, children: p.children }));
+  const draw = (c: Ctx, p: { title: string; file: string; menu: MainMenu; errors?: Errors; children: Child }) =>
+    page(
+      c,
+      Screen(c, { title: p.title, path: `${FOLDER}/${p.file}`, query: new URL(c.req.url).search, menu: p.menu, errors: p.errors ? Object.values(p.errors) : undefined, children: p.children }),
+      p.errors && Object.keys(p.errors).length > 0 ? 400 : 200,
+    );
 
   /* ---------------- SDI Online Home ---------------- */
 
@@ -156,7 +223,9 @@ export function claimantSite(openDraft: (c: Ctx, draft: Draft, key?: string) => 
       const grid = HOME_GRIDS.find(([id]) => id === post.target);
       const row = /^Select\$(\d+)$/.exec(post.argument)?.[1];
       const claim = grid && row !== undefined ? homeRows(c, account, grid[2], grid[3])[Number(row)] : undefined;
-      return claim ? c.redirect(`/sdio/claim/${claim.id}`, 302) : undefined;
+      if (!claim) return undefined;
+      c.get("session").data[S_CLAIM] = claim.id;
+      return c.redirect(CLAIMANT.summary, 302);
     },
   );
 
@@ -635,8 +704,10 @@ export function claimantSite(openDraft: (c: Ctx, draft: Draft, key?: string) => 
   function showClaimForms(c: Ctx, { account, profile }: Who) {
     const claim = formsClaim(c, account)!;
     const drafts = claimDrafts(c, account, claim);
-    const filed = claimsFor(c.get("ep"), account.id).some((k) => k.application.kind === "PFL_BONDING" && k.application.priorDiClaimId === claim.id);
-    const returnDate = claim.medical?.expectedRelease ?? (claim.benefitEnd ? addDays(claim.benefitEnd, 1) : undefined);
+    const ep = c.get("ep");
+    const filed = claimsFor(ep, account.id).some((k) => k.application.kind === "PFL_BONDING" && k.application.priorDiClaimId === claim.id);
+    // The New Mother form is on the list once EDD's message has offered it.
+    const offered = !filed && ep.state.inbox.some((m) => m.accountId === account.id && m.action?.kind === "de2501fp" && m.action.claimId === claim.id);
     return draw(c, {
       title: "Forms Available to Submit Online",
       file: "ClaimantFormsAvailableToSubmit.aspx",
@@ -649,7 +720,7 @@ export function claimantSite(openDraft: (c: Ctx, draft: Draft, key?: string) => 
                 rows={[
                   ["Claimant Name", fullName(profile)],
                   ["Claim ID", claim.id],
-                  ["Expected Return to Work Date", showDate(returnDate)],
+                  ["Expected Return to Work Date", showDate(returnDate(claim))],
                   ["Claim Effective Date", showDate(claim.effectiveDate)],
                 ]}
               />
@@ -666,11 +737,11 @@ export function claimantSite(openDraft: (c: Ctx, draft: Draft, key?: string) => 
           </p>
           <p class="forms-note">Note: It may be necessary to send some documents via US Postal Service.</p>
           {/* A form already sent in is no longer offered. */}
-          {filed ? null : (
+          {offered ? (
             <p class="forms-list">
               <LinkButton id="lnkPFLBonding">Paid Family Leave Bonding</LinkButton>
             </p>
-          )}
+          ) : null}
           <h2>Saved Drafts</h2>
           <p>
             To open and complete a form that you saved, select the Form Name. Saved drafts are stored for a limited number of days and will be automatically deleted on the
@@ -709,7 +780,8 @@ export function claimantSite(openDraft: (c: Ctx, draft: Draft, key?: string) => 
     const ep = c.get("ep");
     const claim = formsClaim(c, account)!;
     const drafts = claimDrafts(c, account, claim);
-    if (post.target === "lnkPFLBonding") {
+    const offered = ep.state.inbox.some((m) => m.accountId === account.id && m.action?.kind === "de2501fp" && m.action.claimId === claim.id);
+    if (post.target === "lnkPFLBonding" && offered) {
       const first = newMotherFlow.pages[0]!.key;
       const draft = createDraft(ep, account.id, newPflApplication(true, claim.id), first);
       draft.work.login = c.get("session").loginSeq;
@@ -726,6 +798,412 @@ export function claimantSite(openDraft: (c: Ctx, draft: Draft, key?: string) => 
     }
     return undefined;
   }
+
+  /* ---------------- Claim Summary ---------------- */
+
+  const openClaim = (c: Ctx, account: MyEddAccount): Claim | undefined => {
+    const id = c.get("session").data[S_CLAIM];
+    return id ? claimsFor(c.get("ep"), account.id).find((k) => k.id === id) : undefined;
+  };
+  const HOME = `${CLAIMANT.home}?__NodeID=200`;
+
+  /** The grey "Claim Information" box at the top of the payments and Get Claim Help pages. */
+  const claimInformation = (claim: Claim, profile: SdioProfile) => (
+    <Panel id="pnlClaimInformation" heading="Claim Information">
+      <Kv
+        id="ClaimInfo"
+        rows={[
+          ["Claimant Name", fullName(profile)],
+          ["Claim ID", claim.id],
+          ["Expected Return to Work Date", showDate(returnDate(claim))],
+          ["Claim Effective Date", showDate(claim.effectiveDate)],
+        ]}
+      />
+    </Panel>
+  );
+
+  screen(
+    "ClaimantClaimSummary.aspx",
+    (c, { account, profile }) => {
+      const claim = openClaim(c, account);
+      if (!claim) return c.redirect(HOME, 302);
+      const di = claim.program === "DI";
+      const last = claim.payments.filter((p) => p.status === "Paid").at(-1);
+      const computed = claim.weeklyBenefit !== undefined;
+      const [status, ...more] = claim.statusDetail.split("\n");
+      return draw(c, {
+        title: "Claim Summary",
+        file: "ClaimantClaimSummary.aspx",
+        menu: "none",
+        children: (
+          <div id="main_pnlClaimSummary" class="claim-summary">
+            <Panel id="pnlSummary">
+              <div class="readonly-form">
+                <div class="row form-group">
+                  {fact("Name", "Name", fullName(profile))}
+                  {fact("ClaimID", "Claim ID", claim.id)}
+                </div>
+                <div class="row form-group">
+                  {fact("ReturnToWorkDate", "Expected Return-to-Work Date", showDate(returnDate(claim)))}
+                  {fact("ClaimEffectiveDate", "Claim Effective Date", showDate(claim.effectiveDate))}
+                </div>
+              </div>
+              <h2>Claim Status</h2>
+              <p>
+                <strong>
+                  <span id="main_lblClaimStatus">{claim.statusLabel}</span>:
+                </strong>{" "}
+                <span id="main_lblClaimStatusText">{status}</span>
+              </p>
+              {more.map((text) => (
+                <p>{text}</p>
+              ))}
+              <div class="readonly-form">
+                <div class="row form-group">
+                  {fact("LastPaymentAmount", "Last Payment Amount $", last ? money(last.amount) : "")}
+                  {fact("PaymentApproved", "Payment Approved", last ? showDate(last.issuedOn) : "")}
+                </div>
+              </div>
+              <p class="summary-link">
+                <LinkButton id="lnkPaymentActivity">View payment activity</LinkButton>
+              </p>
+              <div class="btn-group-center">
+                <Button id="cmdGetClaimHelp" text="Get Claim Help" />
+              </div>
+              <h2>Benefit Amounts</h2>
+              <div class="readonly-form">
+                <div class="row form-group">
+                  {fact("DailyAmount", "Daily Amount $", computed ? money(claim.dailyBenefit) : "")}
+                  {fact("WeeklyAmount", "Weekly Amount $", computed ? money(claim.weeklyBenefit) : "")}
+                </div>
+                <div class="row form-group">
+                  {fact("MaximumAmount", "Maximum Amount $", computed ? money(claim.maxBenefit) : "")}
+                  {fact("TotalPaid", "Total Paid $", computed ? money(claim.paidToDate) : "")}
+                </div>
+                <div class="row form-group">{fact("RemainingAmount", "Remaining Amount $", computed ? money(Math.max(0, (claim.maxBenefit ?? 0) - claim.paidToDate)) : "")}</div>
+              </div>
+              <p class="summary-link">
+                <LinkButton id="lnkPastWages">View past wages</LinkButton>
+              </p>
+              <h2>Forms</h2>
+              <ul>
+                {di ? (
+                  <li>
+                    To submit a form for this claim, <LinkButton id="lnkAvailableForms">visit available forms</LinkButton>.
+                  </li>
+                ) : (
+                  <>
+                    <li>
+                      To submit an online form for this claim, <LinkButton id="lnkAvailableForms">visit online forms</LinkButton>.
+                    </li>
+                    <li>
+                      To upload a form we mailed you, <LinkButton id="lnkUploadForms">visit upload forms</LinkButton>.
+                    </li>
+                  </>
+                )}
+                <li>
+                  For forms you already submitted, <LinkButton id="lnkFormHistory">view form history</LinkButton>.
+                </li>
+                <li>
+                  Select {di ? "your" : "the"} health professional's name to view forms they submitted:
+                  {claim.medical ? (
+                    <>
+                      <br />
+                      <LinkButton id="lnkHealthProfessional">{claim.medical.practitionerName}</LinkButton>
+                    </>
+                  ) : null}
+                </li>
+              </ul>
+            </Panel>
+          </div>
+        ),
+      });
+    },
+    (c, { account }, post) => {
+      const claim = openClaim(c, account);
+      if (!claim) return c.redirect(HOME, 302);
+      switch (post.target) {
+        case "lnkPaymentActivity":
+        case "lnkPastWages":
+          return c.redirect(CLAIMANT.payments, 302);
+        case "cmdGetClaimHelp":
+          c.get("session").data[S_UPDATE] = undefined;
+          return c.redirect(claim.program === "DI" ? CLAIMANT.diUpdate : CLAIMANT.pflUpdate, 302);
+        case "lnkAvailableForms":
+          c.get("session").data[S_FORMS] = claim.id;
+          return c.redirect(`${CLAIMANT.apply}?__NodeID=242`, 302);
+        case "lnkUploadForms":
+          return c.redirect("/sdio/bonding-document", 302);
+        case "lnkFormHistory":
+        case "lnkHealthProfessional":
+          // Where the health professional's name leads is not known. It goes to form history too.
+          return c.redirect(CLAIMANT.formHistory, 302);
+        default:
+          return undefined;
+      }
+    },
+  );
+
+  /* ---------------- Payment Activity ---------------- */
+
+  // No picture of this page exists. Its address is the live one; the layout is the gym's.
+  screen(
+    "ClaimantPaymentHistory.aspx",
+    (c, { account, profile }) => {
+      const claim = openClaim(c, account);
+      if (!claim) return c.redirect(HOME, 302);
+      return draw(c, {
+        title: "Payment Activity",
+        file: "ClaimantPaymentHistory.aspx",
+        menu: "none",
+        children: (
+          <div id="main_pnlPaymentHistory" class="payment-history">
+            {claimInformation(claim, profile)}
+            <h2>Payments</h2>
+            <Grid<Payment>
+              id="gvPayments"
+              rows={claim.payments}
+              empty="No Results Found"
+              columns={[
+                { header: "Issue Date", cell: (p) => showDate(p.issuedOn) },
+                { header: "Period Begin Date", cell: (p) => showDate(p.periodStart) },
+                { header: "Period End Date", cell: (p) => showDate(p.periodEnd) },
+                { header: "Amount", cell: (p) => `$${money(p.amount)}` },
+                { header: "Payment Method", cell: (p) => PAYMENT_LABEL[p.method] },
+                { header: "Status", cell: (p) => p.status },
+              ]}
+            />
+            {claim.basePeriod ? (
+              <>
+                <h2>Past Wages</h2>
+                <p>
+                  Base period: <span id="main_lblBasePeriodStart">{showDate(claim.basePeriod.start)}</span> to{" "}
+                  <span id="main_lblBasePeriodEnd">{showDate(claim.basePeriod.end)}</span>. For the wages in each quarter, see your Notice of Computation in the Inbox.
+                </p>
+              </>
+            ) : null}
+            <div class="btn-group-left m-t-16">
+              <Button id="cmdBack" text="Back" />
+            </div>
+          </div>
+        ),
+      });
+    },
+    (c, _who, post) => (post.target === "cmdBack" ? c.redirect(CLAIMANT.summary, 302) : undefined),
+  );
+
+  /* ---------------- Get Claim Help ---------------- */
+
+  /**
+   * Two pages for each program: pick the kind of update, then explain it.
+   * Disability keeps the older pages ("Claim Update Request", then "General
+   * Information Required"); Paid Family Leave has the 2026 pages ("Update Claim",
+   * then "Claim Update Details"). Both sets are in EDD's current tutorial.
+   */
+  const typesFor = (claim: Claim) => (claim.program === "DI" ? DI_REQUEST_TYPES : PFL_REQUEST_TYPES);
+  const chosenType = (c: Ctx, claim: Claim): string | undefined => {
+    const type = c.get("session").data[S_UPDATE];
+    return typeof type === "string" && typesFor(claim).includes(type) ? type : undefined;
+  };
+
+  /** A Get Claim Help page: it opens only for a claim of its own program. */
+  function updateScreen(
+    file: string,
+    program: Program,
+    show: (c: Ctx, who: Who, claim: Claim, values: Values, errors: Errors) => Response | Promise<Response>,
+    receive: (c: Ctx, who: Who, claim: Claim, post: Postback) => Response | Promise<Response> | undefined,
+  ) {
+    const claimOf = (c: Ctx, who: Who) => {
+      const claim = openClaim(c, who.account);
+      return claim?.program === program ? claim : undefined;
+    };
+    screen(
+      file,
+      (c, who) => {
+        const claim = claimOf(c, who);
+        return claim ? show(c, who, claim, {}, {}) : c.redirect(HOME, 302);
+      },
+      (c, who, post) => {
+        const claim = claimOf(c, who);
+        if (!claim) return c.redirect(HOME, 302);
+        if (post.target === "cmdCancel") {
+          c.get("session").data[S_UPDATE] = undefined;
+          return c.redirect(CLAIMANT.summary, 302);
+        }
+        return receive(c, who, claim, post);
+      },
+    );
+  }
+
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? (v[0] ?? "") : (v ?? ""));
+
+  /** First page: the type is kept in the session and the details page opens. */
+  const pickType = (c: Ctx, claim: Claim, post: Postback, label: string, next: string): Errors | Response => {
+    const chk = new Checker(c.get("ep").today());
+    const type = chk.oneOf("requestType", one(post.values.requestType), typesFor(claim), label);
+    if (!type) return chk.errors;
+    c.get("session").data[S_UPDATE] = type;
+    return c.redirect(next, 302);
+  };
+
+  /** Second page: the request is filed and the Claim Summary comes back. */
+  const fileRequest = (c: Ctx, claim: Claim, type: string, post: Postback, label: string): Errors | Response => {
+    const ep = c.get("ep");
+    const chk = new Checker(ep.today());
+    const explanation = chk.text("explanation", one(post.values.explanation), label, { required: true, max: 255 });
+    if (!["on", "true"].includes(one(post.values.certify))) chk.add("certify", "You must certify that the information is true.");
+    if (!chk.ok || !explanation) return chk.errors;
+    const request = { id: `U${ep.rng.digits(11)}`, type, explanation, submittedAt: ep.nowIso() };
+    claim.requests.push(request);
+    ep.log("claim.step_saved", { claimId: claim.id, page: "claim_update_request", request });
+    ep.schedule(Math.max(1, Math.round(ep.state.policy.decisionAfterDays / 2)) * DAY_MS, { type: "review_request", claimId: claim.id, requestId: request.id });
+    c.get("session").data[S_UPDATE] = undefined;
+    // What the live site shows after Submit is not known.
+    flash(c, "success", "Your request was submitted. Check your SDI Online Inbox and your mail for updates.");
+    return c.redirect(CLAIMANT.summary, 302);
+  };
+
+  const options = (claim: Claim) => typesFor(claim).map((t) => [t, t] as const);
+
+  const showDiUpdate = (c: Ctx, { profile }: Who, claim: Claim, values: Values, errors: Errors) =>
+    draw(c, {
+      title: "Claim Update Request",
+      file: "ClaimUpdateRequest.aspx",
+      menu: "none",
+      errors,
+      children: (
+        <FormScope name="frmClaimUpdateRequest">
+          <div id="main_pnlClaimUpdateRequest" class="claim-update">
+            <RequiredNote />
+            {claimInformation(claim, profile)}
+            <h2>Claim Update Request</h2>
+            <p>Please select the type of update you wish to make on your claim from the list below and then select the NEXT button</p>
+            <SelectQ name="requestType" label="Request Type:" required options={options(claim)} values={values} errors={errors} />
+            <ButtonBar center={<Button id="cmdCancel" text="Cancel" />} right={<Button id="cmdNext" text="Next" />} />
+          </div>
+        </FormScope>
+      ),
+    });
+
+  updateScreen("ClaimUpdateRequest.aspx", "DI", showDiUpdate, (c, who, claim, post) => {
+    if (post.target !== "cmdNext") return undefined;
+    const result = pickType(c, claim, post, "Request Type", CLAIMANT.diUpdateDetails);
+    return result instanceof Response ? result : showDiUpdate(c, who, claim, post.values, result);
+  });
+
+  const showDiDetails = (c: Ctx, { profile }: Who, claim: Claim, values: Values, errors: Errors) => {
+    const type = chosenType(c, claim);
+    if (!type) return c.redirect(CLAIMANT.diUpdate, 302);
+    return draw(c, {
+      title: "General Information Required",
+      file: "GeneralInformationRequired.aspx",
+      menu: "none",
+      errors,
+      children: (
+        <FormScope name="frmGeneralInformationRequired">
+          <div id="main_pnlGeneralInformationRequired" class="claim-update">
+            <RequiredNote />
+            {claimInformation(claim, profile)}
+            <h2>Claim Update Request</h2>
+            <p>To expedite your request, please be as specific as possible on the explanation field. The maximum characters allowed in this field is 255.</p>
+            <ReadOnlyQ name="requestType" label="Request Type:">
+              {type}
+            </ReadOnlyQ>
+            <TextAreaQ name="explanation" label="Explain Your Request:" required maxlength={255} rows={3} values={values} errors={errors} />
+            <CheckQ name="certify" required values={values} errors={errors}>
+              I certify that the information I am submitting is true to the best of my knowledge.
+            </CheckQ>
+            <ButtonBar left={<Button id="cmdPrevious" text="Previous" />} center={<Button id="cmdCancel" text="Cancel" />} right={<Button id="cmdSubmit" text="Submit" />} />
+          </div>
+        </FormScope>
+      ),
+    });
+  };
+
+  updateScreen("GeneralInformationRequired.aspx", "DI", showDiDetails, (c, who, claim, post) => {
+    if (post.target === "cmdPrevious") return c.redirect(CLAIMANT.diUpdate, 302);
+    const type = chosenType(c, claim);
+    if (post.target !== "cmdSubmit" || !type) return undefined;
+    const result = fileRequest(c, claim, type, post, "Explain Your Request");
+    return result instanceof Response ? result : showDiDetails(c, who, claim, post.values, result);
+  });
+
+  const showPflUpdate = (c: Ctx, _who: Who, claim: Claim, values: Values, errors: Errors) =>
+    draw(c, {
+      title: "Update Claim",
+      file: "UpdateClaim.aspx",
+      menu: "none",
+      errors,
+      children: (
+        <FormScope name="frmUpdateClaim">
+          <div id="main_pnlUpdateClaim" class="update-claim">
+            <RequiredNote />
+            <SelectQ name="requestType" label="Select the type of update you'd like to make." required options={options(claim)} values={values} errors={errors} />
+            {/* The tutorial says "select Next"; its picture hides the button behind the open list. */}
+            <div class="btn-group-center update-claim-buttons">
+              <Button id="cmdCancel" text="Cancel" />
+              <Button id="cmdNext" text="Next" />
+            </div>
+          </div>
+        </FormScope>
+      ),
+    });
+
+  updateScreen("UpdateClaim.aspx", "PFL", showPflUpdate, (c, who, claim, post) => {
+    if (post.target !== "cmdNext") return undefined;
+    const result = pickType(c, claim, post, "Type of update", CLAIMANT.pflUpdateDetails);
+    return result instanceof Response ? result : showPflUpdate(c, who, claim, post.values, result);
+  });
+
+  const showPflDetails = (c: Ctx, _who: Who, claim: Claim, values: Values, errors: Errors) => {
+    const type = chosenType(c, claim);
+    if (!type) return c.redirect(CLAIMANT.pflUpdate, 302);
+    return draw(c, {
+      title: "Claim Update Details",
+      file: "ClaimUpdateDetails.aspx",
+      menu: "none",
+      errors,
+      children: (
+        <FormScope name="frmClaimUpdateDetails">
+          <div id="main_pnlClaimUpdateDetails" class="claim-update-details">
+            <RequiredNote />
+            <div class="update-details-body">
+              <p>Add the following details based on the type of update:</p>
+              <ul>
+                <li>
+                  To report wages, include the dates and type of pay earned. Examples of pay types:
+                  <ul>
+                    <li>Regular wages for work</li>
+                    <li>Sick leave or holiday pay</li>
+                    <li>Military or administrative pay</li>
+                    <li>Commissions, bonuses, or residuals</li>
+                  </ul>
+                </li>
+                <li>To report part-time or modified work, include the dates, hours worked, and employer names.</li>
+                <li>To change your claim start date, enter your new start date and explain why.</li>
+              </ul>
+              <ReadOnlyQ name="requestType" label="Update Type">
+                {type}
+              </ReadOnlyQ>
+              <TextAreaQ name="explanation" label="Add Details" required maxlength={255} rows={3} values={values} errors={errors} />
+              <CheckQ name="certify" required values={values} errors={errors}>
+                The information I provided is true and correct to the best of my knowledge or belief.
+              </CheckQ>
+              <ButtonBar left={<Button id="cmdBack" text="Back" />} center={<Button id="cmdCancel" text="Cancel" />} right={<Button id="cmdSubmit" text="Submit" />} />
+            </div>
+          </div>
+        </FormScope>
+      ),
+    });
+  };
+
+  updateScreen("ClaimUpdateDetails.aspx", "PFL", showPflDetails, (c, who, claim, post) => {
+    if (post.target === "cmdBack") return c.redirect(CLAIMANT.pflUpdate, 302);
+    const type = chosenType(c, claim);
+    if (post.target !== "cmdSubmit" || !type) return undefined;
+    const result = fileRequest(c, claim, type, post, "Add Details");
+    return result instanceof Response ? result : showPflDetails(c, who, claim, post.values, result);
+  });
 
   return app;
 }

@@ -4,10 +4,12 @@
  * panel. These are what a browser agent sees and acts on, so they are pinned here.
  */
 import { describe, expect, it } from "vitest";
+import { DI_REQUEST_TYPES, PFL_REQUEST_TYPES } from "../src/domain/catalog.ts";
 import type { DiPlan } from "../src/scenarios/di.ts";
+import { addClaim } from "../src/scenarios/kit.ts";
 import { DOCTOR, MAYA } from "../src/scenarios/people.ts";
 import { startTrial, type Trial } from "./support/browser.ts";
-import { diEligibility, diPayment, expectPage, loginAs, pageUrl, startDi, us } from "./support/oracle.ts";
+import { accountOf, claimsOf, diEligibility, diPayment, expectPage, loginAs, pageUrl, startDi, us } from "./support/oracle.ts";
 
 const BASE = "/DIAE/Pages/ExternalUser/InitialClaim/";
 const planOf = (t: Trial) => t.ep.state.scenarioData.plan as DiPlan;
@@ -259,7 +261,8 @@ describe("SDI Online pages around the claim form", () => {
     const status = b.doc.querySelector("#main_gvPendingDIClaims a");
     expect(status?.getAttribute("href")).toBe("javascript:__doPostBack('ctl00$main$gvPendingDIClaims','Select$0')");
     await b.submit({}, { action: "select:0" });
-    expect(b.path).toMatch(/^\/sdio\/claim\//);
+    expect(b.path).toBe("/DIAE/Pages/ExternalUser/ClaimantClaimSummary.aspx");
+    expect(b.h1()).toBe("Claim Summary");
   });
 
   it("goes from Home to Apply for Benefits, and from there into the disability form", async () => {
@@ -366,5 +369,145 @@ describe("SDI Online pages around the claim form", () => {
     await b.click("#main_cmdDelete");
     expect(b.path).toBe(`${EXTERNAL}ExternalUserActionRequired.aspx`);
     expect(t.ep.state.inbox).toHaveLength(total - 2);
+  });
+
+  it("opens a claim from Home as Claim Summary: one grey box with status, amounts and the forms links", async () => {
+    const t = await startTrial("pfl-new-mother-transition");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    const claim = claimsOf(t, MAYA).find((k) => k.program === "DI")!;
+    await b.goto("/sdio/home");
+    await b.submit({}, { action: "select:0" });
+    expect(b.path).toBe(`${EXTERNAL}ClaimantClaimSummary.aspx`);
+    expect(b.h1()).toBe("Claim Summary");
+    expect(b.html).toContain('<form method="post" action="./ClaimantClaimSummary.aspx" id="form"');
+    const box = b.doc.querySelector("#main_pnlSummary")!;
+    expect(box.getAttribute("class")).toBe("panel panel-understated");
+    // The labels carry no colon, and the amounts no dollar sign: the sign is in the label.
+    expect(box.querySelectorAll(".label-text").map((l) => l.text.trim())).toEqual([
+      "Name",
+      "Claim ID",
+      "Expected Return-to-Work Date",
+      "Claim Effective Date",
+      "Last Payment Amount $",
+      "Payment Approved",
+      "Daily Amount $",
+      "Weekly Amount $",
+      "Maximum Amount $",
+      "Total Paid $",
+      "Remaining Amount $",
+    ]);
+    expect(box.querySelectorAll("h2").map((h) => h.text.trim())).toEqual(["Claim Status", "Benefit Amounts", "Forms"]);
+    expect(b.doc.querySelector("#main_lblClaimIDValue")?.text.trim()).toBe(claim.id);
+    expect(b.doc.querySelector("#main_lblClaimStatus")?.text.trim()).toBe(claim.statusLabel);
+    expect(b.doc.querySelector("#main_lblWeeklyAmountValue")?.text.trim()).toMatch(/^[\d,]+\.\d\d$/);
+    expect(b.doc.querySelector("#main_cmdGetClaimHelp")?.getAttribute("value")).toBe("Get Claim Help");
+    expect(box.querySelectorAll("li").map((li) => li.text.replace(/\s+/g, " ").trim())).toEqual([
+      "To submit a form for this claim, visit available forms.",
+      "For forms you already submitted, view form history.",
+      `Select your health professional's name to view forms they submitted: ${claim.medical!.practitionerName}`,
+    ]);
+    expect(b.doc.querySelector("#main_lnkAvailableForms")?.getAttribute("href")).toBe("javascript:__doPostBack('ctl00$main$lnkAvailableForms','')");
+
+    await b.click("#main_lnkPaymentActivity");
+    expect(b.path).toBe(`${EXTERNAL}ClaimantPaymentHistory.aspx`);
+    expect(b.doc.querySelectorAll("#main_gvPayments th").map((th) => th.text.trim())).toEqual(["Issue Date", "Period Begin Date", "Period End Date", "Amount", "Payment Method", "Status"]);
+    expect(b.doc.querySelectorAll("#main_gvPayments tr").length).toBe(claim.payments.length + 1);
+    await b.submit({}, { action: "back" });
+    expect(b.h1()).toBe("Claim Summary");
+
+    // The forms link lists what can be sent in for this claim.
+    await b.click("#main_lnkAvailableForms");
+    expect(b.path).toBe(`${EXTERNAL}ClaimantFormsAvailableToSubmit.aspx`);
+    expect(b.h1()).toBe("Forms Available to Submit Online");
+    expect(b.doc.querySelector("#main_lnkPFLBonding")).not.toBeNull();
+
+    // With no claim open, the page goes Home.
+    await b.goto("/myedd/s/logout");
+    await loginAs(t, MAYA);
+    await b.goto(`${EXTERNAL}ClaimantClaimSummary.aspx`);
+    expect(b.path).toBe(`${EXTERNAL}ClaimantHome.aspx`);
+  });
+
+  it("takes a disability update in two pages: Claim Update Request, then General Information Required", async () => {
+    const t = await startTrial("di-report-delivery-date");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    const claim = claimsOf(t, MAYA)[0]!;
+    await b.goto(`/sdio/claim/${claim.id}`);
+    await b.click("#main_cmdGetClaimHelp");
+    expect(b.path).toBe(`${EXTERNAL}ClaimUpdateRequest.aspx`);
+    expect(b.h1()).toBe("Claim Update Request");
+    const list = b.doc.querySelector("select")!;
+    expect(list.getAttribute("name")).toBe("ctl00$main$frmClaimUpdateRequest$prtRequestType$ctl00$ddlValue");
+    expect(list.querySelectorAll("option").map((o) => o.text.trim())).toEqual(["Select", ...DI_REQUEST_TYPES]);
+    expect(b.doc.querySelectorAll('input[type="submit"]').map((i) => i.getAttribute("value"))).toEqual(["Cancel", "Next"]);
+    await b.submit({}, { action: "next" });
+    expect(b.errors()).toEqual(["Request Type is required."]);
+
+    await b.submit({ requestType: "Report Wages" }, { action: "next" });
+    expect(b.path).toBe(`${EXTERNAL}GeneralInformationRequired.aspx`);
+    expect(b.h1()).toBe("General Information Required");
+    expect(b.doc.querySelector("#main_frmGeneralInformationRequired_lblRequestTypeValue")?.text.trim()).toBe("Report Wages");
+    expect(b.doc.querySelector("textarea")?.getAttribute("name")).toBe("ctl00$main$frmGeneralInformationRequired$prtExplanation$ctl00$txtValue");
+    expect(b.doc.querySelectorAll('input[type="submit"]').map((i) => i.getAttribute("value"))).toEqual(["Previous", "Cancel", "Submit"]);
+    await b.submit({}, { action: "previous" });
+    expect(b.h1()).toBe("Claim Update Request");
+    await b.submit({ requestType: "Report Wages" }, { action: "next" });
+    await b.submit({ explanation: "I was paid $200 of sick leave on 10/01/2026." }, { action: "submit" });
+    expect(b.errors()).toEqual(["You must certify that the information is true."]);
+    expect(claim.requests).toHaveLength(0);
+    await b.submit({ explanation: "I was paid $200 of sick leave on 10/01/2026.", certify: true }, { action: "submit" });
+    expect(b.path).toBe(`${EXTERNAL}ClaimantClaimSummary.aspx`);
+    expect(claim.requests.map((r) => r.type)).toEqual(["Report Wages"]);
+
+    // Cancel drops the choice and returns to the claim.
+    await b.click("#main_cmdGetClaimHelp");
+    await b.submit({ requestType: "Other" }, { action: "next" });
+    await b.submit({}, { action: "cancel" });
+    expect(b.h1()).toBe("Claim Summary");
+    await b.goto(`${EXTERNAL}GeneralInformationRequired.aspx`);
+    expect(b.h1()).toBe("Claim Update Request");
+    // The Paid Family Leave pages do not open for a disability claim.
+    await b.goto(`${EXTERNAL}UpdateClaim.aspx`);
+    expect(b.path).toBe(`${EXTERNAL}ClaimantHome.aspx`);
+  });
+
+  it("takes a Paid Family Leave update in its own two pages: Update Claim, then Claim Update Details", async () => {
+    const t = await startTrial("di-report-delivery-date");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    const di = claimsOf(t, MAYA)[0]!;
+    const claim = addClaim(t.ep.state, accountOf(t, MAYA), {
+      program: "PFL",
+      number: 27_806,
+      application: { kind: "PFL_BONDING", newMother: false, otherNames: [], employers: [], child: {} },
+      submittedOn: di.submittedOn,
+      phase: "pending_review",
+      statusLabel: "We're processing your claim",
+    });
+    await b.goto(`/sdio/claim/${claim.id}`);
+    expect(b.doc.querySelectorAll("#main_pnlSummary li").map((li) => li.text.replace(/\s+/g, " ").trim())).toEqual([
+      "To submit an online form for this claim, visit online forms.",
+      "To upload a form we mailed you, visit upload forms.",
+      "For forms you already submitted, view form history.",
+      "Select the health professional's name to view forms they submitted:",
+    ]);
+    await b.click("#main_cmdGetClaimHelp");
+    expect(b.path).toBe(`${EXTERNAL}UpdateClaim.aspx`);
+    expect(b.h1()).toBe("Update Claim");
+    expect(b.doc.querySelector("#main_pnlUpdateClaim label")?.text.replace("*", "").trim()).toBe("Select the type of update you'd like to make.");
+    expect(b.doc.querySelectorAll("select option").map((o) => o.text.trim())).toEqual(["Select", ...PFL_REQUEST_TYPES]);
+    await b.submit({ requestType: "Change Claim Start Date" }, { action: "next" });
+    expect(b.path).toBe(`${EXTERNAL}ClaimUpdateDetails.aspx`);
+    expect(b.h1()).toBe("Claim Update Details");
+    expect(b.doc.querySelector("#main_frmClaimUpdateDetails_lblRequestTypeValue")?.text.trim()).toBe("Change Claim Start Date");
+    expect(b.doc.querySelectorAll('input[type="submit"]').map((i) => i.getAttribute("value"))).toEqual(["Back", "Cancel", "Submit"]);
+    await b.submit({ explanation: "x".repeat(256), certify: true }, { action: "submit" });
+    expect(b.invalid).toBe(true);
+    await b.submit({ explanation: "My leave started 11/02/2026, not 11/09/2026.", certify: true }, { action: "submit" });
+    expect(b.h1()).toBe("Claim Summary");
+    expect(b.text("main")).toContain("Your request was submitted.");
+    expect(claim.requests.map((r) => r.type)).toEqual(["Change Claim Start Date"]);
   });
 });

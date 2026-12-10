@@ -184,7 +184,7 @@ export const STATUS_TEXT: Readonly<Record<string, string>> = {
   "No Action Needed":
     "We received your application and medical certification. It takes about 14 days to process your claim after we receive the medical certification. Check SDI Online or your mail for updates or action items.",
   "Signature Needed":
-    "Your paper application or medical certification was missing a signature. We've mailed the documents back to you. Please return the signed documents by mail. If the medical certification was missing a signature, we've also sent it to your health professional.",
+    "Your paper application or medical certification was missing a signature. We've mailed the documents back to you. Please return the signed documents by mail.\nIf the medical certification was missing a signature, we've also sent it to your health professional.",
   "We're processing your claim":
     "We received your application. It takes about 14 days to process your claim. Check SDI Online or your mail for updates or action items.",
   "Proof of Relationship Needed":

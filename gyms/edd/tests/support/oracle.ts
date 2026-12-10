@@ -373,10 +373,10 @@ export async function openInbox(t: Trial, subject: RegExp): Promise<void> {
 export async function claimHelp(t: Trial, claimId: string, requestType: string, explanation: string): Promise<void> {
   const b = t.browser;
   await b.goto(`/sdio/claim/${claimId}`);
-  await b.click("#get-claim-help");
-  await b.submit({ requestType }, { action: "type" });
+  await b.click("#main_cmdGetClaimHelp");
+  await b.submit({ requestType }, { action: "next" });
   await b.submit({ explanation, certify: true }, { action: "submit" });
-  if (b.h1() !== "Confirmation") throw new Error(`the request was not accepted\n${b.describe()}`);
+  if (b.h1() !== "Claim Summary" || !/Your request was submitted/.test(b.text("main"))) throw new Error(`the request was not accepted\n${b.describe()}`);
 }
 
 /* ------------------------------------------------------------------ */

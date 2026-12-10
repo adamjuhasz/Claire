@@ -51,9 +51,10 @@ The sources do not show these. The gym fills them with what a state benefits sit
 - Lockout after exactly 5 wrong passwords. EDD says "too many".
 - The list of security questions and the gender identity options beyond those visible.
 - Employer search matching by the start of the name. The employer list offers only "Delete", as the screens show; a wrong entry is deleted and added again.
-- PFL employer pages, borrowed from the DI 2026 screens. The PFL screenshot shows the employer typed on the Employment page.
+- On the PFL Employment Information page: the International address fields (the pictures show the US ones only), what the address check does when the claimant answers No, and that the employer's last day worked is the date given on Additional Questions.
 - The switch between the regular bonding form and the New Mother form based on the prescreening answers.
-- History, Payment Activity, View Application and Utilities pages: layout inferred from partial screenshots.
+- History, View Application and Utilities pages: layout inferred from partial screenshots. Payment Activity has no picture at all; its layout is the gym's.
+- What SDI Online shows after a claim update is sent. The gym returns to Claim Summary with a notice. It also takes updates on a pending claim, though the tutorial says the option is not offered for those.
 - The "We Found a Past Claim" screen for DI (the source shows it for PFL), and the 60-day window applied to DI.
 - Drafts: 30-day retention is from the tutorials; the rule that an unsaved application is lost at logout is inferred.
 - Notice bodies. Titles and form numbers are real; the text is written to carry the same facts.
@@ -61,7 +62,7 @@ The sources do not show these. The gym fills them with what a state benefits sit
 - How a late claim loses benefits (the late days are not paid). The law leaves this to a good-cause decision.
 - The wage check that stalls a claim when wages are on file under another last name. The real cause and wording of such requests is not documented.
 - The system error page text, and the maintenance page.
-- SDI Online pages outside the claim form (Home, Inbox, New Claim, Draft, Profile, History, Claim Summary, registration, document upload): URLs, form field names, element ids. That markup is still the gym's own. The claim form is covered in "SDI Online claim form markup".
+- SDI Online pages outside the claim form (Profile, History, registration, document upload): URLs, form field names, element ids. That markup is still the gym's own. The claim form and the pages around it are covered in "SDI Online claim form markup".
 
 ## myEDD markup
 
@@ -162,6 +163,27 @@ The DI and PFL claim forms are served as the live site serves them: ASP.NET WebF
 
 Stand-ins on these pages: the two style sheets above, EDD's page scripts (`edd.custom.js`, `edd.nav.custom.js`, `edd.sessionTimeout.js`, the `WebResource.axd` scripts), the logos, and a local copy of the Source Sans Pro font in place of Google Fonts. The State Template version (5.0.3) is a guess. [src/public/diae/README.md](../src/public/diae/README.md) lists every file and its source.
 
+**The PFL bonding and New Mother pages.** Each page that has a tutorial picture was drawn at 1280px and laid over its picture, scaled by the width of a line of body text. The rows sit within about 3px of the picture; the worst are 4px (the status line on the New Mother Claim Information page, the buttons on the New Mother Declaration, and the first instructions picture, which is a reduced one). What rests on the pictures:
+
+- Employment Information takes one employer on the page itself: Name of Employer, US or International, Address Line 1 and 2, City, State (open on CA), ZIP Code in two boxes (5 + 4), Employer Phone Number, Ext, and the international tick box. There is no employer list and no search. The address check that follows is titled "Employment Details".
+- ZIP Code is two boxes on every PFL address.
+- "Other Reason:" is always drawn, and is grey and disabled until "Other" is chosen. It is the only follow-up field the bonding pictures show grey. The bargaining unit number, the paid-through date and "Specify if Other type of pay" are white in the pictures while their question is unanswered, so the gym leaves them enabled. The New Mother pictures show no grey field.
+- The full text of Information for Before You Start and After You File (both forms) and of the bonding instructions page, slips included ("withhold of a material fact", the malformed phone link).
+- Tick box text that hangs under its first word on the instructions, signature and declaration pages.
+- Box widths: Suffix is a full-width box, the child's Social Security Number a short one.
+
+What is a guess on these pages:
+
+- That choosing "Other" posts the page back and the redraw enables "Other Reason:". WebForms would also mark the box with `class="aspNetDisabled"` and `disabled="disabled"`; the gym writes the class and a bare `disabled` attribute.
+- The "PAYMENT OF BENEFITS:" heading on the bonding instructions page. The pictures skip the lines between "contact the PFL Office." and "If you are eligible for further benefits", so whatever EDD prints there is missing.
+- Anything between "FILING A DRAFT" and "After You Have Filed Your Application" on the New Mother page beyond the three paragraphs pictured, and the last link on that page, which is read from a small picture.
+- Where "Calculating Paid Family Leave Benefit Payment Amounts" leads.
+- The gap above the first heading on Proof of Relationship and on both Declarations: their pictures start at the heading, so the gap is taken from the neighbouring page.
+- The Confirmation page shows the receipt number as a link. The gym prints it as text, because where the link leads is not shown.
+- The older pictures (Additional Questions, the address check) have a step bar 8px taller than the newer ones. The gym keeps one step bar, the newer, and moves the lines under it to match.
+- The proof of relationship list on Before You Start is pictured twice with a different seventh entry ("Approval of Family Caregiver Home, SOC-815" in one, "Agency - Foster Parents Agreement, SOC - 156 page 3 only" in the other). The gym prints the second, which is also the one on the Proof of Relationship page.
+- The Confirmation page tells the claimant to "Choose Submit Electronic Paid Family Leave Bonding Attachment", as pictured. The button on Apply for Benefits has a different name in the newer tutorial, and the gym follows each picture.
+
 **The direct deposit page is a different site.** On the live site "Enter Your Banking Information" is hosted by EDD's payment processor (Money Network), with its own look. The gym draws it from the one tutorial picture and serves it at `/moneynetwork/direct-deposit`, as a plain form outside the SDI Online frame. Row positions agree with the picture to within a few pixels. Its real address, markup, field names and error display are unknown, as is whether it opens in the same tab; the gym uses the same tab and its own names.
 
 `tests/webforms.test.ts` pins the addresses, the form frame, control names, the post made by a changed answer, the error panel and the table links. `tests/webforms-ui.test.ts` drives the same pages in Chromium: a click that posts the page back, the Enter key, a table link, the files each page loads, and the direct deposit page.
@@ -179,7 +201,17 @@ Stand-ins on these pages: the two style sheets above, EDD's page scripts (`edd.c
 - The Inbox ("Message Center", `ExternalUserActionRequired.aspx`), one message (`ExternalUserActionRequiredItem.aspx`) and "Forms Available to Submit Online" follow the pictures in EDD's New Mother tutorial. Those show an older build of the site (2018 to 2021 screens), and no newer picture exists, so the 2026 look of these three pages is unknown. Rows agree with the pictures to within about 3px. Both addresses are real. How the live site passes the chosen message to the second page is unknown; the gym keeps it in the session. The gym serves "Forms Available to Submit Online" at `ClaimantFormsAvailableToSubmit.aspx?__NodeID=242`, because archived addresses show that page with two node ids; that reading is a guess. Which column headings sort, and that "Delete" and the subject post the grid back, are read off link colours in the picture. The "Supporting Documentation" links go to a stand-in address, and "Link to Form" on a notice opens one of the gym's older pages.
 - The grey box of read-only answers (Message, Claim Information) is sized from the same older pictures. So is DI Personal Information: the only picture of it in the DI tutorial is from the older build. Its grey box and Section 2 follow that picture; its step bar and buttons follow the 2026 pictures of the other steps. A line about changed personal details that the gym used to show under the grey box is gone, because the picture has none.
 
-The old gym addresses `/sdio/home`, `/sdio/apply`, `/sdio/draft` and `/sdio/inbox` pass through to these pages. Profile, History and the claim pages are not rebuilt yet: the main menu's real addresses for them redirect to the gym's older pages, which still use the gym's own markup and look.
+**The pages of one claim.** Claim Summary (`ClaimantClaimSummary.aspx`), Payment Activity (`ClaimantPaymentHistory.aspx`) and Get Claim Help are WebForms pages in the same frame. The open claim is kept in the session; how the live site passes it is unknown. What each rests on:
+
+- Claim Summary follows the two 2026 pictures in EDD's profile tutorial, one of a disability claim and one of a Paid Family Leave claim: one grey box, labels without colons, amounts whose dollar sign sits in the label, the two forms lists. Rows agree with the pictures to within about 4px. Both pictures show claims with no payments, so how amounts and dates are written is a guess (`1,800.00`, `MM-DD-YYYY`). The address is real.
+- The pictures show "Get Claim Help" on a pending claim. The tutorial text says updates are not offered for pending claims. The gym shows the button and takes the update.
+- Where the links lead is not shown. In the gym: "View payment activity" and "View past wages" open Payment Activity; "visit available forms" opens "Forms Available to Submit Online" for the claim; "visit upload forms" opens the document upload page; "view form history" and the health professional's name open History (through `ClaimantFormHistory.aspx`, a real address).
+- Payment Activity has a real address and no picture. Its heading, table and columns are the gym's.
+- Get Claim Help for Paid Family Leave follows two 2026 pictures: "Update Claim" (one list, Cancel and Next side by side) and "Claim Update Details". Rows agree to within about 3px. The first picture hides the second button behind the open list; the tutorial text names it "Next".
+- Get Claim Help for disability follows two pictures of an older build: "Claim Update Request" and "General Information Required". EDD's current tutorial still uses them. That build had smaller type, so only order, wording and layout are taken from them; sizes follow the 2026 pages.
+- The four Get Claim Help addresses (`ClaimUpdateRequest.aspx`, `GeneralInformationRequired.aspx`, `UpdateClaim.aspx`, `ClaimUpdateDetails.aspx`) are made up from the page titles. Ids and field names inside all these pages are the gym's own.
+
+The old gym addresses `/sdio/home`, `/sdio/apply`, `/sdio/draft`, `/sdio/inbox` and `/sdio/claim/...` pass through to these pages. Profile, History and View Application are not rebuilt yet: the main menu's real addresses for them redirect to the gym's older pages, which still use the gym's own markup and look.
 
 ## Known differences on purpose
 

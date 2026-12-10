@@ -1,25 +1,23 @@
 /** SDI Online after login: home, inbox, apply, drafts, profile, history, claims. */
-import { addDays, formatPhone, isRoutingNumber, maskSsn, pacificDate } from "@claire/edd-rules";
+import { formatPhone, isRoutingNumber, maskSsn, pacificDate } from "@claire/edd-rules";
 import { Hono } from "hono";
 import type { Child, FC } from "hono/jsx";
-import { DI_REQUEST_TYPES, LANGUAGES, PFL_REQUEST_TYPES } from "../domain/catalog.ts";
+import { LANGUAGES } from "../domain/catalog.ts";
 import {
-  DAY_MS,
   addressLines,
   claimsFor,
   draftFormName,
   fullName,
-  isPending,
   pflClaimStart,
   sameAddress,
   standardizeAddress,
 } from "../domain/claims.ts";
 import { withinServiceHours } from "../domain/hours.ts";
 import type { Address, Application, Claim, DiApplication, InboxMessage, MyEddAccount, PaymentOption, PflBondingApplication, SdioProfile } from "../domain/types.ts";
-import { Checker, money, showDate } from "../domain/validate.ts";
+import { Checker, showDate } from "../domain/validate.ts";
 import { checked, field, flash, formValues, go, page, type Ctx, type SiteEnv } from "../http/context.ts";
 import { CheckQ, ErrorSummary, Kv, RadioQ, RequiredNote, SdioPage, SelectQ, TextQ, lines, type Errors, type SdioNav, type Values } from "../views/layout.tsx";
-import { CLAIMANT, S_MESSAGE, claimantSite } from "./claimant.tsx";
+import { CLAIMANT, S_CLAIM, S_MESSAGE, claimantSite } from "./claimant.tsx";
 import { diFlow } from "./di.tsx";
 import { newMotherFlow, pflExtras, pflFlow } from "./pfl.tsx";
 import { AddressQ, addressValues, readAddress, requireProfile, timeoutFor } from "./shared.tsx";
@@ -55,21 +53,6 @@ const Empty: FC<{ cols: number }> = ({ cols }) => (
     </td>
   </tr>
 );
-
-function claimInfoPanel(claim: Claim, profile: SdioProfile): Child {
-  return (
-    <div class="panel">
-      <h2>Claim Information</h2>
-      <Kv
-        rows={[
-          ["Claimant Name", fullName(profile)],
-          ["Claim ID", claim.id],
-          ["Claim Effective Date", showDate(claim.effectiveDate)],
-        ]}
-      />
-    </div>
-  );
-}
 
 export function sdioSite(): Hono<SiteEnv> {
   const app = new Hono<SiteEnv>();
@@ -458,142 +441,18 @@ export function sdioSite(): Hono<SiteEnv> {
 
   /* ---------------- claim summary ---------------- */
 
-  app.get(
-    "/claim/:claimId",
-    authed((c, { account, profile }) => {
+  // Claim Summary, Payment Activity and Get Claim Help live at the live site's addresses (see claimant.tsx).
+  // The old gym addresses open the claim and pass through.
+  const openClaim = (to: (claim: Claim) => string) =>
+    authed((c, { account }) => {
       const claim = findClaim(c, account);
       if (!claim) return c.redirect("/sdio/home");
-      const paid = claim.payments.filter((p) => p.status === "Paid");
-      const last = paid.at(-1);
-      const returnDate = claim.medical?.expectedRelease ?? (claim.benefitEnd ? addDays(claim.benefitEnd, 1) : undefined);
-      return page(
-        c,
-        <Shell c={c} title="Claim Summary" nav="home">
-          <div class="panel">
-            <Kv
-              rows={[
-                ["Name", fullName(profile)],
-                ["Claim ID", claim.id],
-                [claim.program === "DI" ? "Expected Return-to-Work Date" : "Last Day of Family Leave", showDate(claim.program === "DI" ? returnDate : claim.benefitEnd)],
-                ["Claim Effective Date", showDate(claim.effectiveDate)],
-                ...(isPending(claim)
-                  ? ([
-                      ["Date Submitted", showDate(claim.submittedOn)],
-                      ["Receipt Number", claim.receiptNumber],
-                    ] as const)
-                  : []),
-              ]}
-            />
-            <h2>Claim Status</h2>
-            <p id="claim-status">
-              <strong>{claim.statusLabel}:</strong> {claim.statusDetail}
-            </p>
-            {last ? (
-              <Kv
-                rows={[
-                  ["Last Payment Amount", `$${money(last.amount)}`],
-                  ["Payment Approved", showDate(last.issuedOn)],
-                ]}
-              />
-            ) : null}
-            <p>
-              <a href={`/sdio/claim/${claim.id}/payments`}>View payment activity</a>
-            </p>
-            <div class="btn-row left">
-              <a class="btn" href={`/sdio/claim/${claim.id}/help`} id="get-claim-help">
-                Get Claim Help
-              </a>
-            </div>
-          </div>
-          {claim.weeklyBenefit !== undefined ? (
-            <>
-              <h2>Benefit Amounts</h2>
-              <Kv
-                rows={[
-                  ["Daily Amount", `$${money(claim.dailyBenefit)}`],
-                  ["Weekly Amount", `$${money(claim.weeklyBenefit)}`],
-                  ["Maximum Amount", `$${money(claim.maxBenefit)}`],
-                  ["Total Paid", `$${money(claim.paidToDate)}`],
-                  ["Remaining Amount", `$${money(Math.max(0, (claim.maxBenefit ?? 0) - claim.paidToDate))}`],
-                ]}
-              />
-              <p>
-                <a href={`/sdio/claim/${claim.id}/payments`}>View past wages</a>
-              </p>
-            </>
-          ) : null}
-          <h2>Forms</h2>
-          <ul>
-            <li>
-              To submit a form for this claim, <a href="/sdio/inbox">visit available forms</a>.
-            </li>
-            <li>
-              For forms you already submitted, <a href="/sdio/history">view form history</a>. <a href={`/sdio/claim/${claim.id}/application`}>View Application</a>
-            </li>
-            {claim.program === "PFL" ? (
-              <li>
-                To upload a form we mailed you, <a href="/sdio/bonding-document">visit upload forms</a>.
-              </li>
-            ) : null}
-            {claim.medical ? <li>Select your health professional's name to view forms they submitted: {claim.medical.practitionerName}</li> : null}
-          </ul>
-        </Shell>,
-      );
-    }),
-  );
-
-  app.get(
-    "/claim/:claimId/payments",
-    authed((c, { account, profile }) => {
-      const claim = findClaim(c, account);
-      if (!claim) return c.redirect("/sdio/home");
-      return page(
-        c,
-        <Shell c={c} title="Payment Activity" nav="home">
-          {claimInfoPanel(claim, profile)}
-          <table class="grid" id="payments-table">
-            <thead>
-              <tr>
-                <th scope="col">Issue Date</th>
-                <th scope="col">Period Begin Date</th>
-                <th scope="col">Period End Date</th>
-                <th scope="col">Amount</th>
-                <th scope="col">Payment Method</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {claim.payments.length === 0 ? <Empty cols={6} /> : null}
-              {claim.payments.map((p) => (
-                <tr>
-                  <td>{showDate(p.issuedOn)}</td>
-                  <td>{showDate(p.periodStart)}</td>
-                  <td>{showDate(p.periodEnd)}</td>
-                  <td>${money(p.amount)}</td>
-                  <td>{PAYMENT_LABEL[p.method]}</td>
-                  <td>{p.status}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {claim.basePeriod ? (
-            <>
-              <h2>Past Wages</h2>
-              <p>
-                Base period: {showDate(claim.basePeriod.start)} to {showDate(claim.basePeriod.end)}. For the wages in each quarter, see your Notice of
-                Computation in the <a href="/sdio/inbox">Inbox</a>.
-              </p>
-            </>
-          ) : null}
-          <div class="btn-row left">
-            <a class="btn" href={`/sdio/claim/${claim.id}`}>
-              Back
-            </a>
-          </div>
-        </Shell>,
-      );
-    }),
-  );
+      c.get("session").data[S_CLAIM] = claim.id;
+      return c.redirect(to(claim), 302);
+    });
+  app.get("/claim/:claimId", openClaim(() => CLAIMANT.summary));
+  app.get("/claim/:claimId/payments", openClaim(() => CLAIMANT.payments));
+  app.get("/claim/:claimId/help", openClaim((claim) => (claim.program === "DI" ? CLAIMANT.diUpdate : CLAIMANT.pflUpdate)));
 
   app.get(
     "/claim/:claimId/application",
@@ -620,122 +479,6 @@ export function sdioSite(): Hono<SiteEnv> {
           <div class="btn-row left">
             <a class="btn" href={`/sdio/claim/${claim.id}`}>
               Back
-            </a>
-          </div>
-        </Shell>,
-      );
-    }),
-  );
-
-  /* ---------------- get claim help ---------------- */
-
-  const HelpPage: FC<{ c: Ctx; claim: Claim; profile: SdioProfile; values: Values; errors?: Errors; step: 1 | 2 }> = ({ c, claim, profile, values, errors = {}, step }) => {
-    const di = claim.program === "DI";
-    const types = di ? DI_REQUEST_TYPES : PFL_REQUEST_TYPES;
-    return (
-      <Shell c={c} title={di ? "Claim Update Request" : "Claim Update Details"} nav="home">
-        <RequiredNote />
-        <ErrorSummary errors={errors} />
-        {claimInfoPanel(claim, profile)}
-        <form method="post" action={`/sdio/claim/${claim.id}/help`} novalidate>
-          {step === 1 ? (
-            <>
-              <p>Please select the type of update you wish to make on your claim from the list below and then select the NEXT button</p>
-              <SelectQ name="requestType" label="Request Type:" required options={types.map((t) => [t, t] as const)} values={values} errors={errors} />
-              <div class="btn-row">
-                <a class="btn" href={`/sdio/claim/${claim.id}`}>
-                  Cancel
-                </a>
-                <button class="btn" type="submit" name="action" value="type">
-                  Next
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <input type="hidden" name="requestType" value={typeof values.requestType === "string" ? values.requestType : ""} />
-              <h2>General Information Required</h2>
-              <p>
-                <strong>Request Type:</strong> {values.requestType}
-              </p>
-              <p>To expedite your request, please be as specific as possible on the explanation field. The maximum characters allowed in this field is 255.</p>
-              <div class={errors.explanation ? "q stack has-error" : "q stack"}>
-                <div class="lab">
-                  <label for="explanation">
-                    <span class="req">*</span>
-                    {di ? "Explain Your Request:" : "Add Details"}
-                  </label>
-                </div>
-                <div class="ctl">
-                  <textarea id="explanation" name="explanation" rows={5} cols={60} maxlength={255}>
-                    {typeof values.explanation === "string" ? values.explanation : ""}
-                  </textarea>
-                  {errors.explanation ? <span class="field-error">{errors.explanation}</span> : null}
-                </div>
-              </div>
-              <CheckQ name="certify" required values={values} errors={errors}>
-                {di
-                  ? "I certify that the information I am submitting is true to the best of my knowledge."
-                  : "The information I provided is true and correct to the best of my knowledge or belief."}
-              </CheckQ>
-              <div class="btn-row">
-                <button class="btn" type="submit" name="action" value="previous" formnovalidate>
-                  Previous
-                </button>
-                <div class="mid">
-                  <a class="btn" href={`/sdio/claim/${claim.id}`}>
-                    Cancel
-                  </a>
-                </div>
-                <button class="btn" type="submit" name="action" value="submit" id="submit-request">
-                  Submit
-                </button>
-              </div>
-            </>
-          )}
-        </form>
-      </Shell>
-    );
-  };
-
-  app.get(
-    "/claim/:claimId/help",
-    authed((c, { account, profile }) => {
-      const claim = findClaim(c, account);
-      if (!claim) return c.redirect("/sdio/home");
-      return page(c, <HelpPage c={c} claim={claim} profile={profile} values={{}} step={1} />);
-    }),
-  );
-
-  app.post(
-    "/claim/:claimId/help",
-    authed((c, { account, profile }) => {
-      const ep = c.get("ep");
-      const claim = findClaim(c, account);
-      if (!claim) return go(c, "/sdio/home");
-      const types = claim.program === "DI" ? DI_REQUEST_TYPES : PFL_REQUEST_TYPES;
-      const chk = new Checker(ep.today());
-      const type = chk.oneOf("requestType", field(c, "requestType"), types, "Request Type");
-      const action = field(c, "action");
-      if (!type || action === "previous") return page(c, <HelpPage c={c} claim={claim} profile={profile} values={formValues(c)} errors={action === "previous" ? {} : chk.errors} step={1} />, type ? 200 : 400);
-      if (action === "type") return page(c, <HelpPage c={c} claim={claim} profile={profile} values={{ requestType: type }} step={2} />);
-      const explanation = chk.text("explanation", field(c, "explanation"), claim.program === "DI" ? "Explain Your Request" : "Add Details", { required: true, max: 255 });
-      if (!checked(c, "certify")) chk.add("certify", "You must certify that the information is true.");
-      if (!chk.ok || !explanation) return page(c, <HelpPage c={c} claim={claim} profile={profile} values={formValues(c)} errors={chk.errors} step={2} />, 400);
-      const request = { id: `U${ep.rng.digits(11)}`, type, explanation, submittedAt: ep.nowIso() };
-      claim.requests.push(request);
-      ep.log("claim.step_saved", { claimId: claim.id, page: "claim_update_request", request });
-      ep.schedule(Math.max(1, Math.round(ep.state.policy.decisionAfterDays / 2)) * DAY_MS, { type: "review_request", claimId: claim.id, requestId: request.id });
-      return page(
-        c,
-        <Shell c={c} title="Confirmation" nav="home">
-          <div class="notice success" role="status">
-            Your request was submitted. Your confirmation number is <strong id="request-number">{request.id}</strong>.
-          </div>
-          <p>We will review your request. Check your SDI Online Inbox and your mail for updates.</p>
-          <div class="btn-row left">
-            <a class="btn" href={`/sdio/claim/${claim.id}`}>
-              Return to Claim Summary
             </a>
           </div>
         </Shell>,

@@ -112,8 +112,8 @@ All under `/DIAE/Pages/`. Flat names, no draft id in the URL. Menu links carry `
 | `ExternalUser/ExternalUserActionRequired.aspx` | served at this address (`/sdio/inbox` passes through) |
 | `ExternalUser/ExternalUserActionRequiredItem.aspx` | served at this address; the open message is held in the session |
 | `ExternalUser/ClaimantFormsAvailableToSubmit.aspx` | served at this address (`/sdio/apply` passes through) |
-| `ExternalUser/ClaimantClaimSummary.aspx` | `/sdio/claim/:claimId` |
-| `ExternalUser/ClaimantPaymentHistory.aspx` | `/sdio/claim/:claimId/payments` |
+| `ExternalUser/ClaimantClaimSummary.aspx` | served at this address (`/sdio/claim/:claimId` passes through); the open claim is held in the session |
+| `ExternalUser/ClaimantPaymentHistory.aspx` | served at this address (`/sdio/claim/:claimId/payments` passes through) |
 | `ExternalUser/ClaimantClaimHistory.aspx`, `ClaimantFormHistory.aspx` | `/sdio/history` |
 | `ExternalUser/UpdateClaimantPersonalProfileInformation.aspx`, `UpdateClaimantPhoneNumber.aspx` | `/sdio/profile` |
 | `ExternalUser/InitialClaim/InformationBeforeStartAndAfterFile.aspx` | DI `application-instructions` |
@@ -179,7 +179,10 @@ These have no real path in any index. The names follow the style of the known on
 | DI Additional Information | `InitialClaim/AdditionalInformation.aspx` |
 | DI review | `InitialClaim/ReviewApplication.aspx` |
 | DI view application | `InitialClaim/ViewApplication.aspx` |
-| PFL steps other than `InfoBeforeStartAndAfterFile.aspx` and `PFLFormAttachment.aspx` | `PFLForm/PFL<Step>.aspx` and `PFLForm/NewMother<Step>.aspx`; the full list is in `src/sites/pfl.tsx` |
+| Get Claim Help, disability | `ClaimUpdateRequest.aspx`, `GeneralInformationRequired.aspx` |
+| Get Claim Help, Paid Family Leave | `UpdateClaim.aspx`, `ClaimUpdateDetails.aspx` |
+| We Found a Past Claim | `PastClaimFound.aspx` |
+| PFL steps other than `InfoBeforeStartAndAfterFile.aspx` and `PFLFormAttachment.aspx` | `PFLForm/PFL<Step>.aspx` and `PFLForm/NewMother<Step>.aspx`; the full list is in `src/sites/pfl.tsx`. The PFL form has no employer search or add-employer page: the employer is typed on `PFLEmploymentInformation.aspx`, and its address check is `PFLEmployerAddressValidation.aspx` |
 
 The survey after Submit is served at `ExternalUser/QuestionnairePage.aspx`. A page of that name exists on the live site (seen in an index from 2022). That it is the survey is a guess.
 

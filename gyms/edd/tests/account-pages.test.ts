@@ -189,18 +189,18 @@ describe("Inbox and claim help", () => {
     const b = t.browser;
     const claim = claimsOf(t, MAYA)[0]!;
     await b.goto(`/sdio/claim/${claim.id}/help`);
-    await b.submit({}, { action: "type" });
+    await b.submit({}, { action: "next" });
     expect(b.errors()).toEqual(["Request Type is required."]);
-    await b.submit({ requestType: "Report Pregnancy Delivery Date" }, { action: "type" });
+    await b.submit({ requestType: "Report Pregnancy Delivery Date" }, { action: "next" });
     await b.submit({ explanation: "" }, { action: "submit" });
     expect(b.invalid).toBe(true);
     await b.submit({ explanation: "x".repeat(256), certify: true }, { action: "submit" });
     expect(b.invalid).toBe(true);
     expect(claim.requests).toHaveLength(0);
     await b.submit({ explanation: "Delivered 10/12/2026 by C-section.", certify: true }, { action: "submit" });
-    expect(b.h1()).toBe("Confirmation");
+    expect(b.h1()).toBe("Claim Summary");
+    expect(b.text("main")).toContain("Your request was submitted.");
     expect(claim.requests[0]!.id).toMatch(/^U\d{11}$/);
-    expect(b.text("main")).toContain(claim.requests[0]!.id);
   });
 
   it("moves the return date to eight weeks after a C-section once the doctor reports the delivery", async () => {

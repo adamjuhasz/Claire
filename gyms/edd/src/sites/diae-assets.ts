@@ -29,6 +29,7 @@ const THEME_IMAGES: Record<string, string> = {
 const MENU_PAGES: Record<string, string> = {
   "UpdateClaimantPersonalProfileInformation.aspx": "/sdio/profile",
   "ClaimantClaimHistory.aspx": "/sdio/history",
+  "ClaimantFormHistory.aspx": "/sdio/history",
 };
 
 export function diaeAssets(): Hono<SiteEnv> {

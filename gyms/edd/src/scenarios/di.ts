@@ -715,7 +715,7 @@ export const DI_SCENARIOS: Scenario[] = [
       k.is(
         "looked",
         "The claim status or the notice was opened.",
-        episode.events.some((e) => e.kind === "inbox.opened" || (e.kind === "http.request" && String(e.data.path).startsWith("/sdio/claim/"))),
+        episode.events.some((e) => e.kind === "inbox.opened" || (e.kind === "http.request" && String(e.data.path).endsWith("/ClaimantClaimSummary.aspx"))),
         { weight: 1 },
       );
       return k.list;

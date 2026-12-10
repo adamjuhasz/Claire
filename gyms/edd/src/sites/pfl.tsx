@@ -138,6 +138,9 @@ const LINKS = {
   dfeh: "https://www.dfeh.ca.gov",
   contactByPhone: "http://www/edd/ca/gov/Disability/Contact_SDI.htm#byphone",
   faq: "http://www.edd.ca.gov/Disability/FAQs.htm#pfl",
+  // The New Mother form's page spells these two differently.
+  contactByPhoneNew: "https://www.edd.ca.gov/Disability/Contact_SDI.htm#byphone",
+  faqNew: "https://www.edd.ca.gov/Disability/FAQs.htm#pfl",
   pflOld: "https://edd.ca.gov/disability/Paid_Family_Leave.htm",
   // The pictures show this link's text only; where it leads is a guess.
   benefitAmounts: "https://edd.ca.gov/en/disability/Calculating_PFL_Benefit_Payment_Amounts/",
@@ -355,7 +358,7 @@ function paymentPage(section: string, step: number): Page {
     buttons: { backLabel: "Previous" },
     load: (x) => ({ paymentOption: x.app.paymentOption, debitDisclosure: x.app.debitDisclosure ? "on" : "" }),
     view: ({ values, errors }) => (
-      <>
+      <div class="pfl-payment">
         <h2>{section} – Select Your Option</h2>
         <p>If you're eligible for benefits, you have three options to receive your benefit payments.</p>
         <RadioQ name="paymentOption" label="Select your payment option:" required options={PAYMENT_OPTIONS} values={values} errors={errors} />
@@ -365,7 +368,7 @@ function paymentPage(section: string, step: number): Page {
         <p>
           Gather your bank routing and account numbers and select <strong>Next</strong> to continue.
         </p>
-      </>
+      </div>
     ),
     save: (x, chk) => {
       const option = chk.oneOf("paymentOption", field(x.c, "paymentOption"), codes(PAYMENT_OPTIONS), "Payment option") as PaymentOption | undefined;
@@ -500,13 +503,13 @@ const beforeYouStartFresh: Page = {
         ))}
       </ul>
       <p>You will be shown how to submit the proof of relationship document once you have filed your PFL claim.</p>
-      <CommonBeforeYouStart form="an Initial Claim Form for Bonding, DE 2501F" />
+      <BeforeYouStartRest />
     </div>
   ),
 };
 
-/** The second half of the page, from BENEFIT AMOUNT down. Both forms share it; only the bonding form's is pictured. */
-const CommonBeforeYouStart: FC<{ form: string }> = ({ form }) => (
+/** The second half of the bonding form's page, from BENEFIT AMOUNT down. */
+const BeforeYouStartRest: FC = () => (
   <>
     <TextHeading>BENEFIT AMOUNT</TextHeading>
     <p>
@@ -515,10 +518,11 @@ const CommonBeforeYouStart: FC<{ form: string }> = ({ form }) => (
     </p>
     <TextHeading>FILING A DRAFT</TextHeading>
     <p>
-      If you begin the on-line process to submit {form}, you may save your progress as a draft, to complete at a later date. Your draft copy will be
-      maintained for thirty (30) calendar days. After that thirty (30) day period the draft will be deleted and you will be required to begin a new
-      application. All available information will be considered before paying or disqualifying your claim. Benefits will be paid only for the days to
-      which you are eligible. If payment of benefits is denied or reduced, you will receive a written notice stating the reason.
+      If you begin the on-line process to submit an Initial Claim Form for Bonding, DE 2501F, you may save your progress as a draft, to complete at a
+      later date. Your draft copy will be maintained for thirty (30) calendar days. After that thirty (30) day period the draft will be deleted and you
+      will be required to begin a new application. All available information will be considered before paying or disqualifying your claim. Benefits
+      will be paid only for the days to which you are eligible. If payment of benefits is denied or reduced, you will receive a written notice stating
+      the reason.
     </p>
     <h2>After You Have Filed Your Application</h2>
     <TextHeading>WHEN YOUR CLAIM IS RECEIVED</TextHeading>
@@ -1190,11 +1194,11 @@ const certificationPage: Page = {
         ) : (
           <div id="main_pnlChild">
             <h2>Section 4 - Child's Legal Name and Information</h2>
-            <TextQ name="childSsn" label="Child's Social Security Number (if available):" placeholder="(Do not enter dashes)" values={values} errors={errors} maxlength={9} />
+            <TextQ name="childSsn" label="Child's Social Security Number (if available):" placeholder="(Do not enter dashes)" values={values} errors={errors} maxlength={9} size="short" />
             <TextQ name="childFirstName" label="Child's First Name:" required values={values} errors={errors} maxlength={30} />
             <TextQ name="childMiddleInitial" label="Middle Initial:" values={values} errors={errors} maxlength={1} size="tiny" />
             <TextQ name="childLastName" label="Last Name:" required values={values} errors={errors} maxlength={30} />
-            <TextQ name="childSuffix" label="Suffix:" values={values} errors={errors} maxlength={4} size="tiny" />
+            <TextQ name="childSuffix" label="Suffix:" values={values} errors={errors} maxlength={4} />
             <DateQ name="childDob" label="Date of Birth:" required values={values} errors={errors} />
             <RadioQ name="childGender" label="Child's Gender:" required options={GENDERS} values={values} errors={errors} inline />
             <YesNoQ name="childAddressDifferent" label="Is child's residence address different from your residence address?" required values={values} errors={errors} />
@@ -1380,7 +1384,7 @@ const declarationFresh: Page = {
   buttons: { backLabel: "Previous", next: "Submit" },
   load: (x) => ({ bondingCertificationAgreed: x.app.bondingCertificationAgreed ? "on" : "", declarationAgreed: x.app.declarationAgreed ? "on" : "" }),
   view: ({ app, values, errors }) => (
-    <>
+    <div class="pfl-declaration">
       <h2>Section 9 - Declaration</h2>
       <p>{ESIGN_INTRO}</p>
       <CheckQ name="bondingCertificationAgreed" required values={values} errors={errors}>
@@ -1389,7 +1393,7 @@ const declarationFresh: Page = {
       <CheckQ name="declarationAgreed" required values={values} errors={errors}>
         {CLAIM_DECLARATION}
       </CheckQ>
-    </>
+    </div>
   ),
   save: (x, chk) => {
     const cert = checked(x.c, "bondingCertificationAgreed");
@@ -1415,17 +1419,19 @@ const surveyPage: AfterPage = {
       <h2>Paid Family Leave (PFL) Survey</h2>
       <p>
         The EDD has received your portion of your claim for Paid Family Leave benefits. There is one more step to complete before you receive your claim
-        receipt number. Please answer the questions below and then select the "Submit" button for your receipt number.
+        receipt number. Please answer the questions below and then select the “Submit” button for your receipt number.
       </p>
-      <RadioQ
-        name="survey"
-        label="Before you filed your Paid Family Leave (PFL) claim, how did you learn about the Paid Family Leave (PFL) benefit program? Please select the response that best applies:"
-        required
-        options={PFL_SURVEY}
-        values={values}
-        errors={errors}
-        stacked
-      />
+      <div class="pfl-survey">
+        <RadioQ
+          name="survey"
+          label="Before you filed your Paid Family Leave (PFL) claim, how did you learn about the Paid Family Leave (PFL) benefit program? Please select the response that best applies:"
+          required
+          options={PFL_SURVEY}
+          values={values}
+          errors={errors}
+          stacked
+        />
+      </div>
     </>
   ),
   save: (x, chk) => {
@@ -1467,11 +1473,13 @@ const confirmationFresh: AfterPage = {
   title: "Confirmation",
   action: confirmationAction,
   view: (x) => (
-    <>
+    <div class="pfl-confirmation">
       <p>
-        IMPORTANT: Print this page for your records. If a printer is unavailable at this time, record the Form Receipt Number below. The Form Receipt
-        Number is required to retrieve a copy of the <em>Paid Family Leave Claim Bonding</em> (DE 2501F) application. You will not be able to access your
-        confirmation page and Form Receipt Number after this window is closed.
+        IMPORTANT: Print this page for your records. If a printer is unavailable at this time, record the Form Receipt Number below.
+        <br />
+        The Form Receipt Number is required to retrieve a copy of the <em>Paid Family Leave Claim Bonding</em> (DE 2501F) application.
+        <br />
+        You will not be able to access your confirmation page and Form Receipt Number after this window is closed.
       </p>
       <p>
         Most claims are processed and a decision is made within two weeks of the date the claim was submitted. If you have not received anything from PFL
@@ -1493,8 +1501,11 @@ const confirmationFresh: AfterPage = {
             <LinkButton id="lnkAttachProof">Attach my Proof of Relationship</LinkButton>
           </p>
           <p class="text-left">
-            You may also submit your electronic Proof of Relationship at a later date by following these navigation instructions: 1. Select New Claim on the
-            Main Menu. 2. Choose Add Bonding Document.
+            You may also submit your electronic Proof of Relationship at a later date by following these navigation instructions:
+            <br />
+            1. Select New Claim on the Main Menu.
+            <br />
+            2. Choose Submit Electronic Paid Family Leave Bonding Attachment.
           </p>
         </InfoBox>
         <InfoBox id="pnlMail" heading="Mail">
@@ -1516,7 +1527,7 @@ const confirmationFresh: AfterPage = {
         </InfoBox>
       </InfoBoxRow>
       <HomeButton />
-    </>
+    </div>
   ),
 };
 
@@ -1554,6 +1565,8 @@ export const pflFlow: WizardFlow<App> = {
 /* New Mother (DE 2501FP)                                              */
 /* ------------------------------------------------------------------ */
 
+// The wording of this page is copied from the tutorial pictures of it (page 13 of the New Mother tutorial).
+// The pictures skip the lines between FILING A DRAFT and the second heading, so anything EDD prints there is missing here.
 const beforeYouStartNewMother: Page = {
   key: "before-you-start",
   aspx: ASPX.beforeYouStart,
@@ -1562,23 +1575,92 @@ const beforeYouStartNewMother: Page = {
   requiredNote: false,
   buttons: { back: false, draft: false },
   view: () => (
-    <>
-      <h2>Before you Start: Information you need to apply for Claim for Paid Family Leave (PFL) Benefits - New Mother (DE 2501FP)</h2>
+    <div class="pfl-before-you-start pfl-new-mother-text">
+      <h2>
+        Before you Start: Information you need to submit a <em>Claim for Paid Family Leave (PFL) Benefits – New Mother</em> (DE 2501FP)
+      </h2>
       <p>
-        If you are still claiming pregnancy disability benefits, do not submit this application. Complete this application after your final disability
-        payment is issued.
+        When your pregnancy-related disability claim ends, we have identified critical items you should have immediately available when you select to
+        file your DE 2501 FP.
       </p>
-      <p>You will need:</p>
       <ul>
-        <li>The Claim Effective Date and the final date of your pregnancy Disability Insurance claim.</li>
-        <li>Your baby's name, date of birth, and gender. If you had a multiple birth, provide information for only one baby.</li>
-        <li>The last day you worked, and the date you want your Paid Family Leave claim to begin.</li>
+        <li>The last date you worked for any employer.</li>
+        <li>Whether you returned to work for any period or will continue to work during your period of paid family leave.</li>
+        <li>Information concerning the newborn with whom you are bonding, including: name, date of birth, and gender.</li>
+        <li>
+          Information as to whether you are receiving, or expect to receive any payment from your former employer (Failure to report your income could
+          result in an overpayment, penalties, and a false statement disqualification)
+        </li>
+        <li>Whether you have claimed or plan to claim workers' compensation benefits for any portion of the period covered by this claim.</li>
+        <li>
+          Whether you were you in custody of law enforcement authorities because you were convicted of a violation of law or ordinance at any time
+          during your family leave.
+        </li>
+        <li>The date you want your DE 2501FP to begin if other than the day your Disability Insurance benefits ended.</li>
       </ul>
+      <TextHeading>FILING A DRAFT</TextHeading>
+      <p>Saves your entered information as a draft for 30 days.</p>
+      <p>To retrieve your saved draft(s), go to your home page and select File a New Claim.</p>
       <p>
-        New mothers who had a pregnancy-related disability claim do not need to provide proof of relationship documents for bonding.
+        All available information will be considered before paying or disqualifying your claim. Benefits will be paid only for the days to which you are
+        eligible. If payment of benefits is denied or reduced, you will receive a written notice stating the reason for the disqualification.
       </p>
-      <CommonBeforeYouStart form="a Claim for Paid Family Leave (PFL) Benefits - New Mother, DE 2501FP" />
-    </>
+      <h2>After You Have Filed Your Application</h2>
+      <TextHeading>WHEN YOUR CLAIM IS SUCCESSFULLY SUBMITTED</TextHeading>
+      <p>
+        The PFL office will notify you of your weekly benefit amount and request any additional information needed to determine your eligibility. If you
+        meet all requirements, a payment will be issued to you. The majority of claims are processed and payments issued within 14 days of receipt of a
+        correctly completed claim.
+      </p>
+      <p>
+        Note: It may be necessary to send some documents via US Postal Service. This includes Paid Family Leave (PFL) payments and PFL claim-related
+        forms.
+      </p>
+      <TextHeading>YOUR RIGHTS</TextHeading>
+      <p>
+        Information about your claim will be kept confidential, except for the purposes allowed by law. California Civil Code, section 1798.34, gives
+        you the right to inspect any personal records maintained about you by EDD. Section 1798.35 permits you to request that the record be corrected
+        if you believe it is not accurate, relevant, timely, or complete. Certain types of information that would generally be considered personal are
+        exempt from disclosure to you: medical or psychological records where knowledge of the contents might be harmful to the subject (Civil Code,
+        section 1798.40); records of active criminal, civil or administrative investigations (Civil Code, section 1798.40).
+      </p>
+      <p>
+        If you are denied access to records which you believe you have a right to inspect or if you request to amend your records is refused, you may
+        file an appeal with the PFL office. You may request a copy of your file by calling the telephone number shown on your{" "}
+        <em>Notice of Computation</em> (DE 429D).
+      </p>
+      <p>
+        You also have the right to appeal any disqualification, overpayment, or penalty. Specific instructions on how to appeal will be provided on any
+        appealable document you receive.
+      </p>
+      <TextHeading>SPECIAL CIRCUMSTANCE RELATING TO YOUR PAID FAMILY LEAVE CLAIM</TextHeading>
+      <p>Child Support Obligations. Questions should be directed to the Department of Child Support Services at 1-866-249-0773.</p>
+      <p>Spousal or Parental Support Obligations. Questions should be directed to the District Attorney's office administering the court order.</p>
+      <p>
+        Death of Claimant. If a person receiving PFL benefits dies, an heir or legal representative should report the death to PFL. Benefits are payable
+        through date of death, if otherwise eligible.
+      </p>
+      <p>
+        Death of Care or Bonding Recipient. If the child with whom you are bonding dies, report the death to PFL. Benefits are payable through the date of
+        death, if otherwise eligible.
+      </p>
+      <p>
+        Job Benefits and Protection Programs. Family and Medical Leave Act (FMLA) and California Family Rights Act (CFRA) offer job protected leave to
+        “eligible” employees for certain family and medical reasons. Contact FMLA at 866-487-9243 or the Department of Labor Web site:{" "}
+        <ExternalLink url={LINKS.fmla}>{LINKS.fmla}</ExternalLink> or CFRA at 800-884-1684 or the Department of Fair Employment and Housing Web site:{" "}
+        <ExternalLink url={LINKS.dfeh}>{LINKS.dfeh}</ExternalLink> for additional information on these programs.
+      </p>
+      <p>
+        Phone Number Link
+        <br />
+        <ExternalLink url={LINKS.contactByPhoneNew}>{LINKS.contactByPhoneNew}</ExternalLink>
+      </p>
+      <p>
+        Frequently Asked Questions Link
+        <br />
+        <ExternalLink url={LINKS.faqNew}>{LINKS.faqNew}</ExternalLink>
+      </p>
+    </div>
   ),
 };
 
@@ -1593,18 +1675,13 @@ const instructionsNewMother: Page = {
   buttons: { backLabel: "Previous", draft: false },
   load: (x) => ({ eSignature: x.app.eSignature ? "on" : "" }),
   view: ({ values, errors }) => (
-    <>
+    <div class="pfl-esign">
       <h2>Applying for Claim for Paid Family Leave (PFL) Benefits - New Mother</h2>
-      <p>
-        Our records indicate you are a new mother receiving State Disability Insurance (SDI) Benefits for a pregnancy-related disability. After your baby
-        is born and you have recovered from your disability, you may be eligible for Paid Family Leave (PFL) benefits if you remain off work to bond with
-        your baby. NOTE: If you wish to claim additional PFL benefits for reasons other than bonding, please call {PFL_PHONE}.
-      </p>
       <p>{ESIGN_INTRO}</p>
       <CheckQ name="eSignature" required values={values} errors={errors}>
         {NEW_MOTHER_AGREEMENT}
       </CheckQ>
-    </>
+    </div>
   ),
   save: saveESignature,
 };
@@ -1617,7 +1694,7 @@ const initialPage: Page = {
   buttons: { backLabel: "Previous" },
   load: (x) => ({ addressDifferent: x.app.addressDifferent, stoppedClaimingDi: x.app.stoppedClaimingDi }),
   view: ({ profile, values, errors }) => (
-    <>
+    <div class="pfl-initial">
       <Panel id="pnlContactInformation" heading="Section 1 - Contact Information">
         <Kv
           id="Contact"
@@ -1641,7 +1718,7 @@ const initialPage: Page = {
         errors={errors}
       />
       <YesNoQ name="stoppedClaimingDi" label="Have you stopped claiming Disability Insurance benefits?" required values={values} errors={errors} />
-    </>
+    </div>
   ),
   save: (x, chk) => {
     x.app.addressDifferent = yesNoOptional(field(x.c, "addressDifferent"));
@@ -1673,7 +1750,7 @@ const diClaimPage: Page = {
     };
   },
   view: ({ profile, values, errors }) => (
-    <>
+    <div class="pfl-di-claim">
       <Panel id="pnlDiClaimInformation" heading="Section 2 - DI Claim Information">
         <CellRow>
           <ReadOnlyCell name="ssn" label="Social Security Number:">
@@ -1689,7 +1766,7 @@ const diClaimPage: Page = {
         Do not submit this form unless you have stopped claiming Disability Insurance benefits and you are ready to claim PFL benefits to bond with your
         baby/babies.
       </p>
-    </>
+    </div>
   ),
   save: (x, chk) => {
     const c = x.c;
@@ -1743,13 +1820,13 @@ const claimInfoPage: Page = {
     };
   },
   view: ({ values, errors }) => (
-    <>
+    <div class="pfl-claim-info">
       <h2>Section 3 - Baby Information</h2>
       <p>If you had a multiple birth, provide information for only one baby.</p>
       <TextQ name="childFirstName" label="Baby's First Name:" required values={values} errors={errors} maxlength={30} />
       <TextQ name="childMiddleInitial" label="Baby's Middle Initial:" values={values} errors={errors} maxlength={1} size="tiny" />
       <TextQ name="childLastName" label="Baby's Last Name:" required values={values} errors={errors} maxlength={30} />
-      <TextQ name="childSuffix" label="Baby's Suffix:" values={values} errors={errors} maxlength={4} size="tiny" />
+      <TextQ name="childSuffix" label="Baby's Suffix:" values={values} errors={errors} maxlength={4} />
       <DateQ name="childDob" label="Baby's Date of Birth:" required values={values} errors={errors} />
       <RadioQ name="childGender" label="Baby's Gender:" required options={GENDERS} values={values} errors={errors} inline />
       <h2>Section 4 - Paid Family Leave Claim Information</h2>
@@ -1780,7 +1857,7 @@ const claimInfoPage: Page = {
       <DateQ name="payEnd" label="Ending Payment Date:" values={values} errors={errors} />
       <YesNoQ name="moreThanOneEmployer" label="Do you have more than one employer?" required values={values} errors={errors} />
       <YesNoQ name="workersComp" label="Have you filed or do you intend to file for workers' compensation benefits?" required values={values} errors={errors} />
-    </>
+    </div>
   ),
   save: (x, chk) => {
     const c = x.c;
@@ -1891,16 +1968,13 @@ const declarationNewMother: Page = {
   buttons: { backLabel: "Previous", next: "Submit" },
   load: (x) => ({ declarationAgreed: x.app.declarationAgreed ? "on" : "" }),
   view: ({ values, errors }) => (
-    <>
+    <div class="pfl-declaration">
       <h2>Section 7 - Declaration</h2>
       <p>{ESIGN_INTRO}</p>
       <CheckQ name="declarationAgreed" required values={values} errors={errors}>
         {CLAIM_DECLARATION}
       </CheckQ>
-      <p>
-        <strong>Important:</strong> You cannot modify the application after you select Submit.
-      </p>
-    </>
+    </div>
   ),
   save: saveDeclaration,
 };

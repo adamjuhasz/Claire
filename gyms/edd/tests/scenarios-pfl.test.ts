@@ -120,6 +120,39 @@ describe("bonding application pages", () => {
     expect(controls(b, "occupation")[0]?.getAttribute("name")).toBe("ctl00$main$frmPFLEmploymentInformation$prtOccupation$ctl00$txtValue");
   });
 
+  it("prints the two text pages before the form as the tutorial pictures show them", async () => {
+    const t = await startTrial("pfl-father-bonding");
+    const b = t.browser;
+    await loginAs(t, DANIEL);
+    await startPfl(t);
+    await b.submit({ motherBonding: "N", receivedPregnancyDi: "N" });
+    expectPage(b, "before-you-start", "prescreen");
+    expect(b.all("main .pfl-before-you-start h2")).toEqual([
+      "Before you Start: Information you need to apply for Paid Family Leave (PFL) Initial Claim Form for Bonding (DE 2501F)",
+      "After You Have Filed Your Application",
+    ]);
+    expect(b.all("main .text-heading")).toEqual([
+      "PROOF OF RELATIONSHIP FOR BONDING",
+      "BENEFIT AMOUNT",
+      "FILING A DRAFT",
+      "WHEN YOUR CLAIM IS RECEIVED",
+      "YOUR RIGHTS",
+      "SPECIAL CIRCUMSTANCES RELATING TO YOUR PAID FAMILY LEAVE CLAIM",
+    ]);
+    expect(b.all("main .pfl-before-you-start > ul:first-of-type li")).toHaveLength(12);
+    await b.submit({});
+    expectPage(b, "instructions", "before you start");
+    expect(b.all("main .text-heading")).toEqual(["BONDING CLAIMS:", "BASIC ELIGIBILITY:", "INELIGIBILITY:", "FRAUD:", "YOUR RESPONSIBILITIES:"]);
+    expect(b.all("main p strong").filter((s) => /:$/.test(s) && !/CLAIMS|ELIGIBILITY|FRAUD|RESPONSIBILITIES/.test(s))).toEqual([
+      "PAYMENT OF BENEFITS:",
+      "TAXABILITY OF BENEFITS:",
+      "OVERPAYMENT:",
+      "DISQUALIFICATION:",
+    ]);
+    // The real page's own slip, kept as pictured.
+    expect(b.all("main .checkbox-row label")[0]).toContain("knowingly withhold of a material fact");
+  });
+
   it("takes one employer on the Employment Information page, with no search and no list", async () => {
     const { t, plan, b } = await atEmployment();
     expect(b.all("#main_pnlEmploymentInformation h2")).toEqual(["Your Employment Details", "Employer Information"]);
