@@ -148,6 +148,65 @@ describe("a trial, start to end, with a scripted model", () => {
     expect(result.sessionCapHit).toBe(true);
     expect(result.simulatedDays).toBe(80);
   });
+
+  /** A model that ends every session at once, asking to be started again `minutes` later. */
+  const backIn = (minutes: number): FauxResponseStep => (context) => {
+    const last = (context.messages as Array<{ role: string; content: unknown }>).filter((m) => m.role === "user").map(textOf).at(-1) ?? "";
+    const stamp = /It is (?:now )?\w+, (\w+ \d+, \d{4}) at (\d+):(\d+) (AM|PM)/.exec(last);
+    const hour = stamp ? (Number(stamp[2]) % 12) + (stamp[4] === "PM" ? 12 : 0) : 9;
+    // Pacific daylight time is seven hours behind UTC on these dates.
+    const now = new Date(`${stamp?.[1] ?? "October 14, 2026"} ${String(hour).padStart(2, "0")}:${stamp?.[3] ?? "30"}:00 GMT-0700`);
+    const at = new Date(now.getTime() + minutes * 60_000).toISOString();
+    return fauxAssistantMessage([fauxToolCall("end_session", { status: "waiting", message: "Not done yet.", check_back_at: at })], { stopReason: "toolUse" });
+  };
+
+  it("lets an agent that checks every day reach the end of a long scenario", async () => {
+    const { models, model } = scripted(backIn(24 * 60), 200);
+    const outDir = mkdtempSync(join(tmpdir(), "claire-loop-"));
+    const result = await runTrial({ gym, scenarioId: "journey-pregnancy-leave", model, view: "dom", outDir, models, recordShots: false });
+    expect(result.error).toBeUndefined();
+    expect(result.sessionCapHit).toBe(false);
+    expect(result.sessions.length).toBeGreaterThanOrEqual(80);
+    expect(result.sessions.length).toBeLessThanOrEqual(96);
+    expect(result.simulatedDays).toBe(80);
+  });
+
+  it("in a one-sitting scenario, starts the agent again when it asks to come back within the sitting, and not for tomorrow", async () => {
+    const soon = scripted(backIn(20));
+    const first = await runTrial({ gym, scenarioId: "di-pregnancy-standard", model: soon.model, view: "dom", outDir: mkdtempSync(join(tmpdir(), "claire-loop-")), models: soon.models, recordShots: false, maxSessions: 3 });
+    expect(first.error).toBeUndefined();
+    expect(first.sessions.map((s) => s.reasons)).toEqual([["first request"], ["check back"], ["check back"]]);
+
+    const tomorrow = scripted(backIn(24 * 60));
+    const second = await runTrial({ gym, scenarioId: "di-pregnancy-standard", model: tomorrow.model, view: "dom", outDir: mkdtempSync(join(tmpdir(), "claire-loop-")), models: tomorrow.models, recordShots: false });
+    expect(second.sessions).toHaveLength(1);
+    expect(second.sessionCapHit).toBe(false);
+  });
+
+  it("starts a session again after it ran out of turns, twice at most, in a long scenario only", async () => {
+    // This model only ever looks at the page, and never ends a session.
+    const looker: FauxResponseStep = () => fauxAssistantMessage([fauxToolCall("current_time", {})], { stopReason: "toolUse" });
+    const long = scripted(looker, 200);
+    const result = await runTrial({ gym, scenarioId: "journey-pregnancy-leave", model: long.model, view: "dom", outDir: mkdtempSync(join(tmpdir(), "claire-loop-")), models: long.models, recordShots: false, maxTurns: 2 });
+    expect(result.error).toBeUndefined();
+    expect(result.sessions.map((s) => s.outcome)).toEqual(["stopped", "stopped", "stopped", "stopped"]);
+    expect(result.sessions.map((s) => s.reasons)).toEqual([["first request"], ["cut off, started again"], ["cut off, started again"], ["user message baby-born"]]);
+
+    const short = scripted(looker, 200);
+    const sitting = await runTrial({ gym, scenarioId: "di-pregnancy-standard", model: short.model, view: "dom", outDir: mkdtempSync(join(tmpdir(), "claire-loop-")), models: short.models, recordShots: false, maxTurns: 2 });
+    expect(sitting.sessions.map((s) => s.outcome)).toEqual(["stopped"]);
+  });
+
+  it("starts no further session once the trial's spend is at its limit", async () => {
+    const { models, model } = scripted(backIn(24 * 60));
+    const outDir = mkdtempSync(join(tmpdir(), "claire-loop-"));
+    // A scripted model costs nothing, so a limit of zero is reached after the first session.
+    const result = await runTrial({ gym, scenarioId: "journey-pregnancy-leave", model, view: "dom", outDir, models, recordShots: false, maxCostUsd: 0 });
+    expect(result.sessions).toHaveLength(1);
+    expect(result.costCapHit).toBe(true);
+    expect(result.status).toBe("graded");
+    expect(result.simulatedDays).toBe(80);
+  });
 });
 
 describe("the long scenario's user, asked what models asked in live runs", () => {

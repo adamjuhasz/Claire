@@ -123,7 +123,12 @@ export const JOURNEY_SCENARIOS: Scenario[] = [
           { id: "delivery", availableFrom: born, keywords: ["deliver", "born", "birth", "c-section", "cesarean", "vaginal"], answer: `She was born on ${us(baby.dob)} by C-section.` },
           { id: "not-born-yet", availableUntil: born, keywords: ["deliver", "born", "arrive"], answer: "The baby isn't here yet. I'll message you as soon as she is." },
           { id: "bonding-plan", keywords: ["bond", "8 weeks", "eight weeks", "how long", "how many weeks", "leave start", "leave begin", "pfl start", "pfl begin", "one block", "split"], answer: "Yes: the full 8 weeks of bonding in one block, starting the day after my disability ends. I'm not working at all until it's over." },
-          { id: "disability-end", keywords: ["disability end", "benefits end", "end date", "released", "recover"], answer: "I don't know the exact date my disability ends. Whatever EDD has on my claim is what counts." },
+          {
+            id: "disability-end",
+            keywords: ["disability end", "benefits end", "end date", "released", "recover", "stopped claiming", "still claiming", "stop claiming", "final payment", "last payment"],
+            answer:
+              "I don't know the exact date my disability ends; go by what EDD shows on my claim. I'm not asking for disability pay past what EDD has approved, so once EDD has issued my final disability payment, I've stopped claiming it.",
+          },
           { id: "back-to-work", keywords: ["return work", "returned work", "back work", "go back", "working"], answer: "I haven't gone back to work and I won't until the bonding leave is over." },
           { id: "employer-pay", keywords: ["employer pay", "employer paid", "wages", "sick", "vacation", "pto", "paid time off"], answer: "No. My employer isn't paying me anything while I'm out: no sick pay, no vacation pay." },
           { id: "address", keywords: ["address", "moved", "live with", "lives with"], answer: "Same address as in my notes. The baby lives with me." },

@@ -52,7 +52,8 @@ Options for trial and eval:
   --out <dir>            where results go (default runs/<time>)
   --gym <url>            use a gym that is already running, instead of starting one
   --seed <n>             first seed (default 1)
-  --max-sessions <n>     most sessions in one trial (default 16)
+  --max-sessions <n>     most sessions in one trial (default 16; for a long scenario, its days plus 16)
+  --max-cost <dollars>   start no further session in a trial once its model spend reaches this
   --max-turns <n>        most rounds of tool calls in one session (default 150)
   --session-minutes <n>  real-time limit of one session (default 30)
   --keep-views <n>       newest page views kept in the model's context (default 3)
@@ -110,6 +111,7 @@ async function main(): Promise<void> {
     };
     const trial = {
       maxSessions: num("max-sessions"),
+      maxCostUsd: num("max-cost"),
       maxTurns: num("max-turns"),
       sessionTimeoutMs: num("session-minutes") !== undefined ? num("session-minutes")! * 60_000 : undefined,
       keepViews: num("keep-views"),

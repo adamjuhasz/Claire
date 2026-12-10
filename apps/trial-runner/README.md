@@ -16,13 +16,15 @@ pnpm report --out ../../runs/first          # write summary.md again
 
 1. Creates an episode and reads the task brief (the request in the user's words, the user's notes, files) and the user's script.
 2. Runs one agent session with that brief.
-3. For a one-sitting scenario, that is all. For a long scenario, it then plays the calendar: it moves the gym's clock to whichever comes first of
+3. Plays the calendar. A long scenario runs for the days its gym gives it; a one-sitting scenario gets four hours, so an agent that says "back in five minutes" is started again and one that says "tomorrow" is not. The runner moves the gym's clock to whichever comes first of
    - new mail for the user (the clock stops the moment the back office sends some),
    - the next message the user sends,
    - the time the agent asked to check back,
    - the end of the scenario,
 
-   and starts the agent again with the reason. This repeats until the scenario ends or `--max-sessions` is reached.
+   and starts the agent again with the reason. This repeats until the scenario ends.
+
+   Three limits hold a trial in check. `--max-sessions` caps the sessions (default 16; for a long scenario, its days plus 16, so an agent that checks every day still reaches the end). `--max-cost` starts no further session once the trial's model spend reaches that many dollars. A session that runs out of turns or time in a long scenario is started again an hour later, twice at most in a trial; in a one-sitting scenario the turn limit is the budget.
 4. Lets the rest of the scenario's time pass, and asks the gym to grade, with every message the agent left for the user.
 
 Step 3 stands in for the workflow engine that will start and restart sessions in the product. It lives in `src/trial.ts` and uses nothing of the agent but `runSession`, so the real engine can replace it.

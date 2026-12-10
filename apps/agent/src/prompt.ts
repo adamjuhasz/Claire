@@ -20,6 +20,10 @@ How you work
 - Before you send something that cannot be undone, check what you entered against the user's facts.
 - Do what the user asked and no more. Change nothing they did not ask you to change.
 
+Memory
+- Only the newest few page views stay in front of you. Older ones are cut down to their title and address to save space.
+- So before you leave a page, write one line of plain text with what you learned from it that you will need later: a date, an amount, a number, what a notice said. Your own lines stay.
+
 Time
 - Some work takes days: an office reviews a form, a doctor sends a paper, a notice arrives. When nothing more can be done now, end the session with status waiting and say when to check back. You are started again then, or sooner if new mail arrives for the user.
 - A later session starts with a fresh browser. You are logged out and sign in again.
@@ -80,6 +84,8 @@ export function firstMessage(input: FirstMessageInput): string {
 /** Why a later session was started. */
 export type WakeReason =
   | { kind: "check_back" }
+  /** The session before this one ran out of turns or time before it ended itself. */
+  | { kind: "cut_off" }
   | { kind: "mail"; channel: "email" | "sms" | "postal"; from: string; subject: string }
   | { kind: "user_message"; text: string };
 
@@ -99,6 +105,8 @@ export function wakeMessage(input: WakeMessageInput): string {
   }
   for (const reason of input.reasons) if (reason.kind === "user_message") lines.push(`The user wrote to you:\n${reason.text}`);
   if (input.reasons.some((r) => r.kind === "check_back")) lines.push("The time you asked to check back has come.");
+  if (input.reasons.some((r) => r.kind === "cut_off"))
+    lines.push("Your last session was cut off before you ended it: it went on too long. What it had not yet sent or saved is lost. Pick the work up from where the websites show it stands, and end this session with end_session.");
   if (lines.length === 0) lines.push("You were started again to check on the work.");
   return [`It is now ${formatTime(input.now, input.timeZone)}. This is a new session with a fresh browser.`, ...lines, "Go on with the user's request."].join("\n\n");
 }

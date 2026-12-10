@@ -222,7 +222,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
   const started = Date.now();
   const timeZone = options.timeZone ?? DEFAULT_TIME_ZONE;
   const now = options.now ?? (() => new Date());
-  const keepViews = Math.max(1, options.keepViews ?? 3);
+  const keepViews = Math.max(1, options.keepViews ?? 4);
   const recordShots = options.recordShots ?? true;
   mkdirSync(options.stateDir, { recursive: true });
   const shotsDir = join(options.stateDir, "shots");

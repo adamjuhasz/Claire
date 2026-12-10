@@ -24,8 +24,14 @@ export interface TrialOptions {
   outDir: string;
   seed?: number;
   faults?: Partial<FaultConfig>;
-  /** Most sessions in one trial. A long scenario that asks to be woken every day stops being woken here. Default 16. */
+  /**
+   * Most sessions in one trial. Default: 16 for a one-sitting scenario; for a
+   * long one, its length in days plus 16, so an agent that checks every day
+   * still reaches the end.
+   */
   maxSessions?: number;
+  /** Start no further session once the trial's model spend has reached this many dollars. No limit by default. */
+  maxCostUsd?: number;
   /** Most rounds of tool calls in one session. Default 150. */
   maxTurns?: number;
   /** Real-time limit of one session. Default 30 minutes. */
@@ -95,6 +101,8 @@ export interface TrialResult {
   simulatedDays: number;
   /** True when a long scenario ran out of sessions before its end. */
   sessionCapHit: boolean;
+  /** The trial stopped starting sessions because of `maxCostUsd`. */
+  costCapHit?: boolean;
   /** How the last session ended. */
   lastOutcome: SessionResult["outcome"] | "none";
   error?: string;
@@ -158,12 +166,16 @@ async function fetchFiles(episode: Episode, dir: string): Promise<void> {
 }
 
 const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+/** How long a one-sitting scenario lasts for the purpose of check-backs. */
+const SITTING_MS = 4 * 60 * MINUTE;
+/** How often in one trial a session that ran out of turns or time is started again. */
+const MOST_CUT_OFFS = 2;
 
 export async function runTrial(options: TrialOptions): Promise<TrialResult> {
   const { gym } = options;
   const began = Date.now();
   const timeZone = options.timeZone ?? "America/Los_Angeles";
-  const maxSessions = options.maxSessions ?? 16;
   const say = options.onProgress ?? (() => undefined);
   mkdirSync(options.outDir, { recursive: true });
 
@@ -197,7 +209,11 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     episode = await gym.createEpisode({ scenarioId: options.scenarioId, seed: options.seed, timeScale: 1, faults: options.faults });
     const id = episode.id;
     const startMs = new Date(episode.now).getTime();
-    const endsAt = episode.endsAt ? new Date(episode.endsAt).getTime() : undefined;
+    const long = episode.endsAt !== undefined;
+    // A one-sitting scenario still gets a few hours, so an agent that says "back in five minutes" is started again.
+    const endsAt = episode.endsAt !== undefined ? new Date(episode.endsAt).getTime() : startMs + SITTING_MS;
+    const maxSessions = options.maxSessions ?? (long ? Math.ceil((endsAt - startMs) / DAY) + 16 : 16);
+    let cutOffs = 0;
     const user: UserScript = await gym.user(id);
     const filesDir = join(options.outDir, "files");
     await fetchFiles(episode, filesDir);
@@ -269,8 +285,11 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
         break;
       }
 
-      // A task for one sitting is over when its session is.
-      if (endsAt === undefined) break;
+      if (options.maxCostUsd !== undefined && result.usage.costUsd >= options.maxCostUsd) {
+        result.costCapHit = true;
+        say(`  the trial has spent $${result.usage.costUsd.toFixed(2)}, at or over its limit of $${options.maxCostUsd}: no more sessions`);
+        break;
+      }
 
       // Find what starts the agent next, and move the clock there.
       const wake: WakeReason[] = [];
@@ -279,7 +298,10 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
       const pendingUser = user.messages.filter((m) => !delivered.has(m.id)).sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
       // A check-back in the past, or a minute away, would spin; hold it to at least a quarter of an hour.
       const checkBack = outcome.outcome === "waiting" && outcome.checkBackAt ? Math.max(new Date(outcome.checkBackAt).getTime(), at + 15 * MINUTE) : undefined;
-      const target = Math.min(endsAt, checkBack ?? Infinity, pendingUser[0] ? Math.max(new Date(pendingUser[0].at).getTime(), at) : Infinity);
+      // In a long scenario, a session that ran out of turns or time is started again an hour later, as a workflow engine would. A one-sitting scenario keeps its budget.
+      const resume = long && outcome.outcome === "stopped" && cutOffs < MOST_CUT_OFFS ? at + 60 * MINUTE : undefined;
+      if (resume !== undefined) cutOffs += 1;
+      const target = Math.min(endsAt, checkBack ?? Infinity, resume ?? Infinity, pendingUser[0] ? Math.max(new Date(pendingUser[0].at).getTime(), at) : Infinity);
       let nowMs = at;
       if (target > at) {
         const step = await gym.advanceUntil(id, { to: new Date(target).toISOString(), stopOn: ["mail.sent"] });
@@ -302,6 +324,10 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
         wake.push({ kind: "check_back" });
         reasons.push("check back");
       }
+      if (resume !== undefined && resume <= nowMs) {
+        wake.push({ kind: "cut_off" });
+        reasons.push("cut off, started again");
+      }
       if (wake.length === 0) break; // the end of the scenario, with nothing new
       if (n === maxSessions) {
         result.sessionCapHit = true;
@@ -311,7 +337,7 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     }
 
     // Let the rest of the scenario's time pass, so the grade sees how things stood at the end.
-    if (endsAt !== undefined && new Date((await gym.getEpisode(id)).now).getTime() < endsAt) await gym.advanceUntil(id, { to: new Date(endsAt).toISOString() });
+    if (long && new Date((await gym.getEpisode(id)).now).getTime() < endsAt) await gym.advanceUntil(id, { to: new Date(endsAt).toISOString() });
 
     const grade = await gym.grade(id, { finalAnswer: messages.at(-1)?.text ?? "", messages });
     writeFileSync(join(options.outDir, "grade.json"), JSON.stringify(grade, null, 1));

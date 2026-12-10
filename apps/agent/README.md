@@ -41,7 +41,7 @@ The browser tools are the same in every run. What changes is what the model is s
 
 Every action goes through one path (Chrome DevTools Protocol on Playwright's Chromium), whatever the view. A ref is the browser's own id for an element, so `e42` means the same element in the `dom` and `accessibility` views. Differences between views in an eval come from what the model saw, not from how its clicks were carried out.
 
-Old page views are cut from the model's context: the newest three to five stay whole, older ones keep their title and address. `keepViews` sets the number.
+Old page views are cut from the model's context: the newest four to seven stay whole, older ones keep their title and address. `keepViews` sets the number. The prompt tells the model so and asks it to note what it needs from a page before it leaves: a model that did not know went round in circles, reading the same three notices again and again.
 
 ## Tools
 
