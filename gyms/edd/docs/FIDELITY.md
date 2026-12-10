@@ -149,7 +149,7 @@ The DI and PFL claim forms are served as the live site serves them: ASP.NET WebF
 
 **From the saved live page (strong).** The page frame: one `<form id="form">` that posts to its own `.aspx` address, the `__VIEWSTATE` family of hidden fields, `__doPostBack`, control names `ctl00$main$...` with ids `main_...`, the title and error panel ids, `input type="submit"` buttons with class `button mb20`, the master page links and menus, the "Confirm Navigation" and "Automatic Log Out Warning" dialogs with the 25 and 30 minute limits, and which style sheets and scripts load from where.
 
-**From the tutorial pictures (good for looks, silent on markup).** Page order, titles, labels, options, help text, button names and places, the step bar, the tables, and all sizes and spacing. EDD's own `edd.custom.css` and `processbar.css` are not public, so the gym's files of those names are stand-ins measured from the pictures. On the pages that have a picture, gaps agree to within about 3px on a 1280px wide page. Choices the pictures settled: the employer list has "Delete" only; the State list shows two-letter codes; no main menu tab is lit inside a claim; tick boxes carry no red star; "Application Submitted" has "View Application" at the top and no button at the bottom; "Back" sits in the middle on Application Instructions.
+**From the tutorial pictures (good for looks, silent on markup).** Page order, titles, labels, options, help text, button names and places, the step bar, the tables, and all sizes and spacing. EDD's own `edd.custom.css` and `processbar.css` are not public, so the gym's files of those names are stand-ins measured from the pictures. On the pages that have a picture, gaps agree to within about 3px on a 1280px wide page. Choices the pictures settled: the employer list has "Delete" only; the State list shows two-letter codes; no main menu tab is lit inside a claim; a required tick box has its red star to the left of the box; "Application Submitted" has "View Application" at the top and no button at the bottom; "Back" sits in the middle on Application Instructions.
 
 **From convention (a guess).** Everything inside a form step that markup alone would show:
 
@@ -166,7 +166,20 @@ Stand-ins on these pages: the two style sheets above, EDD's page scripts (`edd.c
 
 `tests/webforms.test.ts` pins the addresses, the form frame, control names, the post made by a changed answer, the error panel and the table links. `tests/webforms-ui.test.ts` drives the same pages in Chromium: a click that posts the page back, the Enter key, a table link, the files each page loads, and the direct deposit page.
 
-The main menu on these pages uses SDI Online's real addresses (`ClaimantHome.aspx?__NodeID=200` and so on). Those addresses redirect to the gym's older pages, which still use the gym's own markup and look.
+**The pages that lead into a claim.** SDI Online Home (`ClaimantHome.aspx`), Apply for Benefits (`ClaimantFormsAvailableToSubmit.aspx`), We Found a Past Claim and Saved Drafts (`ClaimantDraftForms.aspx`) are WebForms pages in the same frame, at `/DIAE/Pages/ExternalUser/`. What each rests on:
+
+- Home, Apply for Benefits and We Found a Past Claim follow EDD's 2026 tutorial pictures for wording, order, colours and spacing. Rows agree with the pictures to within about 3px at 1280px wide. The Apply picture is small (628px wide), so its numbers are rougher.
+- The addresses of Home and Apply are real. The Draft address and the past claim address (`PastClaimFound.aspx`) are made up.
+- Ids inside the page body (`main_cmdApply`, `main_gvPendingDIClaims`, `main_cmdApplyDI`, `main_gvDraftForms` and the rest) are the gym's own. So is the choice that Status links and form names post the grid back (`Select$row`) and that the tables keep their header when empty; no picture shows an empty table.
+- Where "Cancel" on the past claim page goes is not shown. The gym goes to Home.
+- The "feedback" link's address is a stand-in.
+- Saved Drafts has no 2026 picture. Its wording comes from an older tutorial.
+- The top bar's first link reads "SDI Online Home", as in the newest pictures. Pictures of claim steps taken earlier show "Home". The bar is 41px high with links near 12.7px, also from the newest pictures; earlier ones show about 37px.
+- No main menu tab is lit on any page. None is in any picture.
+- The Inbox ("Message Center", `ExternalUserActionRequired.aspx`), one message (`ExternalUserActionRequiredItem.aspx`) and "Forms Available to Submit Online" follow the pictures in EDD's New Mother tutorial. Those show an older build of the site (2018 to 2021 screens), and no newer picture exists, so the 2026 look of these three pages is unknown. Rows agree with the pictures to within about 3px. Both addresses are real. How the live site passes the chosen message to the second page is unknown; the gym keeps it in the session. The gym serves "Forms Available to Submit Online" at `ClaimantFormsAvailableToSubmit.aspx?__NodeID=242`, because archived addresses show that page with two node ids; that reading is a guess. Which column headings sort, and that "Delete" and the subject post the grid back, are read off link colours in the picture. The "Supporting Documentation" links go to a stand-in address, and "Link to Form" on a notice opens one of the gym's older pages.
+- The grey box of read-only answers (Message, Claim Information) is sized from the same older pictures. So is DI Personal Information: the only picture of it in the DI tutorial is from the older build. Its grey box and Section 2 follow that picture; its step bar and buttons follow the 2026 pictures of the other steps. A line about changed personal details that the gym used to show under the grey box is gone, because the picture has none.
+
+The old gym addresses `/sdio/home`, `/sdio/apply`, `/sdio/draft` and `/sdio/inbox` pass through to these pages. Profile, History and the claim pages are not rebuilt yet: the main menu's real addresses for them redirect to the gym's older pages, which still use the gym's own markup and look.
 
 ## Known differences on purpose
 

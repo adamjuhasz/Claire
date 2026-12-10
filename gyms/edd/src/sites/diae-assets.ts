@@ -27,10 +27,6 @@ const THEME_IMAGES: Record<string, string> = {
 };
 
 const MENU_PAGES: Record<string, string> = {
-  "ClaimantHome.aspx": "/sdio/home",
-  "ExternalUserActionRequired.aspx": "/sdio/inbox",
-  "ClaimantFormsAvailableToSubmit.aspx": "/sdio/apply",
-  "ClaimantDraftForms.aspx": "/sdio/draft",
   "UpdateClaimantPersonalProfileInformation.aspx": "/sdio/profile",
   "ClaimantClaimHistory.aspx": "/sdio/history",
 };

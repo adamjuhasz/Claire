@@ -166,8 +166,10 @@ export interface AfterPage {
 const EXTERNAL = `${DIAE}/Pages/ExternalUser`;
 /** Where the payment processor's pages are served. */
 const HOSTED = "/moneynetwork";
-/** Where the pages of SDI Online that are not rebuilt yet still live. */
-const HOME = "/sdio/home";
+/** SDI Online Home, Apply for Benefits and Saved Drafts (see claimant.tsx). */
+const HOME = `${EXTERNAL}/ClaimantHome.aspx?__NodeID=200`;
+const APPLY = `${EXTERNAL}/ClaimantFormsAvailableToSubmit.aspx?__NodeID=666`;
+const DRAFTS = `${EXTERNAL}/ClaimantDraftForms.aspx?__NodeID=667`;
 
 /** Session keys: the application being filled in, and the claim whose after-submit pages are open. */
 const S_DRAFT = "claimFormDraft";
@@ -198,9 +200,9 @@ export function viewState(ep: EpisodeRuntime): string {
 /** A page drawn in the SDI Online master page, for screens outside a wizard page. */
 export const Screen = (
   c: Ctx,
-  p: { title: string; path: string; menu?: MainMenu; errors?: readonly string[]; children?: Child },
+  p: { title: string; path: string; query?: string; menu?: MainMenu; errors?: readonly string[]; children?: Child },
 ) => (
-  <MasterPage title={p.title} path={p.path} menu={p.menu} userName={userName(c)} errors={p.errors} viewState={viewState(c.get("ep"))} timeout={idleLimits(c)} notice={takeFlash(c)}>
+  <MasterPage title={p.title} path={p.path} query={p.query} menu={p.menu} userName={userName(c)} errors={p.errors} viewState={viewState(c.get("ep"))} timeout={idleLimits(c)} notice={takeFlash(c)}>
     {p.children}
   </MasterPage>
 );
@@ -277,7 +279,7 @@ export function wizardSite(flows: ReadonlyArray<WizardFlow<any>>): {
           deleteDraft(ep, draft.id, "expired");
           session.data[S_DRAFT] = undefined;
           flash(c, "error", "Your application was not saved. Start a new application.");
-          return c.redirect("/sdio/apply", 302);
+          return c.redirect(APPLY, 302);
         }
         const x: PageCtx<Application> = { c, ep, account: who.account, profile: who.profile, draft, app: draft.application, today: ep.today(), url: urlIn(flow) };
         return { kind: "page", x, flow, wizardPage };
@@ -293,7 +295,7 @@ export function wizardSite(flows: ReadonlyArray<WizardFlow<any>>): {
     if (session.data[S_DRAFT] && !draft) {
       session.data[S_DRAFT] = undefined;
       flash(c, "error", "That application is no longer available. Drafts are deleted 30 days after they were last saved.");
-      return c.redirect("/sdio/draft", 302);
+      return c.redirect(DRAFTS, 302);
     }
     return c.redirect(HOME, 302);
   }
@@ -466,7 +468,7 @@ export function wizardSite(flows: ReadonlyArray<WizardFlow<any>>): {
 
     if (action === "back") {
       const target = wizardPage.back?.(x) ?? pages[index - 1]?.key;
-      return target ? goTo(target) : c.redirect("/sdio/apply", 302);
+      return target ? goTo(target) : c.redirect(APPLY, 302);
     }
 
     const chk = new Checker(x.today);
@@ -479,7 +481,7 @@ export function wizardSite(flows: ReadonlyArray<WizardFlow<any>>): {
       ep.log("claim.draft_saved", { draftId: draft.id, page: wizardPage.key });
       flash(c, "success", "Your application was saved as a draft. Drafts are deleted 30 days after they were last saved.", "Draft Saved.");
       c.get("session").data[S_DRAFT] = undefined;
-      return c.redirect("/sdio/draft", 302);
+      return c.redirect(DRAFTS, 302);
     }
 
     if (action !== "next") {
@@ -502,7 +504,8 @@ export function wizardSite(flows: ReadonlyArray<WizardFlow<any>>): {
 
     // Conditional pages may have appeared or gone after this save.
     const after = order(flow, x);
-    const target = wizardPage.next?.(x) ?? after[after.findIndex((p) => p.key === wizardPage.key) + 1]?.key;
+    // A side page is not in the order: without its own `next` it stays where it is.
+    const target = wizardPage.next?.(x) ?? (wizardPage.sub ? wizardPage.key : after[after.findIndex((p) => p.key === wizardPage.key) + 1]?.key);
     if (target instanceof Response) return target;
     if (target) {
       const targetPage = flow.pages.find((p) => p.key === target);

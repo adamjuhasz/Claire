@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DiPlan } from "../src/scenarios/di.ts";
 import { DANIEL, MAYA, TEST_BANK } from "../src/scenarios/people.ts";
 import { startTrial, type Trial } from "./support/browser.ts";
-import { diEligibility, diEmployers, expectPage, finishDi, loginAs, pageKey, pageUrl, startDi, startPfl, us, type BondingPlan } from "./support/oracle.ts";
+import { diEligibility, diEmployers, expectPage, finishDi, loginAs, pageKey, pageUrl, startDi, startPfl, us, type BondingPlan, pflEmployment } from "./support/oracle.ts";
 
 const DAY = 86_400_000;
 const diPlan = (t: Trial) => t.ep.state.scenarioData.plan as DiPlan;
@@ -196,14 +196,14 @@ describe("application navigation and drafts", () => {
     expectPage(b, "eligibility");
     expect(b.answer("occupation")).toBe("Marketing Coordinator");
     await b.submit({ occupation: "Brand Manager" }, { action: "draft" });
-    expect(b.path).toBe("/sdio/draft");
+    expect(b.path).toBe("/DIAE/Pages/ExternalUser/ClaimantDraftForms.aspx");
     expect(b.text("main")).toContain("DE 2501, Claim for Disability Insurance (DI) Benefits");
     expect(b.text("main")).toContain("11-13-2026"); // kept 30 days
-    await b.click('main a[href^="/sdio/application/"]');
+    await b.submit({}, { action: "select:0" });
     expectPage(b, "eligibility");
     expect(b.answer("occupation")).toBe("Brand Manager");
     await b.submit({}, { action: "cancel" });
-    expect(b.path).toBe("/sdio/home");
+    expect(b.path).toBe("/DIAE/Pages/ExternalUser/ClaimantHome.aspx");
     expect(t.ep.state.drafts).toHaveLength(1);
   });
 
@@ -223,7 +223,7 @@ describe("application navigation and drafts", () => {
     const t = await startTrial("di-resume-draft");
     await loginAs(t, MAYA);
     await t.browser.goto("/sdio/draft");
-    await t.browser.submit({ draft: [t.ep.state.drafts[0]!.id] });
+    await t.browser.submit({ ctl00$main$gvDraftForms$ctl02$chkSelect: true }, { action: "delete" });
     expect(t.ep.state.drafts).toHaveLength(0);
   });
 
@@ -301,20 +301,13 @@ describe("PFL bonding application", () => {
     expect(b.invalid).toBe(true); // the e-signature box
     await b.submit({ eSignature: true });
     await b.submit({});
-    const employment = { occupation: plan.occupation, stateGovWorker: "N", shareWithEmployer: "Y", moreThanOneEmployer: "N", whyStopped: "bond" };
+    const { employerName = "", ...employment } = pflEmployment(plan);
     await b.submit(employment);
     expect(b.invalid).toBe(true); // no employer yet
-    await b.submit(employment, { action: "addEmployer" });
-    expectPage(b, "employer-search");
-    await b.submit({ employerSearch: "Sierra" }, { action: "search" });
-    // Two employers with close names: only one is his.
-    expect(b.all("#main_gvSearchResults a").filter((x) => x.startsWith("Sierra")).length).toBeGreaterThanOrEqual(2);
-    await b.click(plan.employer.name);
-    expectPage(b, "employer-details");
-    await b.submit({ employerPhone: plan.employer.phone, employerLastDayWorked: us(plan.lastDayWorked) });
+    expect(b.errors()).toEqual(["Name of Employer is required."]);
+    // The employer is typed on this page: its name, mailing address and phone.
+    await b.submit({ employerName });
     if (pageKey(b) === "employer-address") await b.submit({}, { action: "yes" });
-    expectPage(b, "employment");
-    await b.submit(employment);
     expectPage(b, "additional");
     return { t, plan, b };
   }

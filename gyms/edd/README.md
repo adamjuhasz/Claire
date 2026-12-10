@@ -14,7 +14,8 @@ PORT=4020 EDD_GYM_SCENARIO=pfl-father-bonding pnpm gym
 | URL | What it is |
 | --- | --- |
 | `/myedd/s/login` | myEDD: login, account creation, verification codes, password reset |
-| `/sdio/home` | SDI Online: applications, claims, Inbox, profile |
+| `/DIAE/Pages/ExternalUser/ClaimantHome.aspx` | SDI Online Home, at its live address. Apply for Benefits (`ClaimantFormsAvailableToSubmit.aspx`), the Inbox (`ExternalUserActionRequired.aspx`, `ExternalUserActionRequiredItem.aspx`) and Saved Drafts (`ClaimantDraftForms.aspx`) sit beside it |
+| `/sdio/profile`, `/sdio/history`, `/sdio/claim/...` | The rest of SDI Online: profile, history, claims. Still at the gym's own addresses and in the gym's own markup |
 | `/DIAE/Pages/ExternalUser/InitialClaim/*.aspx`, `/DIAE/Pages/ExternalUser/PFLForm/*.aspx` | The DI and PFL claim forms, at SDI Online's own addresses and in its page frame. Reached from SDI Home, not opened directly |
 | `/moneynetwork/direct-deposit` | The bank details page of a claim paid by direct deposit. The payment processor hosts it on the live site, so it has its own look |
 | `/mail` | The user's email, text messages and postal mail (codes and notices land here) |

@@ -330,7 +330,7 @@ const personalPage: Page = {
     const cell = profile.phones.find((p) => p.cell);
     const dob = showDate(profile.dob);
     return (
-      <>
+      <div id="main_pnlPersonalInformation" class="personal-information">
         <Panel id="pnlSection1" heading="Section 1 - Personal Information">
           <Kv
             id="Personal"
@@ -349,10 +349,6 @@ const personalPage: Page = {
               ["Cell Phone Number", cell ? (cell.international ? cell.number : formatPhone(cell.number)) : ""],
             ]}
           />
-          <p>
-            If your personal information has changed, select Save as Draft. To update your personal information before completing this form, select{" "}
-            <a href="/sdio/profile">Profile</a>.
-          </p>
         </Panel>
         <h2>Section 2 - Other Names and Social Security Numbers Used</h2>
         <p>
@@ -374,7 +370,7 @@ const personalPage: Page = {
             </CellRow>
           </div>
         ))}
-      </>
+      </div>
     );
   },
   save: ({ c, app }, chk) => {

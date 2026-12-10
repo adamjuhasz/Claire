@@ -87,7 +87,7 @@ describe("myEDD login", () => {
     await t.browser.goto("/sdio/home");
     t.ep.advanceTo(new Date(t.ep.nowMs() + 29 * MINUTE));
     await t.browser.goto("/sdio/home");
-    expect(t.browser.path).toBe("/sdio/home");
+    expect(t.browser.path).toBe("/DIAE/Pages/ExternalUser/ClaimantHome.aspx");
     t.ep.advanceTo(new Date(t.ep.nowMs() + 31 * MINUTE));
     await t.browser.goto("/sdio/home");
     expect(t.browser.path).toBe("/myedd/s/scpsessiontimeout");

@@ -1,5 +1,5 @@
 /** SDI Online after login: home, inbox, apply, drafts, profile, history, claims. */
-import { DUPLICATE_ALERT_DAYS, addDays, daysBetween, formatPhone, isRoutingNumber, maskSsn, pacificDate } from "@claire/edd-rules";
+import { addDays, formatPhone, isRoutingNumber, maskSsn, pacificDate } from "@claire/edd-rules";
 import { Hono } from "hono";
 import type { Child, FC } from "hono/jsx";
 import { DI_REQUEST_TYPES, LANGUAGES, PFL_REQUEST_TYPES } from "../domain/catalog.ts";
@@ -7,25 +7,19 @@ import {
   DAY_MS,
   addressLines,
   claimsFor,
-  createDraft,
-  deleteDraft,
-  diClaimStart,
-  draftExpiresAt,
   draftFormName,
-  draftsFor,
   fullName,
   isPending,
-  newDiApplication,
-  newPflApplication,
   pflClaimStart,
   sameAddress,
   standardizeAddress,
 } from "../domain/claims.ts";
 import { withinServiceHours } from "../domain/hours.ts";
 import type { Address, Application, Claim, DiApplication, InboxMessage, MyEddAccount, PaymentOption, PflBondingApplication, SdioProfile } from "../domain/types.ts";
-import { Checker, money, showDate, showSlashDate } from "../domain/validate.ts";
-import { checked, field, fields, flash, formValues, go, page, type Ctx, type SiteEnv } from "../http/context.ts";
+import { Checker, money, showDate } from "../domain/validate.ts";
+import { checked, field, flash, formValues, go, page, type Ctx, type SiteEnv } from "../http/context.ts";
 import { CheckQ, ErrorSummary, Kv, RadioQ, RequiredNote, SdioPage, SelectQ, TextQ, lines, type Errors, type SdioNav, type Values } from "../views/layout.tsx";
+import { CLAIMANT, S_MESSAGE, claimantSite } from "./claimant.tsx";
 import { diFlow } from "./di.tsx";
 import { newMotherFlow, pflExtras, pflFlow } from "./pfl.tsx";
 import { AddressQ, addressValues, readAddress, requireProfile, timeoutFor } from "./shared.tsx";
@@ -35,6 +29,8 @@ import { userName, wizardSite } from "./wizard.tsx";
 const wizard = wizardSite([diFlow, pflFlow, newMotherFlow]);
 export const claimFormSite = wizard.site;
 export const hostedPaymentSite = wizard.hosted;
+/** Home, Apply for Benefits, We Found a Past Claim and Saved Drafts, at the live site's addresses. */
+export const claimantPages = claimantSite(wizard.openDraft);
 
 const HOURS_RULE = "You can only make changes Monday-Saturday, 6 a.m. to 6 p.m. and Sunday, 6 a.m. to 5:30 p.m.";
 
@@ -90,279 +86,36 @@ export function sdioSite(): Hono<SiteEnv> {
 
   app.get("/keepalive", (c) => (c.get("account") ? c.body(null, 204) : c.body(null, 401)));
 
-  /* ---------------- home ---------------- */
+  /* ---------------- home, apply, drafts ---------------- */
 
-  app.get(
-    "/home",
-    authed((c, { account }) => {
-      const ep = c.get("ep");
-      const claims = claimsFor(ep, account.id);
-      const inbox = ep.state.inbox.filter((m) => m.accountId === account.id);
-      const table = (program: "DI" | "PFL", pending: boolean) => {
-        const rows = claims.filter((k) => k.program === program && isPending(k) === pending);
-        return (
-          <table class="grid" data-table={`${program}-${pending ? "pending" : "current"}`}>
-            <thead>
-              <tr>
-                <th scope="col">Claim ID</th>
-                <th scope="col">Status</th>
-                {pending ? (
-                  <>
-                    <th scope="col">Date Submitted</th>
-                    <th scope="col">Receipt Number</th>
-                  </>
-                ) : (
-                  <th scope="col">Claim Effective Date</th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length === 0 ? <Empty cols={pending ? 4 : 3} /> : null}
-              {rows.map((k) => (
-                <tr>
-                  <td>{k.id}</td>
-                  <td>
-                    <a href={`/sdio/claim/${k.id}`}>{k.statusLabel}</a>
-                  </td>
-                  {pending ? (
-                    <>
-                      <td>{showDate(k.submittedOn)}</td>
-                      <td>{k.receiptNumber}</td>
-                    </>
-                  ) : (
-                    <td>{showDate(k.effectiveDate)}</td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        );
-      };
-      return page(
-        c,
-        <Shell c={c} title="SDI Online Home" nav="home">
-          <section class="msg-center" aria-label="Message Center">
-            <header>Message Center</header>
-            <div>
-              <p>Check the message center Inbox below to review messages and take required actions as needed.</p>
-              <p>
-                <a href="/sdio/inbox">Inbox</a> [ New: <span id="inbox-new">{inbox.filter((m) => !m.read).length}</span> , Total:{" "}
-                <span id="inbox-total">{inbox.length}</span> ]
-              </p>
-            </div>
-          </section>
-          <h2>Apply for Benefits</h2>
-          <p>Start a new application or continue a draft application for disability or Paid Family Leave benefits.</p>
-          <div class="btn-row left">
-            <a class="btn" href="/sdio/apply" id="apply">
-              Apply
-            </a>
-          </div>
-          <h2>Current Disability Claims</h2>
-          {table("DI", false)}
-          <h2>Pending Disability Applications</h2>
-          {table("DI", true)}
-          <h2>Current Paid Family Leave Claims</h2>
-          {table("PFL", false)}
-          <h2>Pending Paid Family Leave Applications</h2>
-          {table("PFL", true)}
-          <h2>Share Your Feedback</h2>
-          <p>
-            We welcome <a href="/static/info/not-simulated">feedback</a> about your experience applying online for benefits.
-          </p>
-        </Shell>,
-      );
-    }),
-  );
+  // These pages now live at the live site's addresses (see claimant.tsx). The old gym addresses pass through.
+  app.get("/home", (c) => c.redirect(`${CLAIMANT.home}?__NodeID=200`, 302));
+  app.get("/apply", (c) => c.redirect(`${CLAIMANT.apply}?__NodeID=666`, 302));
+  app.get("/draft", (c) => c.redirect(`${CLAIMANT.draft}?__NodeID=667`, 302));
 
   /* ---------------- inbox ---------------- */
 
   const myMessage = (c: Ctx, account: MyEddAccount): InboxMessage | undefined =>
     c.get("ep").state.inbox.find((m) => m.id === c.req.param("id") && m.accountId === account.id);
 
-  app.get(
-    "/inbox",
-    authed((c, { account, profile }) => {
-      const messages = c
-        .get("ep")
-        .state.inbox.filter((m) => m.accountId === account.id)
-        .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
-      return page(
-        c,
-        <Shell c={c} title="Message Center" nav="inbox">
-          <RequiredNote />
-          <h2>Inbox</h2>
-          <p>
-            Select a link in the <strong>Subject</strong> column to view your message.
-          </p>
-          <p>
-            <strong>Note:</strong> You may receive some documents by mail.
-          </p>
-          <table class="grid" id="inbox-table">
-            <thead>
-              <tr>
-                <th scope="col">Subject</th>
-                <th scope="col">Sent Date</th>
-                <th scope="col">Due Date</th>
-                <th scope="col">Type</th>
-                <th scope="col">Viewed</th>
-                <th scope="col">Claimant Name</th>
-                <th scope="col">Date of Birth</th>
-                <th scope="col">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {messages.length === 0 ? <Empty cols={8} /> : null}
-              {messages.map((m) => (
-                <tr>
-                  <td>
-                    <a href={`/sdio/inbox/${m.id}`}>{m.subject}</a>
-                  </td>
-                  <td>{simDate(m.receivedAt)}</td>
-                  <td>None</td>
-                  <td>{m.action ? "Form" : "Notification"}</td>
-                  <td>{m.read ? "Yes" : "No"}</td>
-                  <td>{fullName(profile)}</td>
-                  <td>{showDate(profile.dob)}</td>
-                  <td>
-                    <form method="post" action={`/sdio/inbox/${m.id}/delete`}>
-                      <button class="linkish" type="submit">
-                        Delete
-                      </button>
-                    </form>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Shell>,
-      );
-    }),
-  );
-
+  // The Inbox and its message page live at the live site's addresses (see claimant.tsx). The old gym addresses pass through.
+  app.get("/inbox", (c) => c.redirect(`${CLAIMANT.inbox}?__NodeID=663`, 302));
   app.get(
     "/inbox/:id",
     authed((c, { account }) => {
-      const ep = c.get("ep");
       const m = myMessage(c, account);
-      if (!m) return c.redirect("/sdio/inbox");
-      if (!m.read) {
-        m.read = true;
-        ep.log("inbox.opened", { messageId: m.id, subject: m.subject });
-      }
-      const isNotice = Boolean(m.formNumber) && !m.action;
-      return page(
-        c,
-        <Shell c={c} title="Inbox" nav="inbox">
-          <div class="panel">
-            <h2>Message</h2>
-            <Kv
-              rows={[
-                ["Subject", m.subject],
-                ["Sent Date", simDate(m.receivedAt)],
-                ["Due Date", "None"],
-                [
-                  "Message",
-                  isNotice
-                    ? "This notice does not establish your right to benefits. State Disability Insurance or Paid Family Leave benefits are paid to you only when you meet all the conditions of eligibility."
-                    : lines(m.body),
-                ],
-                ...(isNotice ? ([["Link to Form", <a href={`/sdio/inbox/${m.id}/form`}>{m.subject}</a>]] as const) : []),
-                ...(m.action?.kind === "de2501fp"
-                  ? ([["Link to Form", <a href={`/sdio/inbox/${m.id}/form`} id="link-to-form">2501FP Paid Family Leave New Mother</a>]] as const)
-                  : []),
-                ...(m.claimId ? ([["Claim ID", m.claimId]] as const) : []),
-              ]}
-            />
-          </div>
-          {isNotice ? (
-            <>
-              <h2>Supporting Documentation</h2>
-              <ul>
-                <li>Important Information for Disability Insurance (DI) Claimants (DE 2515P)</li>
-                <li>Important Information for Paid Family Leave (PFL) Claimants (DE 2515PF)</li>
-                <li>Explanation of Notice of Computation (DE 429DI)</li>
-              </ul>
-            </>
-          ) : null}
-          <form method="post" action={`/sdio/inbox/${m.id}/delete`}>
-            <div class="btn-row">
-              <a class="btn" href="/sdio/inbox">
-                Back
-              </a>
-              <button class="btn" type="submit">
-                Delete
-              </button>
-            </div>
-          </form>
-        </Shell>,
-      );
+      if (!m) return c.redirect(`${CLAIMANT.inbox}?__NodeID=663`, 302);
+      c.get("session").data[S_MESSAGE] = m.id;
+      return c.redirect(CLAIMANT.message, 302);
     }),
   );
 
-  app.post(
-    "/inbox/:id/delete",
-    authed((c, { account }) => {
-      const ep = c.get("ep");
-      const m = myMessage(c, account);
-      if (m) ep.state.inbox = ep.state.inbox.filter((x) => x !== m);
-      return go(c, "/sdio/inbox");
-    }),
-  );
-
+  // The text of a notice. On the live site "Link to Form" opens the notice itself; this page stands in for it.
   app.get(
     "/inbox/:id/form",
-    authed((c, { account, profile }) => {
-      const ep = c.get("ep");
+    authed((c, { account }) => {
       const m = myMessage(c, account);
-      if (!m) return c.redirect("/sdio/inbox");
-      const claim = ep.state.claims.find((k) => k.id === m.claimId);
-      if (m.action?.kind === "de2501fp" && claim) {
-        const mine = draftsFor(ep, account.id).filter((d) => d.work.saved && d.application.kind === "PFL_BONDING" && d.application.priorDiClaimId === claim.id);
-        const filed = claimsFor(ep, account.id).some((k) => k.application.kind === "PFL_BONDING" && k.application.priorDiClaimId === claim.id);
-        return page(
-          c,
-          <Shell c={c} title="Forms Available to Submit Online" nav="inbox">
-            {claimInfoPanel(claim, profile)}
-            <h2>Forms Available to Submit</h2>
-            <p>
-              Select a form name to complete and submit the form online. After you submit a form, allow 5 to 7 business days for processing before you
-              contact us about it.
-            </p>
-            {filed ? (
-              <p class="notice">You already submitted this form for this claim.</p>
-            ) : (
-              <form method="post" action={`/sdio/inbox/${m.id}/start`}>
-                <button class="linkish" type="submit" id="start-de2501fp">
-                  Paid Family Leave Bonding
-                </button>
-              </form>
-            )}
-            <h2>Saved Drafts</h2>
-            <table class="grid">
-              <thead>
-                <tr>
-                  <th scope="col">Form Name</th>
-                  <th scope="col">Saved Date</th>
-                  <th scope="col">Drafts will be saved until</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mine.length === 0 ? <Empty cols={3} /> : null}
-                {mine.map((d) => (
-                  <tr>
-                    <td>
-                      <a href={`/sdio/application/${d.id}`}>{draftFormName(d.application)}</a>
-                    </td>
-                    <td>{simDate(d.updatedAt)}</td>
-                    <td>{simDate(new Date(draftExpiresAt(d)).toISOString())}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Shell>,
-        );
-      }
+      if (!m) return c.redirect(`${CLAIMANT.inbox}?__NodeID=663`, 302);
       return page(
         c,
         <Shell c={c} title={m.subject} nav="inbox">
@@ -377,211 +130,6 @@ export function sdioSite(): Hono<SiteEnv> {
           </div>
         </Shell>,
       );
-    }),
-  );
-
-  app.post(
-    "/inbox/:id/start",
-    authed((c, { account }) => {
-      const ep = c.get("ep");
-      const m = myMessage(c, account);
-      if (!m || m.action?.kind !== "de2501fp") return go(c, "/sdio/inbox");
-      const first = newMotherFlow.pages[0]!.key;
-      const draft = createDraft(ep, account.id, newPflApplication(true, m.action.claimId), first);
-      draft.work.login = c.get("session").loginSeq;
-      return wizard.openDraft(c, draft, first);
-    }),
-  );
-
-  /* ---------------- apply ---------------- */
-
-  app.get(
-    "/apply",
-    authed((c) =>
-      page(
-        c,
-        <Shell c={c} title="Apply for Benefits" nav="new">
-          <p>
-            Select the type of benefit you're applying for or <a href="/sdio/draft">continue your draft application</a>.
-          </p>
-          <h2>Disability Benefits</h2>
-          <p>Disability provides benefits if you are not able to do your regular work due to a disability.</p>
-          <div class="cards">
-            <div class="card">
-              <h3>Disability</h3>
-              <p>A disability includes:</p>
-              <ul>
-                <li>An illness or injury, either physical or mental.</li>
-                <li>Surgery, including elective surgery.</li>
-                <li>Pregnancy and childbirth.</li>
-              </ul>
-              <form method="post" action="/sdio/apply/di">
-                <button class="btn" type="submit" id="apply-di">
-                  Apply for Disability
-                </button>
-              </form>
-            </div>
-          </div>
-          <h2>Paid Family Leave Benefits</h2>
-          <p>Paid Family Leave (PFL) provides benefits if you need to take time off for your family.</p>
-          <div class="cards">
-            <div class="card">
-              <h3>Bonding</h3>
-              <p>Bond with a child.</p>
-              <form method="post" action="/sdio/apply/pfl-bonding">
-                <button class="btn" type="submit" id="apply-pfl-bonding">
-                  Apply for PFL Bonding
-                </button>
-              </form>
-              <a class="btn" href="/sdio/bonding-document" id="add-bonding-document">
-                Add Bonding Document
-              </a>
-            </div>
-            <div class="card">
-              <h3>Care</h3>
-              <p>Care for a seriously ill family member.</p>
-              <a class="btn" href="/static/info/not-simulated">
-                Apply for PFL Care
-              </a>
-              <a class="btn" href="/static/info/not-simulated">
-                Add Care Document
-              </a>
-            </div>
-            <div class="card">
-              <h3>Military Assist</h3>
-              <p>Participate in a qualifying event because of a family member's military deployment.</p>
-              <a class="btn" href="/static/info/not-simulated">
-                Apply for PFL Military Assist
-              </a>
-              <a class="btn" href="/static/info/not-simulated">
-                Add Military Assist Document
-              </a>
-            </div>
-          </div>
-        </Shell>,
-      ),
-    ),
-  );
-
-  app.post(
-    "/apply/di",
-    authed((c, { account }) => {
-      const ep = c.get("ep");
-      const recent = claimsFor(ep, account.id)
-        .filter((k) => k.program === "DI" && daysBetween(k.submittedOn, ep.today()) <= DUPLICATE_ALERT_DAYS)
-        .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0];
-      if (recent && field(c, "confirm") !== "new") {
-        const prior = recent.application as DiApplication;
-        const lastWorked = prior.employers.map((e) => e.lastDayWorked).sort().at(-1) ?? prior.lastDayWorked;
-        return page(
-          c,
-          <Shell c={c} title="We Found a Past Claim" nav="new">
-            <p>You already applied for Disability benefits within the last 60 days. It can take up to 14 days to process your claim.</p>
-            <p>
-              <strong>Claim ID:</strong> {recent.id}
-              <br />
-              <strong>Last Date Worked:</strong> {showSlashDate(lastWorked)}
-              <br />
-              <strong>Start Date:</strong> {showSlashDate(recent.effectiveDate ?? diClaimStart(prior))}
-              <br />
-              <strong>Status:</strong> {recent.statusLabel}
-            </p>
-            <p>
-              <strong>Important:</strong> Submitting a duplicate application for this claim can delay your benefits. If you are submitting a new claim,
-              select <strong>New Application</strong>.
-            </p>
-            <form method="post" action="/sdio/apply/di">
-              <input type="hidden" name="confirm" value="new" />
-              <div class="btn-row left" style="flex-direction:column;align-items:flex-start">
-                <a class="btn" href="/sdio/home" id="past-claim-cancel">
-                  Cancel
-                </a>
-                <button class="btn" type="submit" id="new-application">
-                  New Application
-                </button>
-              </div>
-            </form>
-          </Shell>,
-        );
-      }
-      const first = diFlow.pages[0]!.key;
-      const draft = createDraft(ep, account.id, newDiApplication(), first);
-      draft.work.login = c.get("session").loginSeq;
-      return wizard.openDraft(c, draft, first);
-    }),
-  );
-
-  app.post(
-    "/apply/pfl-bonding",
-    authed((c, { account }) => {
-      const first = pflFlow.pages[0]!.key;
-      const draft = createDraft(c.get("ep"), account.id, newPflApplication(false), first);
-      draft.work.login = c.get("session").loginSeq;
-      return wizard.openDraft(c, draft, first);
-    }),
-  );
-
-  /* ---------------- drafts ---------------- */
-
-  app.get(
-    "/draft",
-    authed((c, { account }) => {
-      const drafts = draftsFor(c.get("ep"), account.id).filter((d) => d.work.saved);
-      return page(
-        c,
-        <Shell c={c} title="Saved Drafts" nav="draft">
-          <p>
-            To open and complete a form that you saved, select the <strong>Form Name</strong>. Saved drafts are stored for a limited number of days and will
-            be automatically deleted on the date indicated. To delete a draft immediately, select the checkbox and then select the <strong>Delete</strong>{" "}
-            button.
-          </p>
-          <form method="post" action="/sdio/draft/delete">
-            <table class="grid" id="drafts-table">
-              <thead>
-                <tr>
-                  <th scope="col">Form Name</th>
-                  <th scope="col">Saved Date</th>
-                  <th scope="col">Drafts will be saved until</th>
-                  <th scope="col">Select</th>
-                </tr>
-              </thead>
-              <tbody>
-                {drafts.length === 0 ? <Empty cols={4} /> : null}
-                {drafts.map((d) => (
-                  <tr>
-                    <td>
-                      <a href={`/sdio/application/${d.id}`}>{draftFormName(d.application)}</a>
-                    </td>
-                    <td>{simDate(d.updatedAt)}</td>
-                    <td>{simDate(new Date(draftExpiresAt(d)).toISOString())}</td>
-                    <td>
-                      <input type="checkbox" name="draft" value={d.id} aria-label={`Select ${draftFormName(d.application)}`} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div class="btn-row">
-              <span></span>
-              <button class="btn" type="submit">
-                Delete
-              </button>
-            </div>
-          </form>
-        </Shell>,
-      );
-    }),
-  );
-
-  app.post(
-    "/draft/delete",
-    authed((c, { account }) => {
-      const ep = c.get("ep");
-      const mine = new Set(draftsFor(ep, account.id).map((d) => d.id));
-      const picked = fields(c, "draft").filter((id) => mine.has(id));
-      if (picked.length === 0) flash(c, "error", "Select the checkbox next to a draft, then select Delete.");
-      picked.forEach((id) => deleteDraft(ep, id, "deleted"));
-      return go(c, "/sdio/draft");
     }),
   );
 
@@ -1217,7 +765,7 @@ export function sdioSite(): Hono<SiteEnv> {
     "/application/:draftId",
     authed((c, { account }) => {
       const draft = c.get("ep").state.drafts.find((d) => d.id === c.req.param("draftId") && d.accountId === account.id);
-      return draft ? wizard.openDraft(c, draft) : c.redirect("/sdio/draft", 302);
+      return draft ? wizard.openDraft(c, draft) : c.redirect(`${CLAIMANT.draft}?__NodeID=667`, 302);
     }),
   );
 

@@ -7,6 +7,9 @@
  * 06_ui_screens.md. Strings the research does not show are listed in the
  * fidelity notes as INFERRED.
  *
+ * The fresh application takes one employer on the Employment Information
+ * page itself, as the tutorial pictures show. There is no employer search.
+ *
  * Both applications live under `Pages/ExternalUser/PFLForm/`. Two page names
  * there are known from the live site (InfoBeforeStartAndAfterFile.aspx and
  * PFLFormAttachment.aspx) and the survey shares its name with the DI one; the
@@ -25,12 +28,10 @@ import {
   addressLines,
   claimsFor,
   draftFormName,
-  employerById,
   fullName,
   newPflApplication,
   pflClaimStart,
   sameAddress,
-  searchEmployers,
   standardizeAddress,
 } from "../domain/claims.ts";
 import type { Address, Claim, ClaimEmployer, PaymentOption, PflBondingApplication, UploadedDocument, YesNo } from "../domain/types.ts";
@@ -40,7 +41,6 @@ import { checked, field, fields, flash, formValues, go, page, type Ctx, type Sit
 import * as Old from "../views/layout.tsx";
 import {
   Button,
-  ButtonBar,
   ButtonRow,
   CellRow,
   CheckGroup,
@@ -48,8 +48,6 @@ import {
   DateCell,
   DateQ,
   ExternalLink,
-  Grid,
-  GridCommand,
   InfoBox,
   InfoBoxRow,
   Kv,
@@ -60,13 +58,12 @@ import {
   Question,
   RadioQ,
   ReadOnlyCell,
-  ReadOnlyQ,
   RequiredNote,
   SelectQ,
   TextCell,
   TextQ,
-  TextWithButtonQ,
   YesNoQ,
+  ZipQ,
   lines,
   type Errors,
   type Option,
@@ -136,6 +133,14 @@ const LINKS = {
   debitCard: "https://edd.ca.gov/en/about_edd/the_edd_debit_card/",
   directDeposit: "https://edd.ca.gov/en/disability/",
   programInformation: "https://edd.ca.gov/en/disability/paid-family-leave/",
+  // The next ones are shown as link text on the long text pages. They are copied as pictured, the malformed one included.
+  fmla: "https://www.dol.gov/whd/fmla",
+  dfeh: "https://www.dfeh.ca.gov",
+  contactByPhone: "http://www/edd/ca/gov/Disability/Contact_SDI.htm#byphone",
+  faq: "http://www.edd.ca.gov/Disability/FAQs.htm#pfl",
+  pflOld: "https://edd.ca.gov/disability/Paid_Family_Leave.htm",
+  // The pictures show this link's text only; where it leads is a guess.
+  benefitAmounts: "https://edd.ca.gov/en/disability/Calculating_PFL_Benefit_Payment_Amounts/",
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -216,6 +221,7 @@ const AddressFields: FC<{ prefix: string; values: Values; errors: Errors }> = ({
   // Anything but International is a US address, as `readAddressFields` reads it. The State list opens on CA.
   const type = answer(values, `${p}AddressType`) === "International" ? "International" : "US";
   const v: Values = { ...values, [`${p}AddressType`]: type, [`${p}State`]: answer(values, `${p}State`) || "CA" };
+  // The pictures show the US form only. What International brings up (Country, State/Province, one postal code box) is a guess.
   return (
     <>
       <RadioQ name={`${p}AddressType`} label="" options={ADDRESS_TYPES} values={v} errors={errors} inline postBack />
@@ -225,13 +231,18 @@ const AddressFields: FC<{ prefix: string; values: Values; errors: Errors }> = ({
       <TextQ name={`${p}City`} label="City:" required values={v} errors={errors} maxlength={30} />
       <SelectQ name={`${p}State`} label="State:" required options={STATE_CODES} values={v} errors={errors} placeholder={null} size="tiny" when={`${p}AddressType=US`} />
       <TextQ name={`${p}Province`} label="State/Province:" values={v} errors={errors} maxlength={30} when={`${p}AddressType=International`} />
-      <TextQ name={`${p}Zip`} label="ZIP Code:" required values={v} errors={errors} maxlength={10} size="short" />
+      <ZipQ name={`${p}Zip`} plus4={`${p}Zip4`} label="ZIP Code:" required values={v} errors={errors} when={`${p}AddressType=US`} />
+      <TextQ name={`${p}PostalCode`} label="ZIP Code:" required values={v} errors={errors} maxlength={10} size="short" when={`${p}AddressType=International`} />
     </>
   );
 };
 
+/** Names of the fields `AddressFields` draws, without the prefix. */
+const ADDRESS_FIELDS = ["AddressType", "Country", "Line1", "Line2", "City", "State", "Province", "Zip", "Zip4", "PostalCode"] as const;
+
 function addressFieldValues(prefix: string, address: Partial<Address> | undefined): Values {
   const international = !!address?.country && address.country !== "United States";
+  const [zip5 = "", zip4 = ""] = (address?.zip ?? "").split("-");
   return {
     [`${prefix}AddressType`]: international ? "International" : "US",
     [`${prefix}Country`]: international ? address?.country : "",
@@ -240,7 +251,9 @@ function addressFieldValues(prefix: string, address: Partial<Address> | undefine
     [`${prefix}City`]: address?.city,
     [`${prefix}State`]: international ? "" : (address?.state ?? "CA"),
     [`${prefix}Province`]: international ? address?.state : "",
-    [`${prefix}Zip`]: address?.zip,
+    [`${prefix}Zip`]: international ? "" : zip5,
+    [`${prefix}Zip4`]: international ? "" : zip4,
+    [`${prefix}PostalCode`]: international ? address?.zip : "",
   };
 }
 
@@ -254,11 +267,13 @@ function readAddressFields(c: Ctx, chk: Checker, p: string, what: string): { typ
   let zip: string | undefined;
   if (type === "US") {
     state = chk.oneOf(`${p}State`, field(c, `${p}State`), US_STATES.map((s) => s[0]), `${what} State`);
-    zip = chk.zip(`${p}Zip`, field(c, `${p}Zip`), `${what} ZIP Code`);
+    // Two boxes, one ZIP code: the four digits of ZIP+4 are optional.
+    const plus4 = field(c, `${p}Zip4`).trim();
+    zip = chk.zip(`${p}Zip`, plus4 ? `${field(c, `${p}Zip`).trim()}-${plus4}` : field(c, `${p}Zip`), `${what} ZIP Code`);
   } else {
     country = chk.text(`${p}Country`, field(c, `${p}Country`), `${what} Country`, { required: true, max: 30 }) ?? "";
     state = chk.text(`${p}Province`, field(c, `${p}Province`), `${what} State/Province`, { max: 30 }) ?? "";
-    zip = chk.text(`${p}Zip`, field(c, `${p}Zip`), `${what} ZIP Code`, { required: true, max: 10 });
+    zip = chk.text(`${p}PostalCode`, field(c, `${p}PostalCode`), `${what} ZIP Code`, { required: true, max: 10 });
   }
   if (!line1 || !city || !country || state === undefined || !zip) return { type };
   return { type, address: { country, line1, line2, city, state, zip } };
@@ -287,8 +302,8 @@ function switchForm(x: X, application: App): Response {
   x.draft.completed = ["prescreen"];
   x.draft.page = "before-you-start";
   delete x.draft.work.pflEmployer;
-  delete x.draft.work.pflSearch;
   delete x.draft.work.pflSuggested;
+  delete x.draft.work.pflDeclined;
   x.ep.log("claim.step_saved", { draftId: x.draft.id, page: "prescreen", switchedTo: application.newMother ? "DE 2501FP" : "DE 2501F" });
   // Both applications keep this page under the same name, so the address holds for the new one.
   return x.c.redirect(x.url("before-you-start"), 302);
@@ -303,11 +318,11 @@ function prescreenPage(newMother: boolean): Page {
     buttons: { back: false, draft: false },
     load: (x) => ({ motherBonding: x.app.prescreen?.motherBonding, receivedPregnancyDi: x.app.prescreen?.receivedPregnancyDi }),
     view: ({ values, errors }) => (
-      <>
+      <div class="pfl-prescreen">
         <h2>Prescreening Questions</h2>
         <YesNoQ name="motherBonding" label={PRESCREEN_Q1} required values={values} errors={errors} />
         <YesNoQ name="receivedPregnancyDi" label={PRESCREEN_Q2} required values={values} errors={errors} />
-      </>
+      </div>
     ),
     save: (x, chk) => {
       const { mother, received } = readPrescreen(x, chk);
@@ -424,6 +439,14 @@ const PROOF_LIST = [
   "Other evidence of relationship",
 ];
 
+/** A heading inside the long text pages: bold capitals at body size, as the tutorial shows them. */
+const TextHeading: FC<{ children?: Child }> = ({ children }) => (
+  <p class="text-heading">
+    <strong>{children}</strong>
+  </p>
+);
+
+// The wording of this page is copied from the tutorial pictures of it (pages 10 and 11 of the bonding tutorial).
 const beforeYouStartFresh: Page = {
   key: "before-you-start",
   aspx: ASPX.beforeYouStart,
@@ -432,7 +455,7 @@ const beforeYouStartFresh: Page = {
   requiredNote: false,
   buttons: { back: false, draft: false },
   view: () => (
-    <>
+    <div class="pfl-before-you-start">
       <h2>Before you Start: Information you need to apply for Paid Family Leave (PFL) Initial Claim Form for Bonding (DE 2501F)</h2>
       <p>PFL will use information provided in your EDD online profile, including:</p>
       <ul>
@@ -449,11 +472,24 @@ const beforeYouStartFresh: Page = {
         <li>Any period you returned to work or will continue to work during your period of PFL.</li>
         <li>The reason why you have reduced work hours or stopped working.</li>
         <li>
-          Information concerning the new minor child with whom you are bonding, including your relationship to the child, the date of foster care or
-          adoption placement, and the Social Security number of the child, if available.
+          Information concerning the new minor child with whom you are bonding, including: your relationship to the child, the date of foster care or
+          adoption placement, and the Social Security number (if available), date of birth, name, gender, and residence address of the child.
+        </li>
+        <li>
+          Information if you are receiving, or expect to receive, any payments from your employer(s), including: the type of payment received, such as
+          but not limited to sick leave, vacation, wage continuation, military, commissions, earnings from part-time or modified duty, residuals,
+          bonuses, and holiday pay. Failure to report any payment could result in an overpayment, penalties, and a false statement disqualification.
+        </li>
+        <li>Whether you have claimed or plan to claim workers' compensation benefits for any portion of the period covered by this claim.</li>
+        <li>
+          Whether you were in custody of law enforcement authorities because you were convicted of violating law or ordinance at any time during PFL.
+        </li>
+        <li>
+          The date you want your PFL bonding claim to begin. (See the PFL Benefit Amounts for more information regarding how the starting date of your
+          claim may impact on your benefit amount.)
         </li>
       </ul>
-      <h3>PROOF OF RELATIONSHIP FOR BONDING</h3>
+      <TextHeading>PROOF OF RELATIONSHIP FOR BONDING</TextHeading>
       <p>
         To be eligible for PFL benefits to bond with a new minor child you will also need to submit one of the documents listed below to provide proof
         of your relationship to the child. ONLY send copies of these documents:
@@ -465,53 +501,93 @@ const beforeYouStartFresh: Page = {
       </ul>
       <p>You will be shown how to submit the proof of relationship document once you have filed your PFL claim.</p>
       <CommonBeforeYouStart form="an Initial Claim Form for Bonding, DE 2501F" />
-    </>
+    </div>
   ),
 };
 
+/** The second half of the page, from BENEFIT AMOUNT down. Both forms share it; only the bonding form's is pictured. */
 const CommonBeforeYouStart: FC<{ form: string }> = ({ form }) => (
   <>
-    <h3>BENEFIT AMOUNT</h3>
+    <TextHeading>BENEFIT AMOUNT</TextHeading>
     <p>
       Your weekly benefit amount will be determined by using the highest quarter of your wages in your base period. Refer to the DI and PFL Weekly
       Benefits Chart for further information.
     </p>
-    <h3>FILING A DRAFT</h3>
+    <TextHeading>FILING A DRAFT</TextHeading>
     <p>
       If you begin the on-line process to submit {form}, you may save your progress as a draft, to complete at a later date. Your draft copy will be
       maintained for thirty (30) calendar days. After that thirty (30) day period the draft will be deleted and you will be required to begin a new
       application. All available information will be considered before paying or disqualifying your claim. Benefits will be paid only for the days to
       which you are eligible. If payment of benefits is denied or reduced, you will receive a written notice stating the reason.
     </p>
-    <p>
-      Note: It may be necessary to send some documents via US Postal Service. This includes Paid Family Leave (PFL) payments and PFL claim-related
-      forms.
-    </p>
-    <p>When contacting PFL through the mail, include your name and Social Security number on all correspondence.</p>
-    <h3>YOUR RIGHTS</h3>
-    <p>You also have the right to appeal any disqualification, overpayment, or penalty.</p>
     <h2>After You Have Filed Your Application</h2>
-    <h3>WHEN YOUR CLAIM IS RECEIVED</h3>
+    <TextHeading>WHEN YOUR CLAIM IS RECEIVED</TextHeading>
     <p>
       When you have successfully transmitted an electronic bonding claim, the PFL office will notify you of your weekly benefit amount and request any
       additional information needed to determine your eligibility. If you meet all eligible requirements, a payment will be issued to you from a
       central payment center. The majority of claims are processed and payments issued within fourteen (14) days of receipt of a correctly completed
       claim.
     </p>
-    <h3>SPECIAL CIRCUMSTANCES RELATING TO YOUR PAID FAMILY LEAVE CLAIM</h3>
     <p>
-      Child Support: If you owe court-ordered child support, part of your benefits may be withheld. For questions, call the Department of Child Support
-      Services at 1-866-249-0773.
+      Note: It may be necessary to send some documents via US Postal Service. This includes Paid Family Leave (PFL) payments and PFL claim-related
+      forms.
+    </p>
+    <p>When contacting PFL through the mail, include your name and Social Security number on all correspondence.</p>
+    <TextHeading>YOUR RIGHTS</TextHeading>
+    <p>
+      Information about your claim will be kept confidential, except for the purposes allowed by law. California Civil Code, section 1798.34, gives
+      you the right to inspect any personal records maintained about you by EDD. Section 1798.35 permits you to request that the record be corrected
+      if you believe it is not accurate, relevant, timely, or complete. Certain types of information that would generally be considered personal are
+      exempt from disclosure to you: medical or psychological records where knowledge of the contents might be harmful to the subject (Civil Code,
+      section 1798.40); records of active criminal, civil, or administrative investigations (Civil Code, section 1798.40).
+    </p>
+    <p>
+      If you are denied access to records which you believe you have a right to inspect or if your request to amend your records is refused, you may
+      file an appeal with the PFL office. You may request a copy of your file by calling the PFL office.
+    </p>
+    <p>
+      You also have the right to appeal any disqualification, overpayment, or penalty. Specific instructions on how to appeal will be provided on any
+      appealable document you receive.
+    </p>
+    <TextHeading>SPECIAL CIRCUMSTANCES RELATING TO YOUR PAID FAMILY LEAVE CLAIM</TextHeading>
+    <p>Child Support Obligations: Questions should be directed to the Department of Child Support Services at 1-866-249-0773.</p>
+    <p>
+      Spousal or Parental Support Obligations: Questions should be directed to the District Attorney's office administering the court order.
+    </p>
+    <p>
+      Death of Claimant: If a person receiving PFL benefits dies, an heir or legal representative should report the death to PFL. Benefits are payable
+      through date of death, if otherwise eligible.
     </p>
     <p>
       Death of Care or Bonding Recipient: If the child with whom you are bonding dies, report the death to PFL. Benefits are payable through the date of
       death, if otherwise eligible.
     </p>
+    <p>
+      Job Benefits and Protection Programs: Family and Medical Leave Act (FMLA) and California Family Rights Act (CFRA) offer job protected leave to
+      “eligible” employees for certain family and medical reasons. Contact FMLA at 1-866-487-9243 or the Department of Labor Web site:
+    </p>
+    <p>
+      <ExternalLink url={LINKS.fmla}>{LINKS.fmla}</ExternalLink> or CFRA at 1-800-884-1684 or the Department of Fair Employment and Housing Web site:
+    </p>
+    <p>
+      <ExternalLink url={LINKS.dfeh}>{LINKS.dfeh}</ExternalLink> for additional information on these programs.
+    </p>
+    <p>
+      Phone Number Link
+      <br />
+      <ExternalLink url={LINKS.contactByPhone}>{LINKS.contactByPhone}</ExternalLink>
+    </p>
+    <p>
+      Frequently Asked Questions Link
+      <br />
+      <ExternalLink url={LINKS.faq}>{LINKS.faq}</ExternalLink>
+    </p>
   </>
 );
 
+// Copied from the picture, "withhold of a material fact" included.
 const INSTRUCTIONS_AGREEMENT =
-  "I have read and understand the instructions above. I understand that failure to supply any or all information may cause delay in issuing benefit payments or may cause a denial of benefits. If I make any false statement or misrepresentation or knowingly withhold a material fact to obtain or increase any benefit or payment, EDD will disqualify me from receiving benefits and/or services and may initiate criminal prosecution against me.";
+  "I have read and understand the instructions above. I understand that failure to supply any or all information may cause delay in issuing benefit payments or may cause a denial of benefits. If I make any false statement or misrepresentation or knowingly withhold of a material fact to obtain or increase any benefit or payment, EDD will disqualify me from receiving benefits and/or services and may initiate criminal prosecution against me.";
 
 function saveESignature(x: X, chk: Checker): void {
   const ok = checked(x.c, "eSignature");
@@ -519,6 +595,7 @@ function saveESignature(x: X, chk: Checker): void {
   x.app.eSignature = ok;
 }
 
+// The wording of this page is copied from the tutorial pictures of it (page 12 of the bonding tutorial).
 const instructionsFresh: Page = {
   key: "instructions",
   aspx: ASPX.instructions,
@@ -527,47 +604,122 @@ const instructionsFresh: Page = {
   buttons: { backLabel: "Previous", draft: false },
   load: (x) => ({ eSignature: x.app.eSignature ? "on" : "" }),
   view: ({ values, errors }) => (
-    <>
+    <div class="pfl-instructions">
       <h2>Applying for Paid Family Leave (PFL) Initial Claim Form for Bonding (DE 2501F)</h2>
       <p>
         Please read these instructions and information before completing the electronic Claim for Paid Family Leave (PFL) Benefits (DE 2501F). Do not
         complete this claim form if you are insured by a Voluntary Plan maintained by your employer. (Ask your employer for the proper forms.)
       </p>
       <p>
-        (B) Call {PFL_PHONE} for required forms and instructions if: 1. A disability prevents you from completing the claim form and you need to designate
-        a representative to sign for you. 2. You are an authorized representative filing for benefits on behalf of a physically or mentally incapacitated
-        care provider/care recipient or a deceased care provider/care recipient.
+        The Paid Family Leave (PFL) program provides affordable, worker-funded benefits to eligible workers suffering a full or partial loss of wages
+        due to the need to care for a seriously ill family member, to bond with a new child or assist with matters related to a family member’s
+        military deployment to a foreign country.
+      </p>
+      <p>
+        The California State Paid Family Leave Program is a recipient of state funds obtained from SDI deductions on wages received by employees of
+        employers in the State of California. The PFL Program is an equal opportunity employer/program, and is in compliance with section 504 of the
+        Rehabilitation Act and the Americans with Disabilities Act (ADA).
+      </p>
+      <p class="before-bonding">
+        If you need this form in an alternate format (e.g., Braille) or if you do not understand this form or any form provided by PFL, call us at{" "}
+        {PFL_PHONE}. TYY access (for individuals with disabilities requesting auxiliary aids and service only) to PFL is provided at 1-800-445-1312.
+        You may also contact PFL on the Internet at <ExternalLink url={LINKS.pflOld}>{LINKS.pflOld}</ExternalLink>.
+      </p>
+      <TextHeading>BONDING CLAIMS:</TextHeading>
+      <p>
+        If the purpose of your family leave is to bond with your new child, you may file a claim now. You are required to provide a "Bonding
+        Certification" and submit a copy of one of the documents listed, which provides proof of your relationship to the child.
+      </p>
+      <p class="step-1">
+        (A) When submitting you should carefully decide the date you want your claim to begin. (See{" "}
+        <ExternalLink url={LINKS.benefitAmounts}>Calculating Paid Family Leave Benefit Payment Amounts</ExternalLink> for more information.)
+      </p>
+      <p class="step-1">
+        (B) Call {PFL_PHONE} for required forms and instructions if:
+        <span class="step-2">1. A disability prevents you from completing the claim form and you need to designate a representative to sign for you.</span>
+        <span class="step-2">
+          2. You are an authorized representative filing for benefits on behalf of a physically or mentally incapacitated care provider/care recipient
+          or a deceased care provider/care recipient.
+        </span>
       </p>
       <p>
         Do NOT submit an electronic PFL Claim for bonding if the purpose of your family leave is to care for a seriously ill family member. Follow these
-        instructions to file for a Paid Family Leave Care application. 1. Select New Claim. 2. Choose Paid Family Leave Care.
+        instructions to file for a Paid Family Leave Care application.
       </p>
-      <h3>INELIGIBILITY:</h3>
+      <p class="step-1">
+        1. Select New Claim.
+        <br />
+        2. Choose Paid Family Leave Care.
+      </p>
+      <TextHeading>BASIC ELIGIBILITY:</TextHeading>
+      <p>PFL benefits for bonding with a new child can be paid only after you meet all of the following requirements:</p>
+      <ul>
+        <li>You must be unable to do your regular or customary work due to the need to bond.</li>
+        <li>You must be employed or actively looking for work at the time your family leave begins.</li>
+        <li>You must have lost wages because you were bonding with a new child or, if unemployed, you must have been actively looking for work.</li>
+        <li>You must have earned at least $300 from which State Disability Insurance (SDI) deductions were withheld during a previous period.</li>
+        <li>You must have completed and submitted a claim form within 41 days of the first day of your family leave or you may lose benefits.</li>
+        <li>You must take your family leave within 12 months of the birth, adoption, or foster care placement of the child.</li>
+        <li>The new child must be your biological child, adopted child, foster child, or the minor child of your new spouse or registered domestic partner.</li>
+      </ul>
+      <TextHeading>INELIGIBILITY:</TextHeading>
       <p>
-        You may apply for benefits even if you are not sure you are eligible. Below are some reasons why you may not be eligible for benefits:
+        You may apply for benefits even if you are not sure you are eligible. If you are found to be ineligible for all or part of a period claimed, you
+        will be notified of the ineligible period and the reason(s) why you were not eligible. Below are some reasons why you may not be eligible for
+        benefits:
       </p>
       <ul>
         <li>If you are claiming or receiving Unemployment Insurance or Disability Insurance (DI) benefits.</li>
         <li>If you are receiving workers' compensation benefits at a weekly rate equal to or greater than the PFL rate.</li>
         <li>If you are in custody of law enforcement authorities because you were convicted of violating law or ordinance.</li>
       </ul>
-      <h3>PAYMENT OF BENEFITS:</h3>
+      <TextHeading>FRAUD:</TextHeading>
       <p>
-        You will be paid 1/7 of your weekly benefit amount for each calendar day you are eligible unless benefits are reduced for some reason.
+        Under sections 1143, 2101, 2116, 2122 and 3305 of the California Unemployment Insurance Code, it is a violation to willfully make a false
+        statement or knowingly conceal a material fact in order to obtain the payment of any benefits, such violation being punishable by imprisonment
+        and/or by a fine not exceeding $20,000 or both. To detect and discourage fraud, the EDD continually monitors claim payments, vigorously
+        investigates suspicious activity, and will seek restitution and conviction through prosecution.
       </p>
-      <h3>TAXABILITY OF BENEFITS:</h3>
-      <p>Paid Family Leave benefits are subject to federal income tax. They are not subject to California state income tax.</p>
-      <h3>OVERPAYMENT:</h3>
-      <p>If you are paid benefits you are not eligible for, you will have to pay them back.</p>
-      <h3>DISQUALIFICATION:</h3>
+      <TextHeading>YOUR RESPONSIBILITIES:</TextHeading>
+      <p>File your claim and other forms completely, accurately, and in a timely manner.</p>
       <p>
-        If you make a false statement or withhold a material fact to obtain benefits, a false statement disqualification of up to 92 days may be
-        assessed. In addition, any resulting overpayment may be increased by a 30 percent penalty.
+        Read these instructions and all other forms you receive from PFL carefully. Include your name and Social Security number on all correspondence.
+        If you are not sure what is required, contact the PFL Office.
+      </p>
+      {/* The pictures skip the lines between the paragraph above and "If you are eligible for further benefits": this heading is a guess. */}
+      <p class="payment-of-benefits">
+        <strong>PAYMENT OF BENEFITS:</strong> If you are eligible for further benefits, additional payments will either be sent automatically or in
+        response to your submitted certification, whichever is appropriate to your claim. You will be paid 1/7 of your weekly benefit amount for each
+        calendar day you are eligible unless benefits are reduced for some reason. (See{" "}
+        <ExternalLink url={LINKS.benefitAmounts}>Calculating Paid Family Leave Benefit Payment Amounts</ExternalLink> for more information.)
+      </p>
+      <p>
+        <strong>TAXABILITY OF BENEFITS:</strong> Paid Family Leave benefits are subject to federal income taxes and will be reported to the Internal
+        Revenue Service. Each person receiving PFL benefits will receive a 1099G form to include with his/her federal income tax return. PFL benefits
+        are not subject to California income taxes.
+      </p>
+      <p>
+        <strong>OVERPAYMENT:</strong> An overpayment results when you receive PFL benefits you were not eligible to receive. Once PFL determines that you
+        were overpaid, the PFL office will contact you to explain the reason for your overpayment. It is important that you complete and return all
+        information requests, as there are some instances when an overpayment can be waived. If it is determined that you were overpaid and the
+        overpayment cannot be waived, you must repay this money. Benefit payments issued after an overpayment is established may be reduced by 25 to
+        100 percent to collect your payment. You will receive a “Notice of Overpayment Offset” if a reduction is taken for a DI, PFL, or Unemployment
+        Insurance (UI) overpayment.
+      </p>
+      <p>
+        <strong>DISQUALIFICATION:</strong> All available information will be considered before paying or disqualifying your claim. Benefits will be paid
+        only for the days for which you are eligible. If payment of benefits is denied or reduced for any period, you will receive a written notice
+        stating the reason for the disqualification or reduction.
+      </p>
+      <p>
+        If you deliberately report incorrect information, willfully omit or withhold information, a false statement disqualification of up to 92 days
+        may be assessed. In addition, any resulting overpayment may be increased by a 30 percent penalty. This penalty can apply to benefits you
+        received but were not entitled to, even if the payment has not been cashed.
       </p>
       <CheckQ name="eSignature" required values={values} errors={errors}>
         {INSTRUCTIONS_AGREEMENT}
       </CheckQ>
-    </>
+    </div>
   ),
   save: saveESignature,
 };
@@ -590,10 +742,13 @@ const personalPage: Page = {
   aspx: "PFLPersonalInformation.aspx",
   title: "Personal Information",
   step: 1,
+  // The tutorial shows this page without the required-field note.
+  requiredNote: false,
   buttons: { backLabel: "Previous" },
   load: (x) => ({ otherNames: x.app.otherNames.map((n) => [n.firstName, n.lastName].filter(Boolean).join(" ")).join(", ") }),
   view: ({ profile: p, values, errors }) => (
     // One grey box, two answers to a row, with the Other Names box in the row of the name, as the tutorial shows it.
+    <div class="pfl-personal">
     <Panel id="pnlPersonalInformation" heading="Verify Your Personal Information">
       <p>
         If your personal information has changed, select <strong>Save as Draft</strong>, then select <strong>Profile</strong> from the main menu to
@@ -635,6 +790,7 @@ const personalPage: Page = {
         </ReadOnlyCell>
       </CellRow>
     </Panel>
+    </div>
   ),
   save: (x, chk) => {
     const text = chk.text("otherNames", field(x.c, "otherNames"), "Other Names", {
@@ -646,25 +802,25 @@ const personalPage: Page = {
   },
 };
 
-/* ---------- Step 2: employment and employers ---------- */
+/* ---------- Step 2: employment and the employer ---------- */
 
-interface PendingEmployer extends Partial<ClaimEmployer> {
-  /** True when typed after "Employer Not Found" rather than picked from search. */
-  manual: boolean;
-  complete?: boolean;
+/** The employer fields of the page, by plain name. */
+const EMPLOYER_FIELDS = ["employerName", ...ADDRESS_FIELDS.map((n) => `employer${n}`), "employerPhone", "employerPhoneExt", "employerPhoneInternational"];
+
+/** What was typed about the employer while it is not complete enough to go on the application. */
+const employerNotes = (x: X) => x.draft.work.pflEmployer as Values | undefined;
+
+const addressKey = (a: Address) => [a.country, a.line1, a.line2 ?? "", a.city, a.state, a.zip].join("|");
+
+function employerValues(e: ClaimEmployer): Values {
+  return {
+    employerName: e.name,
+    ...addressFieldValues("employer", e.address),
+    employerPhone: e.phone,
+    employerPhoneExt: e.phoneExt,
+    employerPhoneInternational: e.phoneInternational ? "on" : "",
+  };
 }
-
-/** The last search: what was typed and the employers it found, in the order the results were drawn. */
-interface SearchWork {
-  name: string;
-  results: string[];
-}
-
-const pending = (x: X) => x.draft.work.pflEmployer as PendingEmployer | undefined;
-const searchWork = (x: X) => x.draft.work.pflSearch as SearchWork | undefined;
-/** The rows of the results table. A row link posts its row number, so the view and the action both count over this list. */
-const searchResults = (x: X) => (searchWork(x)?.results ?? []).map((id) => employerById(x.ep, id)).filter((e) => e !== undefined);
-const MAX_EMPLOYERS = 10;
 
 function saveEmployment(x: X, chk: Checker): void {
   const c = x.c;
@@ -678,6 +834,7 @@ function saveEmployment(x: X, chk: Checker): void {
   const share = chk.yesNo("shareWithEmployer", field(c, "shareWithEmployer"), ask("May we disclose benefit payment information to your employer(s)?"));
   const more = chk.yesNo("moreThanOneEmployer", field(c, "moreThanOneEmployer"), ask("Do you have more than one employer?"));
   const reason = chk.oneOf("whyStopped", field(c, "whyStopped"), codes(STOP_REASONS), "Reason for reducing work hours or stopping work");
+  // The Other Reason box is greyed out, and posts nothing, unless Other is chosen: only then is it read and required.
   const other =
     field(c, "whyStopped") === "other" ? chk.text("whyStoppedOther", field(c, "whyStoppedOther"), "Other Reason", { required: true, max: 100 }) : undefined;
   if (writable(x, chk, "occupation")) app.occupation = occupation;
@@ -687,6 +844,43 @@ function saveEmployment(x: X, chk: Checker): void {
   if (writable(x, chk, "moreThanOneEmployer")) app.moreThanOneEmployer = more;
   if (writable(x, chk, "whyStopped")) app.whyStopped = reason;
   if (writable(x, chk, "whyStoppedOther")) app.whyStoppedOther = other;
+}
+
+/** The one employer of the page. It goes on the application whole, or not at all. */
+function saveEmployer(x: X, chk: Checker): void {
+  const c = x.c;
+  const app = x.app;
+  const name = chk.text("employerName", field(c, "employerName"), "Name of Employer", { required: true, max: 60 });
+  const { type, address } = readAddressFields(c, chk, "employer", "Employer");
+  const international = checked(c, "employerPhoneInternational");
+  const phone = chk.phone("employerPhone", field(c, "employerPhone"), "Employer Phone Number", { international });
+  const ext = chk.text("employerPhoneExt", field(c, "employerPhoneExt"), "Ext", { max: 6, pattern: /^\d+$/, patternHint: "must contain numbers only" });
+  const sound = !EMPLOYER_FIELDS.some((n) => chk.errors[n]);
+  if (sound && name && address) {
+    const before = app.employers[0];
+    app.employers = [
+      {
+        // A typed employer has no file number. The back office looks it up by name.
+        name,
+        addressType: type,
+        address,
+        phone,
+        phoneExt: phone ? ext : undefined,
+        phoneInternational: phone ? international : undefined,
+        // This form asks one last day of work, on Additional Questions. Until then the employer carries today's date.
+        lastDayWorked: app.lastDayWorked ?? x.today,
+        addressStandardized: before && sameAddress(before.address, address) ? before.addressStandardized : undefined,
+      },
+    ];
+    delete x.draft.work.pflEmployer;
+    return;
+  }
+  // Not complete: keep each answer that passed its check so a draft shows it again, and take the employer off the application.
+  const kept: Values = { ...(app.employers[0] ? employerValues(app.employers[0]) : employerNotes(x)) };
+  for (const n of EMPLOYER_FIELDS) if (!chk.errors[n]) kept[n] = n === "employerPhoneInternational" ? (international ? "on" : "") : field(c, n);
+  x.draft.work.pflEmployer = kept;
+  app.employers = [];
+  x.draft.completed = x.draft.completed.filter((k) => k !== "employment");
 }
 
 const employmentPage: Page = {
@@ -703,202 +897,28 @@ const employmentPage: Page = {
     moreThanOneEmployer: x.app.moreThanOneEmployer,
     whyStopped: x.app.whyStopped,
     whyStoppedOther: x.app.whyStoppedOther,
+    ...(x.app.employers[0] ? employerValues(x.app.employers[0]) : employerNotes(x)),
   }),
-  view: ({ app, values, errors }) => (
-    <>
-      <h2>Your Employment Details</h2>
-      <TextQ name="occupation" label="Occupation:" required values={values} errors={errors} maxlength={50} />
-      <YesNoQ name="stateGovWorker" label="Are you a state government employee?" required values={values} errors={errors} />
-      <TextQ name="bargainingUnit" label={`If "Yes," indicate bargaining unit number:`} values={values} errors={errors} maxlength={4} size="tiny" />
-      <YesNoQ name="shareWithEmployer" label="May we disclose benefit payment information to your employer(s)?" required values={values} errors={errors} />
-      <YesNoQ name="moreThanOneEmployer" label="Do you have more than one employer?" required values={values} errors={errors} />
-      <RadioQ name="whyStopped" label="Reason for reducing work hours or stopping work:" required options={STOP_REASONS} values={values} errors={errors} postBack />
-      <TextQ name="whyStoppedOther" label="Other Reason:" values={values} errors={errors} maxlength={100} when="whyStopped=other" />
-      <h2>Employer Information</h2>
-      <p>Enter your current or most recent employer information.</p>
-      <p>Note: An incorrect employer name or address can delay benefit payments.</p>
-      <Grid<ClaimEmployer>
-        id="gvEmployers"
-        rows={app.employers}
-        empty="No Results Found"
-        columns={[
-          { header: "Employer Name", cell: (e) => e.name },
-          { header: "Employer Address", cell: (e) => addressLines(e.address).join(", ") },
-          { header: "Last Day of Work", cell: (e) => showDate(e.lastDayWorked) },
-          {
-            header: "Action",
-            cell: (_e, i) => (
-              <GridCommand grid="gvEmployers" command="Delete" index={i}>
-                Delete
-              </GridCommand>
-            ),
-          },
-        ]}
-      />
-      <ButtonRow align="center">
-        <Button id="cmdAddEmployer" text="Add Employer" />
-      </ButtonRow>
-    </>
-  ),
-  save: (x, chk) => {
-    saveEmployment(x, chk);
-    if (x.app.employers.length === 0) chk.add("employers", "You must add at least one employer.");
-  },
-  action: (action, x, chk) => {
-    // Keep what was typed above the table before leaving for the employer pages.
-    saveEmployment(x, new Checker(x.today));
-    if (action === "addEmployer") {
-      if (x.app.employers.length >= MAX_EMPLOYERS) {
-        chk.add("employers", `You can add up to ${MAX_EMPLOYERS} employers.`);
-        return undefined;
-      }
-      delete x.draft.work.pflEmployer;
-      delete x.draft.work.pflSearch;
-      delete x.draft.work.pflSuggested;
-      return "employer-search";
-    }
-    const row = /^delete:(\d+)$/.exec(action);
-    if (row) {
-      const index = Number(row[1]);
-      if (index < x.app.employers.length) x.app.employers.splice(index, 1);
-      if (x.app.employers.length === 0) x.draft.completed = x.draft.completed.filter((k) => k !== "employment");
-    }
-    return undefined;
-  },
-};
-
-/** Run the search that was typed and keep its results. A search that cannot run leaves the last one in place. */
-function runSearch(x: X, chk: Checker): void {
-  const text = chk.text("employerSearch", field(x.c, "employerSearch"), "Employer Name", { required: true, max: 60 });
-  if (text) x.draft.work.pflSearch = { name: text, results: searchEmployers(x.ep, text).map((e) => e.id) } satisfies SearchWork;
-}
-
-const employerSearchPage: Page = {
-  key: "employer-search",
-  aspx: "PFLEmployerSearch.aspx",
-  title: "Employment Details",
-  step: 2,
-  sub: true,
-  buttons: false,
-  back: () => "employment",
-  load: (x) => ({ employerSearch: searchWork(x)?.name ?? "" }),
-  view: (x) => {
-    const { values, errors } = x;
+  view: ({ values, errors }) => {
+    // The tutorial shows Other Reason greyed out while Other is not chosen. That choosing Other posts the page
+    // back and the redraw opens the box is a guess: the pictures only show the greyed state.
+    const other = answer(values, "whyStopped") === "other";
     return (
-      <>
-        <h2>Employer Search</h2>
-        <TextWithButtonQ
-          name="employerSearch"
-          label="Employer Name"
-          hint={
-            <>
-              You can use the name on your paystub or W-2. If you are self employed, select <strong>Employer Not Found</strong>.
-            </>
-          }
-          required
-          values={values}
-          errors={errors}
-          maxlength={60}
-          button={{ id: "cmdSearch", text: "Search" }}
-        />
-        {searchWork(x) ? (
-          <>
-            <h2>Search Results</h2>
-            <Grid
-              id="gvSearchResults"
-              rows={searchResults(x)}
-              empty="No Results Found"
-              columns={[
-                {
-                  header: "Employer Name",
-                  cell: (e, i) => (
-                    <GridCommand grid="gvSearchResults" command="Select" index={i}>
-                      {e.name}
-                    </GridCommand>
-                  ),
-                },
-              ]}
-            />
-          </>
-        ) : null}
-        <ButtonBar left={<Button id="cmdBack" text="Previous" />} center={<Button id="cmdCancel" text="Cancel" />} right={<Button id="cmdEmployerNotFound" text="Employer Not Found" auto />} />
-      </>
-    );
-  },
-  // Pressing Enter in the box posts the page with no button; treat it as Search.
-  save: runSearch,
-  next: () => "employer-search",
-  action: (action, x, chk) => {
-    if (action === "search") {
-      runSearch(x, chk);
-      return undefined;
-    }
-    if (action === "employerNotFound") {
-      const typed = field(x.c, "employerSearch");
-      const next: PendingEmployer = { manual: true, name: typed || undefined, addressType: "US" };
-      x.draft.work.pflEmployer = next;
-      return "employer-details";
-    }
-    // A results row: the grid posts the row number.
-    const row = /^select:(\d+)$/.exec(action)?.[1];
-    const employer = row === undefined ? undefined : searchResults(x)[Number(row)];
-    if (!employer) return undefined;
-    const next: PendingEmployer = {
-      manual: false,
-      employerId: employer.id,
-      name: employer.name,
-      addressType: employer.address.country === "United States" ? "US" : "International",
-      address: { ...employer.address },
-      phone: employer.phone,
-    };
-    x.draft.work.pflEmployer = next;
-    return "employer-details";
-  },
-};
-
-const employerDetailsPage: Page = {
-  key: "employer-details",
-  aspx: "PFLAddNewEmployer.aspx",
-  title: "Employment Details",
-  step: 2,
-  sub: true,
-  buttons: { backLabel: "Previous", draft: false },
-  back: () => "employer-search",
-  load: (x) => {
-    const p = pending(x);
-    return {
-      employerName: p?.name,
-      ...addressFieldValues("employer", p?.address),
-      employerAddressType: p?.addressType ?? "US",
-      employerPhone: p?.phone,
-      employerPhoneExt: p?.phoneExt,
-      employerPhoneInternational: p?.phoneInternational ? "on" : "",
-      employerLastDayWorked: toDateInput(p?.lastDayWorked),
-    };
-  },
-  view: (x) => {
-    const p = pending(x);
-    const { values, errors } = x;
-    return (
-      <>
+      <div id="main_pnlEmploymentInformation" class="pfl-employment">
+        <h2>Your Employment Details</h2>
+        <TextQ name="occupation" label="Occupation:" required values={values} errors={errors} maxlength={50} />
+        <YesNoQ name="stateGovWorker" label="Are you a state government employee?" required values={values} errors={errors} />
+        <TextQ name="bargainingUnit" label="If “Yes,” indicate bargaining unit number:" values={values} errors={errors} maxlength={4} size="tiny" />
+        <YesNoQ name="shareWithEmployer" label="May we disclose benefit payment information to your employer(s)?" required values={values} errors={errors} />
+        <YesNoQ name="moreThanOneEmployer" label="Do you have more than one employer?" required values={values} errors={errors} />
+        <RadioQ name="whyStopped" label="Reason for reducing work hours or stopping work:" required options={STOP_REASONS} values={values} errors={errors} postBack />
+        <TextQ name="whyStoppedOther" label="Other Reason:" values={other ? values : { ...values, whyStoppedOther: "" }} errors={errors} maxlength={100} disabled={!other} />
         <h2>Employer Information</h2>
         <p>Enter your current or most recent employer information.</p>
-        <p>Note: An incorrect employer name or address can delay benefit payments.</p>
-        {p && !p.manual ? (
-          <ReadOnlyQ name="employerName" label="Name of Employer:">
-            {p.name}
-          </ReadOnlyQ>
-        ) : (
-          <TextQ
-            name="employerName"
-            label="Name of Employer:"
-            hint={`If you're self employed, enter "Self" for Employer Name.`}
-            required
-            values={values}
-            errors={errors}
-            maxlength={60}
-          />
-        )}
+        <p>
+          <strong>Note:</strong> An incorrect employer name or address can delay benefit payments.
+        </p>
+        <TextQ name="employerName" label="Name of Employer:" required values={values} errors={errors} maxlength={60} />
         <AddressFields prefix="employer" values={values} errors={errors} />
         <PhoneLineQ
           name="employerPhone"
@@ -910,87 +930,43 @@ const employerDetailsPage: Page = {
           errors={errors}
           maxlength={15}
         />
-        <DateQ
-          name="employerLastDayWorked"
-          label="Last day you worked for this employer:"
-          hint="This does not include vacation, sick, or other time off."
-          required
-          values={values}
-          errors={errors}
-        />
-      </>
+      </div>
     );
   },
   save: (x, chk) => {
-    const c = x.c;
-    const p: PendingEmployer = { ...(pending(x) ?? { manual: true }) };
-    const name = p.manual ? chk.text("employerName", field(c, "employerName"), "Name of Employer", { required: true, max: 60 }) : p.name;
-    const { type, address } = readAddressFields(c, chk, "employer", "Employer");
-    const international = checked(c, "employerPhoneInternational");
-    const phone = chk.phone("employerPhone", field(c, "employerPhone"), "Employer Phone Number", { international });
-    const ext = chk.text("employerPhoneExt", field(c, "employerPhoneExt"), "Ext", { max: 6, pattern: /^\d+$/, patternHint: "must contain numbers only" });
-    const leave = x.app.leaveStart;
-    const last = chk.date("employerLastDayWorked", field(c, "employerLastDayWorked"), "Last day you worked for this employer", {
-      required: true,
-      notFuture: true,
-      notAfter: [leave, `${START_PHRASE} (${showDate(leave)})`],
-    });
-    if (name) p.name = name;
-    p.addressType = type;
-    if (address) p.address = address;
-    if (writable(x, chk, "employerPhone")) p.phone = phone;
-    if (writable(x, chk, "employerPhoneExt")) p.phoneExt = ext;
-    p.phoneInternational = international;
-    if (last) p.lastDayWorked = last;
-    p.complete = chk.ok;
-    p.addressStandardized = false;
-    x.draft.work.pflEmployer = p;
+    saveEmployment(x, chk);
+    saveEmployer(x, chk);
   },
   next: (x) => {
-    const p = pending(x);
-    if (!p?.complete || !p.address) return "employer-details";
-    const suggested = standardizeAddress(p.address);
-    if (x.ep.faults.addressSuggestion && p.addressType === "US" && !sameAddress(p.address, suggested)) {
-      x.draft.work.pflSuggested = suggested;
-      return "employer-address";
+    const e = x.app.employers[0];
+    if (!e) return "employment";
+    delete x.draft.work.pflSuggested;
+    if (e.addressType === "US") {
+      const suggested = standardizeAddress(e.address);
+      if (sameAddress(e.address, suggested)) e.addressStandardized = true;
+      // The claimant already said No to the USPS version of this very address: it stands as typed.
+      else if (x.draft.work.pflDeclined === addressKey(e.address)) e.addressStandardized = false;
+      else if (x.ep.faults.addressSuggestion) {
+        x.draft.work.pflSuggested = suggested;
+        return "employer-address";
+      }
     }
-    commitEmployer(x);
-    return "employment";
+    return undefined;
   },
 };
 
-function commitEmployer(x: X): void {
-  const p = pending(x);
-  if (p?.complete && p.name && p.address && p.lastDayWorked && x.app.employers.length < MAX_EMPLOYERS) {
-    const employer: ClaimEmployer = {
-      employerId: p.employerId,
-      name: p.name,
-      addressType: p.addressType ?? "US",
-      address: p.address,
-      phone: p.phone,
-      phoneExt: p.phoneExt,
-      phoneInternational: p.phoneInternational,
-      lastDayWorked: p.lastDayWorked,
-      addressStandardized: p.addressStandardized,
-    };
-    x.app.employers.push(employer);
-  }
-  delete x.draft.work.pflEmployer;
-  delete x.draft.work.pflSearch;
-  delete x.draft.work.pflSuggested;
-}
-
-/** The claimant took the USPS version of the address (or there is none to take): add the employer. */
+/** The claimant took the USPS version of the address (or there is none to take): on to Additional Questions. */
 function acceptAddress(x: X): string {
-  const p = pending(x);
+  const e = x.app.employers[0];
   const suggested = x.draft.work.pflSuggested as Address | undefined;
-  if (!p?.complete) return "employment";
+  if (!e) return "employment";
   if (suggested) {
-    p.address = suggested;
-    p.addressStandardized = true;
+    e.address = suggested;
+    e.addressStandardized = true;
   }
-  commitEmployer(x);
-  return "employment";
+  delete x.draft.work.pflSuggested;
+  x.draft.page = "additional";
+  return "additional";
 }
 
 const employerAddressPage: Page = {
@@ -1000,36 +976,54 @@ const employerAddressPage: Page = {
   step: 2,
   sub: true,
   buttons: false,
-  back: () => "employer-details",
+  back: () => "employment",
   view: (x) => {
-    const p = pending(x);
+    const e = x.app.employers[0];
     const suggested = x.draft.work.pflSuggested as Address | undefined;
+    if (!e || !suggested) {
+      return (
+        <>
+          <p>
+            <Label id="lblNoAddress">There is no employer address to verify.</Label>
+          </p>
+          <ButtonRow>
+            <Button id="cmdBack" text="Previous" />
+          </ButtonRow>
+        </>
+      );
+    }
     return (
-      <>
+      <div id="main_pnlAddressValidation" class="address-validation pfl-address-validation">
         <h2>Address Validation</h2>
         <p>The address you have provided has been updated to meet USPS standards. Please verify the address is correct.</p>
         <h2>Entered Address</h2>
-        <p>
-          <Label id="lblEnteredAddress">{p?.address ? validationLines(p.address) : null}</Label>
+        <p class="address-block">
+          <Label id="lblEnteredAddress">{validationLines(e.address)}</Label>
         </p>
         <h2>Updated Address</h2>
-        <p>
-          <Label id="lblUpdatedAddress">{suggested ? validationLines(suggested) : null}</Label>
+        <p class="address-block">
+          <Label id="lblUpdatedAddress">{validationLines(suggested)}</Label>
         </p>
         <p>Would you like to proceed with the standardized address? Select 'Yes' to proceed or 'No' to return to correct the address.</p>
         <ButtonRow align="center">
           <Button id="cmdNo" text="No" />
           <Button id="cmdYes" text="Yes" />
         </ButtonRow>
-      </>
+      </div>
     );
   },
   // Pressing Enter posts the page with no button; Yes is the page's own way forward.
   next: acceptAddress,
   action: (action, x) => {
-    if (!pending(x)?.complete) return "employment";
-    if (action === "no") return "employer-details";
+    const e = x.app.employers[0];
+    if (!e) return "employment";
     if (action === "yes") return acceptAddress(x);
+    if (action === "no") {
+      // Back to the form. If the same address comes again it is kept as typed.
+      x.draft.work.pflDeclined = addressKey(e.address);
+      delete x.draft.work.pflSuggested;
+      return "employment";
+    }
     return undefined;
   },
 };
@@ -1056,13 +1050,13 @@ const additionalPage: Page = {
     workersComp: x.app.workersComp,
   }),
   view: ({ values, errors }) => (
-    <>
+    <div class="pfl-additional">
       <h2>Section 7 - Additional Questions</h2>
       <DateQ name="lastDayWorked" label="Date you last worked:" required values={values} errors={errors} />
       <p>The date you want your Paid Family Leave claim to begin should not be before the child's date of birth (or the Date of foster care or adoption placement).</p>
       <DateQ name="leaveStart" label="Date you want your Paid Family Leave claim to begin:" required values={values} errors={errors} />
       <YesNoQ name="claimMaxWeeks" label="Do you want to claim the maximum amount of benefit weeks now?" required values={values} errors={errors} />
-      <DateQ name="leaveEnd" label={`If "No," enter the date you want to be paid through:`} values={values} errors={errors} />
+      <DateQ name="leaveEnd" label="If “No,” enter the date you want to be paid through:" values={values} errors={errors} />
       <DateQ name="returnedDate" label="Date you returned to work:" values={values} errors={errors} />
       <DateQ name="plannedReturnDate" label="Or date you plan to return to work:" values={values} errors={errors} />
       <YesNoQ name="workWhileOnLeave" label="Will you work at any time during your family leave?" required values={values} errors={errors} />
@@ -1088,7 +1082,7 @@ const additionalPage: Page = {
         values={values}
         errors={errors}
       />
-    </>
+    </div>
   ),
   save: (x, chk) => {
     const c = x.c;
@@ -1098,12 +1092,6 @@ const additionalPage: Page = {
     if (start) {
       const event = bondingEvent(app);
       if (app.relationship) checkBondingWindow(chk, "leaveStart", start, event.date, event.what);
-      for (const e of app.employers) {
-        if (compareDates(e.lastDayWorked, start) > 0) {
-          chk.add("leaveStart", `Date you want your Paid Family Leave claim to begin cannot be before the last day you worked for ${e.name} (${showDate(e.lastDayWorked)}).`);
-          break;
-        }
-      }
     }
     const last = chk.date("lastDayWorked", field(c, "lastDayWorked"), "Date you last worked", { required: true, notFuture: true, notAfter: startPhrase });
     const max = chk.yesNo("claimMaxWeeks", field(c, "claimMaxWeeks"), ask("Do you want to claim the maximum amount of benefit weeks now?"));
@@ -1136,6 +1124,8 @@ const additionalPage: Page = {
       app.differentStart = start ? "N" : undefined;
     }
     if (writable(x, chk, "lastDayWorked")) app.lastDayWorked = last;
+    // The form asks one last day of work: it is the employer's too.
+    if (last) for (const e of app.employers) e.lastDayWorked = last;
     if (writable(x, chk, "claimMaxWeeks")) app.claimMaxWeeks = max;
     if (field(c, "claimMaxWeeks") !== "N") app.leaveEnd = undefined;
     else if (writable(x, chk, "leaveEnd")) app.leaveEnd = end;
@@ -1186,7 +1176,7 @@ const certificationPage: Page = {
     // Section 4 asks about the placement worker for a foster child and about the child for everyone else.
     const foster = answer(values, "relationship") === "foster";
     return (
-      <>
+      <div class="pfl-certification">
         <h2>Section 3 - Personal Information</h2>
         <SelectQ name="relationship" label="Child relationship:" required options={CHILD_RELATIONSHIPS} values={values} errors={errors} postBack />
         <DateQ name="placementDate" label="If you select foster care, adoption or guardianship, please provide the date of placement:" values={values} errors={errors} />
@@ -1210,7 +1200,7 @@ const certificationPage: Page = {
             <YesNoQ name="childAddressDifferent" label="Is child's residence address different from your residence address?" required values={values} errors={errors} />
           </div>
         )}
-      </>
+      </div>
     );
   },
   save: (x, chk) => {
@@ -1293,11 +1283,10 @@ const childAddressPage: Page = {
   buttons: { backLabel: "Previous" },
   load: (x) => addressFieldValues("child", x.app.child.address),
   view: ({ values, errors }) => (
-    <>
+    <div class="pfl-child-address">
       <h2>Section 6 - Residence Address</h2>
-      <p>Choose US or International before filling in the address.</p>
       <AddressFields prefix="child" values={values} errors={errors} />
-    </>
+    </div>
   ),
   save: (x, chk) => {
     const { address } = readAddressFields(x.c, chk, "child", "Child's");
@@ -1313,10 +1302,11 @@ const proofPage: Page = {
   buttons: { backLabel: "Previous" },
   load: (x) => ({ proofType: x.app.proofType }),
   view: ({ app, values, errors }) => (
-    <>
+    <div class="pfl-proof">
       <h2>Section 5 - Proof of Relationship</h2>
-      <p>To be eligible for Paid Family Leave benefits to bond with a new child, you must submit an approved "Proof of Relationship" document.</p>
       <p>
+        To be eligible for Paid Family Leave benefits to bond with a new child, you must submit an approved "Proof of Relationship" document.
+        <br />
         The "Proof of Relationship" must be received by the Paid Family Leave Office no later than ten (10) days from the date you submit your online
         bonding claim.
       </p>
@@ -1325,9 +1315,7 @@ const proofPage: Page = {
       </p>
       <ul>
         {PROOF_LIST.map((item) => (
-          <li>
-            <em>{item}</em>
-          </li>
+          <li>{item}</li>
         ))}
       </ul>
       <SelectQ
@@ -1344,7 +1332,7 @@ const proofPage: Page = {
           submitting "Proof of Relationship" will be provided on the confirmation page.
         </em>
       </p>
-    </>
+    </div>
   ),
   save: (x, chk) => {
     const list = PROOF_TYPES[x.app.relationship ?? "other"] ?? PROOF_TYPES.other!;
@@ -1408,8 +1396,8 @@ const declarationFresh: Page = {
     if (!cert) chk.add("bondingCertificationAgreed", "You must check the box to sign the bonding certification.");
     x.app.bondingCertificationAgreed = cert;
     saveDeclaration(x, chk);
-    // Employers can be deleted after the Employment page was completed.
-    if (x.app.employers.length === 0) chk.add("declarationAgreed", "You must add at least one employer on the Employment Information page before you submit.");
+    // A draft can lose its employer after the Employment page was completed.
+    if (x.app.employers.length === 0) chk.add("declarationAgreed", "You must enter your employer on the Employment Information page before you submit.");
   },
 };
 
@@ -1550,8 +1538,6 @@ export const pflFlow: WizardFlow<App> = {
     instructionsFresh,
     personalPage,
     employmentPage,
-    employerSearchPage,
-    employerDetailsPage,
     employerAddressPage,
     additionalPage,
     certificationPage,

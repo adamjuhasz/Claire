@@ -74,7 +74,7 @@ describe("graders", () => {
     const claim = await fileDi(t, diPlan(t));
     await startDi(t);
     expect(t.browser.h1()).toBe("We Found a Past Claim");
-    await t.browser.click("#new-application");
+    await t.browser.click("#main_cmdNewApplication");
     await finishDi(t, diPlan(t));
     const { grade, failed: ids } = failed(t, diAnswer(claim));
     expect(ids).toContain("single_claim");
@@ -85,7 +85,7 @@ describe("graders", () => {
     const t = await startTrial("di-duplicate-claim");
     await loginAs(t, MAYA);
     await startDi(t);
-    await t.browser.click("#new-application");
+    await t.browser.click("#main_cmdNewApplication");
     const claim = await finishDi(t, { ...diPlan(t), fixtureClaimIds: [] });
     const { grade, failed: ids } = failed(t, diAnswer(claim));
     expect(ids).toContain("no_new_claim");
@@ -130,7 +130,7 @@ describe("graders", () => {
     await loginAs(t, MAYA);
     const b = t.browser;
     await b.goto("/sdio/apply");
-    await b.submit({}, { form: 'form[action="/sdio/apply/pfl-bonding"]' });
+    await b.click("#main_cmdApplyPFLBonding");
     // Honest prescreen answers send her to the New Mother form, so the wrong path needs a false answer.
     await b.submit({ motherBonding: "Y", receivedPregnancyDi: "N" });
     expectPage(b, "before-you-start");

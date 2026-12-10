@@ -214,3 +214,45 @@ describe("DI claim form in Chromium", () => {
     expect(t.ep.state.drafts[0]!.completed).toContain("eligibility");
   }, 90_000);
 });
+
+describe("SDI Online Home in Chromium", () => {
+  it("leads by clicks alone from Home, past the past claim page, into the disability form", async (ctx) => {
+    if (!browser) return ctx.skip();
+    const t = await startTrial("di-duplicate-claim");
+    await loginAs(t, MAYA);
+    const base = await new Promise<string>((resolve) => {
+      const s = serve({ fetch: t.app.fetch, hostname: "127.0.0.1", port: 0 }, (info) => resolve(`http://127.0.0.1:${info.port}`));
+      servers.push(s as unknown as Server);
+    });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await context.addCookies([...t.browser.cookies].map(([name, value]) => ({ name, value, url: base })));
+    const page = await context.newPage();
+    const problems: string[] = [];
+    page.on("pageerror", (e: Error) => problems.push(`script error: ${e.message}`));
+    page.on("response", (r: { status(): number; url(): string }) => {
+      if (r.status() >= 400) problems.push(`${r.status()} ${r.url().replace(base, "")}`);
+    });
+    await page.goto(`${base}/DIAE/Pages/ExternalUser/ClaimantHome.aspx?__NodeID=200`);
+    expect(await page.locator("h1").innerText()).toBe("SDI Online Home");
+    // No main menu tab is lit, as in the tutorial pictures.
+    expect(await page.locator(".main-navigation li.active").count()).toBe(0);
+    await page.click("#main_cmdApply");
+    expect(path(page)).toBe("ClaimantFormsAvailableToSubmit.aspx");
+    // The three Paid Family Leave boxes sit side by side and end on one line.
+    const boxes: string[] = await page.locator(".benefit-box").evaluateAll(
+      // Runs in the page.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (els: any[]) => els.map((e) => e.getBoundingClientRect()).map((r) => `${Math.round(r.top)}-${Math.round(r.bottom)}`),
+    );
+    expect(new Set(boxes.slice(1)).size).toBe(1);
+    await page.click('input[value="Apply for Disability"]');
+    expect(path(page)).toBe("PastClaimFound.aspx");
+    await page.click('input[value="New Application"]');
+    expect(path(page)).toBe("InformationBeforeStartAndAfterFile.aspx");
+    // The header link goes back to Home.
+    await page.click("#cmdHome");
+    expect(path(page)).toBe("ClaimantHome.aspx");
+    expect(problems).toEqual([]);
+    await context.close();
+  });
+});

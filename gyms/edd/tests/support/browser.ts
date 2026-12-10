@@ -263,7 +263,8 @@ export class TestBrowser {
       for (const [key, value] of [...pending]) {
         const controls = form.querySelectorAll("input, select, textarea").filter((el) => {
           const name = el.getAttribute("name") ?? "";
-          return name === key || fieldOf(name) === key;
+          // A greyed-out control cannot be typed in: its value waits for the redraw that opens it.
+          return (name === key || fieldOf(name) === key) && !el.hasAttribute("disabled");
         });
         if (controls.length === 0) continue;
         pending.delete(key);

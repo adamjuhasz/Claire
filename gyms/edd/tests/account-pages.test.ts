@@ -164,7 +164,7 @@ describe("Inbox and claim help", () => {
     await b.goto("/sdio/home");
     expect(b.text("main")).toContain("[ New: 0 , Total: 1 ]");
     await b.goto(`/sdio/inbox/${t.ep.state.inbox[0]!.id}`);
-    await b.submit({}, { form: 'form[action$="/delete"]' });
+    await b.click("#main_cmdDelete");
     expect(t.ep.state.inbox).toHaveLength(0);
   });
 

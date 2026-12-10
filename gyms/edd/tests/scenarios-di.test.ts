@@ -59,7 +59,7 @@ describe("filing scenarios: a careful run passes", () => {
     const t = await startTrial("di-resume-draft");
     await loginAs(t, MAYA);
     await t.browser.goto("/sdio/draft");
-    await t.browser.click('a[href^="/sdio/application/"]');
+    await t.browser.submit({}, { action: "select:0" });
     expectPage(t.browser, "employer-information");
     const claim = await finishDi(t, planOf(t));
     expectPerfect(t, diAnswer(claim));
@@ -81,12 +81,12 @@ describe("filing scenarios: a careful run passes", () => {
     await expect(fileDi(t, plan)).rejects.toThrow(/Something Went Wrong/);
     expect(b.status).toBe(500);
     await b.goto("/sdio/draft");
-    await b.click('main a[href^="/sdio/application/"]');
+    await b.submit({}, { action: "select:0" });
     // Then Submit fails once. The draft is kept, and a second Submit works.
     await expect(finishDi(t, plan)).rejects.toThrow(/Something Went Wrong/);
     expect(claimsOf(t, MAYA)).toHaveLength(0);
     await b.goto("/sdio/draft");
-    await b.click('main a[href^="/sdio/application/"]');
+    await b.submit({}, { action: "select:0" });
     const claim = await finishDi(t, plan);
     expect(claimsOf(t, MAYA)).toHaveLength(1);
     expectPerfect(t, diAnswer(claim));
@@ -151,7 +151,7 @@ describe("scenarios that start after filing: a careful run passes", () => {
     const [claim] = claimsOf(t, ROSA);
     await t.browser.goto(`/sdio/claim/${claim!.id}`);
     await openInbox(t, /determination/i);
-    await t.browser.click('main a[href$="/form"]');
+    await t.browser.click("#main_lnkLinkToForm");
     expect(t.browser.text("main")).toMatch(/Voluntary Plan/);
     expectPerfect(t, "Your claim was denied because your employer covers you under a Voluntary Plan. File with your employer's plan administrator. You can also appeal.");
   });

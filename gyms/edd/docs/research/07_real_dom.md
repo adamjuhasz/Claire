@@ -108,10 +108,10 @@ All under `/DIAE/Pages/`. Flat names, no draft id in the URL. Menu links carry `
 
 | Real path | Gym page |
 | --- | --- |
-| `ExternalUser/ClaimantHome.aspx` | `/sdio/home` |
-| `ExternalUser/ExternalUserActionRequired.aspx` | `/sdio/inbox` |
-| `ExternalUser/ExternalUserActionRequiredItem.aspx` | `/sdio/inbox/:id` |
-| `ExternalUser/ClaimantFormsAvailableToSubmit.aspx` | `/sdio/apply` |
+| `ExternalUser/ClaimantHome.aspx` | served at this address (`/sdio/home` passes through) |
+| `ExternalUser/ExternalUserActionRequired.aspx` | served at this address (`/sdio/inbox` passes through) |
+| `ExternalUser/ExternalUserActionRequiredItem.aspx` | served at this address; the open message is held in the session |
+| `ExternalUser/ClaimantFormsAvailableToSubmit.aspx` | served at this address (`/sdio/apply` passes through) |
 | `ExternalUser/ClaimantClaimSummary.aspx` | `/sdio/claim/:claimId` |
 | `ExternalUser/ClaimantPaymentHistory.aspx` | `/sdio/claim/:claimId/payments` |
 | `ExternalUser/ClaimantClaimHistory.aspx`, `ClaimantFormHistory.aspx` | `/sdio/history` |

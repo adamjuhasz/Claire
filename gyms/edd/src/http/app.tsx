@@ -9,7 +9,7 @@ import { mailSite } from "../sites/mail.tsx";
 import { myEddSite } from "../sites/myedd.tsx";
 import { myEddLwcSite, myEddResources } from "../sites/myedd-lwc.tsx";
 import { registerSite } from "../sites/register.tsx";
-import { claimFormSite, hostedPaymentSite, sdioSite } from "../sites/sdio.tsx";
+import { claimFormSite, claimantPages, hostedPaymentSite, sdioSite } from "../sites/sdio.tsx";
 import { diaeAssets } from "../sites/diae-assets.ts";
 import { IMAGES } from "../public/images.ts";
 import { MyEddPage } from "../views/myedd.tsx";
@@ -168,6 +168,7 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
   site.route("/sfsites/c/resource", myEddResources());
   site.route("/myedd/s", myEddSite());
   site.route("/DIAE", diaeAssets());
+  site.route("/DIAE/Pages/ExternalUser", claimantPages);
   site.route("/DIAE/Pages/ExternalUser", claimFormSite);
   // The direct deposit page, which the payment processor hosts on the live site.
   site.route("/moneynetwork", hostedPaymentSite);
@@ -175,7 +176,7 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
   site.route("/sdio", sdioSite());
   site.route("/mail", mailSite());
   site.get("/myedd", (c) => c.redirect("/myedd/s/"));
-  site.get("/sdio/", (c) => c.redirect("/sdio/home"));
+  site.get("/sdio/", (c) => c.redirect("/DIAE/Pages/ExternalUser/ClaimantHome.aspx?__NodeID=200"));
 
   // Hono keeps only the top-level app's not-found handler, so it answers for the control API too.
   app.notFound((c) => {

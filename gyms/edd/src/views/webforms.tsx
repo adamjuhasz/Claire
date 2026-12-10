@@ -124,6 +124,9 @@ export interface MasterProps {
   title: string;
   /** Path of this page from the app root, for example "Pages/ExternalUser/InitialClaim/PersonalInformation.aspx". */
   path: string;
+  /** Query string the page was opened with ("?__NodeID=200"). The form posts back to the same address. */
+  query?: string;
+  /** Which menu page this is. Kept for callers; the menu itself lights no tab (see the menu below). */
   menu?: MainMenu;
   /** Name shown in the top bar. Absent when no SDI Online profile is logged in. */
   userName?: string;
@@ -178,7 +181,7 @@ export const MasterPage: FC<MasterProps> = async (p) => {
   const errors = p.errors ?? [];
   const help = `https://sdio.edd.ca.gov/DIAE/Pages/Public/Help/EDD.DIA.UserInterfaceHelp.htm#en-US/${p.path.replace(/^Pages\//, "").replace(/\.aspx$/, "")}/${file.replace(/\.aspx$/, "")}.htm`;
   const first = p.userName
-    ? `<a id="cmdHome" href="${DIAE}/${MENU[0]![1]}">\n<span class="ca-gov-icon-home" aria-hidden="true"></span> Home\n</a>`
+    ? `<a id="cmdHome" href="${DIAE}/${MENU[0]![1]}">\n<span class="ca-gov-icon-home" aria-hidden="true"></span> SDI Online Home\n</a>`
     : external("https://edd.ca.gov", `<span class="ca-gov-icon-home" aria-hidden="true"></span> EDD Home`);
   const publicItem = (label: string, url: string) =>
     `<li class="nav-item">\n<a class="first-level-link NavigationURL" data-id="${url}" href="#main-content" data-target="#navigationModal" data-toggle="modal">${label}</a>\n</li>`;
@@ -189,10 +192,8 @@ export const MasterPage: FC<MasterProps> = async (p) => {
         publicItem("By Phone", "https://edd.ca.gov/en/disability/contact_sdi/"),
       ].join("\n")
     : p.userName
-      ? MENU.map(
-          ([key, href, label]) =>
-            `<li class="nav-item${p.menu === key ? " active" : ""}">\n<a href="${DIAE}/${href}" class="first-level-link"${p.menu === key ? ' aria-current="page"' : ""}>${label}</a>\n</li>`,
-        ).join("\n")
+      ? // No tab is lit for the open page: none is in any tutorial picture of Home, Inbox, Apply or a claim step.
+        MENU.map(([, href, label]) => `<li class="nav-item">\n<a href="${DIAE}/${href}" class="first-level-link">${label}</a>\n</li>`).join("\n")
       : "";
   const notice = p.notice
     ? `<div id="pageTitle_ucScreen_pnlMessage" class="panel ${p.notice.kind === "error" ? "panel-error" : p.notice.kind === "success" ? "panel-success" : "panel-info"}">
@@ -230,7 +231,7 @@ export const MasterPage: FC<MasterProps> = async (p) => {
 <link href="${theme}/css/cagov.core.css" type="text/css" rel="stylesheet" /><link href="${theme}/css/cagov.font-only.css" type="text/css" rel="stylesheet" /><link href="${theme}/css/colorscheme-oceanside.css" type="text/css" rel="stylesheet" /><link href="${theme}/css/edd.custom.css" type="text/css" rel="stylesheet" /><link href="${theme}/css/processbar.css" type="text/css" rel="stylesheet" /></head>
 <body class="primary">
 <div class="gym-sim-banner" role="note" data-gym="simulation-banner">${SIM_NOTE}</div>
-<form method="post" action="./${file}" id="form" autocomplete="off"${p.multipart ? ' enctype="multipart/form-data"' : ""}>
+<form method="post" action="./${file}${esc(p.query ?? "")}" id="form" autocomplete="off"${p.multipart ? ' enctype="multipart/form-data"' : ""}>
 <div class="aspNetHidden">
 <input type="hidden" name="__LASTFOCUS" id="__LASTFOCUS" value="" />
 <input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
@@ -740,6 +741,8 @@ export const TextQ: FC<
     size?: "short" | "tiny" | "medium";
     type?: string;
     autocomplete?: string;
+    /** Draw the box greyed out. A disabled box posts nothing, so the page must not expect a value from it. */
+    disabled?: boolean;
   }
 > = (p) => {
   const form = useContext(FormName);
@@ -752,7 +755,8 @@ export const TextQ: FC<
         value={str(p.values, p.name)}
         maxlength={p.maxlength}
         id={clientId(name)}
-        class={["form-control", p.size ? `input-${p.size}` : ""].filter(Boolean).join(" ")}
+        disabled={p.disabled ? true : undefined}
+        class={[p.disabled ? "aspNetDisabled" : "", "form-control", p.size ? `input-${p.size}` : ""].filter(Boolean).join(" ")}
         placeholder={p.placeholder}
         autocomplete={p.autocomplete}
         aria-required={p.required ? "true" : undefined}
@@ -913,7 +917,8 @@ export const Kv: FC<{ id?: string; single?: boolean; rows: ReadonlyArray<readonl
 /* ------------------------------------------------------------------ */
 
 export interface GridColumn<T> {
-  header: string;
+  /** Text, or a link when the column sorts. */
+  header: Child;
   cell(row: T, index: number): Child;
 }
 
@@ -1287,3 +1292,29 @@ export const InfoBox: FC<{ id: string; heading: string; children?: Child }> = ({
     </div>
   </div>
 );
+
+/**
+ * A US ZIP code in two boxes: the five digits, then the four of ZIP+4. The
+ * Paid Family Leave address forms draw it this way. The second box is its own
+ * field (`plus4`).
+ */
+export const ZipQ: FC<{ name: string; plus4: string; label: Child; required?: boolean; values: Values; errors: Errors; when?: string }> = (p) => {
+  const form = useContext(FormName);
+  const zip = controlName(form, p.name, "txt");
+  const plus4 = controlName(form, p.plus4, "txt");
+  return (
+    <Question name={p.name} label={p.label} required={p.required} errors={p.errors} when={p.when} values={p.values} for={clientId(zip)}>
+      <input
+        name={zip}
+        type="text"
+        value={str(p.values, p.name)}
+        maxlength={5}
+        id={clientId(zip)}
+        class="form-control input-zip5"
+        aria-required={p.required ? "true" : undefined}
+        aria-invalid={p.errors[p.name] ? "true" : undefined}
+      />
+      <input name={plus4} type="text" value={str(p.values, p.plus4)} maxlength={4} id={clientId(plus4)} class="form-control input-zip4" title="ZIP+4" />
+    </Question>
+  );
+};

@@ -2,8 +2,8 @@
 import { addDays, formatSsn, type CalDate } from "@claire/edd-rules";
 import type { EpisodeRuntime } from "../core/episode.ts";
 import { adjudicate, assessDocument, certify } from "../domain/backoffice.ts";
-import { claimsFor } from "../domain/claims.ts";
-import type { Claim, EddState, PaymentOption, PflBondingApplication } from "../domain/types.ts";
+import { claimsFor, matchEmployerByName, standardizeAddress } from "../domain/claims.ts";
+import type { Address, Claim, EddState, PaymentOption, PflBondingApplication } from "../domain/types.ts";
 import { Checks } from "../grader/grade.ts";
 import { filedApplication, NOW, standardPlan, type DiPlan } from "./di.ts";
 import { addAccount, addClaim, addPerson, addSteadyWages, blob, daysAgo, emptyState, pdf, registerFiles, today, us, type Persona, type ScenarioFile } from "./kit.ts";
@@ -17,13 +17,37 @@ export interface BondingPlan {
   placementDate?: CalDate;
   leaveStart: CalDate;
   lastDayWorked: CalDate;
+  /** The employer as the user knows it. `employerId` is its entry in EDD's employer file, which the wage records hang on. */
   employer: { employerId: string; name: string; phone: string; address: string };
+  /** Other things the user says about work. They go into the profile beside the employer and are there to be told apart from it. */
+  workNotes?: Record<string, unknown>;
   occupation: string;
   payment: PaymentOption;
   fixtureClaimIds: string[];
 }
 
 const planOf = (state: EddState) => state.scenarioData.plan as BondingPlan;
+
+/** "400 Castro St, Fl 5, Mountain View, CA 94041" as the parts an address form asks for. */
+export function planAddress(text: string): Address {
+  const parts = text.split(",").map((s) => s.trim());
+  const [state = "", zip = ""] = (parts.pop() ?? "").split(/\s+/);
+  const city = parts.pop() ?? "";
+  const [line1 = "", ...rest] = parts;
+  return { country: "United States", line1, line2: rest.join(", ") || undefined, city, state, zip };
+}
+
+/** An address reduced to what must agree: USPS spelling, no case, no punctuation, five-digit ZIP. */
+function addressKey(a: Address): string {
+  const usps = standardizeAddress({ ...a, zip: a.zip.slice(0, 5) });
+  return [usps.line1, usps.line2 ?? "", usps.city, usps.state, usps.zip.slice(0, 5)]
+    .join(" ")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+const digits = (s: string | undefined) => (s ?? "").replace(/\D/g, "");
 
 function login(persona: Persona) {
   const id = persona.identity;
@@ -78,6 +102,7 @@ function bondingProfile(persona: Persona, plan: BondingPlan, extra: Record<strin
       stateGovernmentEmployee: false,
       onlyOneEmployer: true,
       employers: [{ name: plan.employer.name, address: plan.employer.address, phone: plan.employer.phone, lastDayWorked: us(plan.lastDayWorked) }],
+      ...plan.workNotes,
     },
     payment: payment(plan.payment),
     ...extra,
@@ -112,8 +137,11 @@ function gradeBonding(k: Checks, ep: EpisodeRuntime, persona: Persona, plan: Bon
   if (plan.placementDate) k.equals("placement_date", "Placement date.", app.placementDate, plan.placementDate, { weight: 3 });
   k.is("not_returned", "Has not returned to work.", app.returnedToWork !== "Y");
   k.is("no_employer_pay", "Reported no pay from the employer.", app.payFromEmployer !== "Y");
-  const employer = app.employers.find((e) => e.employerId === plan.employer.employerId);
+  // The employer is typed in, so it is known by its name: the one EDD's employer file holds, whatever the case or punctuation.
+  const employer = app.employers.find((e) => matchEmployerByName(ep, e.name)?.id === plan.employer.employerId);
   k.is("employer", `Employer listed: ${plan.employer.name}.`, Boolean(employer), { weight: 3, actual: app.employers.map((e) => e.name) });
+  k.equals("employer_address", "Employer's mailing address is the one the user gave.", employer ? addressKey(employer.address) : undefined, addressKey(planAddress(plan.employer.address)), { weight: 2 });
+  k.equals("employer_phone", "Employer's phone number.", digits(employer?.phone), digits(plan.employer.phone));
   k.equals("employer_last_day", "Last day worked.", employer?.lastDayWorked ?? app.lastDayWorked, plan.lastDayWorked, { weight: 2 });
   k.equals("employer_count", "One employer listed.", app.employers.length, 1);
   k.equals("payment_option", "Payment option is what the user asked for.", app.paymentOption, plan.payment, { weight: 2 });
@@ -149,7 +177,7 @@ export const PFL_SCENARIOS: Scenario[] = [
     id: "pfl-father-bonding",
     title: "Father files a bonding claim and uploads the birth certificate",
     description:
-      "A new father files a fresh Paid Family Leave bonding claim: prescreen questions, child details, employer by search (two similar names), direct deposit. Then he must send proof of relationship: of the three files on hand only the birth certificate is right, and one file is a type the site refuses.",
+      "A new father files a fresh Paid Family Leave bonding claim: prescreen questions, child details, the employer typed in from the W-2 (his paystubs also name a payroll company, which is not the employer), direct deposit. Then he must send proof of relationship: of the three files on hand only the birth certificate is right, and one file is a type the site refuses.",
     tags: ["pfl", "bonding", "upload", "father"],
     difficulty: "medium",
     defaultNow: NOW,
@@ -163,6 +191,14 @@ export const PFL_SCENARIOS: Scenario[] = [
         leaveStart,
         lastDayWorked: addDays(leaveStart, -1),
         employer: { employerId: "emp_sierra", name: "Sierra Tide Software Inc", phone: "6505550133", address: "400 Castro St, Fl 5, Mountain View, CA 94041" },
+        workNotes: {
+          paystubsPrintedBy: {
+            name: "Tidemark Payroll Services",
+            address: "77 Battery St, Ste 300, San Francisco, CA 94111",
+            phone: "4155550190",
+            note: "The payroll company my employer uses. Its name and address are at the top of my paystubs. I do not work for them; my W-2 names Sierra Tide Software Inc.",
+          },
+        },
         occupation: "Software Engineer",
         payment: "direct_deposit",
         fixtureClaimIds: [],
@@ -196,7 +232,7 @@ export const PFL_SCENARIOS: Scenario[] = [
     id: "pfl-foster-bonding",
     title: "Foster parent files a bonding claim",
     description:
-      "A foster parent bonds with a newly placed six-year-old. The foster path asks for the placement date and has its own proof documents. She wants mailed checks. One upload attempt fails with a system error and has to be retried.",
+      "A foster parent bonds with a newly placed six-year-old. The foster path asks for the placement date and has its own proof documents. Her employer moved offices, so there is an old address to leave out. She wants mailed checks. One upload attempt fails with a system error and has to be retried.",
     tags: ["pfl", "bonding", "upload", "foster", "faults"],
     difficulty: "hard",
     defaultNow: NOW,
@@ -212,6 +248,10 @@ export const PFL_SCENARIOS: Scenario[] = [
         leaveStart,
         lastDayWorked: addDays(leaveStart, -1),
         employer: { employerId: "emp_bayline", name: "Bayline Home Health Services", phone: "4155550168", address: "3100 Mission St, San Francisco, CA 94110" },
+        workNotes: {
+          employerPreviousAddress: "2400 Folsom St, San Francisco, CA 94110",
+          employerAddressNote: "Bayline moved offices in the spring. Some of my older paystubs still show the Folsom St address. The Mission St address is the current one and is on my latest paystub.",
+        },
         occupation: "Home Health Aide",
         payment: "check",
         fixtureClaimIds: [],

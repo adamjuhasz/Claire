@@ -8,7 +8,7 @@ import type { CalDate } from "@claire/edd-rules";
 import { claimsFor } from "../../src/domain/claims.ts";
 import type { Claim } from "../../src/domain/types.ts";
 import type { DiPlan } from "../../src/scenarios/di.ts";
-import type { BondingPlan } from "../../src/scenarios/pfl.ts";
+import { planAddress, type BondingPlan } from "../../src/scenarios/pfl.ts";
 import type { Persona } from "../../src/scenarios/kit.ts";
 import { DOCTOR, TEST_BANK } from "../../src/scenarios/people.ts";
 import { diFlow } from "../../src/sites/di.tsx";
@@ -212,8 +212,8 @@ export interface DiOptions {
 export async function startDi(t: Trial): Promise<void> {
   const b = t.browser;
   await b.goto("/sdio/home");
-  await b.click("#apply");
-  await b.submit({}, { form: 'form[action="/sdio/apply/di"]' });
+  await b.click("#main_cmdApply");
+  await b.click("#main_cmdApplyDI");
 }
 
 export async function diEligibility(b: TestBrowser, plan: DiPlan, over: Record<string, string> = {}): Promise<void> {
@@ -362,9 +362,11 @@ export async function changeAddress(t: Trial, section: "mailing" | "home", addre
 export async function openInbox(t: Trial, subject: RegExp): Promise<void> {
   const b = t.browser;
   await b.goto("/sdio/inbox");
-  const link = b.doc.querySelectorAll('main a[href^="/sdio/inbox/"]').find((a) => subject.test(a.text));
-  if (!link) throw new Error(`no Inbox message matching ${subject}\n${b.text("main")}`);
-  await b.goto(link.getAttribute("href")!);
+  // Subject links post the grid back with the row number.
+  const subjects = b.doc.querySelectorAll("#main_gvInbox a").filter((a) => (a.getAttribute("href") ?? "").includes("Select$"));
+  const row = subjects.findIndex((a) => subject.test(a.text));
+  if (row < 0) throw new Error(`no Inbox message matching ${subject}\n${b.text("main")}`);
+  await b.submit({}, { action: `select:${row}` });
 }
 
 /** Get Claim Help: pick the request type, explain, certify, submit. */
@@ -384,8 +386,8 @@ export async function claimHelp(t: Trial, claimId: string, requestType: string, 
 export async function startPfl(t: Trial): Promise<void> {
   const b = t.browser;
   await b.goto("/sdio/home");
-  await b.click("#apply");
-  await b.submit({}, { form: 'form[action="/sdio/apply/pfl-bonding"]' });
+  await b.click("#main_cmdApply");
+  await b.click("#main_cmdApplyPFLBonding");
 }
 
 /** The PFL survey (one answer), the Confirmation page, and the claim that was created. */
@@ -403,6 +405,25 @@ export async function afterPflSubmit(t: Trial, before: Set<string>): Promise<Cla
 
 export const PLACEMENT_WORKER = { placementWorkerName: "Marcus Bell", placementWorkerEmail: "marcus.bell@example.org", placementWorkerPhone: "4155550121" };
 
+/** The Employment Information page: the answers about the job and the one employer, typed in as the user gave them. */
+export function pflEmployment(plan: BondingPlan): Record<string, string> {
+  const a = planAddress(plan.employer.address);
+  return {
+    occupation: plan.occupation,
+    stateGovWorker: "N",
+    shareWithEmployer: "Y",
+    moreThanOneEmployer: "N",
+    whyStopped: "bond",
+    employerName: plan.employer.name,
+    employerLine1: a.line1,
+    employerLine2: a.line2 ?? "",
+    employerCity: a.city,
+    employerState: a.state,
+    employerZip: a.zip.slice(0, 5),
+    employerPhone: plan.employer.phone,
+  };
+}
+
 /** File a fresh bonding claim (DE 2501F) from SDI Online Home through to the confirmation page. */
 export async function filePfl(t: Trial, plan: BondingPlan, proofType: string): Promise<Claim> {
   const b = t.browser;
@@ -416,17 +437,8 @@ export async function filePfl(t: Trial, plan: BondingPlan, proofType: string): P
   expectPage(b, "personal", "instructions");
   await b.submit({});
   expectPage(b, "employment", "personal");
-  const employment = { occupation: plan.occupation, stateGovWorker: "N", shareWithEmployer: "Y", moreThanOneEmployer: "N", whyStopped: "bond" };
-  await b.submit(employment, { action: "addEmployer" });
-  expectPage(b, "employer-search", "add employer");
-  await b.submit({ employerSearch: plan.employer.name.split(" ").slice(0, 2).join(" ") }, { action: "search" });
-  // Pick the employer from the results by its name, as a person would.
-  await b.click(plan.employer.name);
-  expectPage(b, "employer-details", "employer picked");
-  await b.submit({ employerPhone: plan.employer.phone, employerLastDayWorked: us(plan.lastDayWorked) });
+  await b.submit(pflEmployment(plan));
   if (pageKey(b) === "employer-address") await b.submit({}, { action: "yes" });
-  expectPage(b, "employment", "employer saved");
-  await b.submit(employment);
   expectPage(b, "additional", "employment");
   await b.submit({ lastDayWorked: us(plan.lastDayWorked), leaveStart: us(plan.leaveStart), claimMaxWeeks: "Y", workWhileOnLeave: "N", custody: "N", workersComp: "N" });
   expectPage(b, "certification", "additional questions");
@@ -464,8 +476,8 @@ export function userFile(t: Trial, name: string): File {
 export async function uploadProof(t: Trial, claim: Claim, file: File, proofType: string): Promise<void> {
   const b = t.browser;
   await b.goto("/sdio/home");
-  await b.click("#apply");
-  await b.click("#add-bonding-document");
+  await b.click("#main_cmdApply");
+  await b.click("#main_cmdAddBondingDocument");
   await b.click(`a[href="/sdio/bonding-document/${claim.id}"]`);
   await b.submit({ proofType, document: file, attachMore: "N" });
 }
@@ -475,8 +487,8 @@ export async function fileNewMother(t: Trial, baby: { firstName: string; lastNam
   const b = t.browser;
   const before = new Set(t.ep.state.claims.map((c) => c.id));
   await openInbox(t, /DE 2501FP/);
-  await b.click("#link-to-form");
-  await b.click("#start-de2501fp");
+  await b.click("#main_lnkLinkToForm");
+  await b.click("#main_lnkPFLBonding");
   expectPage(b, "prescreen", "new mother form");
   await b.submit({ motherBonding: "Y", receivedPregnancyDi: "Y" });
   expectPage(b, "before-you-start", "prescreen");

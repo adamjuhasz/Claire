@@ -234,3 +234,137 @@ describe("DI claim form: grids", () => {
     expect(b.doc.querySelectorAll("#main_gvEmployers a").map((a) => a.getAttribute("href"))).toEqual(["javascript:__doPostBack('ctl00$main$gvEmployers','Delete$0')"]);
   });
 });
+
+describe("SDI Online pages around the claim form", () => {
+  const EXTERNAL = "/DIAE/Pages/ExternalUser/";
+
+  it("serves Home at its live address as a WebForms page, and passes the old gym address through", async () => {
+    const t = await startTrial("di-duplicate-claim");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    await b.goto("/sdio/home");
+    expect(b.path).toBe(`${EXTERNAL}ClaimantHome.aspx`);
+    expect(b.h1()).toBe("SDI Online Home");
+    expect(b.html).toContain('<form method="post" action="./ClaimantHome.aspx?__NodeID=200" id="form"');
+    expect(b.html).toContain('name="__VIEWSTATE"');
+    expect(b.doc.querySelector("#main_cmdApply")?.getAttribute("name")).toBe("ctl00$main$cmdApply");
+    expect(b.doc.querySelector("#cmdHome")?.text.trim()).toBe("SDI Online Home");
+    // The four claim tables, in page order. The fixture claim is a pending disability application.
+    expect(b.doc.querySelectorAll("table.grid-view").map((g) => g.getAttribute("id"))).toEqual([
+      "main_gvCurrentDIClaims",
+      "main_gvPendingDIClaims",
+      "main_gvCurrentPFLClaims",
+      "main_gvPendingPFLClaims",
+    ]);
+    const status = b.doc.querySelector("#main_gvPendingDIClaims a");
+    expect(status?.getAttribute("href")).toBe("javascript:__doPostBack('ctl00$main$gvPendingDIClaims','Select$0')");
+    await b.submit({}, { action: "select:0" });
+    expect(b.path).toMatch(/^\/sdio\/claim\//);
+  });
+
+  it("goes from Home to Apply for Benefits, and from there into the disability form", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    await b.goto(`${EXTERNAL}ClaimantHome.aspx?__NodeID=200`);
+    await b.click("Apply");
+    expect(b.path).toBe(`${EXTERNAL}ClaimantFormsAvailableToSubmit.aspx`);
+    expect(b.h1()).toBe("Apply for Benefits");
+    expect(b.doc.querySelectorAll('#main_pnlApplyForBenefits input[type="submit"]').map((e) => e.getAttribute("value"))).toEqual([
+      "Apply for Disability",
+      "Apply for PFL Bonding",
+      "Add Bonding Document",
+      "Apply for PFL Care",
+      "Add Care Document",
+      "Apply for PFL Military Assist",
+      "Add Military Assist Document",
+    ]);
+    await b.click("Apply for Disability");
+    expectPage(b, "application-instructions");
+  });
+
+  it("shows We Found a Past Claim when a disability claim was filed in the last 60 days", async () => {
+    const t = await startTrial("di-duplicate-claim");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    // The page does not open on its own.
+    await b.goto(`${EXTERNAL}PastClaimFound.aspx`);
+    expect(b.path).toBe(`${EXTERNAL}ClaimantFormsAvailableToSubmit.aspx`);
+    await b.click("Apply for Disability");
+    expect(b.path).toBe(`${EXTERNAL}PastClaimFound.aspx`);
+    expect(b.h1()).toBe("We Found a Past Claim");
+    expect(b.doc.querySelector("#main_lblClaimID")?.text).toBe(t.ep.state.claims[0]!.id);
+    await b.click("Cancel");
+    expect(b.path).toBe(`${EXTERNAL}ClaimantHome.aspx`);
+    expect(t.ep.state.drafts).toHaveLength(0);
+    await b.goto("/sdio/apply");
+    await b.click("Apply for Disability");
+    await b.click("New Application");
+    expectPage(b, "application-instructions");
+  });
+
+  it("lists saved drafts in a grid: the form name opens one, a ticked box and Delete removes it", async () => {
+    const t = await startTrial("di-resume-draft");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    await b.goto("/sdio/draft");
+    expect(b.path).toBe(`${EXTERNAL}ClaimantDraftForms.aspx`);
+    expect(b.doc.querySelector("#main_gvDraftForms a")?.getAttribute("href")).toBe("javascript:__doPostBack('ctl00$main$gvDraftForms','Select$0')");
+    // Delete with nothing ticked removes nothing.
+    await b.click("Delete");
+    expect(t.ep.state.drafts).toHaveLength(1);
+    await b.submit({}, { action: "select:0" });
+    expectPage(b, "employer-information");
+    await b.goto("/sdio/draft");
+    await b.submit({ ctl00$main$gvDraftForms$ctl02$chkSelect: true }, { action: "delete" });
+    expect(t.ep.state.drafts).toHaveLength(0);
+    expect(b.text("#main-content")).toContain("No Results Found");
+  });
+
+  it("lists Inbox messages in a grid, opens one, and leads from its form link to the New Mother form", async () => {
+    const t = await startTrial("pfl-new-mother-transition");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    await b.goto("/sdio/inbox");
+    expect(b.path).toBe(`${EXTERNAL}ExternalUserActionRequired.aspx`);
+    expect(b.h1()).toBe("Message Center");
+    const grid = b.doc.querySelector("#main_gvInbox")!;
+    expect(grid.querySelectorAll("th").map((th) => th.text.trim())).toEqual(["Subject", "Sent Date", "Due Date", "Type", "Viewed", "Claimant Name", "Date of Birth", "Action"]);
+    // Three headings sort the grid.
+    expect(grid.querySelectorAll("th a").map((a) => a.getAttribute("href"))).toEqual([
+      "javascript:__doPostBack('ctl00$main$gvInbox','Sort$SentDate')",
+      "javascript:__doPostBack('ctl00$main$gvInbox','Sort$DueDate')",
+      "javascript:__doPostBack('ctl00$main$gvInbox','Sort$Type')",
+    ]);
+    const types = () => b.doc.querySelectorAll("#main_gvInbox tr").slice(1).map((tr) => tr.querySelectorAll("td")[3]!.text.trim());
+    await b.click("Type");
+    expect(types()).toEqual([...types()].sort());
+    await b.click("Type");
+    expect(types()).toEqual([...types()].sort().reverse());
+
+    const total = t.ep.state.inbox.length;
+    const subjects = b.doc.querySelectorAll("#main_gvInbox a").filter((a) => (a.getAttribute("href") ?? "").includes("Select$"));
+    const row = subjects.findIndex((a) => /DE 2501FP/.test(a.text));
+    await b.submit({}, { action: `select:${row}` });
+    expect(b.path).toBe(`${EXTERNAL}ExternalUserActionRequiredItem.aspx`);
+    expect(b.h1()).toBe("Inbox");
+    expect(b.doc.querySelector("#main_lblSubjectValue")?.text).toMatch(/DE 2501FP/);
+    expect(t.ep.state.inbox.find((m) => /DE 2501FP/.test(m.subject))!.read).toBe(true);
+
+    await b.click("#main_lnkLinkToForm");
+    expect(b.path).toBe(`${EXTERNAL}ClaimantFormsAvailableToSubmit.aspx`);
+    expect(b.h1()).toBe("Forms Available to Submit Online");
+    expect(b.doc.querySelector("#main_lblClaimInfoClaimIDValue")?.text.trim()).toMatch(/^DI-/);
+    await b.click("Paid Family Leave Bonding");
+    expect(b.path).toContain("/PFLForm/");
+
+    // Delete, from the list and from the message.
+    await b.goto("/sdio/inbox");
+    await b.submit({}, { action: "delete:0" });
+    expect(t.ep.state.inbox).toHaveLength(total - 1);
+    await b.submit({}, { action: "select:0" });
+    await b.click("#main_cmdDelete");
+    expect(b.path).toBe(`${EXTERNAL}ExternalUserActionRequired.aspx`);
+    expect(t.ep.state.inbox).toHaveLength(total - 2);
+  });
+});
