@@ -9,7 +9,7 @@
  * for) and runs the next session with that reason. The agent itself only ever
  * runs one session at a time and knows nothing of this loop.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { firstMessage, runSession, wakeMessage, type AgentModel, type PageView, type SessionOptions, type SessionResult, type UsageTotals, type WakeReason } from "@claire/agent";
 import { GYM_NOTICE_SELECTOR, type AgentMessage, type Episode, type FaultConfig, type GradeResult, type GymClient, type UserScript } from "@claire/gym-protocol";
@@ -178,6 +178,11 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
   const timeZone = options.timeZone ?? "America/Los_Angeles";
   const say = options.onProgress ?? (() => undefined);
   mkdirSync(options.outDir, { recursive: true });
+  // A trial that was cut off (a killed process, a restarted machine) leaves the agent's stored conversation behind.
+  // Its episode is gone, so the conversation must not be picked up: a session named s1 would only return the old s1.
+  // The old state is set aside, not deleted, so a broken run can still be read.
+  const stateDir = join(options.outDir, "agent");
+  if (existsSync(stateDir)) renameSync(stateDir, join(options.outDir, `agent-cut-off-${began}`));
 
   const result: TrialResult = {
     scenarioId: options.scenarioId,

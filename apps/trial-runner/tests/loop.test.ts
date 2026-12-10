@@ -5,7 +5,7 @@
  * the test is about the loop around it: sessions start and start again for the
  * right reasons, time moves, and the records are written.
  */
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from "@earendil-works/pi-ai";
@@ -195,6 +195,23 @@ describe("a trial, start to end, with a scripted model", () => {
     const short = scripted(looker, 200);
     const sitting = await runTrial({ gym, scenarioId: "di-pregnancy-standard", model: short.model, view: "dom", outDir: mkdtempSync(join(tmpdir(), "claire-loop-")), models: short.models, recordShots: false, maxTurns: 2 });
     expect(sitting.sessions.map((s) => s.outcome)).toEqual(["stopped"]);
+  });
+
+  it("does not pick up the stored conversation of a trial that was cut off", async () => {
+    const outDir = mkdtempSync(join(tmpdir(), "claire-loop-"));
+    const firstSeen: string[] = [];
+    const first = scripted(idleModel(firstSeen, () => "Anything to add?"));
+    await runTrial({ gym, scenarioId: "di-pregnancy-standard", model: first.model, view: "dom", outDir, models: first.models, recordShots: false });
+
+    // The same folder again, as an eval does when it resumes after a crash.
+    const secondSeen: string[] = [];
+    const second = scripted(idleModel(secondSeen, () => "Anything to add?"));
+    const result = await runTrial({ gym, scenarioId: "di-pregnancy-standard", model: second.model, view: "dom", outDir, models: second.models, recordShots: false });
+    expect(result.error).toBeUndefined();
+    // The model was asked afresh, and worked in a browser of its own.
+    expect(secondSeen).toHaveLength(1);
+    expect(result.sessions[0]).toMatchObject({ browserSteps: 1, questions: 1, turns: 2 });
+    expect(readdirSync(outDir).filter((name) => name.startsWith("agent-cut-off-"))).toHaveLength(1);
   });
 
   it("starts no further session once the trial's spend is at its limit", async () => {
