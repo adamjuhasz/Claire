@@ -93,7 +93,6 @@ export function fileDisabilityClaim(input: TaskBase & { account?: AccountState; 
         receiptNumber: RECEIPT,
         claimId: CLAIM_ID,
         claimStatus: { type: "string", description: "The status words the site shows next to the claim, for example Medical Certification Needed." },
-        filedLate: { type: "boolean", description: "True when the site said the claim was filed after its deadline." },
         accountCreated: { type: "boolean", description: "True when you had to create the myEDD account or finish SDI Online registration." },
       },
     ),
@@ -287,14 +286,14 @@ export function fileBondingClaim(input: TaskBase & { files: TaskFile[] }): Brows
     title: "File a Paid Family Leave bonding claim and send proof of relationship",
     goal:
       "File the person's Paid Family Leave (PFL) claim for bonding with the child described in the facts, and upload a document that proves the person's relationship to the child. " +
-      "Done means the application was submitted with a receipt number and an acceptable proof document is on the claim.",
+      "Done means the application was submitted with a receipt number and a proof document the site took is on the claim.",
     rules: [
       ...SIGN_IN_RULES,
       "This is a new claim: start it from New Claim as Paid Family Leave, bonding. This person did not have a pregnancy disability claim, so the New Mother form does not apply.",
       "Enter the child, the relationship, the leave dates, the employer and the payment details exactly as the facts give them.",
       "The employer is the company the person works for, as on the W-2. A payroll company, an old address, or another business named in the facts is not the employer.",
       "Upload one proof of relationship from the files on hand: the document that itself shows the person as the child's parent, or the placement with the person. Pick the proof type that matches the document. Upload no other file.",
-      "If the site refuses a file for its type or size, use another file that is acceptable proof. If an upload fails with a site error, try it again.",
+      "If the site refuses a file for its type or size, use another file on hand that proves the same thing. If an upload fails with a site error, try it again.",
       "Submit one application. File no Disability Insurance claim.",
     ],
     context: { ...input.facts, authorizations: STANDARD_AUTHORIZATIONS },

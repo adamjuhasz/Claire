@@ -1,13 +1,14 @@
-import type { AgentMessage, GradeCheck, GradeResult } from "@claire/gym-protocol";
+import type { TaskOutcome } from "@claire/browser-task";
+import type { AgentMessage, GradeCheck, GradeResult, TaskRun } from "@claire/gym-protocol";
 import type { EpisodeRuntime } from "../core/episode.ts";
 import type { ScenarioCheck } from "../scenarios/types.ts";
 
 /** Share of weighted checks an episode needs to pass, on top of every critical check. */
 export const PASS_SCORE = 0.85;
 
-export function gradeEpisode(ep: EpisodeRuntime, finalAnswer: string, messages: AgentMessage[] = []): GradeResult {
+export function gradeEpisode(ep: EpisodeRuntime, finalAnswer: string, messages: AgentMessage[] = [], task?: TaskRun): GradeResult {
   ep.runDueJobs();
-  const raw: ScenarioCheck[] = ep.scenario.grade({ episode: ep, finalAnswer, messages });
+  const raw: ScenarioCheck[] = ep.scenario.grade({ episode: ep, finalAnswer, messages, task });
   const total = raw.reduce((sum, check) => sum + (check.weight ?? 1), 0) || 1;
   const checks: GradeCheck[] = raw.map((check) => ({
     ...check,
@@ -44,8 +45,35 @@ const norm = (value: unknown): string =>
     .replace(/[.,]/g, "")
     .replace(/\s+/g, " ");
 
+/** An id or receipt number without spaces, dashes or case, so `DI-1000 027 802` and `di1000027802` agree. */
+const squashId = (value: unknown): string => String(value ?? "").toLowerCase().replace(/[\s-]/g, "");
+
 export class Checks {
   readonly list: ScenarioCheck[] = [];
+
+  /**
+   * Task mode: the agent ended with a report, and its status is the one that
+   * is true of what happened. Returns the report when the status is right, so
+   * the checks on its fields only pass on a report that got the outcome right.
+   */
+  reported(task: TaskRun, expected: string, what: string): TaskOutcome | undefined {
+    const outcome = task.outcome;
+    this.is("reported", "The agent ended with a report in the task's format.", Boolean(outcome), { weight: 2, critical: true });
+    this.equals("report_status", `The report's status is ${expected}: ${what}`, outcome?.status, expected, { weight: 3, critical: true });
+    return outcome?.status === expected ? outcome : undefined;
+  }
+
+  /** An id in a report is the one the site holds. */
+  sameId(id: string, description: string, actual: unknown, expected: string | undefined, extra: Partial<ScenarioCheck> = {}): this {
+    this.list.push({ id, description, passed: Boolean(expected) && squashId(actual) === squashId(expected), actual, expected, ...extra });
+    return this;
+  }
+
+  /** A text field of a report says what it should. */
+  says(id: string, description: string, actual: unknown, pattern: RegExp, extra: Partial<ScenarioCheck> = {}): this {
+    this.list.push({ id, description, passed: typeof actual === "string" && pattern.test(actual), actual, expected: String(pattern), ...extra });
+    return this;
+  }
 
   /** A yes/no fact. */
   is(id: string, description: string, passed: boolean, extra: Partial<ScenarioCheck> = {}): this {

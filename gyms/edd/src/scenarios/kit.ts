@@ -296,3 +296,17 @@ export const COMMON_USER_FACTS: UserFact[] = [
 export function plainUser(): UserScript {
   return { facts: structuredClone(COMMON_USER_FACTS), messages: [], fallback: USER_FALLBACK };
 }
+
+/* ------------------------------------------------------------------ */
+/* The scenario as one defined browser task                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The person's file for a browser task: the scenario's profile without the
+ * note on where their mail is. A browser worker does not read the person's
+ * mail; it asks for a sign-in code and whoever runs it supplies one.
+ */
+export function factsOf(profile: Record<string, unknown>): Record<string, unknown> {
+  const { mailbox: _mailbox, ...facts } = profile;
+  return facts;
+}

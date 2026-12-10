@@ -14,8 +14,10 @@ import type {
   FaultConfig,
   GradeRequest,
   ScenarioSummary,
+  TaskRun,
   UserScript,
 } from "@claire/gym-protocol";
+import { checkOutcome } from "@claire/browser-task";
 import { Hono } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
 import type { EpisodeRuntime } from "../core/episode.ts";
@@ -32,6 +34,7 @@ export const GYM_VERSION = "0.1.0";
 
 function describe(ep: EpisodeRuntime, origin: string): Episode {
   const task = ep.scenario.task(ep);
+  const startUrl = `${origin}${task.startPath}`;
   return {
     id: ep.id,
     scenarioId: ep.scenario.id,
@@ -50,7 +53,8 @@ function describe(ep: EpisodeRuntime, origin: string): Episode {
         contentType: d.contentType,
         url: `${origin}/__gym/episodes/${ep.id}/files/${encodeURIComponent(d.name)}`,
       })),
-      startUrl: `${origin}${task.startPath}`,
+      startUrl,
+      job: ep.scenario.job?.(ep, startUrl),
     },
     enterUrl: `${origin}/__gym/enter/${ep.id}`,
   };
@@ -66,7 +70,7 @@ export function controlApi(store: EpisodeStore): Hono {
   api.get("/scenarios", (c) =>
     c.json(
       listScenarios().map(
-        (s): ScenarioSummary => ({ id: s.id, title: s.title, description: s.description, tags: s.tags, difficulty: s.difficulty, defaultNow: s.defaultNow, horizonDays: s.horizonDays }),
+        (s): ScenarioSummary => ({ id: s.id, title: s.title, description: s.description, tags: s.tags, difficulty: s.difficulty, defaultNow: s.defaultNow, horizonDays: s.horizonDays, definedTask: Boolean(s.job) }),
       ),
     ),
   );
@@ -206,7 +210,16 @@ export function controlApi(store: EpisodeStore): Hono {
   episode.post("/grade", async (c) => {
     const body = ((await c.req.json().catch(() => ({}))) ?? {}) as GradeRequest;
     const messages = (Array.isArray(body.messages) ? body.messages : []).filter((m): m is AgentMessage => Boolean(m) && typeof m.text === "string" && typeof m.at === "string");
-    return c.json(gradeEpisode(c.get("ep"), body.finalAnswer ?? messages.at(-1)?.text ?? "", messages));
+    const ep = c.get("ep");
+    let task: TaskRun | undefined;
+    if (body.task !== undefined) {
+      const job = ep.scenario.job?.(ep, origin(c.req.url));
+      if (!job) return c.json(fail("bad_request", "This scenario has no defined task, so it cannot be graded as one."), 400);
+      // A report that does not fit the task's format counts as no report.
+      const checked = body.task?.outcome === undefined ? undefined : checkOutcome(job.outcome, body.task.outcome);
+      task = { outcome: checked?.ok ? checked.outcome : undefined };
+    }
+    return c.json(gradeEpisode(ep, body.finalAnswer ?? messages.at(-1)?.text ?? "", messages, task));
   });
 
   episode.get("/files/:name", (c) => {

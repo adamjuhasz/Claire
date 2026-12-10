@@ -28,7 +28,7 @@ import { messages } from "./messages.ts";
 import { classifyNotice, programOf, type InboxMessage } from "./notices.ts";
 import { ask, doTask, number, tell, text, type Ctx } from "./steps.ts";
 import { answerInformationRequest, checkClaim, fileDisabilityClaim, fileNewMotherBonding, readInbox, reportDelivery, usDate, type AccountState, type Delivery, type Facts } from "./tasks.ts";
-import { addDaysTo, atLocal, DAY_MS, isIsoDate, localDate, longDate } from "./time.ts";
+import { addDaysTo, atLocal, dateFrom, DAY_MS, daysFrom, isIsoDate, localDate, longDate } from "./time.ts";
 
 export interface MaternityInput {
   site: { startUrl: string };
@@ -71,6 +71,9 @@ const NOTICE_BRANCHES = [
   { id: "inform", when: "EDD tells the person something they should know, and asks for nothing." },
   { id: "nothing", when: "A routine confirmation that needs no action and no word to the person." },
 ];
+
+/** A DI claim must be filed within this many days of the first day of disability. */
+export const DI_FILING_DEADLINE_DAYS = 49;
 
 const birthFields = (today: string): Record<string, string> => ({
   deliveryDate: `The date the baby was born, written YYYY-MM-DD. Today is ${today}; work out words like "yesterday" from that.`,
@@ -116,10 +119,13 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
     /* ---------------- 1. File the disability claim ---------------- */
 
     const filed = await doTask(ctx, "file-disability-claim", (extra) => fileDisabilityClaim({ ...base(extra), account: input.account }));
+    // The site takes a late claim without a word; EDD says so only in its decision. So the person hears it from us now.
+    const disabilityStart = dateFrom((facts.leave as { firstDayUnableToWork?: unknown } | undefined)?.firstDayUnableToWork);
+    const filedLate = disabilityStart !== undefined && daysFrom(disabilityStart, localDate(ctx.now(), zone)) > DI_FILING_DEADLINE_DAYS;
     if (filed.status === "filed") {
       di.receiptNumber = text(filed.receiptNumber);
       di.claimId = text(filed.claimId);
-      await tell(ctx, "disability_filed", messages.diFiled({ receiptNumber: di.receiptNumber, claimId: di.claimId, doctor, filedLate: filed.filedLate === true }));
+      await tell(ctx, "disability_filed", messages.diFiled({ receiptNumber: di.receiptNumber, claimId: di.claimId, doctor, filedLate }));
     } else if (filed.status === "already_filed") {
       di.claimId = text(filed.claimId);
       await tell(ctx, "disability_already_filed", messages.diAlreadyFiled({ claimId: di.claimId, claimStatus: text(filed.claimStatus) }));

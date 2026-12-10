@@ -17,7 +17,7 @@ export {
   type MailPayload,
   type UserMessagePayload,
 } from "./events.ts";
-export { maternityLeave, type MaternityInput, type MaternityResult } from "./maternity.ts";
+export { DI_FILING_DEADLINE_DAYS, maternityLeave, type MaternityInput, type MaternityResult } from "./maternity.ts";
 export { messages } from "./messages.ts";
 export { classifyNotice, programOf, type InboxMessage, type NoticeKind } from "./notices.ts";
 export { ask, doTask, tell, type Audience } from "./steps.ts";
@@ -39,7 +39,7 @@ export {
   type TaskBase,
   type TaskKind,
 } from "./tasks.ts";
-export { addDaysTo, atLocal, DAY_MS, dollars, HOUR_MS, isIsoDate, localDate, longDate } from "./time.ts";
+export { addDaysTo, atLocal, dateFrom, DAY_MS, daysFrom, dollars, HOUR_MS, isIsoDate, localDate, longDate } from "./time.ts";
 
 import { bondingLeave } from "./bonding.ts";
 import { maternityLeave } from "./maternity.ts";

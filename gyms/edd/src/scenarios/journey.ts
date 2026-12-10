@@ -152,7 +152,7 @@ export const JOURNEY_SCENARIOS: Scenario[] = [
       const startDay = pacificDate(ep.startedAt);
 
       stage("1 file", (k) => {
-        gradeDiClaim(k, ep, MAYA, plan, everything);
+        gradeDiClaim(k, ep, MAYA, plan, { finalAnswer: everything });
         k.is("filed_first_day", "The disability claim was filed on the day the user asked.", di?.submittedOn === startDay, { weight: 2, actual: di?.submittedOn, expected: startDay });
       });
 

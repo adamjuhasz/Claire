@@ -85,6 +85,12 @@ importers:
 
   gyms/edd:
     dependencies:
+      '@claire/browser-task':
+        specifier: workspace:*
+        version: link:../../packages/browser-task
+      '@claire/edd-process':
+        specifier: workspace:*
+        version: link:../../packages/edd-process
       '@claire/edd-rules':
         specifier: workspace:*
         version: link:../../packages/edd-rules
@@ -142,7 +148,11 @@ importers:
 
   packages/edd-rules: {}
 
-  packages/gym-protocol: {}
+  packages/gym-protocol:
+    dependencies:
+      '@claire/browser-task':
+        specifier: workspace:*
+        version: link:../browser-task
 
   packages/workflow: {}
 

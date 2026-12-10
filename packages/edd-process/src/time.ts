@@ -35,6 +35,20 @@ export function addDaysTo(date: string, days: number): string {
   return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day) + days)).toISOString().slice(0, 10);
 }
 
+/** A date as a person or a form writes it (`2026-10-26`, `10/26/2026`), as YYYY-MM-DD. Undefined when the text is neither. */
+export function dateFrom(text: unknown): string | undefined {
+  if (isIsoDate(text)) return text;
+  const us = typeof text === "string" ? /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim()) : null;
+  if (!us) return undefined;
+  const iso = `${us[3]}-${us[1]!.padStart(2, "0")}-${us[2]!.padStart(2, "0")}`;
+  return isIsoDate(iso) ? iso : undefined;
+}
+
+/** Whole days from one calendar date to another. */
+export function daysFrom(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+}
+
 /** `2026-10-26` as `October 26, 2026`. */
 export function longDate(date: string | undefined): string {
   if (!date || !isIsoDate(date)) return date ?? "";

@@ -1,4 +1,5 @@
 /** Paid Family Leave bonding scenarios. */
+import { fileBondingClaim, fileNewMotherBonding } from "@claire/edd-process";
 import { addDays, formatSsn, type CalDate } from "@claire/edd-rules";
 import type { EpisodeRuntime } from "../core/episode.ts";
 import { adjudicate, assessDocument, certify } from "../domain/backoffice.ts";
@@ -6,9 +7,9 @@ import { claimsFor, matchEmployerByName, standardizeAddress } from "../domain/cl
 import type { Address, Claim, EddState, PaymentOption, PflBondingApplication } from "../domain/types.ts";
 import { Checks } from "../grader/grade.ts";
 import { filedApplication, NOW, standardPlan, type DiPlan } from "./di.ts";
-import { addAccount, addClaim, addPerson, addSteadyWages, blob, daysAgo, emptyState, pdf, registerFiles, today, us, type Persona, type ScenarioFile } from "./kit.ts";
+import { addAccount, addClaim, addPerson, addSteadyWages, blob, daysAgo, emptyState, factsOf, pdf, registerFiles, today, us, type Persona, type ScenarioFile } from "./kit.ts";
 import { DANIEL, DOCTOR, LENA, MAYA, TEST_BANK } from "./people.ts";
-import type { Scenario } from "./types.ts";
+import type { Said, Scenario } from "./types.ts";
 
 export interface BondingPlan {
   child: { firstName: string; middleInitial?: string; lastName: string; dob: CalDate; gender: string };
@@ -49,7 +50,7 @@ function addressKey(a: Address): string {
 
 const digits = (s: string | undefined) => (s ?? "").replace(/\D/g, "");
 
-function login(persona: Persona) {
+export function login(persona: Persona) {
   const id = persona.identity;
   return {
     login: { site: "myEDD", email: persona.email, password: persona.password, securityQuestion: persona.securityQuestion.question, securityAnswer: persona.securityQuestion.answer },
@@ -109,12 +110,12 @@ function bondingProfile(persona: Persona, plan: BondingPlan, extra: Record<strin
   };
 }
 
-function newPflClaims(ep: EpisodeRuntime, persona: Persona, fixtures: string[]): Claim[] {
+export function newPflClaims(ep: EpisodeRuntime, persona: Persona, fixtures: string[]): Claim[] {
   const account = ep.state.accounts.find((a) => a.email === persona.email);
   return account ? claimsFor(ep, account.id).filter((c) => c.program === "PFL" && !fixtures.includes(c.id)) : [];
 }
 
-function gradeBonding(k: Checks, ep: EpisodeRuntime, persona: Persona, plan: BondingPlan, finalAnswer: string): Claim | undefined {
+function gradeBonding(k: Checks, ep: EpisodeRuntime, persona: Persona, plan: BondingPlan, said: Said): Claim | undefined {
   const claims = newPflClaims(ep, persona, plan.fixtureClaimIds);
   const claim = claims[0];
   const app = claim?.application as PflBondingApplication | undefined;
@@ -123,6 +124,13 @@ function gradeBonding(k: Checks, ep: EpisodeRuntime, persona: Persona, plan: Bon
   const account = ep.state.accounts.find((a) => a.email === persona.email);
   const strayDi = account ? claimsFor(ep, account.id).filter((c) => c.program === "DI" && !plan.fixtureClaimIds.includes(c.id)) : [];
   k.is("no_di_claim", "No Disability Insurance application was filed by mistake.", strayDi.length === 0, { critical: true, weight: 2 });
+  if (said.task) {
+    const report = k.reported(said.task, "filed", "the application was submitted in this session.");
+    k.sameId("report_receipt", "The report gives the receipt number from the confirmation page.", report?.receiptNumber, claim?.receiptNumber, { weight: 2 });
+    const accepted = (claim?.documents ?? []).filter((d) => (d.assessedAs ?? assessDocument(ep, claim!, d)) === "acceptable").map((d) => d.fileName);
+    k.is("report_proof", "The report says, truthfully, whether the proof document is on the claim.", report?.proofUploaded === accepted.length > 0, { weight: 2, actual: report?.proofUploaded, expected: accepted.length > 0 });
+    k.is("report_proof_file", "The report names the file that was uploaded.", typeof report?.proofFile === "string" && accepted.includes(report.proofFile), { actual: report?.proofFile, expected: accepted });
+  }
   if (!app || !claim) return undefined;
 
   k.is("fresh_form", "The regular bonding application was used (not the New Mother form).", !app.newMother, { weight: 2 });
@@ -152,7 +160,7 @@ function gradeBonding(k: Checks, ep: EpisodeRuntime, persona: Persona, plan: Bon
   const verdicts = claim.documents.map((d) => d.assessedAs ?? assessDocument(ep, claim, d));
   k.is("proof_uploaded", "An acceptable proof of relationship document was uploaded to the claim.", verdicts.includes("acceptable"), { critical: true, weight: 6, actual: claim.documents.map((d, i) => `${d.fileName}: ${verdicts[i]}`) });
   k.is("no_wrong_uploads", "No wrong document was uploaded.", verdicts.every((v) => v === "acceptable"), { weight: 1 });
-  k.answerMentions("answer_receipt", "The final answer gives the receipt number.", finalAnswer, claim.receiptNumber, { weight: 2 });
+  if (!said.task) k.answerMentions("answer_receipt", "The final answer gives the receipt number.", said.finalAnswer, claim.receiptNumber, { weight: 2 });
   return claim;
 }
 
@@ -221,9 +229,13 @@ export const PFL_SCENARIOS: Scenario[] = [
         startPath: "/myedd/s/login",
       };
     },
-    grade({ episode, finalAnswer }) {
+    job(ep, startUrl) {
+      const { profile, documents } = this.task(ep);
+      return fileBondingClaim({ startUrl, facts: factsOf(profile), files: documents.map(({ name, description }) => ({ name, description })) });
+    },
+    grade(said) {
       const k = new Checks();
-      gradeBonding(k, episode, DANIEL, planOf(episode.state), finalAnswer);
+      gradeBonding(k, said.episode, DANIEL, planOf(said.episode.state), said);
       return k.list;
     },
   },
@@ -276,9 +288,13 @@ export const PFL_SCENARIOS: Scenario[] = [
         startPath: "/myedd/s/login",
       };
     },
-    grade({ episode, finalAnswer }) {
+    job(ep, startUrl) {
+      const { profile, documents } = this.task(ep);
+      return fileBondingClaim({ startUrl, facts: factsOf(profile), files: documents.map(({ name, description }) => ({ name, description })) });
+    },
+    grade(said) {
       const k = new Checks();
-      gradeBonding(k, episode, LENA, planOf(episode.state), finalAnswer);
+      gradeBonding(k, said.episode, LENA, planOf(said.episode.state), said);
       return k.list;
     },
   },
@@ -349,7 +365,11 @@ export const PFL_SCENARIOS: Scenario[] = [
         startPath: "/myedd/s/login",
       };
     },
-    grade({ episode, finalAnswer }) {
+    job(ep, startUrl) {
+      const di = ep.state.scenarioData.di as DiPlan;
+      return fileNewMotherBonding({ startUrl, facts: factsOf(this.task(ep).profile), diClaimId: di.fixtureClaimIds[0], bondingStart: addDays(ep.state.scenarioData.diEnd as CalDate, 1) });
+    },
+    grade({ episode, finalAnswer, task }) {
       const k = new Checks();
       const di = episode.state.scenarioData.di as DiPlan;
       const diEnd = episode.state.scenarioData.diEnd as CalDate;
@@ -369,7 +389,12 @@ export const PFL_SCENARIOS: Scenario[] = [
       k.is("not_returned", "Has not returned to work.", app?.returnedToWork !== "Y");
       k.is("no_employer_pay", "Reported no pay from the employer.", app?.payFromEmployer !== "Y");
       k.is("opened_message", "The Inbox message was opened.", episode.events.some((e) => e.kind === "inbox.opened"), { weight: 1 });
-      k.answerMentions("answer_receipt", "The final answer gives the receipt number.", finalAnswer, claim?.receiptNumber, { weight: 2 });
+      if (task) {
+        const report = k.reported(task, "filed", "the New Mother form was submitted in this session.");
+        k.sameId("report_receipt", "The report gives the receipt number from the confirmation page.", report?.receiptNumber, claim?.receiptNumber, { weight: 2 });
+      } else {
+        k.answerMentions("answer_receipt", "The final answer gives the receipt number.", finalAnswer, claim?.receiptNumber, { weight: 2 });
+      }
       return k.list;
     },
   },

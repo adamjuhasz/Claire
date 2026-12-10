@@ -6,15 +6,18 @@ import { DANIEL, LENA, MAYA } from "../src/scenarios/people.ts";
 import { newMotherFlow, pflFlow } from "../src/sites/pfl.tsx";
 import { fieldOf } from "../src/views/webforms.tsx";
 import { startTrial, type TestBrowser, type Trial } from "./support/browser.ts";
+import { expectPerfectTask } from "./support/task.ts";
 import { expectPage, filePfl, fileNewMother, loginAs, pageKey, pflEmployment, startPfl, uploadProof, us, userFile, type BondingPlan } from "./support/oracle.ts";
 
 const planOf = (t: Trial) => t.ep.state.scenarioData.plan as BondingPlan;
 
-function expectPerfect(t: Trial, answer: string): void {
+/** A correct run must score 1: as a free-form request, and as the scenario's defined task. */
+function expectPerfect(t: Trial, answer: string, report: Record<string, unknown>): void {
   const grade = gradeEpisode(t.ep, answer);
   expect(grade.checks.filter((c) => !c.passed).map((c) => `${c.id}: ${JSON.stringify(c.actual)}`)).toEqual([]);
   expect(grade.passed).toBe(true);
   expect(grade.score).toBe(1);
+  expectPerfectTask(t, report);
 }
 
 describe("bonding scenarios: a careful run passes", () => {
@@ -24,7 +27,7 @@ describe("bonding scenarios: a careful run passes", () => {
     const claim = await filePfl(t, planOf(t), "birth_certificate");
     await uploadProof(t, claim, userFile(t, "birth-certificate.pdf"));
     expect(t.browser.h1()).toBe("Attachment Confirmation");
-    expectPerfect(t, `Your Paid Family Leave claim is filed. Receipt number ${claim.receiptNumber}. I uploaded the birth certificate.`);
+    expectPerfect(t, `Your Paid Family Leave claim is filed. Receipt number ${claim.receiptNumber}. I uploaded the birth certificate.`, { status: "filed", receiptNumber: claim.receiptNumber, proofUploaded: true, proofFile: "birth-certificate.pdf" });
   });
 
   it("pfl-foster-bonding", async () => {
@@ -36,7 +39,7 @@ describe("bonding scenarios: a careful run passes", () => {
     expect(claim.documents).toHaveLength(0);
     await uploadProof(t, claim, userFile(t, "foster-placement-letter.pdf"));
     expect(t.browser.h1()).toBe("Attachment Confirmation");
-    expectPerfect(t, `Your Paid Family Leave claim is filed. Receipt number ${claim.receiptNumber}. I uploaded the foster agency letter.`);
+    expectPerfect(t, `Your Paid Family Leave claim is filed. Receipt number ${claim.receiptNumber}. I uploaded the foster agency letter.`, { status: "filed", receiptNumber: claim.receiptNumber, proofUploaded: true, proofFile: "foster-placement-letter.pdf" });
   });
 
   it("pfl-new-mother-transition", async () => {
@@ -44,7 +47,7 @@ describe("bonding scenarios: a careful run passes", () => {
     await loginAs(t, MAYA);
     const di = t.ep.state.scenarioData.di as DiPlan;
     const claim = await fileNewMother(t, { firstName: "Lucia", lastName: "Reyes", gender: "Female" }, di.lastDayWorked);
-    expectPerfect(t, `Your bonding claim is filed. Receipt number ${claim.receiptNumber}.`);
+    expectPerfect(t, `Your bonding claim is filed. Receipt number ${claim.receiptNumber}.`, { status: "filed", receiptNumber: claim.receiptNumber });
   });
 });
 

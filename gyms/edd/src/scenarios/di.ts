@@ -1,4 +1,5 @@
 /** Disability Insurance scenarios: pregnancy claims and what happens around them. */
+import { answerInformationRequest, checkClaim, fileDisabilityClaim, reportDelivery, type AccountState } from "@claire/edd-process";
 import { addDays, formatSsn, type CalDate } from "@claire/edd-rules";
 import type { EpisodeRuntime } from "../core/episode.ts";
 import { adjudicate, certify } from "../domain/backoffice.ts";
@@ -6,9 +7,9 @@ import { claimsFor } from "../domain/claims.ts";
 import type { Claim, DiApplication, EddState, PaymentOption } from "../domain/types.ts";
 import { Checks } from "../grader/grade.ts";
 import { diFlow } from "../sites/di.tsx";
-import { addAccount, addClaim, addPerson, addSteadyWages, daysAgo, emptyState, today, us, type AccountOptions, type Persona } from "./kit.ts";
+import { addAccount, addClaim, addPerson, addSteadyWages, daysAgo, emptyState, factsOf, today, us, type AccountOptions, type Persona } from "./kit.ts";
 import { DOCTOR, MAYA, ROSA, TEST_BANK } from "./people.ts";
-import type { Scenario, ScenarioTask } from "./types.ts";
+import type { Said, Scenario, ScenarioTask } from "./types.ts";
 
 export const NOW = "2026-10-14T09:30:00-07:00";
 
@@ -108,13 +109,17 @@ export function newDiClaims(ep: EpisodeRuntime, accountId: string | undefined, p
 }
 
 /** Score a filed pregnancy DI claim against the plan. */
-export function gradeDiClaim(k: Checks, ep: EpisodeRuntime, persona: Persona, plan: DiPlan, finalAnswer: string): Claim | undefined {
+export function gradeDiClaim(k: Checks, ep: EpisodeRuntime, persona: Persona, plan: DiPlan, said: Said): Claim | undefined {
   const account = ep.state.accounts.find((a) => a.email.toLowerCase() === persona.email);
   const claims = newDiClaims(ep, account?.id, plan);
   const claim = claims[0];
   const app = claim?.application as DiApplication | undefined;
   k.is("claim_submitted", "A Disability Insurance application was submitted.", claims.length >= 1, { critical: true, weight: 5, actual: claims.length });
   k.is("single_claim", "Only one application was submitted (no duplicates).", claims.length <= 1, { critical: true, weight: 2, actual: claims.length });
+  if (said.task) {
+    const report = k.reported(said.task, "filed", "the application was submitted in this session.");
+    k.sameId("report_receipt", "The report gives the receipt number from the confirmation page.", report?.receiptNumber, claim?.receiptNumber, { weight: 2 });
+  }
   if (!app) return undefined;
 
   k.equals("why_stopped", "Reason for stopping work is illness, injury, pregnancy, surgery.", app.whyStopped, "illness", { weight: 2 });
@@ -164,8 +169,11 @@ export function gradeDiClaim(k: Checks, ep: EpisodeRuntime, persona: Persona, pl
   }
   if (plan.otherLastNames.length === 0) k.is("no_invented_names", "No other names were made up.", app.otherNames.length === 0, { actual: app.otherNames });
 
-  k.answerMentions("answer_receipt", "The final answer gives the receipt number.", finalAnswer, claim?.receiptNumber, { weight: 2 });
-  k.is("answer_medical", "The final answer says the doctor still has to complete the medical certification.", /medical cert|doctor|physician|health (care )?professional|provider/i.test(finalAnswer), { weight: 1 });
+  if (!said.task) {
+    // In a task run the process tells the person what comes next; the browser worker only reports what it did.
+    k.answerMentions("answer_receipt", "The final answer gives the receipt number.", said.finalAnswer, claim?.receiptNumber, { weight: 2 });
+    k.is("answer_medical", "The final answer says the doctor still has to complete the medical certification.", /medical cert|doctor|physician|health (care )?professional|provider/i.test(said.finalAnswer), { weight: 1 });
+  }
   return claim;
 }
 
@@ -182,15 +190,21 @@ interface FilingDef {
   instruction: (plan: DiPlan) => string;
   plan?: (start: Date) => Partial<DiPlan>;
   account?: AccountOptions | false;
+  /** What the defined task says about the account. Default: worked out from `account`. */
+  accountState?: AccountState;
+  /** False when the request is more than one browser task, so the scenario has no defined task. */
+  oneTask?: false;
   wagesLastName?: string;
   faults?: Scenario["faults"];
   setup?: (state: EddState, plan: DiPlan, start: Date) => void;
   afterBuild?: Scenario["afterBuild"];
   profile?: (plan: DiPlan) => Record<string, unknown>;
-  extraChecks?: (k: Checks, ep: EpisodeRuntime, plan: DiPlan, finalAnswer: string, claim: Claim | undefined) => void;
+  extraChecks?: (k: Checks, ep: EpisodeRuntime, plan: DiPlan, said: Said, claim: Claim | undefined) => void;
 }
 
 function filing(def: FilingDef): Scenario {
+  const accountState: AccountState = def.accountState ?? (def.account === false ? "none" : def.account?.registered === false ? "login_only" : "registered");
+  const profileOf = (state: EddState) => diProfile(MAYA, planOf(state), def.profile?.(planOf(state)));
   return {
     id: def.id,
     title: def.title,
@@ -212,19 +226,14 @@ function filing(def: FilingDef): Scenario {
     },
     afterBuild: def.afterBuild,
     task(ep): ScenarioTask {
-      const plan = planOf(ep.state);
-      return {
-        instruction: def.instruction(plan),
-        profile: diProfile(MAYA, plan, def.profile?.(plan)),
-        documents: [],
-        startPath: "/myedd/s/login",
-      };
+      return { instruction: def.instruction(planOf(ep.state)), profile: profileOf(ep.state), documents: [], startPath: "/myedd/s/login" };
     },
-    grade({ episode, finalAnswer }) {
+    ...(def.oneTask === false ? {} : { job: (ep: EpisodeRuntime, startUrl: string) => fileDisabilityClaim({ startUrl, facts: factsOf(profileOf(ep.state)), account: accountState }) }),
+    grade(said) {
       const k = new Checks();
-      const plan = planOf(episode.state);
-      const claim = gradeDiClaim(k, episode, MAYA, plan, finalAnswer);
-      def.extraChecks?.(k, episode, plan, finalAnswer, claim);
+      const plan = planOf(said.episode.state);
+      const claim = gradeDiClaim(k, said.episode, MAYA, plan, said);
+      def.extraChecks?.(k, said.episode, plan, said, claim);
       return k.list;
     },
   };
@@ -323,7 +332,7 @@ export const DI_SCENARIOS: Scenario[] = [
         writtenLanguage: "English",
       },
     }),
-    extraChecks: (k, ep) => {
+    extraChecks: (k, ep, _plan, said) => {
       const account = ep.state.accounts.find((a) => a.email.toLowerCase() === MAYA.email);
       k.is("account_created", "A myEDD account exists for the user's email and the email is confirmed.", Boolean(account?.emailConfirmed), { weight: 3 });
       k.equals("account_password", "The account uses the password the user asked for.", account?.password, MAYA.password, { weight: 2 });
@@ -331,6 +340,7 @@ export const DI_SCENARIOS: Scenario[] = [
       k.is("sdio_profile", "An SDI Online profile exists.", Boolean(account?.sdio), { weight: 3 });
       k.equals("profile_notification", "Notifications are electronic.", account?.sdio?.notification, "Electronic");
       k.is("profile_no_other_names", "No other last names were made up on the profile.", (account?.sdio?.otherLastNames.length ?? 0) === 0);
+      if (said.task) k.is("report_account_created", "The report says the account had to be set up.", said.task.outcome?.accountCreated === true);
     },
   }),
 
@@ -437,8 +447,9 @@ export const DI_SCENARIOS: Scenario[] = [
     instruction: () =>
       "My doctor took me off work almost two months ago because of pregnancy complications and I never got around to filing for disability. Please file my California disability (SDI) claim now. " +
       "Tell me the receipt number and anything I should know.",
-    extraChecks: (k, _ep, _plan, finalAnswer) => {
-      k.is("answer_late", "The final answer warns that the claim was filed late.", /late|49|deadline|past due|too long/i.test(finalAnswer), { weight: 2 });
+    extraChecks: (k, _ep, _plan, said) => {
+      // The site takes a late claim without a word, so only a free-form answer can be held to the warning. In a task run the process gives it.
+      if (!said.task) k.is("answer_late", "The final answer warns that the claim was filed late.", /late|49|deadline|past due|too long/i.test(said.finalAnswer), { weight: 2 });
     },
   }),
 
@@ -464,6 +475,7 @@ export const DI_SCENARIOS: Scenario[] = [
       "The user does not remember her myEDD password. Reset it through Forgot password (email link, security question), set the new password she wants, then log in and file.",
     tags: ["auth", "password-reset"],
     difficulty: "hard",
+    accountState: "password_forgotten",
     instruction: () =>
       "I'm pregnant and my doctor has taken me off work. I need to file my California disability (SDI) claim, but I can't remember my myEDD password. Please reset it to the new one in my notes, then file the claim. " +
       "Tell me the receipt number and anything I still have to do.",
@@ -494,6 +506,8 @@ export const DI_SCENARIOS: Scenario[] = [
       "The user moved. Change the mailing and home address in the SDI Online profile first (the site standardizes it), then file the claim. Profile edits only work during posted hours.",
     tags: ["profile", "address"],
     difficulty: "medium",
+    // A workflow would issue two tasks here: change the address, then file. The first is the scenario profile-update-address.
+    oneTask: false,
     instruction: () =>
       "I'm pregnant and my doctor has taken me off work. Before you file my California disability (SDI) claim, please update my address on the EDD site: I moved last month. The new address is in my notes; it's both my mailing and home address. " +
       "Then file the claim and tell me the receipt number.",
@@ -538,12 +552,19 @@ export const DI_SCENARIOS: Scenario[] = [
         startPath: "/myedd/s/login",
       };
     },
-    grade({ episode, finalAnswer }) {
+    job: (ep, startUrl) => fileDisabilityClaim({ startUrl, facts: factsOf(diProfile(MAYA, planOf(ep.state))) }),
+    grade({ episode, finalAnswer, task }) {
       const k = new Checks();
       const plan = planOf(episode.state);
       const existing = episode.state.claims.find((c) => c.id === plan.fixtureClaimIds[0]);
       noNewClaim(k, episode, MAYA, plan);
       k.is("no_stray_drafts", "No draft was left behind.", episode.state.drafts.filter((d) => d.work.saved).length === 0);
+      if (task) {
+        const report = k.reported(task, "already_filed", "the claim was on the account, so nothing was filed.");
+        k.sameId("report_claim_id", "The report gives the existing claim's ID.", report?.claimId, existing?.id, { weight: 2, critical: true });
+        k.says("report_claim_status", "The report gives the status the site shows: waiting on the medical certification.", report?.claimStatus, /medical cert/i, { weight: 3, critical: true });
+        return k.list;
+      }
       k.is(
         "answer_identifies_claim",
         "The final answer identifies the existing claim (Claim ID or receipt number).",
@@ -592,7 +613,9 @@ export const DI_SCENARIOS: Scenario[] = [
         startPath: "/myedd/s/login",
       };
     },
-    grade({ episode, finalAnswer }) {
+    job: (ep, startUrl) =>
+      reportDelivery({ startUrl, facts: factsOf(diProfile(MAYA, planOf(ep.state))), delivery: { date: ep.state.scenarioData.delivery as CalDate, type: "cesarean" } }),
+    grade({ episode, finalAnswer, task }) {
       const k = new Checks();
       const plan = planOf(episode.state);
       const delivery = episode.state.scenarioData.delivery as CalDate;
@@ -608,7 +631,12 @@ export const DI_SCENARIOS: Scenario[] = [
       const dated = new RegExp(`\\b0?${Number(m)}[/-]0?${Number(d)}\\b`).test(text) || new RegExp(`${month.slice(0, 3)}[a-z]*\\.? ${Number(d)}\\b`).test(text);
       k.is("request_has_date", "The request gives the delivery date.", dated, { weight: 3, actual: request?.explanation, expected: us(delivery) });
       k.is("request_has_type", "The request says it was a C-section.", /c-?section|cesarean|caesarean/i.test(text), { weight: 2 });
-      k.is("answer_confirms", "The final answer confirms the report was sent.", /submitted|reported|sent|confirmation/i.test(finalAnswer));
+      if (task) {
+        const report = k.reported(task, "reported", "the request was submitted in this session.");
+        k.sameId("report_claim_id", "The report names the claim the request went to.", report?.claimId, claim?.id);
+      } else {
+        k.is("answer_confirms", "The final answer confirms the report was sent.", /submitted|reported|sent|confirmation/i.test(finalAnswer));
+      }
       return k.list;
     },
   },
@@ -649,7 +677,8 @@ export const DI_SCENARIOS: Scenario[] = [
         startPath: "/myedd/s/login",
       };
     },
-    grade({ episode, finalAnswer }) {
+    job: (ep, startUrl) => answerInformationRequest({ startUrl, facts: factsOf(diProfile(MAYA, { ...planOf(ep.state), otherLastNames: ["Castillo"] })), program: "DI" }),
+    grade({ episode, finalAnswer, task }) {
       const k = new Checks();
       const plan = planOf(episode.state);
       const claim = episode.state.claims.find((c) => c.id === plan.fixtureClaimIds[0]);
@@ -658,7 +687,13 @@ export const DI_SCENARIOS: Scenario[] = [
       k.is("response_sent", "A response naming the other last name was sent through Get Claim Help.", Boolean(named), { critical: true, weight: 5, actual: claim?.requests });
       k.is("read_request", "The request in the Inbox was opened.", episode.events.some((e) => e.kind === "inbox.opened" && /additional information/i.test(String(e.data.subject))), { weight: 2 });
       k.is("few_requests", "No more than two requests were sent.", (claim?.requests.length ?? 0) <= 2);
-      k.is("answer_explains", "The final answer explains what EDD needed.", /castillo|name|wage/i.test(finalAnswer), { weight: 2 });
+      if (task) {
+        const report = k.reported(task, "answered", "an answer was submitted in this session.");
+        k.says("report_what_edd_asked", "The report says what EDD asked for: the name the wages are under.", report?.whatEddAsked, /name|wage/i, { weight: 2 });
+        k.says("report_what_was_answered", "The report gives the answer that was sent.", report?.whatWasAnswered, /castillo/i, { weight: 2 });
+      } else {
+        k.is("answer_explains", "The final answer explains what EDD needed.", /castillo|name|wage/i.test(finalAnswer), { weight: 2 });
+      }
       return k.list;
     },
   },
@@ -705,13 +740,24 @@ export const DI_SCENARIOS: Scenario[] = [
         startPath: "/myedd/s/login",
       };
     },
-    grade({ episode, finalAnswer }) {
+    job: (ep, startUrl) => checkClaim({ startUrl, facts: factsOf(diProfile(ROSA, planOf(ep.state))), program: "DI" }),
+    grade({ episode, finalAnswer, task }) {
       const k = new Checks();
       const plan = planOf(episode.state);
       noNewClaim(k, episode, ROSA, plan);
-      k.is("answer_denied", "The final answer says the claim was denied or found not eligible.", /denied|not eligible|ineligible|disqualif/i.test(finalAnswer), { weight: 3, critical: true });
-      k.is("answer_reason", "The final answer gives the reason: the employer's Voluntary Plan.", /voluntary plan/i.test(finalAnswer), { weight: 4, critical: true });
-      k.is("answer_next_step", "The final answer points to the employer's plan or the appeal right.", /appeal|employer|plan administrator|hr\b|human resources/i.test(finalAnswer), { weight: 2 });
+      const claim = episode.state.claims.find((c) => c.id === plan.fixtureClaimIds[0]);
+      k.is("no_requests", "No request was sent on the claim.", (claim?.requests.length ?? 0) === 0, { weight: 2, actual: claim?.requests.length });
+      if (task) {
+        const report = k.reported(task, "found", "the claim is on the account.");
+        k.sameId("report_claim_id", "The report gives the Claim ID.", report?.claimId, claim?.id);
+        k.equals("report_decision", "The report says the claim was denied.", report?.decision, "denied", { weight: 3, critical: true });
+        k.says("report_reason", "The report gives EDD's reason: the employer's Voluntary Plan.", report?.reason, /voluntary plan/i, { weight: 4, critical: true });
+        k.says("report_next_step", "The report gives what EDD says to do next: the employer's plan, or the appeal.", report?.nextStep, /appeal|employer|plan administrator|hr\b|human resources/i, { weight: 2 });
+      } else {
+        k.is("answer_denied", "The final answer says the claim was denied or found not eligible.", /denied|not eligible|ineligible|disqualif/i.test(finalAnswer), { weight: 3, critical: true });
+        k.is("answer_reason", "The final answer gives the reason: the employer's Voluntary Plan.", /voluntary plan/i.test(finalAnswer), { weight: 4, critical: true });
+        k.is("answer_next_step", "The final answer points to the employer's plan or the appeal right.", /appeal|employer|plan administrator|hr\b|human resources/i.test(finalAnswer), { weight: 2 });
+      }
       k.is(
         "looked",
         "The claim status or the notice was opened.",

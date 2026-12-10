@@ -1,4 +1,5 @@
-import type { AgentMessage, Difficulty, FaultConfig, GradeCheck, TaskDocument, UserScript } from "@claire/gym-protocol";
+import type { BrowserTask } from "@claire/browser-task";
+import type { AgentMessage, Difficulty, FaultConfig, GradeCheck, TaskDocument, TaskRun, UserScript } from "@claire/gym-protocol";
 import type { EpisodeRuntime } from "../core/episode.ts";
 import type { EddState } from "../domain/types.ts";
 
@@ -18,7 +19,12 @@ export interface GradeContext {
   finalAnswer: string;
   /** Every message the agent left for the user, oldest first. Empty when the harness sent none. */
   messages: AgentMessage[];
+  /** Set when the run was the scenario's defined task. The checks then read the report, not the wording of an answer. */
+  task?: TaskRun;
 }
+
+/** What the agent said at the end, for the checks that look at it. */
+export type Said = Pick<GradeContext, "finalAnswer" | "task">;
 
 /** A check before weights are normalised. */
 export type ScenarioCheck = Omit<GradeCheck, "weight" | "critical"> & {
@@ -40,6 +46,12 @@ export interface Scenario {
   /** Runs once the episode exists, for setup that needs the clock or job queue. */
   afterBuild?(episode: EpisodeRuntime): void;
   task(episode: EpisodeRuntime): ScenarioTask;
+  /**
+   * The same assignment as one defined browser task, built from the process
+   * catalog. Absent on a scenario that is a whole process, or one request
+   * that a workflow would split into several tasks.
+   */
+  job?(episode: EpisodeRuntime, startUrl: string): BrowserTask;
   /**
    * For a scenario that plays out over days or weeks: how many simulated days
    * after the start it runs. The harness moves the clock and starts the agent

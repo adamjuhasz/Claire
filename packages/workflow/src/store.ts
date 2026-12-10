@@ -4,7 +4,7 @@
  * for people. All of it is written through here, so a process that dies can
  * be started again on the same file and carry on.
  */
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import type { ActivityOptions, HistoryEvent, HistoryType, HumanRequest, RunInfo, RunStatus, StoredEvent, Waiting } from "./types.ts";
 
 const SCHEMA = `
@@ -73,7 +73,9 @@ export class Store {
   private readonly db: DatabaseSync;
 
   constructor(path: string) {
-    this.db = new DatabaseSync(path);
+    // Loaded here and not at the top, so code that only reads a workflow definition does not load SQLite.
+    const sqlite = process.getBuiltinModule("node:sqlite") as typeof import("node:sqlite");
+    this.db = new sqlite.DatabaseSync(path);
     this.db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
     this.db.exec(SCHEMA);
   }

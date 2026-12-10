@@ -19,6 +19,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@claire/browser-task": "workspace:*",
+    "@claire/edd-process": "workspace:*",
     "@claire/edd-rules": "workspace:*",
     "@claire/gym-protocol": "workspace:*",
     "@hono/node-server": "^2",

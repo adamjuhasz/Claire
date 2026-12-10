@@ -8,6 +8,7 @@
  * Nothing in here is specific to one gym. A gym-specific payload travels in the
  * `unknown`-typed slots (`TaskBrief.profile`, `EpisodeSnapshot.state`).
  */
+import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
 
 export type IsoDate = string; // YYYY-MM-DD
 export type IsoDateTime = string; // full ISO 8601
@@ -29,6 +30,8 @@ export interface ScenarioSummary {
    * clock and starting the agent again until then. Absent on a one-sitting task.
    */
   horizonDays?: number;
+  /** True when the scenario can be run as one defined browser task (`TaskBrief.job`). */
+  definedTask: boolean;
 }
 
 /**
@@ -89,6 +92,14 @@ export interface TaskBrief {
   documents: TaskDocument[];
   /** Where the agent's browser should start. */
   startUrl: string;
+  /**
+   * The same assignment as one defined browser task: a goal, rules, the facts
+   * and the outcomes a report may carry. This is what a workflow would hand
+   * the browser agent, so a run of it measures how well the agent works the
+   * site, not how well it knows the process. Absent on a scenario that is a
+   * whole process and not one task.
+   */
+  job?: BrowserTask;
 }
 
 /**
@@ -233,6 +244,16 @@ export interface GradeRequest {
    * whether the user was kept informed along the way.
    */
   messages?: AgentMessage[];
+  /**
+   * Set when the run was the scenario's defined task (`task.job`). The gym
+   * then scores the report and not the wording of an answer. `outcome` is the
+   * agent's report; leave it out when the agent ended without one.
+   */
+  task?: TaskRun;
+}
+
+export interface TaskRun {
+  outcome?: TaskOutcome;
 }
 
 export interface AgentMessage {

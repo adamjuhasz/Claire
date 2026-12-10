@@ -4,6 +4,14 @@
   "private": true,
   "type": "module",
   "description": "Types and HTTP client for the gym control API. Shared by gyms and agents.",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run --passWithNoTests" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@claire/browser-task": "workspace:*"
+  }
 }

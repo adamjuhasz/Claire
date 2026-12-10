@@ -14,7 +14,7 @@ export const messages = {
   diFiled: (o: { receiptNumber?: string; claimId?: string; doctor?: string; filedLate?: boolean }): string =>
     `I filed your Disability Insurance claim with EDD.${o.receiptNumber ? ` Receipt number: ${o.receiptNumber}.` : ""}${claimLine(o.claimId)} ` +
     `Next, ${o.doctor ?? "your doctor"} has to complete the medical certification for the claim; EDD cannot decide it until that arrives, so it is worth a call to the doctor's office to make sure it is sent. ` +
-    (o.filedLate ? "EDD noted that the claim was filed after its 49-day deadline, so some days may not be paid. " : "") +
+    (o.filedLate ? "The claim went in after EDD's 49-day filing deadline, so EDD may not pay the late days unless it accepts a reason for the delay. " : "") +
     "I will watch for EDD's decision and tell you what they decide.",
 
   diAlreadyFiled: (o: { claimId?: string; claimStatus?: string }): string =>
