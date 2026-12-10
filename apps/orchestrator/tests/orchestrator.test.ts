@@ -185,6 +185,37 @@ describe("the browser task activity", () => {
     expect(inputs[1]).toContain("An earlier try at this task was cut off");
     await engine.close();
   });
+
+  it("can count a session the agent ended without a report as final, and gives an operator's retry a folder of its own", async () => {
+    const inputs: string[] = [];
+    const step: FauxResponseStep = (context) => {
+      const first = (context as { messages: Array<{ role: string; content: unknown }> }).messages.find((m) => m.role === "user");
+      if (first && typeof first.content === "string" && !inputs.includes(first.content)) inputs.push(first.content);
+      return fauxAssistantMessage("I am stuck.");
+    };
+    const { models, model } = scripted(Array.from({ length: 12 }, () => step));
+    const now = Date.parse("2026-10-14T16:30:00.000Z");
+    const sessions: SessionRecord[] = [];
+    const engine = new WorkflowEngine({
+      store: ":memory:",
+      clock: { now: () => new Date(now) },
+      workflows: [oneTask],
+      activities: { "browser.task": browserTaskActivity({ model, view: "dom", stateRoot: mkdtempSync(join(tmpdir(), "claire-orch-")), models, recordShots: false, noReportIsFinal: true, onSession: (s) => sessions.push(s) }) },
+    });
+    const run = await engine.start("test.one-task", { subject: "maya", input: { task: task() } });
+    await engine.idle();
+    // The workflow allows a second try, but the agent gave up by itself: that is the result.
+    expect(engine.run(run.id)!.status).toBe("failed");
+    expect(sessions).toHaveLength(1);
+
+    await engine.retry(run.id);
+    await engine.idle();
+    expect(sessions).toHaveLength(2);
+    expect(sessions[1]!.attempt).toBe(1);
+    expect(sessions[1]!.dir).toBe(`${sessions[0]!.dir}-2`);
+    expect(inputs[1]).toContain("An earlier try at this task was cut off");
+    await engine.close();
+  });
 });
 
 describe("triage", () => {
