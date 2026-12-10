@@ -36,6 +36,10 @@ describe("myEDD login", () => {
     const { stateToken, hashEmail } = await b.apex<{ stateToken: string; hashEmail: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
     await b.goto("/sdio/home");
     expect(b.path).toBe("/myedd/s/scpmfachallenge"); // a password alone does not open the site
+    // The code page reads the account and the challenge from its address, so the redirect carries both.
+    expect(Object.fromEntries(new URL(b.url).searchParams)).toEqual({ language: "en_US", stateToken, userEmail: hashEmail });
+    await b.goto("/myedd/s/");
+    expect(Object.fromEntries(new URL(b.url).searchParams)).toMatchObject({ stateToken, userEmail: hashEmail });
 
     // The verification page is a client component; these are the calls it makes.
     const factor = await b.apex<{ defaultFactorId: string; defaultFactorType: string; enrolledFactorId?: string }>("MFAChallenge.findFactor", { userId: hashEmail });

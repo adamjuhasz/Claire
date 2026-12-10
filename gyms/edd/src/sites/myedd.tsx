@@ -180,6 +180,14 @@ function sendResetEmail(ep: EpisodeRuntime, account: MyEddAccount): void {
 /** The account's email as the opaque value myEDD page addresses carry in `userEmail`. */
 export const encodeEmail = (email: string): string => Buffer.from(`myedd:${email}`, "utf8").toString("base64url");
 
+/**
+ * Where to send a browser that gave its password and not yet its code. The
+ * code page reads the account and the challenge from its address, so both go
+ * in it. A session with no challenge under way starts over at the login page.
+ */
+export const challengeAddress = (account: MyEddAccount, stateToken: unknown): string =>
+  typeof stateToken === "string" && stateToken ? `${MYEDD.challenge}?language=${account.language || "en_US"}&stateToken=${encodeURIComponent(stateToken)}&userEmail=${encodeEmail(account.email)}` : MYEDD.login;
+
 /* ------------------------------------------------------------------ */
 /* Shared page pieces                                                  */
 /* ------------------------------------------------------------------ */
@@ -285,7 +293,7 @@ export function myEddSite(): Hono<SiteEnv> {
     const account = half(c);
     const session = c.get("session");
     if (!account) return c.redirect(MYEDD.login);
-    if (!session.verified) return c.redirect(MYEDD.challenge);
+    if (!session.verified) return c.redirect(challengeAddress(account, session.data.stateToken));
     // The page as EDD's 2026 registration tutorial pictures it: a heading, one line,
     // and three tiles side by side, each with a title, a description and a button.
     // The words are the picture's. The live markup of this page was never captured,
