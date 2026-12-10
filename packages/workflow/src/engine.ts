@@ -70,6 +70,9 @@ function describe(error: unknown): string {
   return String(error);
 }
 
+/** What follows a change once it is safely in the store: telling listeners, waking runs. */
+type After = Array<() => void>;
+
 /** A value as it will be after a trip through the store. */
 const plain = <T>(value: T): T => (value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T));
 
@@ -89,6 +92,8 @@ export class WorkflowEngine {
   private parked = 0;
   private readonly humanWaiters = new Map<string, (answer: unknown) => void>();
   private watchers: Array<() => void> = [];
+  /** The event being taken in, and those waiting behind it. */
+  private ingesting: Promise<void> = Promise.resolve();
   private loop: NodeJS.Timeout | undefined;
   private closed = false;
 
@@ -128,39 +133,65 @@ export class WorkflowEngine {
 
   /** Start a run. With an id that already names a run under way, nothing happens and that run is returned. */
   async start<I>(workflow: string, options: { subject: string; input: I; runId?: string }): Promise<RunInfo> {
+    if (!this.workflows.has(workflow)) throw new Error(`no workflow named "${workflow}" is registered`);
+    const at = (await this.now()).toISOString();
+    const after: After = [];
+    const id = this.store.transaction(() => this.startIn(workflow, options, at, after));
+    for (const act of after) act();
+    return this.store.getRun(id)!;
+  }
+
+  /*
+   * `startIn`, `restartIn` and `retryIn` hold the writes of `start`, `restart`
+   * and `retry`, for a transaction the caller has open. They take the time as
+   * given and wait for nothing, so several of them, and the event that caused
+   * them, can go into the store as one change. What must follow once the
+   * change is in (telling listeners, waking the run) they add to `after`.
+   */
+
+  private startIn(workflow: string, options: { subject: string; input: unknown; runId?: string }, at: string, after: After): string {
     const definition = this.workflows.get(workflow);
     if (!definition) throw new Error(`no workflow named "${workflow}" is registered`);
     const id = options.runId ?? `${workflow}:${options.subject}`;
     const existing = this.store.getRun(id);
-    if (existing?.status === "running") return existing;
-    if (existing) return this.restart(id, { input: options.input });
-    const at = (await this.now()).toISOString();
+    if (existing?.status === "running") return id;
+    if (existing) {
+      this.restartIn(id, { input: options.input }, at, after);
+      return id;
+    }
     const input = plain(options.input);
-    this.store.transaction(() => {
-      this.store.insertRun({ id, workflow, version: definition.version ?? 1, subject: options.subject, input, at });
-      this.store.append(id, 1, { type: "started", data: { input }, at });
+    this.store.insertRun({ id, workflow, version: definition.version ?? 1, subject: options.subject, input, at });
+    this.store.append(id, 1, { type: "started", data: { input }, at });
+    after.push(() => {
+      this.emit({ type: "run.started", runId: id, workflow, subject: options.subject, execution: 1 });
+      this.enqueue(id);
     });
-    this.emit({ type: "run.started", runId: id, workflow, subject: options.subject, execution: 1 });
-    this.enqueue(id);
-    return this.store.getRun(id)!;
+    return id;
   }
 
   /** Begin a run again from the top, with a fresh history. The old history is kept under its execution number. */
   async restart(runId: string, options: { input?: unknown } = {}): Promise<RunInfo> {
+    if (!this.store.getRun(runId)) throw new Error(`no run "${runId}"`);
+    const at = (await this.now()).toISOString();
+    const after: After = [];
+    this.store.transaction(() => this.restartIn(runId, options, at, after));
+    for (const act of after) act();
+    return this.store.getRun(runId)!;
+  }
+
+  private restartIn(runId: string, options: { input?: unknown }, at: string, after: After): void {
     const run = this.store.getRun(runId);
     if (!run) throw new Error(`no run "${runId}"`);
     const definition = this.workflows.get(run.workflow);
-    const at = (await this.now()).toISOString();
     const execution = run.execution + 1;
     const input = plain("input" in options && options.input !== undefined ? options.input : run.input);
-    this.store.transaction(() => {
-      this.endOpenWork(runId, "cancelled", at);
-      this.store.updateRun(runId, { status: "running", execution, input, version: definition?.version ?? run.version, result: undefined, error: null, waiting: [], at });
-      this.store.append(runId, execution, { type: "started", data: { input }, at });
+    this.endOpenWork(runId, "cancelled", at);
+    this.store.updateRun(runId, { status: "running", execution, input, version: definition?.version ?? run.version, result: undefined, error: null, waiting: [], at });
+    this.store.append(runId, execution, { type: "started", data: { input }, at });
+    after.push(() => {
+      this.emit({ type: "run.started", runId, workflow: run.workflow, subject: run.subject, execution });
+      this.enqueue(runId);
     });
-    this.emit({ type: "run.started", runId, workflow: run.workflow, subject: run.subject, execution });
-    this.enqueue(runId);
-    return this.store.getRun(runId)!;
   }
 
   /**
@@ -173,25 +204,33 @@ export class WorkflowEngine {
     if (!run) throw new Error(`no run "${runId}"`);
     if (run.status !== "failed") return run;
     const at = (await this.now()).toISOString();
+    const after: After = [];
+    this.store.transaction(() => this.retryIn(runId, at, after));
+    for (const act of after) act();
+    return this.store.getRun(runId)!;
+  }
+
+  private retryIn(runId: string, at: string, after: After): void {
+    const run = this.store.getRun(runId);
+    if (!run || run.status !== "failed") return;
     const history = this.store.history(runId, run.execution);
     const real = history.filter((event) => event.type !== "log");
     const last = real.at(-1);
     const cause = real.at(-2);
-    this.store.transaction(() => {
-      if (last?.type === "failed") this.store.truncateHistory(runId, run.execution, last.seq);
-      if (last?.type === "failed" && cause?.type === "activity_failed" && cause.cmd !== undefined) {
-        const scheduled = history.find((event) => event.type === "activity_scheduled" && event.cmd === cause.cmd);
-        if (scheduled) {
-          this.store.truncateHistory(runId, run.execution, cause.seq);
-          this.store.putActivity({ runId, execution: run.execution, cmd: cause.cmd, name: String(scheduled.data.name), input: scheduled.data.input, options: (scheduled.data.options ?? {}) as ActivityRow["options"], attempt: 0 });
-        }
+    if (last?.type === "failed") this.store.truncateHistory(runId, run.execution, last.seq);
+    if (last?.type === "failed" && cause?.type === "activity_failed" && cause.cmd !== undefined) {
+      const scheduled = history.find((event) => event.type === "activity_scheduled" && event.cmd === cause.cmd);
+      if (scheduled) {
+        this.store.truncateHistory(runId, run.execution, cause.seq);
+        this.store.putActivity({ runId, execution: run.execution, cmd: cause.cmd, name: String(scheduled.data.name), input: scheduled.data.input, options: (scheduled.data.options ?? {}) as ActivityRow["options"], attempt: 0 });
       }
-      this.store.updateRun(runId, { status: "running", error: null, at });
+    }
+    this.store.updateRun(runId, { status: "running", error: null, at });
+    after.push(() => {
+      this.emit({ type: "run.started", runId, workflow: run.workflow, subject: run.subject, execution: run.execution });
+      this.launchReady(Date.parse(at));
+      this.enqueue(runId);
     });
-    this.emit({ type: "run.started", runId, workflow: run.workflow, subject: run.subject, execution: run.execution });
-    this.launchReady(Date.parse(at));
-    this.enqueue(runId);
-    return this.store.getRun(runId)!;
   }
 
   async cancel(runId: string): Promise<void> {
@@ -219,47 +258,78 @@ export class WorkflowEngine {
   /* What comes in from outside                                          */
   /* ------------------------------------------------------------------ */
 
-  /** Take in an outside event: store it, then start, restart, wake or retry the runs it concerns. */
-  async ingest(input: IngestEvent): Promise<IngestResult> {
+  /**
+   * Take in an outside event: store it, and start, restart, wake or retry the
+   * runs it concerns.
+   *
+   * Events are taken in one at a time, in the order they were handed in, so an
+   * event that starts a run is done before the next one looks for runs to
+   * wake. And the event goes into the store together with everything it sets
+   * off, as one change. A process that stops part-way leaves no trace of the
+   * event, and the sender's second try is taken as the first. Were the event
+   * stored before its effects, that second try would be dropped as a duplicate
+   * and the effects would never come.
+   */
+  ingest(input: IngestEvent): Promise<IngestResult> {
+    const turn = this.ingesting.then(() => this.ingestOne(input));
+    this.ingesting = turn.then(
+      () => undefined,
+      () => undefined,
+    );
+    return turn;
+  }
+
+  private async ingestOne(input: IngestEvent): Promise<IngestResult> {
     const receivedAt = (await this.now()).toISOString();
-    const stored = this.store.insertEvent({ id: input.id ?? randomUUID(), type: input.type, subject: input.subject, payload: plain(input.payload ?? null), at: input.at ?? receivedAt, receivedAt });
-    const result: IngestResult = { event: stored, duplicate: !stored, started: [], restarted: [], signalled: [], retried: [] };
-    if (!stored) {
-      const earlier = this.store.events({ type: input.type, subject: input.subject }).find((event) => event.id === input.id);
-      if (earlier) this.emit({ type: "event.ingested", event: earlier, duplicate: true });
-      return result;
-    }
-    this.emit({ type: "event.ingested", event: stored, duplicate: false });
+    const after: After = [];
+    const result = this.store.transaction((): IngestResult => {
+      const stored = this.store.insertEvent({ id: input.id ?? randomUUID(), type: input.type, subject: input.subject, payload: plain(input.payload ?? null), at: input.at ?? receivedAt, receivedAt });
+      const result: IngestResult = { event: stored, duplicate: !stored, started: [], restarted: [], signalled: [], retried: [] };
+      if (!stored) return result;
 
-    // Runs under way hear of it first, so an event that starts a run is not also handed to that run.
-    for (const run of this.store.listRuns({ subject: stored.subject, status: "running" })) {
-      const route: string | SignalRoute | undefined = this.workflows.get(run.workflow)?.signals?.[stored.type];
-      if (!route) continue;
-      const signal: SignalRoute = typeof route === "string" ? { signal: route } : route;
-      if (signal.when && !signal.when(stored)) continue;
-      this.appendSignal(run, signal.signal, { eventId: stored.id, type: stored.type, at: stored.at, payload: stored.payload }, receivedAt);
-      result.signalled.push(run.id);
-    }
+      // Runs under way hear of it first, so an event that starts a run is not also handed to that run.
+      for (const run of this.store.listRuns({ subject: stored.subject, status: "running" })) {
+        const route: string | SignalRoute | undefined = this.workflows.get(run.workflow)?.signals?.[stored.type];
+        if (!route) continue;
+        const signal: SignalRoute = typeof route === "string" ? { signal: route } : route;
+        if (signal.when && !signal.when(stored)) continue;
+        this.store.append(run.id, run.execution, { type: "signal", data: { name: signal.signal, payload: { eventId: stored.id, type: stored.type, at: stored.at, payload: stored.payload } }, at: receivedAt });
+        after.push(() => {
+          this.emit({ type: "signal.delivered", runId: run.id, name: signal.signal });
+          this.enqueue(run.id);
+        });
+        result.signalled.push(run.id);
+      }
 
-    for (const run of this.store.listRuns({ subject: stored.subject, status: "failed" })) {
-      if (!this.workflows.get(run.workflow)?.retryOn?.includes(stored.type)) continue;
-      await this.retry(run.id);
-      result.retried.push(run.id);
-    }
+      for (const run of this.store.listRuns({ subject: stored.subject, status: "failed" })) {
+        if (!this.workflows.get(run.workflow)?.retryOn?.includes(stored.type)) continue;
+        this.retryIn(run.id, receivedAt, after);
+        result.retried.push(run.id);
+      }
 
-    for (const definition of this.workflows.values()) {
-      for (const trigger of definition.startOn ?? []) {
-        if (trigger.event !== stored.type || (trigger.when && !trigger.when(stored))) continue;
-        const runId = trigger.runId?.(stored) ?? `${definition.name}:${stored.subject}`;
-        const existing = this.store.getRun(runId);
-        if (!existing) {
-          await this.start(definition.name, { subject: stored.subject, input: trigger.input(stored), runId });
-          result.started.push(runId);
-        } else if (existing.status === "running" ? trigger.ifRunning === "restart" : (trigger.ifEnded ?? "restart") === "restart") {
-          await this.restart(runId, { input: trigger.input(stored) });
-          result.restarted.push(runId);
+      for (const definition of this.workflows.values()) {
+        for (const trigger of definition.startOn ?? []) {
+          if (trigger.event !== stored.type || (trigger.when && !trigger.when(stored))) continue;
+          const runId = trigger.runId?.(stored) ?? `${definition.name}:${stored.subject}`;
+          const existing = this.store.getRun(runId);
+          if (!existing) {
+            this.startIn(definition.name, { subject: stored.subject, input: trigger.input(stored), runId }, receivedAt, after);
+            result.started.push(runId);
+          } else if (existing.status === "running" ? trigger.ifRunning === "restart" : (trigger.ifEnded ?? "restart") === "restart") {
+            this.restartIn(runId, { input: trigger.input(stored) }, receivedAt, after);
+            result.restarted.push(runId);
+          }
         }
       }
+      return result;
+    });
+
+    if (result.event) {
+      this.emit({ type: "event.ingested", event: result.event, duplicate: false });
+      for (const act of after) act();
+    } else {
+      const earlier = this.store.events({ type: input.type, subject: input.subject }).find((event) => event.id === input.id);
+      if (earlier) this.emit({ type: "event.ingested", event: earlier, duplicate: true });
     }
     return result;
   }

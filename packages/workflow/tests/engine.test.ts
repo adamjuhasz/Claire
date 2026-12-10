@@ -457,6 +457,57 @@ describe("questions for a person", () => {
   });
 });
 
+describe("events that come at once, or to a process that stops", () => {
+  const waitsForMail = defineWorkflow<null, string>({
+    name: "waits",
+    startOn: [{ event: "begin", input: () => null }],
+    signals: { mail: "mail" },
+    run: async (ctx) => (await ctx.waitFor(["mail"])).kind,
+  });
+
+  it("takes events in the order they were handed in, however long the clock takes to answer each", async () => {
+    // The first look at the clock is slow and the second quick, as with a clock that is read over a network.
+    const waits = [30, 1];
+    const engine = new WorkflowEngine({ store: ":memory:", workflows: [waitsForMail], clock: { now: () => new Promise<Date>((resolve) => setTimeout(() => resolve(new Date(START)), waits.shift() ?? 0)) } });
+    const [began, mail] = await Promise.all([engine.ingest({ id: "e1", type: "begin", subject: "u1" }), engine.ingest({ id: "e2", type: "mail", subject: "u1" })]);
+    await engine.idle();
+    expect(began.started).toEqual(["waits:u1"]);
+    expect(mail.signalled).toEqual(["waits:u1"]); // the mail found the run that the event before it started
+    expect(engine.run("waits:u1")).toMatchObject({ status: "completed", result: "signal" });
+    await engine.close();
+  });
+
+  it("stores an event and what it sets off as one change, so a second try after a failure is not a duplicate", async () => {
+    let broken = true;
+    const { engine } = harness();
+    engine.register(
+      defineWorkflow<null, string>({
+        name: "fragile",
+        startOn: [
+          {
+            event: "begin",
+            input: () => {
+              if (broken) throw new Error("the process stopped here");
+              return null;
+            },
+          },
+        ],
+        run: async () => "done",
+      }),
+    );
+    await expect(engine.ingest({ id: "e1", type: "begin", subject: "u1" })).rejects.toThrow("the process stopped here");
+    expect(engine.events({})).toEqual([]); // no trace of the event, since nothing it should set off is there
+    expect(engine.run("fragile:u1")).toBeUndefined();
+    broken = false;
+    const again = await engine.ingest({ id: "e1", type: "begin", subject: "u1" });
+    await engine.idle();
+    expect(again).toMatchObject({ duplicate: false, started: ["fragile:u1"] });
+    expect(engine.run("fragile:u1")).toMatchObject({ status: "completed", result: "done" });
+    // One failed event does not hold up the ones behind it.
+    expect((await engine.ingest({ id: "e2", type: "other", subject: "u1" })).duplicate).toBe(false);
+  });
+});
+
 describe("restarts", () => {
   it("a new process carries a run on from the stored history", async () => {
     const file = join(mkdtempSync(join(tmpdir(), "wf-")), "engine.sqlite");
