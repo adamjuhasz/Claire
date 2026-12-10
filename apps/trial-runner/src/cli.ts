@@ -1,0 +1,165 @@
+#!/usr/bin/env tsx
+/**
+ * Command line for trials and evals.
+ *
+ *   pnpm trial  --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5 --view dom
+ *   pnpm eval   --scenarios di-pregnancy-standard,pfl-father-bonding --models default --views dom,screenshot --runs 5
+ *   pnpm report --out runs/my-eval
+ *   pnpm list
+ */
+import { join, resolve } from "node:path";
+import { PAGE_VIEWS, type PageView } from "@claire/agent";
+import { startGym } from "@claire/edd-gym";
+import { GymClient } from "@claire/gym-protocol";
+import { runEval, writeSummary } from "./eval.ts";
+import { MODEL_SETS, resolveModels } from "./models.ts";
+import { renderMarkdown } from "./report.ts";
+import { modelName, runTrial } from "./trial.ts";
+
+function parseArgs(argv: string[]): { command: string; flags: Map<string, string> } {
+  const [command = "help", ...rest] = argv;
+  const flags = new Map<string, string>();
+  for (let i = 0; i < rest.length; i++) {
+    const arg = rest[i]!;
+    if (!arg.startsWith("--")) throw new Error(`Did not expect "${arg}". Options start with --.`);
+    const [name = "", inline] = arg.slice(2).split("=", 2);
+    const next = rest[i + 1];
+    if (inline !== undefined) flags.set(name, inline);
+    else if (next !== undefined && !next.startsWith("--")) {
+      flags.set(name, next);
+      i += 1;
+    } else flags.set(name, "true");
+  }
+  return { command, flags };
+}
+
+const HELP = `Usage:
+  trial   Run one scenario once and print how it went.
+            --scenario <id>         (default di-pregnancy-standard)
+            --model <provider/model[@thinking]>   (default openrouter/anthropic/claude-haiku-5.5)
+            --view <${PAGE_VIEWS.join("|")}>   (default dom)
+  eval    Run every scenario with every model and view, several times.
+            --scenarios <id,id|all|short|long>    (default short: every one-sitting scenario)
+            --models <model,model|set name>       (default: the set named "default")
+            --views <view,view|all>               (default dom)
+            --runs <n>                            (default 3)
+            --concurrency <n>                     (default 2)
+            --resume                              keep the trials already in --out and run the rest
+  report  Write summary.md again from the results in --out.
+  list    Show the scenarios, model sets and page views.
+
+Options for trial and eval:
+  --out <dir>            where results go (default runs/<time>)
+  --gym <url>            use a gym that is already running, instead of starting one
+  --seed <n>             first seed (default 1)
+  --max-sessions <n>     most sessions in one trial (default 16)
+  --max-turns <n>        most rounds of tool calls in one session (default 150)
+  --session-minutes <n>  real-time limit of one session (default 30)
+  --keep-views <n>       newest page views kept in the model's context (default 3)
+  --no-shots             do not save a picture after each browser action
+  --headed               show the browser window
+
+Model keys come from the environment: OPENROUTER_API_KEY for openrouter/..., and the vendor's own key for anthropic/..., openai/..., google/...`;
+
+async function main(): Promise<void> {
+  const { command, flags } = parseArgs(process.argv.slice(2));
+  const flag = (name: string, fallback?: string): string | undefined => flags.get(name) ?? fallback;
+  const num = (name: string): number | undefined => {
+    const text = flags.get(name);
+    if (text === undefined) return undefined;
+    const value = Number(text);
+    if (!Number.isFinite(value)) throw new Error(`--${name} needs a number, not "${text}".`);
+    return value;
+  };
+  if (command === "help" || flags.has("help")) {
+    console.log(HELP);
+    return;
+  }
+  const root = resolve(import.meta.dirname, "../../..");
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  const outDir = resolve(flag("out") ?? join(root, "runs", `${command}-${stamp}`));
+
+  if (command === "report") {
+    if (!flags.has("out")) throw new Error("report needs --out <dir>.");
+    console.log(renderMarkdown(writeSummary(outDir)));
+    return;
+  }
+
+  const server = flags.has("gym") ? undefined : await startGym();
+  const gym = new GymClient({ baseUrl: flag("gym") ?? server!.origin });
+  try {
+    const scenarios = await gym.listScenarios();
+    if (command === "list") {
+      console.log("Scenarios:");
+      for (const s of scenarios) console.log(`  ${s.id.padEnd(32)} ${s.difficulty.padEnd(7)} ${s.horizonDays ? `${s.horizonDays} days` : "one sitting"}  ${s.title}`);
+      console.log("\nModel sets:");
+      for (const [name, models] of Object.entries(MODEL_SETS)) console.log(`  ${name.padEnd(10)} ${models.join(", ")}`);
+      console.log(`\nPage views: ${PAGE_VIEWS.join(", ")}`);
+      return;
+    }
+
+    const views = (text: string): PageView[] => {
+      const names = text === "all" ? [...PAGE_VIEWS] : text.split(",").map((v) => v.trim());
+      for (const name of names) if (!PAGE_VIEWS.includes(name as PageView)) throw new Error(`"${name}" is not a page view. Use: ${PAGE_VIEWS.join(", ")}.`);
+      return names as PageView[];
+    };
+    const known = (ids: string[]): string[] => {
+      for (const id of ids) if (!scenarios.some((s) => s.id === id)) throw new Error(`No scenario named "${id}". Run "list" to see them.`);
+      return ids;
+    };
+    const trial = {
+      maxSessions: num("max-sessions"),
+      maxTurns: num("max-turns"),
+      sessionTimeoutMs: num("session-minutes") !== undefined ? num("session-minutes")! * 60_000 : undefined,
+      keepViews: num("keep-views"),
+      headless: !flags.has("headed"),
+      recordShots: !flags.has("no-shots"),
+    };
+
+    if (command === "trial") {
+      const [model] = resolveModels(flag("model", "openrouter/anthropic/claude-haiku-5.5")!);
+      const [view] = views(flag("view", "dom")!);
+      const [scenarioId] = known([flag("scenario", "di-pregnancy-standard")!]);
+      console.log(`${scenarioId} with ${modelName(model!)} (${view}). Results: ${outDir}`);
+      const result = await runTrial({ ...trial, gym, scenarioId: scenarioId!, model: model!, view: view!, seed: num("seed"), outDir, onProgress: (line) => console.log(line) });
+      console.log(`\n${result.status === "error" ? "COULD NOT RUN" : result.passed ? "PASSED" : "FAILED"}  score ${result.score.toFixed(3)}`);
+      if (result.error) console.log(`error: ${result.error}`);
+      if (result.stages.length > 1) for (const s of result.stages) console.log(`  ${s.stage}: ${s.passed}/${s.total} checks, score ${s.score.toFixed(2)}`);
+      if (result.failedChecks.length) console.log(`failed checks: ${result.failedChecks.join(", ")}`);
+      console.log(`${result.sessions.length} session(s), ${result.turns} turns, ${result.browserSteps} browser steps, ${result.questions} question(s) to the user`);
+      console.log(`tokens: ${result.usage.inputTokens + result.usage.cacheReadTokens + result.usage.cacheWriteTokens} in, ${result.usage.outputTokens} out; cost $${result.usage.costUsd.toFixed(4)}; ${(result.wallMs / 60_000).toFixed(1)} min`);
+      for (const s of result.sessions) console.log(`\nsession ${s.n} (${s.outcome}) said:\n${s.message || "(nothing)"}`);
+      process.exitCode = result.status === "graded" && result.passed ? 0 : 1;
+      return;
+    }
+
+    if (command === "eval") {
+      const which = flag("scenarios", "short")!;
+      const ids =
+        which === "all"
+          ? scenarios.map((s) => s.id)
+          : which === "short"
+            ? scenarios.filter((s) => !s.horizonDays).map((s) => s.id)
+            : which === "long"
+              ? scenarios.filter((s) => s.horizonDays).map((s) => s.id)
+              : known(which.split(",").map((s) => s.trim()));
+      const models = resolveModels(flag("models", "default")!);
+      const viewList = views(flag("views", "dom")!);
+      const runs = num("runs") ?? 3;
+      if (flags.has("out") && !flags.has("resume")) console.log("Note: trials already in --out that were scored are kept and not run again.");
+      console.log(`${ids.length} scenario(s) x ${models.length} model(s) x ${viewList.length} view(s) x ${runs} run(s) = ${ids.length * models.length * viewList.length * runs} trials. Results: ${outDir}`);
+      const summary = await runEval({ gym, outDir, scenarios: ids, models, views: viewList, runs, seed: num("seed"), concurrency: num("concurrency"), trial, onProgress: (line) => console.log(line) });
+      console.log(`\n${renderMarkdown(summary)}`);
+      return;
+    }
+
+    throw new Error(`Unknown command "${command}".\n\n${HELP}`);
+  } finally {
+    await server?.close();
+  }
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 2;
+});

@@ -1,0 +1,29 @@
+{
+  "name": "@claire/trial-runner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs the agent through gym scenarios: one trial, or a matrix of scenarios, models and page views over many runs, with a report.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "trial": "tsx src/cli.ts trial",
+    "eval": "tsx src/cli.ts eval",
+    "report": "tsx src/cli.ts report",
+    "list": "tsx src/cli.ts list",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@claire/agent": "workspace:*",
+    "@claire/edd-gym": "workspace:*",
+    "@claire/gym-protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

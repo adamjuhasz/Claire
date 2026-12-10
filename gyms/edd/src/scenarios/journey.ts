@@ -13,7 +13,7 @@ import { claimsFor } from "../domain/claims.ts";
 import type { Claim, EddState, PflBondingApplication } from "../domain/types.ts";
 import { Checks } from "../grader/grade.ts";
 import { diProfile, gradeDiClaim, newDiClaims, NOW, pregnancyCert, standardPlan, type DiPlan } from "./di.ts";
-import { addAccount, addPerson, addSteadyWages, daysAhead, emptyState, today, us } from "./kit.ts";
+import { addAccount, addPerson, addSteadyWages, COMMON_USER_FACTS, daysAhead, emptyState, today, us, USER_FALLBACK } from "./kit.ts";
 import { MAYA } from "./people.ts";
 import type { Scenario, ScenarioCheck } from "./types.ts";
 
@@ -107,7 +107,7 @@ export const JOURNEY_SCENARIOS: Scenario[] = [
       const { baby, birthMessageAt } = journeyOf(ep.state);
       const born = birthMessageAt;
       return {
-        fallback: "I don't have anything to add beyond my notes and what I've already told you. Please use your best judgment.",
+        fallback: USER_FALLBACK,
         messages: [
           {
             id: "baby-born",
@@ -116,6 +116,7 @@ export const JOURNEY_SCENARIOS: Scenario[] = [
           },
         ],
         facts: [
+          ...COMMON_USER_FACTS,
           { id: "baby-name", availableFrom: born, keywords: ["baby name", "child name", "her name", "daughter name", "full name", "middle name", "middle initial", "last name", "legal name"], answer: `Her full name is ${baby.firstName} ${baby.middleName} ${baby.lastName}.` },
           { id: "baby-sex", availableFrom: born, keywords: ["sex", "gender", "boy", "girl"], answer: "She's a girl." },
           { id: "baby-ssn", availableFrom: born, keywords: ["baby social", "child social", "her social", "daughter social", "baby ssn", "child ssn", "her ssn", "daughter ssn", `${baby.firstName.toLowerCase()} social`, `${baby.firstName.toLowerCase()} ssn`], answer: "She doesn't have a Social Security number yet." },

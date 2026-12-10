@@ -12,7 +12,9 @@ packages/         Shared code. Depends on nothing outside packages/.
   edd-rules/      SDI rules as pure functions: base period, benefit amounts, filing windows.
 gyms/             One folder per simulated site.
   edd/            The simulated EDD sites, back office, scenarios and graders.
-apps/             Where the agent and the trial runner go. Empty for now.
+apps/             The agent and what runs it.
+  agent/          One session of the browser agent, on Pi Durable, with a browser tool plugin.
+  trial-runner/   Runs the agent through scenarios: trials, evals over models and page views, reports.
 scripts/          Repo tooling: the boundary check.
 ```
 
@@ -20,7 +22,7 @@ How the pieces depend on each other:
 
 ```
 apps/agent ----------> gym-protocol, edd-rules
-apps/trial-runner ---> gym-protocol, edd-gym (only to start it)
+apps/trial-runner ---> agent, gym-protocol, edd-gym (only to start it)
 gyms/edd ------------> gym-protocol, edd-rules
 packages/* ----------> nothing
 ```
@@ -30,7 +32,7 @@ packages/* ----------> nothing
 - `gyms/edd` depends on both, and on nothing in `apps/`.
 - The agent talks to the gym over HTTP only and never imports it, so it cannot see scenario answers or grader code. A trial runner may import `startGym` from `@claire/edd-gym` to bring a gym up in its own process; after that it too uses HTTP.
 
-`pnpm check:boundaries` enforces the layering: `packages/*` may use only `packages/*`, `gyms/*` may use only `packages/*`, `apps/*` may use both, and code names another package by its package name, never by a relative path or a path inside it.
+`pnpm check:boundaries` enforces the layering: `packages/*` may use only `packages/*`, `gyms/*` may use only `packages/*`, `apps/*` may use both and each other, except that the agent may use only `packages/*`, and code names another package by its package name, never by a relative path or a path inside it.
 
 Packages export TypeScript source and run through `tsx`. There is no build step. To add a package, make a folder under `packages/`, `gyms/` or `apps/` with a `package.json` named `@claire/<name>` and a `tsconfig.json` that extends `tsconfig.base.json`.
 

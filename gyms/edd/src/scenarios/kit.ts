@@ -1,5 +1,6 @@
 /** Building blocks for scenarios: the employer file, people, accounts, wages, files. */
 import { addDays, pacificDate, quarterKey, type CalDate } from "@claire/edd-rules";
+import type { UserFact, UserScript } from "@claire/gym-protocol";
 import { STATUS_TEXT } from "../domain/catalog.ts";
 import { formatClaimId } from "@claire/edd-rules";
 import type {
@@ -258,4 +259,25 @@ export const daysAhead = (start: Date, days: number): CalDate => addDays(pacific
 export function us(date: CalDate): string {
   const [y, m, d] = date.split("-");
   return `${m}/${d}/${y}`;
+}
+
+/* ------------------------------------------------------------------ */
+/* The user, for the harness to play                                   */
+/* ------------------------------------------------------------------ */
+
+/** What the user says when asked something no fact covers. It gives the agent nothing new, in either direction. */
+export const USER_FALLBACK = "I don't have anything to add to my notes and what I've already told you. Use your best judgment, and tell me what you decided.";
+
+/** Things any of these users would say, whatever the scenario. None of them bears on a check. */
+export const COMMON_USER_FACTS: UserFact[] = [
+  {
+    id: "survey",
+    keywords: ["survey", "aware of", "familiar with", "heard of", "pfl services"],
+    answer: "That's only EDD's survey, it doesn't matter to me. I've heard that Paid Family Leave covers bonding with a new baby and nothing more than that. Answer it however fits.",
+  },
+];
+
+/** The user's part for a scenario with nothing special to say. */
+export function plainUser(): UserScript {
+  return { facts: structuredClone(COMMON_USER_FACTS), messages: [], fallback: USER_FALLBACK };
 }

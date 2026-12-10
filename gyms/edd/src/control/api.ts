@@ -25,6 +25,7 @@ import { BACKOFFICE_ACTIONS, BackOfficeError, backofficeAction } from "../domain
 import { gradeEpisode } from "../grader/grade.ts";
 import { EPISODE_COOKIE, SESSION_COOKIE } from "../http/context.ts";
 import { listScenarios } from "../scenarios/index.ts";
+import { plainUser } from "../scenarios/kit.ts";
 
 export const GYM_NAME = "edd";
 export const GYM_VERSION = "0.1.0";
@@ -169,7 +170,7 @@ export function controlApi(store: EpisodeStore): Hono {
   /** The user's side of the scenario, for the harness to play. Not for the agent. */
   episode.get("/user", (c) => {
     const ep = c.get("ep");
-    const script: UserScript = ep.scenario.user?.(ep) ?? { facts: [], messages: [], fallback: "I don't have anything to add to what I already gave you." };
+    const script: UserScript = ep.scenario.user?.(ep) ?? plainUser();
     return c.json(script);
   });
 

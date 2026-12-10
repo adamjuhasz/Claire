@@ -1,0 +1,242 @@
+/**
+ * The browser plugin against a small page of its own, in a real Chromium.
+ * Every page view has to show the same page and lead to the same actions.
+ */
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { BrowserActionError, BrowserDriver, PAGE_VIEWS } from "../src/browser/driver.ts";
+
+const FORM = `<!doctype html><html><head><title>Leave form</title><style>body{font:16px sans-serif;margin:20px} .gap{height:1400px}</style></head><body>
+<h1>Apply for leave</h1>
+<p>Fields marked * are required.</p>
+<form method="get" action="/done">
+  <label for="first">First name *</label> <input id="first" name="first" value="">
+  <label for="pw">Password</label> <input id="pw" name="pw" type="password" value="hunter2">
+  <label for="state">State</label>
+  <select id="state" name="state"><option value="">Select</option><option value="CA">California</option><option value="NV">Nevada</option></select>
+  <fieldset><legend>Have you returned to work?</legend>
+    <label><input type="radio" name="returned" value="Y"> Yes</label>
+    <label><input type="radio" name="returned" value="N"> No</label>
+  </fieldset>
+  <label><input type="checkbox" name="agree" id="agree"> I agree</label>
+  <label for="proof">Proof</label> <input type="file" id="proof" name="proof">
+  <div id="fancy" onclick="document.getElementById('out').textContent='fancy clicked'" style="cursor:pointer">Fancy button</div>
+  <p id="out"></p>
+  <input type="hidden" name="token" value="secret-token">
+  <script>window.x = "script text must not show";</script>
+  <div class="gap"></div>
+  <button type="submit" id="go">Submit application</button>
+</form></body></html>`;
+
+let server: Server;
+let origin = "";
+const seen: string[] = [];
+
+beforeAll(async () => {
+  server = createServer((request, response) => {
+    seen.push(request.url ?? "");
+    response.setHeader("content-type", "text/html");
+    if (request.url?.startsWith("/done")) response.end(`<title>Done</title><h1>Received</h1><p id="q">${decodeURIComponent(request.url.split("?")[1] ?? "")}</p>`);
+    else response.end(FORM);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterAll(async () => {
+  await new Promise((resolve) => server.close(resolve));
+});
+
+let driver: BrowserDriver | undefined;
+afterEach(async () => {
+  await driver?.close();
+  driver = undefined;
+});
+
+/** The ref of the control whose line in a text view holds `text`. */
+function refOn(view: string, text: string): string {
+  const line = view.split("\n").find((l) => l.includes(text) && /\[(?:ref=)?e\d+\]/.test(l));
+  const ref = /\[(?:ref=)?(e\d+)\]/.exec(line ?? "")?.[1];
+  if (!ref) throw new Error(`no ref on a line with "${text}" in:\n${view}`);
+  return ref;
+}
+
+describe("page views", () => {
+  it("does not start a browser until it is used", () => {
+    driver = new BrowserDriver();
+    expect(driver.isOpen).toBe(false);
+    expect(driver.startCount).toBe(0);
+  });
+
+  it("dom: an outline of the whole page with refs on what can be acted on", async () => {
+    driver = new BrowserDriver();
+    await driver.open(origin);
+    const { text, image } = await driver.observe("dom");
+    expect(image).toBeUndefined();
+    expect(text).toContain("Leave form");
+    expect(text).toContain(origin);
+    expect(text).toContain("Apply for leave");
+    expect(text).toContain("Fields marked * are required.");
+    // The submit button is far below the window and still in the outline.
+    expect(text).toContain("Submit application");
+    for (const name of ["first", "state", "returned", "agree", "proof", "go", "fancy"]) expect(text, name).toMatch(new RegExp(`\\[e\\d+\\][^\\n]*${name}|${name}[^\\n]*\\[e\\d+\\]`));
+    expect(text).toContain("California");
+    // What the page hides stays hidden, and a password is not shown.
+    expect(text).not.toContain("secret-token");
+    expect(text).not.toContain("script text must not show");
+    expect(text).not.toContain("hunter2");
+  });
+
+  it("accessibility: roles and names, with the same refs", async () => {
+    driver = new BrowserDriver();
+    await driver.open(origin);
+    const { text } = await driver.observe("accessibility");
+    expect(text).toMatch(/heading "Apply for leave"/);
+    expect(text).toMatch(/textbox "First name \*" \[ref=e\d+\]/);
+    expect(text).toMatch(/radio "No" \[ref=e\d+\]/);
+    expect(text).toMatch(/checkbox "I agree" \[ref=e\d+\]/);
+    expect(text).toMatch(/button "Submit application" \[ref=e\d+\]/);
+    expect(text).not.toContain("secret-token");
+    // A ref means the same element in both text views.
+    const dom = (await driver.observe("dom")).text;
+    expect(refOn(text, 'button "Submit application"')).toBe(refOn(dom, "Submit application"));
+  });
+
+  it("screenshot: a picture of the window and where it is on the page", async () => {
+    driver = new BrowserDriver();
+    await driver.open(origin);
+    const { text, image } = await driver.observe("screenshot");
+    expect(image?.mimeType).toBe("image/png");
+    // PNG header, then width 1280 and height 800 in the IHDR chunk.
+    const bytes = Buffer.from(image!.data, "base64");
+    expect(bytes.subarray(1, 4).toString()).toBe("PNG");
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1280, 800]);
+    expect(text).toContain("Leave form");
+    expect(text).toContain("The picture is 1280 by 800 pixels.");
+    expect(text).toMatch(/shows pixels 0 to 800 of a page \d+ pixels tall/);
+    expect(text).not.toContain("new tab");
+    expect(text).not.toContain("First name");
+  });
+
+  it("dom+screenshot gives both, and marks gives numbered boxes with a legend", async () => {
+    driver = new BrowserDriver();
+    await driver.open(origin);
+    const both = await driver.observe("dom+screenshot");
+    expect(both.image).toBeDefined();
+    expect(both.text).toContain("First name");
+    const marks = await driver.observe("marks");
+    expect(marks.image).toBeDefined();
+    expect(marks.text).toMatch(/^\s*\[?1\]?[ .:)]/m);
+    expect(marks.text).toMatch(/First name|first/);
+    // Only what is in the window gets a number: the submit button is below it.
+    expect(marks.text).not.toContain("Submit application");
+    // The boxes are drawn for the picture only and are gone afterwards.
+    expect((await driver.observe("dom")).text).not.toMatch(/claire-mark/i);
+  });
+
+  it("knows every view by name", () => {
+    expect(PAGE_VIEWS).toEqual(["dom", "accessibility", "screenshot", "dom+screenshot", "marks"]);
+  });
+});
+
+describe("actions", () => {
+  it("fills and submits the form by ref", async () => {
+    driver = new BrowserDriver();
+    await driver.open(origin);
+    let view = (await driver.observe("dom")).text;
+    await driver.type({ ref: refOn(view, "first") }, "Maya");
+    expect(await driver.select({ ref: refOn(view, "state") }, "California")).toMatch(/California/);
+    view = (await driver.observe("accessibility")).text;
+    await driver.click({ ref: refOn(view, 'radio "No"') });
+    await driver.click({ ref: refOn(view, 'checkbox "I agree"') });
+    view = (await driver.observe("dom")).text;
+    expect(view).toMatch(/Maya/);
+    await driver.click({ ref: refOn(view, "fancy") });
+    expect((await driver.observe("dom")).text).toContain("fancy clicked");
+    // The button is below the window; a click by ref brings it into view first.
+    await driver.click({ ref: refOn(view, "Submit application") });
+    const done = (await driver.observe("dom")).text;
+    expect(done).toContain("Received");
+    expect(done).toContain("first=Maya");
+    expect(done).toContain("state=CA");
+    expect(done).toContain("returned=N");
+    expect(done).toContain("agree=on");
+    await driver.back();
+    expect((await driver.observe("dom")).text).toContain("Apply for leave");
+  });
+
+  it("acts by pixel coordinates and by mark number", async () => {
+    driver = new BrowserDriver();
+    await driver.open(origin);
+    const marks = (await driver.observe("marks")).text;
+    const line = marks.split("\n").find((l) => /first/i.test(l) && /\d/.test(l));
+    const number = /(\d+)/.exec(line ?? "")?.[1];
+    expect(number, marks).toBeDefined();
+    await driver.type({ ref: number! }, "Rosa");
+    expect((await driver.observe("dom")).text).toMatch(/Rosa/);
+    // Coordinates: scroll to the bottom and click where the submit button is.
+    await driver.scroll("down", 5000);
+    const box = await (driver as unknown as { pages: Array<{ locator(s: string): { boundingBox(): Promise<{ x: number; y: number; width: number; height: number } | null> } }> }).pages[0]!.locator("#go").boundingBox();
+    await driver.click({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 });
+    expect((await driver.observe("dom")).text).toContain("first=Rosa");
+  });
+
+  it("tells a drop-down's choices instead of opening it, and refuses a choice that is not there", async () => {
+    driver = new BrowserDriver();
+    await driver.open(origin);
+    const view = (await driver.observe("dom")).text;
+    const ref = refOn(view, "state");
+    expect(await driver.click({ ref })).toMatch(/California[\s\S]*Nevada/);
+    await expect(driver.select({ ref }, "Oregon")).rejects.toBeInstanceOf(BrowserActionError);
+    await expect(driver.click({ ref: "e999999" })).rejects.toBeInstanceOf(BrowserActionError);
+  });
+
+  it("uploads only the user's own files", async () => {
+    const filesDir = mkdtempSync(join(tmpdir(), "claire-files-"));
+    writeFileSync(join(filesDir, "birth-certificate.pdf"), "%PDF-1.4 test");
+    driver = new BrowserDriver({ filesDir });
+    expect(driver.listFiles()).toEqual(["birth-certificate.pdf"]);
+    await driver.open(origin);
+    const view = (await driver.observe("dom")).text;
+    const ref = refOn(view, "proof");
+    await driver.upload({ ref }, "birth-certificate.pdf");
+    expect((await driver.observe("dom")).text).toContain('chosen-file="birth-certificate.pdf"');
+    // The note is on the outline only; the page's own elements are left as they were.
+    const page = (driver as unknown as { pages: Array<{ evaluate<T>(f: () => T): Promise<T> }> }).pages[0]!;
+    expect(await page.evaluate(() => document.querySelector("#proof")!.getAttributeNames().join(","))).toBe("type,id,name");
+    await expect(driver.upload({ ref }, "../../etc/passwd")).rejects.toBeInstanceOf(BrowserActionError);
+    await expect(driver.upload({ ref }, "missing.pdf")).rejects.toBeInstanceOf(BrowserActionError);
+  });
+
+  it("opens a second tab and keeps the first one as it was", async () => {
+    driver = new BrowserDriver();
+    await driver.open(origin);
+    const view = (await driver.observe("dom")).text;
+    await driver.type({ ref: refOn(view, "first") }, "Maya");
+    await driver.open(`${origin}/done?looked=up`, { newTab: true });
+    expect((await driver.tabs()).map((t) => [t.index, t.title, t.active])).toEqual([
+      [0, "Leave form", false],
+      [1, "Done", true],
+    ]);
+    const second = await driver.observe("dom");
+    expect(second.text).toContain("looked=up");
+    expect(second.text).not.toContain("new tab opened");
+    await driver.closeTab(1);
+    // Back on the form, with what was typed still there.
+    const back = (await driver.observe("dom")).text;
+    expect(back).toContain("Apply for leave");
+    expect(back).toMatch(/Maya/);
+    await expect(driver.closeTab(0)).rejects.toBeInstanceOf(BrowserActionError);
+  });
+
+  it("starts a fresh browser with the cookies it was given", async () => {
+    driver = new BrowserDriver({ cookies: [{ name: "gym_episode", value: "ep-test", url: origin }] });
+    await driver.open(origin);
+    const page = (driver as unknown as { pages: Array<{ evaluate<T>(f: () => T): Promise<T> }> }).pages[0]!;
+    expect(await page.evaluate(() => document.cookie)).toContain("gym_episode=ep-test");
+  });
+});

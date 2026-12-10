@@ -6,7 +6,10 @@
  *
  *   - packages/* may use other packages/* only.
  *   - gyms/* may use packages/* only (not other gyms, not apps).
- *   - apps/* may use packages/* and gyms/*.
+ *   - apps/* may use packages/*, gyms/* and other apps/*, with one exception:
+ *     the agent (`@claire/agent`) may use packages/* only. A gym holds the
+ *     scenario answers and the grader, and the agent has to work the same
+ *     against the real site, where neither exists.
  *   - Code names another workspace package by its package name, never by a
  *     relative path and never by a path inside it (`@claire/x/src/...`).
  *   - Every `@claire/*` import is declared in that package's package.json
@@ -21,7 +24,9 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SCOPE = "@claire/";
 const LAYERS = ["packages", "gyms", "apps"];
-const MAY_USE = { packages: ["packages"], gyms: ["packages"], apps: ["packages", "gyms"] };
+const MAY_USE = { packages: ["packages"], gyms: ["packages"], apps: ["packages", "gyms", "apps"] };
+/** Packages held to a tighter rule than their layer. */
+const MAY_USE_BY_NAME = { "@claire/agent": ["packages"] };
 const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const SKIP_DIRS = new Set(["node_modules", "dist", "build", ".turbo"]);
 const SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)(["'])([^"'\n]+)\1/g;
@@ -78,7 +83,10 @@ for (const ws of all) {
       continue;
     }
     if (!String(range).startsWith("workspace:")) problems.push(`${where}: ${dep} should be "workspace:*", not "${range}"`);
-    if (!MAY_USE[ws.layer].includes(target.layer)) {
+    const own = MAY_USE_BY_NAME[ws.name];
+    if (own && !own.includes(target.layer)) {
+      problems.push(`${where}: ${ws.name} may depend on ${own.join(", ")} only, not on ${target.layer}/* (${dep})`);
+    } else if (!MAY_USE[ws.layer].includes(target.layer)) {
       problems.push(`${where}: ${ws.layer}/* may not depend on ${target.layer}/* (${dep})`);
     }
   }

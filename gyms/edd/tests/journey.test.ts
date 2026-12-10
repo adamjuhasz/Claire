@@ -37,7 +37,9 @@ describe("journey-pregnancy-leave", () => {
     const short = await startTrial("di-pregnancy-standard");
     const shortClient = clientOf(short);
     expect((await shortClient.getEpisode(short.ep.id)).endsAt).toBeUndefined();
-    expect((await shortClient.user(short.ep.id)).messages).toEqual([]);
+    const plain = await shortClient.user(short.ep.id);
+    expect(plain.messages).toEqual([]);
+    expect(plain.facts.map((f) => f.id)).toEqual(["survey"]);
   });
 
   it("runs from the first claim to an approved bonding claim, woken by mail and by the user", async () => {
