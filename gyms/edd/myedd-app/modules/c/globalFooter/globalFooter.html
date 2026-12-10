@@ -1,0 +1,38 @@
+<template>
+  <footer>
+    <div class="top-footer p-3">
+      <div class="container">
+        <div class="row">
+          <div class="d-flex desktop justify-content-between align-items-center">
+            <ul class="px-0 help-links mb-0 text-sm-center d-none d-sm-none d-md-inline">
+              <li><a href="javascript:void(0)" onclick={contactEDD}>{label.Contact_EDD}</a></li>
+              <li><a href="javascript:void(0)" onclick={conditions}>{label.Conditions_of_Use}</a></li>
+              <li><a href="javascript:void(0)" onclick={privacy}>{label.Privacy_Policy}</a></li>
+              <li><a href="javascript:void(0)" onclick={accessibility}>{label.Accessibility}</a></li>
+            </ul>
+            <ul class="social-icons mb-0 d-none">
+              <li><a href="javascript:void(0)"><span class="ca-gov-icon-facebook" aria-hidden="true"></span><span class="visually-hidden">Facebook</span></a></li>
+              <li><a href="javascript:void(0)"><span class="ca-gov-icon-twitter" aria-hidden="true"></span><span class="visually-hidden">Twitter</span></a></li>
+              <li><a href="javascript:void(0)"><span class="ca-gov-icon-linkedin" aria-hidden="true"></span><span class="visually-hidden">Linkedin</span></a></li>
+              <li><a href="javascript:void(0)"><span class="ca-gov-icon-instagram" aria-hidden="true"></span><span class="visually-hidden">Instagram</span></a></li>
+              <li><a href="javascript:void(0)"><span class="ca-gov-icon-youtube" aria-hidden="true"></span><span class="visually-hidden">Youtube</span></a></li>
+            </ul>
+          </div>
+          <div class="mobile-help-links d-md-none d-lg-none">
+            <p class="text-center mb-2"><a href="javascript:void(0)" onclick={contactEDD}>{label.Contact_EDD}</a></p>
+            <ul class="help-links mb-0 text-sm-center">
+              <li class="d-inline-block"><a href="javascript:void(0)" onclick={privacy}>{label.Privacy_Policy}</a></li>
+              <li class="d-inline-block"><a href="javascript:void(0)" onclick={conditions}>{label.Conditions_of_Use}</a></li>
+              <li class="d-inline-block"><a href="javascript:void(0)" onclick={accessibility}>{label.Accessibility}</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-footer p-3">
+      <div class="container">
+        <span>{label.copyright}</span>
+      </div>
+    </div>
+  </footer>
+</template>

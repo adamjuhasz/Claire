@@ -1,0 +1,10 @@
+<template>
+  <header role="banner">
+    <template if:true={showTimer}>
+      <c-scp-timer count={counter} page-name={pageName}></c-scp-timer>
+    </template>
+    <c-alert-banner></c-alert-banner>
+    <c-utility-header ontrackmodal={handleModal}></c-utility-header>
+    <c-navigation navbar={navbar} language-chosen={defaultLanguage} ontrackmodal={handleModal}></c-navigation>
+  </header>
+</template>

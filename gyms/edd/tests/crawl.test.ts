@@ -28,8 +28,10 @@ describe("every link a claimant can reach", () => {
       const path = queue.shift()!;
       if (seen.has(path)) continue;
       seen.add(path);
-      // Links that change state or end the session are left alone.
-      if (/logout|\/delete|\/start$|\/__gym\//.test(path)) continue;
+      // Links that change state or end the session are left alone. The myEDD
+      // login page is a client-rendered LWC app and cannot be crawled without a
+      // browser; it has its own Playwright coverage.
+      if (/logout|\/s\/login$|\/scplogin$|\/delete|\/start$|\/__gym\//.test(path)) continue;
       await b.goto(path);
       if (b.status !== 200) problems.push(`${b.status} ${path}`);
       if (!b.html.includes('data-gym="simulation-banner"') && b.status === 200 && b.html.includes("<html")) problems.push(`no banner: ${path}`);

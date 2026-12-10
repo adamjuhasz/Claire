@@ -185,7 +185,7 @@ function sendResetEmail(ep: EpisodeRuntime, account: MyEddAccount): void {
 }
 
 /** Where a logged-in user goes next: unfinished account setup first, then home. */
-function afterLogin(account: MyEddAccount): string {
+export function afterLogin(account: MyEddAccount): string {
   if (!account.securityQuestion) return MYEDD.question;
   if (!account.verification) return MYEDD.enroll;
   return MYEDD.home;
@@ -782,17 +782,20 @@ export function myEddSite(): Hono<SiteEnv> {
     const session = c.get("session");
     const token = c.req.query("token") ?? "";
     const account = ep.state.accounts.find((a) => a.confirmToken && a.confirmToken === token);
+    let notice: LoginNotice;
     if (account?.emailConfirmed) {
-      session.data.loginNotice = "already";
+      notice = "already";
     } else if (!account || (account.confirmExpiresAt ?? 0) < ep.nowMs()) {
       if (account) ep.state.accounts = ep.state.accounts.filter((a) => a !== account);
-      session.data.loginNotice = "expired";
+      notice = "expired";
     } else {
       account.confirmExpiresAt = undefined;
       account.emailConfirmed = true;
-      session.data.loginNotice = "confirmed";
+      notice = "confirmed";
     }
-    return c.redirect(MYEDD.login);
+    // The login page is a client component; it reads the notice from the URL.
+    session.data.loginNotice = notice;
+    return c.redirect(`${MYEDD.login}?notice=${notice}`);
   });
 
   /* ---------------- first-login setup: security question ---------------- */

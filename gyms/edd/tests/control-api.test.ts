@@ -49,7 +49,7 @@ describe("control API", () => {
     const b = new TestBrowser(app);
     await b.goto(`/__gym/enter/${two.id}`);
     expect(b.path).toBe("/myedd/s/login");
-    await b.submit({ email: MAYA.email, "Login password": "wrong" });
+    await b.apex("SelfRegistration.dologin", { username: MAYA.email, password: "wrong" });
     expect(store.get(two.id)!.events.some((e) => e.kind === "auth.login_failed")).toBe(true);
     expect(store.get(one.id)!.events.some((e) => e.kind === "auth.login_failed")).toBe(false);
   });
@@ -60,7 +60,8 @@ describe("control API", () => {
     const b = new TestBrowser(app);
     await b.goto(`/__gym/enter/${episode.id}`);
     const first = await client.events(episode.id);
-    await b.submit({ email: MAYA.email, "Login password": MAYA.password });
+    const res = await b.apex<{ redirectUrl: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    await b.goto(res.redirectUrl);
     await b.click("Send Email");
     const later = await client.events(episode.id, first.at(-1)!.seq);
     expect(later.every((e) => e.seq > first.at(-1)!.seq)).toBe(true);

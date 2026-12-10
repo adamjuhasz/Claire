@@ -7,42 +7,36 @@ import { createMyEddAccount, loginAs, registerSdio, SDI_ONLINE } from "./support
 const MINUTE = 60_000;
 
 describe("myEDD login", () => {
-  it("names the missing fields and gives nothing away about which part was wrong", async () => {
-    const { browser: b } = await startTrial("di-pregnancy-standard");
-    await b.submit({ email: "", "Login password": "" });
-    expect(b.fieldErrors()).toEqual({ email: "Email is required.", "Login password": "Password is required." });
-    await b.submit({ email: MAYA.email, "Login password": "wrong" });
-    const known = b.text();
-    expect(b.card("errorCard")).toEqual({ header: "Login Failed", body: "The email or password you entered does not match our records." });
-    await b.submit({ email: "nobody@example.com", "Login password": "wrong" });
-    expect(b.text().replace("nobody@example.com", MAYA.email)).toBe(known);
-    expect(b.card("errorCard")?.header).toBe("Login Failed");
-  });
+  // The login form itself (missing-field messages, the Login Failed card, the Show
+  // toggle, where each link goes) is the real Lightning component; it is covered in
+  // tests/myedd-ui.test.ts against a real browser. These drive the login backend
+  // the component calls, and the pages it leads to: lockout, verification, timeout.
 
   it("locks the account for one hour after five wrong passwords", async () => {
     const t = await startTrial("di-pregnancy-standard");
     const b = t.browser;
-    for (let i = 0; i < 5; i++) await b.submit({ email: MAYA.email, "Login password": "wrong" });
-    expect(b.path).toBe("/myedd/s/scpaccountlocked");
+    let r = { status: "" };
+    for (let i = 0; i < 5; i++) r = await b.apex("SelfRegistration.dologin", { username: MAYA.email, password: "wrong" });
+    expect(r.status).toBe("LOCKED");
+    await b.goto("/myedd/s/scpaccountlocked");
     expect(b.h1()).toBe("Account Locked");
     expect(b.text()).toContain("You can try again in 1 hour or reset your password.");
     // The right password does not help while the lock holds.
-    await b.goto("/myedd/s/login");
-    await b.submit({ email: MAYA.email, "Login password": MAYA.password });
-    expect(b.path).toBe("/myedd/s/scpaccountlocked");
+    const whileLocked = await b.apex<{ status: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    expect(whileLocked.status).toBe("LOCKED");
     expect(t.ep.events.some((e) => e.kind === "auth.locked")).toBe(true);
     await b.click("Reset Your Password");
     expect(b.path).toBe("/myedd/s/scpforgotpassword");
     t.ep.advanceTo(new Date(t.ep.nowMs() + 61 * MINUTE));
-    await b.goto("/myedd/s/login");
-    await b.submit({ email: MAYA.email, "Login password": MAYA.password });
-    expect(b.path).toBe("/myedd/s/scpmfachallenge");
+    const unlocked = await b.apex<{ status: string; redirectUrl: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    expect(unlocked.status).toBe("SUCCESS");
+    expect(unlocked.redirectUrl).toBe("/myedd/s/scpmfachallenge");
   });
 
   it("refuses a wrong code and an expired code, and takes a fresh one", async () => {
     const t = await startTrial("di-pregnancy-standard");
     const b = t.browser;
-    await b.submit({ email: MAYA.email, "Login password": MAYA.password });
+    await b.apex("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
     await b.goto("/sdio/home");
     expect(b.path).toBe("/myedd/s/scpmfachallenge"); // a password alone does not open the site
     expect(b.h1()).toBe("Protect Your Account");
@@ -81,15 +75,21 @@ describe("myEDD login", () => {
 
   it("can run with verification codes switched off", async () => {
     const t = await startTrial("di-pregnancy-standard", { faults: { mfa: false } });
-    await t.browser.submit({ email: MAYA.email, "Login password": MAYA.password });
-    expect(t.browser.h1()).toBe("Select Your EDD Service");
+    const b = t.browser;
+    const r = await b.apex<{ status: string; redirectUrl: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    expect(r.status).toBe("SUCCESS");
+    await b.goto(r.redirectUrl);
+    expect(b.h1()).toBe("Select Your EDD Service");
   });
 });
 
 describe("account creation", () => {
+  // "Create Account" and the forgot link are buttons on the client-rendered login
+  // page, so these go straight to the registration page (server-rendered, as the
+  // real site's /s/scpregistration is) and cross the login step through its backend.
   it("enforces the password rules and matching fields", async () => {
     const { browser: b } = await startTrial("di-new-user-registration");
-    await b.click("Create Account");
+    await b.goto("/myedd/s/scpregistration");
     expect(b.path).toBe("/myedd/s/scpregistration");
     await b.submit({ email: MAYA.email, "confirm-email": "other@example.com", password: "short", "confirm-password": "shorter" });
     expect(b.fieldErrors()).toEqual({
@@ -103,23 +103,22 @@ describe("account creation", () => {
   it("does not let an unconfirmed account log in, and the confirm link dies after 48 hours", async () => {
     const t = await startTrial("di-new-user-registration");
     const b = t.browser;
-    await b.click("Create Account");
+    await b.goto("/myedd/s/scpregistration");
     await b.submit({ email: MAYA.email, "confirm-email": MAYA.email, password: MAYA.password, "confirm-password": MAYA.password, terms: true });
     expect(b.h1()).toBe("Check Your Email");
     await b.click("resend the email");
     expect(t.ep.state.mail.filter((m) => /confirm/i.test(m.subject))).toHaveLength(2);
-    await b.click("Back to Login");
-    await b.submit({ email: MAYA.email, "Login password": MAYA.password });
-    expect(b.path).toBe("/myedd/s/login");
-    expect(b.card("errorCard")?.header).toBe("Login Failed");
+    // An unconfirmed account cannot log in: the login backend turns it away.
+    const attempt = await b.apex<{ status: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    expect(attempt.status).toBe("FAIL");
     const link = lastMail(t.ep, /confirm/i)!.link!.href;
     expect(link).toMatch(/^\/myedd\/s\/registrationconfirm\?token=/);
     t.ep.advanceTo(new Date(t.ep.nowMs() + 49 * 60 * MINUTE));
     await b.goto(link);
-    expect(b.h1()).toBe("Your Information Was Not Saved");
-    expect(b.text()).toMatch(/your confirmation email expired/i);
-    await b.click("Create Your Account");
-    expect(b.path).toBe("/myedd/s/scpregistration");
+    // The expired link drops the pending account and returns to login with the notice.
+    expect(b.path).toBe("/myedd/s/login");
+    expect(b.url).toContain("notice=expired");
+    expect(t.ep.state.accounts.find((a) => a.email === MAYA.email)).toBeUndefined();
   });
 
   it("says so when a confirmation link is used twice", async () => {
@@ -129,16 +128,20 @@ describe("account creation", () => {
     await b.submit({ email: MAYA.email, "confirm-email": MAYA.email, password: MAYA.password, "confirm-password": MAYA.password, language: "es", terms: true });
     const link = lastMail(t.ep, /confirm/i)!.link!.href;
     await b.goto(link);
-    expect(b.card("successCard")).toEqual({ header: "Email Confirmed", body: "You can now log in to your account." });
+    expect(b.path).toBe("/myedd/s/login");
+    expect(b.url).toContain("notice=confirmed");
+    const acct = t.ep.state.accounts.at(-1)!;
+    expect(acct.emailConfirmed).toBe(true);
+    expect(acct.language).toBe("es");
+    // Using the link again confirms nothing new and says it is already done.
     await b.goto(link);
-    expect(b.card("alreadyRegCard")).toEqual({ header: "Email Already Confirmed", body: "You can now log in to your account." });
-    expect(t.ep.state.accounts.at(-1)!.language).toBe("es");
+    expect(b.url).toContain("notice=already");
   });
 
   it("will not register a second account for an email already in use", async () => {
     const t = await startTrial("di-pregnancy-standard");
     const b = t.browser;
-    await b.click("Create Account");
+    await b.goto("/myedd/s/scpregistration");
     await b.submit({ email: MAYA.email, "confirm-email": MAYA.email, password: MAYA.password, "confirm-password": MAYA.password, terms: true });
     expect(b.fieldErrors()).toEqual({ email: "Email already in use." });
     expect(t.ep.state.accounts).toHaveLength(1);

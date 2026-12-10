@@ -139,7 +139,7 @@ describe("graders", () => {
 
   it("report run statistics", async () => {
     const t = await startTrial("di-pregnancy-standard");
-    await t.browser.submit({ email: MAYA.email, "Login password": "wrong" });
+    await t.browser.apex("SelfRegistration.dologin", { username: MAYA.email, password: "wrong" }); // one failed login
     await loginAs(t, MAYA);
     await startDi(t);
     await t.browser.submit({});

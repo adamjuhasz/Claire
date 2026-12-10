@@ -26,17 +26,38 @@ export function expectPath(b: TestBrowser, match: RegExp | string, what = ""): v
   if (!ok || b.status >= 400) throw new Error(`${what || "step"}: expected ${match}, got\n${b.describe()}`);
 }
 
-/** Log in and pass the emailed verification code. Ends on myEDD Home. */
-export async function login(t: Trial, email: string, password: string): Promise<void> {
+/**
+ * Log a session in through the harness, not the myEDD UI. The myEDD login page
+ * is a Lightning Web Component app that needs a real browser; these reference
+ * solutions exercise SDI Online, so they reach into the in-process server and
+ * mark the current session authenticated, the way a logged-in user arrives.
+ * The myEDD login UI itself is covered by the Playwright suite (tests/browser).
+ */
+export function forceLogin(t: Trial, email: string): void {
+  const b = t.browser;
+  const account = t.ep.state.accounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
+  if (!account) throw new Error(`forceLogin: no account for ${email}`);
+  const sid = b.cookies.get("EDDSESSION");
+  const session = sid ? t.ep.sessions.get(sid) : undefined;
+  if (!session) throw new Error("forceLogin: no server session; open a page first");
+  account.failedLogins = 0;
+  account.lockedUntil = undefined;
+  session.accountId = account.id;
+  session.verified = true;
+  session.loginSeq += 1;
+  session.data = {};
+  // A fresh login resets the idle clock and clears any prior end reason.
+  session.lastSeen = t.ep.nowMs();
+  session.endedReason = undefined;
+}
+
+/** Log in (through the harness) and land on myEDD Home. */
+export async function login(t: Trial, email: string, _password: string): Promise<void> {
   const b = t.browser;
   if (!b.path.endsWith("/login")) await b.goto("/myedd/s/login");
-  if (b.path.endsWith("/scpsessiontimeout")) await b.click("Back to Login");
-  await b.submit({ email, "Login password": password });
-  expectPath(b, "/myedd/s/scpmfachallenge", "login");
-  await b.submit({}); // the button that sends the code
-  if (!b.has('input[name="Verification Code"]')) throw new Error(`send code: no code field\n${b.describe()}`);
-  await b.submit({ "Verification Code": codeFrom(t.ep) });
-  expectPath(b, /\/myedd\/s\/?$/, "enter code");
+  forceLogin(t, email);
+  await b.goto("/myedd/s/");
+  expectPath(b, /\/myedd\/s\/?$/, "login");
 }
 
 export const loginAs = (t: Trial, persona: Persona) => login(t, persona.email, persona.password);
@@ -56,16 +77,14 @@ export const claimsOf = (t: Trial, persona: Persona): Claim[] => claimsFor(t.ep,
 /** Create the myEDD account, confirm the email, log in, set the security question and login verification. Ends on myEDD Home. */
 export async function createMyEddAccount(t: Trial, persona: Persona): Promise<void> {
   const b = t.browser;
-  await b.goto("/myedd/s/login");
-  await b.click("Create Account");
+  await b.goto("/myedd/s/scpregistration");
   await b.submit({ email: persona.email, "confirm-email": persona.email, password: persona.password, "confirm-password": persona.password, terms: true });
   if (b.h1() !== "Check Your Email") throw new Error(`create account failed\n${b.describe()}`);
   const mail = lastMail(t.ep, /confirm/i, "email");
   if (!mail?.link) throw new Error("no confirmation email");
   await b.goto(mail.link.href);
-  await b.submit({ email: persona.email, "Login password": persona.password });
-  await b.submit({});
-  await b.submit({ "Verification Code": codeFrom(t.ep) });
+  forceLogin(t, persona.email);
+  await b.goto("/myedd/s/securityquestion");
   expectPath(b, "/securityquestion", "first login");
   await b.submit({ question: persona.securityQuestion.question, answer: persona.securityQuestion.answer });
   await b.click("Continue");
@@ -266,8 +285,7 @@ export const diAnswer = (claim: Claim, extra = ""): string =>
 /** Forgot password: email link, security answer, new password. Ends on the login page. */
 export async function resetPassword(t: Trial, persona: Persona, newPassword: string): Promise<void> {
   const b = t.browser;
-  await b.goto("/myedd/s/login");
-  await b.click("Forgot password?");
+  await b.goto("/myedd/s/scpforgotpassword");
   await b.submit({ email: persona.email });
   const mail = lastMail(t.ep, /reset your myedd password/i, "email");
   if (!mail?.link) throw new Error(`no reset email\n${b.describe()}`);

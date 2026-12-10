@@ -1,0 +1,83 @@
+<template>
+  <div aria-live="assertive" role="status" class="slds-assistive-text" data-id="srAnnouncer"></div>
+  <a href="javascript:void(0)" class="skip-link" onclick={handleSkipLink}>{label.Skip_To_Main}</a>
+  <c-global-header ontrackmodal={handleModal}></c-global-header>
+  <div class={loginBgClass}>
+    <div class="container">
+      <div class="row justify-content-md-center edd-body">
+        <template if:true={showLogin}>
+          <div class="col col-lg-6 col-content left-section d-none d-lg-block">
+            <div>
+              <div class="edd-form-information">
+                <div class="login-image-container">
+                  <img class="loginleftimg" src={loginleftimg} alt />
+                  <img class="swoosh" src={whiteSwoosh} alt />
+                  <div class="login-text-overlay">
+                    <div class="message-container">
+                      <div class="welcome-message-container">
+                        <h1 class="comp-header" data-id="skip-content">{label.Benefits_Portal}</h1>
+                      </div>
+                      <div class="body-message-container">
+                        <p class="help-text edd-mr-bottom white-font">{label.Welcome_Message}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col col-lg-6 col-sm-12 col-md-12 col-content right-section">
+            <h1 class="comp-header d-lg-none d-md-block d-sm-block" data-id="skip-content">{label.Benefits_Portal}</h1>
+            <p class="help-text edd-mr-bottom d-lg-none d-md-block d-none">{label.Welcome_Message}</p>
+            <div>
+              <h2 class="login-title d-lg-block d-md-block d-none">{label.Login}</h2>
+              <div class="edd-form-information error-info-desktop">
+                <template if:true={showError}>
+                  <div class="edd-mr-top-bottom" data-id="errorCard">
+                    <c-card type={cardType} header={cardHeader} body={cardBody}></c-card>
+                  </div>
+                </template>
+                <template if:true={showSuccess}>
+                  <div class="edd-mr-top-bottom" data-id="successCard">
+                    <c-card type="success" header={successHeader} body={successMsg}></c-card>
+                  </div>
+                </template>
+                <template if:true={showAlreadyRegister}>
+                  <div class="edd-mr-top-bottom" data-id="alreadyRegCard">
+                    <c-card type="warning" header={alreadyRegHeader} body={alreadyRegMsg}></c-card>
+                  </div>
+                </template>
+              </div>
+              <p class="help-text edd-mr-bottom d-md-none">{label.Welcome_Message}</p>
+              <h2 class="login-title d-md-none">{label.Login}</h2>
+              <div class="edd-form">
+                <div class="form-element edd-mr-bottom">
+                  <c-input-email data-comp="email-input" name="email" label={label.Email} id="email-input" required={booleanFalse}></c-input-email>
+                </div>
+                <div class="form-element edd-mr-bottom">
+                  <c-input-password data-comp="password-input" name="Login password" label={label.Password} id="password-input"></c-input-password>
+                  <a href="javascript:void(0)" class="language-link forget-pwd" onclick={handleForgotPassword}>{label.Forgot_your_password}</a>
+                </div>
+                <div class="form-element edd-mr-bottom">
+                  <button type="submit" class="edd-btn edd-btn-primary" onclick={handleLogin}>{label.Login}</button>
+                </div>
+                <p class="text-size">{label.Don_t_have_an_account}</p>
+                <div class="form-element">
+                  <button class="edd-btn edd-btn-secondary" onclick={handleCreateAccount}>{label.Create_Account}</button>
+                </div>
+                <div class="illustration-height"></div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+    <template if:true={showLogin}>
+      <div class="mobile-image-container d-block d-md-block d-lg-none">
+        <img class="loginleftimg-sm d-block d-md-block d-lg-none" src={loginleftimg} alt />
+        <img class="swoosh-sm d-block d-md-block d-lg-none" src={whiteSwoosh} alt />
+      </div>
+    </template>
+  </div>
+  <c-global-footer ontrackmodal={handleModal}></c-global-footer>
+</template>

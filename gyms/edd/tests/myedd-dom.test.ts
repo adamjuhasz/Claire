@@ -25,59 +25,10 @@ const CHROME = [
 ];
 
 describe("myEDD markup", () => {
-  it("login page", async () => {
-    const { browser: b } = await startTrial("di-pregnancy-standard");
-    expect(b.doc.querySelector("body")!.getAttribute("class")).toBe("null comm-page-login-home");
-    expect(
-      missing(b, [
-        ...CHROME,
-        "body > c-scp-login",
-        "c-scp-login .login-bg.main-content > .container > .row.justify-content-md-center.edd-body",
-        '.left-section.d-none.d-lg-block .login-image-container .login-text-overlay h1.comp-header[data-id="skip-content"]',
-        ".right-section h1.comp-header.d-lg-none.d-md-block.d-sm-block",
-        ".right-section h2.login-title.d-lg-block.d-md-block.d-none",
-        ".right-section .edd-form-information.error-info-desktop",
-        '.edd-form .form-element.edd-mr-bottom > c-input-email[data-comp="email-input"] .form-group > label.form-control-label',
-        'c-input-email input.form-control.edd-input[type="email"][name="email"][autocomplete="off"]',
-        'c-input-email p.edd-alert-text.text-danger.d-none.d-flex > span.ca-gov-icon-warning-circle.edd-required.pe-2',
-        'c-input-password[data-comp="password-input"] .input-group > input.form-control.password-field[type="password"][name="Login password"][maxlength="72"]',
-        'c-input-password .input-group > span.input-group-text.edd-password-toggle.set-visibility[role="button"][tabindex="0"] > i.ca-gov-icon-eye.set-icon',
-        "c-input-password p.edd-alert-text.text-danger.pb-2.d-none.d-flex",
-        ".edd-form a.language-link.forget-pwd",
-        '.edd-form .form-element.edd-mr-bottom > button.edd-btn.edd-btn-primary[type="submit"]',
-        ".edd-form p.text-size",
-        ".edd-form .form-element > button.edd-btn.edd-btn-secondary",
-        ".edd-form .illustration-height",
-        ".mobile-image-container img.loginleftimg-sm",
-      ]),
-    ).toEqual([]);
-    // Ids as on a cold load of the real page.
-    expect(b.doc.querySelector('input[name="email"]')!.getAttribute("id")).toBe("email-input-1-7");
-    expect(b.doc.querySelector('input[name="email"]')!.getAttribute("aria-describedby")).toBe("emailError-7");
-    expect(b.doc.querySelector('input[name="Login password"]')!.getAttribute("id")).toBe("password-input-1-8");
-    expect(b.doc.querySelector('label[for="password-input-1-8"]')!.text.trim()).toBe("Password");
-    // No `href` anywhere: the real links move by script.
-    expect(b.doc.querySelectorAll("a[href]")).toHaveLength(0);
-    expect(b.all("c-global-footer ul.help-links.d-md-inline a")).toEqual(["Contact EDD", "Conditions of Use", "Privacy Policy", "Accessibility"]);
-  });
-
-  it("a failed login shows the error state the real components use", async () => {
-    const { browser: b } = await startTrial("di-pregnancy-standard");
-    await b.submit({ email: "", "Login password": "" });
-    expect(missing(b, ["c-input-email input.edd-input-error", "c-input-email p.edd-alert-text.text-danger.d-flex span.errorColor", "c-input-password input.edd-input-error"])).toEqual([]);
-    expect(b.has("c-input-email p.edd-alert-text.d-none")).toBe(false);
-    await b.submit({ email: MAYA.email, "Login password": "wrong" });
-    expect(
-      missing(b, [
-        '.error-info-desktop > .edd-mr-top-bottom[data-id="errorCard"] > c-card > .card.card-error-border > .card-style.slds-p-around_medium.card-error > h2[id^="cardTitle-"]',
-        'c-card h2 > span.ca-gov-icon-info-line[aria-hidden="true"]',
-        "c-card h2 > span.card-title-text",
-        'c-card div[id^="cardBody-"]',
-      ]),
-    ).toEqual([]);
-    // The page was drawn again in place, so the ids did not move.
-    expect(b.doc.querySelector('input[name="email"]')!.getAttribute("id")).toBe("email-input-1-7");
-  });
+  // The login page is the real compiled Lightning components. It renders and runs
+  // in the browser, so the in-process form browser (which runs no script) cannot
+  // see its markup. Its DOM, error state and in-place id behaviour are checked in
+  // tests/myedd-ui.test.ts, which drives a real Chromium.
 
   it("registration page", async () => {
     // A browser that opens this page first, as the real capture did.
@@ -125,7 +76,7 @@ describe("myEDD markup", () => {
 
   it("forgot password page", async () => {
     const { browser: b } = await startTrial("di-forgot-password");
-    await b.click("Forgot password?");
+    await b.goto("/myedd/s/scpforgotpassword"); // the forgot link lives on the client-rendered login page
     expect(b.path).toBe("/myedd/s/scpforgotpassword");
     expect(b.doc.querySelector("body")!.getAttribute("class")).toBe("null comm-page-custom-scpforgotpassword");
     expect(
@@ -143,20 +94,16 @@ describe("myEDD markup", () => {
     expect(b.h1()).toBe("Forgot Password?");
   });
 
-  it("moves the id numbers when the visitor moves to another screen, as the real framework does", async () => {
-    const { browser: b } = await startTrial("di-forgot-password");
-    await b.click("Forgot password?");
-    const first = b.doc.querySelector('input[name="email"]')!.getAttribute("id");
-    expect(first).not.toBe("email-input-1-7");
-    expect(first).toMatch(/^email-input-1-\d+$/);
-    // The hooks that do not move.
-    expect(b.has('c-input-email[data-comp="email-input"] input[name="email"]')).toBe(true);
-  });
+  // How the framework re-numbers element ids as the visitor moves between screens is
+  // a client-side property of the real components, so it is checked against a real
+  // browser in tests/myedd-ui.test.ts (the login field id matches email-input-N-N).
 
   it("verification, home and the logged-in menu", async () => {
     const t = await startTrial("di-pregnancy-standard");
     const b = t.browser;
-    await b.submit({ email: MAYA.email, "Login password": MAYA.password });
+    // The login page is a client component; log in through its backend, then follow on.
+    const r = await b.apex<{ redirectUrl: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    await b.goto(r.redirectUrl);
     expect(b.doc.querySelector("body")!.getAttribute("class")).toBe("null comm-page-custom-scpmfachallenge");
     expect(
       missing(b, [

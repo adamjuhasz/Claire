@@ -7,6 +7,7 @@ import type { EpisodeStore } from "../core/store.ts";
 import { accountById, purgeExpiredDrafts } from "../domain/claims.ts";
 import { mailSite } from "../sites/mail.tsx";
 import { myEddSite } from "../sites/myedd.tsx";
+import { myEddLwcSite } from "../sites/myedd-lwc.tsx";
 import { registerSite } from "../sites/register.tsx";
 import { sdioSite } from "../sites/sdio.tsx";
 import { IMAGES } from "../public/images.ts";
@@ -161,6 +162,7 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
     });
   });
 
+  site.route("/myedd", myEddLwcSite());
   site.route("/myedd/s", myEddSite());
   site.route("/sdio", registerSite());
   site.route("/sdio", sdioSite());

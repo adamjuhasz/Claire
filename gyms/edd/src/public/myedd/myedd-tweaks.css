@@ -1,0 +1,123 @@
+/* Gym layer on top of the real CA State Template + EDD stylesheets.
+   1) Font variables the components read. The live site resolves these to the EDD
+      brand fonts; here they fall back through system fonts so the gym needs no
+      network. 2) Stand-in glyphs for the CaGov icon font, which is not shipped:
+      the ca-gov-icon-* classes are drawn as small SVG masks so they take the
+      surrounding text colour. These icons are deliberately approximate. */
+
+:root {
+  --site-header-font: "Bree Serif", Georgia, "Times New Roman", serif;
+  --site-body-font: "Public Sans", "Source Sans Pro", system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  --edd-default-font-family: var(--site-body-font);
+  --edd-secondary-font-family: var(--site-header-font);
+  --edd-primary-color: #046b99;
+}
+
+body,
+.edd-input,
+.form-control,
+p,
+label,
+.body-text,
+.nav-link,
+.dropdown-item,
+button {
+  font-family: var(--site-body-font);
+}
+h1,
+h2,
+.login-title,
+.comp-header,
+.edd-btn {
+  font-family: var(--site-header-font);
+}
+
+/* icon font stand-ins */
+[class^="ca-gov-icon-"],
+[class*=" ca-gov-icon-"] {
+  font-family: inherit !important;
+  speak: none;
+  display: inline-block;
+  line-height: 1;
+}
+[class^="ca-gov-icon-"]::before,
+[class*=" ca-gov-icon-"]::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  background-color: currentColor;
+  -webkit-mask: var(--gi, none) center / contain no-repeat;
+  mask: var(--gi, none) center / contain no-repeat;
+}
+.ca-gov-icon-globe::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M8 .5A7.5 7.5 0 1 0 8 15.5 7.5 7.5 0 0 0 8 .5Zm5.9 6.8h-2.6a11 11 0 0 0-.8-3.4 6 6 0 0 1 3.4 3.4ZM8 2c.7 0 1.7 1.6 2 5.3H6C6.3 3.6 7.3 2 8 2ZM2.1 7.3a6 6 0 0 1 3.4-3.4 11 11 0 0 0-.8 3.4Zm0 1.4h2.6c.1 1.2.4 2.4.8 3.4a6 6 0 0 1-3.4-3.4ZM8 14c-.7 0-1.7-1.6-2-5.3h4C9.7 12.4 8.7 14 8 14Zm2.5-.1c.4-1 .7-2.2.8-3.4h2.6a6 6 0 0 1-3.4 3.4Z"/></svg>'); }
+.ca-gov-icon-caret-down::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M3 5.5h10L8 11Z"/></svg>'); }
+.ca-gov-icon-eye::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M8 3C4.5 3 1.7 5.2.5 8c1.2 2.8 4 5 7.5 5s6.3-2.2 7.5-5C14.3 5.2 11.5 3 8 3Zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6Zm0-4.5A1.5 1.5 0 1 0 8 9.5 1.5 1.5 0 0 0 8 6.5Z"/></svg>'); }
+.ca-gov-icon-eye-slash::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M8 3C4.5 3 1.7 5.2.5 8a8.7 8.7 0 0 0 2.4 3L1.5 12.4l1 1L14.5 2.6l-1-1-1.9 1.8A8.3 8.3 0 0 0 8 3Zm0 8a3 3 0 0 1-2.8-4.1l1.2 1.2a1.5 1.5 0 0 0 1.9 1.9l1.2 1.2A3 3 0 0 1 8 11Zm7.5-3c-.7 1.6-1.9 3-3.4 3.9l-1.2-1.2A3 3 0 0 0 7.3 4.3L6 3.1A8.3 8.3 0 0 1 8 3c3.5 0 6.3 2.2 7.5 5Z"/></svg>'); }
+.ca-gov-icon-info-circle::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M8 .5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM8 4a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm1.3 8H6.7v-1h.8V8h-.8V7h2v4h.6Z"/></svg>'); }
+.ca-gov-icon-warning-circle::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M8 .5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM8.9 12H7.1v-1.8h1.8Zm0-3H7.1V4h1.8Z"/></svg>'); }
+.ca-gov-icon-warning-triangle::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M8 1 .5 14.5h15Zm.9 11.5H7.1v-1.7h1.8Zm0-3H7.1V6h1.8Z"/></svg>'); }
+.ca-gov-icon-check-mark::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M6.2 12 2 7.8l1.3-1.4 2.9 2.9 6.2-6.2L13.7 4.5Z"/></svg>'); }
+.ca-gov-icon-check-circle::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M8 .5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM7 11.4 3.7 8.1 4.9 6.9 7 9l4.1-4.1 1.2 1.2Z"/></svg>'); }
+.ca-gov-icon-close-mark::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M12.7 4.7 9.4 8l3.3 3.3-1.4 1.4L8 9.4l-3.3 3.3-1.4-1.4L6.6 8 3.3 4.7l1.4-1.4L8 6.6l3.3-3.3Z"/></svg>'); }
+.ca-gov-icon-circle::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="none" stroke="black" stroke-width="1.5"/></svg>'); }
+.ca-gov-icon-home::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M8 1 1 7h2v7h3V9.5h4V14h3V7h2Z"/></svg>'); }
+.ca-gov-icon-person::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 1.5c-3 0-5.5 1.6-5.5 3.6V15h11v-1.9c0-2-2.5-3.6-5.5-3.6Z"/></svg>'); }
+.ca-gov-icon-arrow-fill-left::before { --gi: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="black" d="M10 3 5 8l5 5Z"/></svg>'); }
+
+/* Gym-only simulation banner (not part of the real DOM; marked data-gym). */
+.gym-sim-banner {
+  position: sticky;
+  top: 0;
+  z-index: 9999;
+  background: #1b1b1b;
+  color: #fff;
+  font-family: var(--site-body-font);
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+  padding: 6px 12px;
+}
+
+/* Layout and control fixes that the shipped framework subset does not cover. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.skip-link:focus {
+  left: 8px;
+  top: 8px;
+  width: auto;
+  height: auto;
+  z-index: 10000;
+  background: #fff;
+  padding: 8px 12px;
+}
+.edd-btn-primary {
+  background: #046b99;
+  color: #fff;
+  border: 2px solid #046b99;
+}
+.edd-btn-primary:hover { background: #035679; border-color: #035679; }
+.edd-btn-secondary {
+  background: #fff;
+  color: #046b99;
+  border: 2px solid #046b99;
+}
+.edd-btn-secondary:hover { background: #f0f7fb; }
+.utility-header .group.flex-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+.utility-header .text-right { text-align: right; }
+.utility-header .dropdown-toggle { color: #fff; text-decoration: none; cursor: pointer; }
+.utility-header .dropdown-menu { display: none; list-style: none; }
+.utility-header .dropdown-menu.show { display: block; }

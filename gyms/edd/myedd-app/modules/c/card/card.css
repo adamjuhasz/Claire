@@ -1,0 +1,36 @@
+:host {
+  --card-header-font-family: var(--site-body-font);
+  --card-header-font-weight: 500;
+  --card-header-font-size: 24px;
+  --card-body-font-weight: 400;
+  --card-body-font-size: 20px;
+}
+.card {
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+.card-error-border { border-left: 8px solid #d24532; background: #fdf3f2; }
+.card-success-border { border-left: 8px solid #16872e; background: #f1f8f3; }
+.card-warning-border { border-left: 8px solid #fdb81e; background: #fff9ec; }
+.card-style { padding: 20px 24px; }
+h2 {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 6px;
+  font-family: var(--card-header-font-family), sans-serif;
+  font-weight: var(--card-header-font-weight);
+  font-size: var(--card-header-font-size);
+  line-height: 30px;
+}
+.card-icon { font-size: 22px; line-height: 30px; }
+.card-error .card-icon { color: #d24532; }
+.card-success .card-icon { color: #16872e; }
+.card-warning .card-icon { color: #b26a00; }
+.card-body-text {
+  font-family: var(--card-body-font-family, var(--site-body-font)), sans-serif;
+  font-weight: var(--card-body-font-weight);
+  font-size: var(--card-body-font-size);
+  line-height: 30px;
+  color: #333;
+}

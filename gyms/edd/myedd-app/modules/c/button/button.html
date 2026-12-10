@@ -1,0 +1,13 @@
+<template>
+  <button class={buttonClassList} name={name} onclick={handleClick}>
+    <template if:true={icon}>
+      <div class="d-flex align-items-center justify-content-center">
+        <i class={icon}></i>
+        <label>{label}</label>
+      </div>
+    </template>
+    <template if:false={icon}>
+      <label>{label}</label>
+    </template>
+  </button>
+</template>

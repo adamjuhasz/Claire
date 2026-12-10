@@ -1,0 +1,23 @@
+<template>
+  <div class="form-group">
+    <label for={id}>
+      <template if:true={required}><span class="required-label">*</span></template>
+      {label}
+    </label>
+    <input
+      type="email"
+      class="form-control edd-input"
+      name={name}
+      id={id}
+      aria-describedby="emailError"
+      placeholder={placeholder}
+      maxlength={maxLength}
+      autocomplete="off"
+      oninput={handleChange}
+    />
+    <p class={errorClass} id="emailError">
+      <span class="ca-gov-icon-warning-circle edd-required pe-2"></span>
+      <span class="errorColor">{alertText}</span>
+    </p>
+  </div>
+</template>

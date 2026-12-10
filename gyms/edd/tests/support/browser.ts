@@ -45,6 +45,31 @@ export class TestBrowser {
     return this.request(new URL(path, this.url || ORIGIN).toString(), { method: "GET" });
   }
 
+  /**
+   * Call a myEDD client backend method the way the Lightning components do: a
+   * JSON POST to /myedd/apex, carrying this browser's cookies. Returns the parsed
+   * response. Lets the fast in-process tests drive the client app's server side
+   * without a real browser.
+   */
+  async apex<T = unknown>(method: string, params: Record<string, unknown> = {}): Promise<T> {
+    const headers = new Headers({ "content-type": "application/json" });
+    if (this.cookies.size) headers.set("cookie", [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "));
+    const res = await this.app.request(new URL(`/myedd/apex/${method}`, this.url || ORIGIN).toString(), {
+      method: "POST",
+      headers,
+      body: JSON.stringify(params),
+    });
+    for (const line of res.headers.getSetCookie()) {
+      const [pair] = line.split(";");
+      const eq = pair!.indexOf("=");
+      const name = pair!.slice(0, eq).trim();
+      const value = pair!.slice(eq + 1).trim();
+      if (/max-age=0|expires=thu, 01 jan 1970/i.test(line) || value === "") this.cookies.delete(name);
+      else this.cookies.set(name, value);
+    }
+    return (await res.json()) as T;
+  }
+
   private async request(url: string, init: RequestInit): Promise<this> {
     let next = url;
     let options: RequestInit = init;

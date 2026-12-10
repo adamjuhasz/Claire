@@ -1,0 +1,27 @@
+<template>
+  <template if:true={showModal}>
+    <div class="slds-is-absolute">
+      <section class={wrapperStyle} role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="modalHeader" aria-describedby="modalBody" data-id="modalWrapper">
+        <div class="slds-modal-container-margin slds-modal__container slds-clearfix">
+          <header class={headerStyle}>
+            <template if:false={isCloseButtonHidden}>
+              <button class="slds-button slds-modal__close" onclick={close}>
+                <span class="slds-assistive-text">Close</span>
+              </button>
+            </template>
+            <h2 id="modalHeader" tabindex="-1">{headerName}</h2>
+          </header>
+          <div class="icon-style" data-id="content" id="modalBody" tabindex="-1">
+            <slot name="content"></slot>
+          </div>
+          <footer class="slds-modal__footer" data-id="footer">
+            <slot name="footer"></slot>
+          </footer>
+        </div>
+      </section>
+    </div>
+    <template if:false={shouldHideBackdrop}>
+      <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+  </template>
+</template>
