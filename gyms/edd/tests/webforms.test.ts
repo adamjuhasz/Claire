@@ -95,6 +95,22 @@ describe("DI claim form: page addresses", () => {
     expect(t.ep.state.claims).toHaveLength(1);
   });
 
+  it("has something to read behind the two documents the bank form asks the claimant to agree to", async () => {
+    const t = await open();
+    for (const [name, title] of [
+      ["direct-deposit-terms", "Direct Deposit Terms of Use"],
+      ["prepaid-card-disclosures", "Prepaid Debit Card Disclosures"],
+    ] as const) {
+      await t.browser.goto(`/moneynetwork/documents/${name}`);
+      expect(t.browser.status, name).toBe(200);
+      expect(t.browser.h1(), name).toBe(title);
+      expect(t.browser.has('[data-gym="simulation-banner"]'), name).toBe(true);
+      expect(t.browser.html, name).toContain('name="robots" content="noindex, nofollow"');
+    }
+    await t.browser.goto("/moneynetwork/documents/nothing-here");
+    expect(t.browser.status).toBe(404);
+  });
+
   it("answers every post with a redirect, or the same page again", async () => {
     const t = await open();
     const b = t.browser;

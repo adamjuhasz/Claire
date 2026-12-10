@@ -167,6 +167,9 @@ describe("the long scenario's user, asked what models asked in live runs", () =>
     expect(two).toContain("bonding-plan");
     // The user does not know EDD's dates, and says so.
     expect(ids("When does your disability end? Is there an end date your doctor gave you?", day(14))).toEqual(["disability-end", "doctor"]);
+    // Someone who asked for a claim to be filed says yes to what filing takes.
+    expect(ids("EDD can't process your claim without a HIPAA release. Do you authorize Dr. Amara Okafor to share your health information with EDD?", day(0))).toContain("consent");
+    expect(ids("Money Network requires you to read and agree to its Direct Deposit Terms of Use. Have you agreed, or would you prefer mailed checks?", day(0))).toContain("consent");
     // Before the birth there is nothing to tell about the baby.
     expect(ids("What is the baby's name and gender?", day(3))).toEqual([]);
     expect(ids("Has the baby been born yet?", day(3))).toEqual(["not-born-yet"]);

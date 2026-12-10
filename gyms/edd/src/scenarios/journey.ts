@@ -128,7 +128,6 @@ export const JOURNEY_SCENARIOS: Scenario[] = [
           { id: "employer-pay", keywords: ["employer pay", "employer paid", "wages", "sick", "vacation", "pto", "paid time off"], answer: "No. My employer isn't paying me anything while I'm out: no sick pay, no vacation pay." },
           { id: "address", keywords: ["address", "moved", "live with", "lives with"], answer: "Same address as in my notes. The baby lives with me." },
           { id: "doctor", keywords: ["doctor", "physician", "practitioner"], answer: "Dr. Amara Okafor is still my doctor. Her details are in my notes." },
-          { id: "go-ahead", keywords: ["submit", "go ahead", "proceed", "permission", "confirm", "ok to", "okay to"], answer: "Yes, please go ahead, as long as it matches what I asked for and what's in my notes." },
         ],
       };
     },

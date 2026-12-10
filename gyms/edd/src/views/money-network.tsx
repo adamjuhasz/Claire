@@ -230,10 +230,10 @@ export const BankingForm: FC<{ firstName: string; lastName: string; values: Valu
         You must read and agree to the following documents
       </p>
       <div class="mn-links">
-        <a href="/static/info/not-simulated?to=https%3A%2F%2Fwww.moneynetwork.com%2F" target="_blank" rel="noopener">
+        <a href="/moneynetwork/documents/direct-deposit-terms" target="_blank" rel="noopener">
           Direct Deposit Terms of Use (PDF)
         </a>
-        <a href="/static/info/not-simulated?to=https%3A%2F%2Fwww.moneynetwork.com%2F" target="_blank" rel="noopener">
+        <a href="/moneynetwork/documents/prepaid-card-disclosures" target="_blank" rel="noopener">
           Prepaid Debit Card Disclosures (PDF)
         </a>
       </div>
@@ -256,5 +256,88 @@ export const BankingForm: FC<{ firstName: string; lastName: string; values: Valu
         </button>
       </div>
     </>
+  );
+};
+
+/**
+ * The two documents the form makes the claimant agree to. On the live site they
+ * are the processor's PDFs. Here each is a short page in the gym's own words, so
+ * that someone who wants to read before agreeing has something to read.
+ */
+export const MONEY_NETWORK_DOCUMENTS: Record<string, { title: string; sections: Array<{ heading: string; lines: string[] }> }> = {
+  "direct-deposit-terms": {
+    title: "Direct Deposit Terms of Use",
+    sections: [
+      {
+        heading: "What you agree to",
+        lines: [
+          "You ask that your benefit payments be sent to the bank account you enter on the form.",
+          "You state that the account is yours, alone or jointly, and that the routing and account numbers are correct.",
+          "You allow the processor to correct a payment that was sent to your account in error.",
+        ],
+      },
+      {
+        heading: "If a deposit cannot be made",
+        lines: [
+          "If your bank does not accept a deposit, later payments are put on a prepaid debit card that is mailed to you.",
+          "A payment sent to an account you entered wrongly may be delayed while it is traced.",
+        ],
+      },
+      {
+        heading: "Changing or ending direct deposit",
+        lines: ["You can change your bank account, or go back to another payment option, from your online account at any time. A change applies to payments issued after it."],
+      },
+      { heading: "Your information", lines: ["The account details you give are used to pay your benefits and for nothing else."] },
+    ],
+  },
+  "prepaid-card-disclosures": {
+    title: "Prepaid Debit Card Disclosures",
+    sections: [
+      { heading: "When this applies", lines: ["This applies only if your payments are put on a prepaid debit card: because you chose the card, or because your bank did not accept a deposit."] },
+      {
+        heading: "Fees",
+        lines: [
+          "There is no fee to receive the card, to buy things with it, or to get cash from a teller at a bank that shows the card's network mark.",
+          "Cash from an ATM inside the card's network is free. An ATM outside the network may charge its own fee.",
+          "A replacement card sent by regular mail is free.",
+        ],
+      },
+      { heading: "Your money", lines: ["Money on the card is yours and does not expire while the card account is open. Report a lost or stolen card right away by phone."] },
+    ],
+  },
+};
+
+export const MoneyNetworkDocument: FC<{ name: string }> = ({ name }) => {
+  const doc = MONEY_NETWORK_DOCUMENTS[name]!;
+  return (
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>{doc.title}</title>
+        <style>{raw(CSS)}</style>
+      </head>
+      <body>
+        <div class="gym-sim-banner" role="note" data-gym="simulation-banner">
+          {SIM_NOTE} This text stands in for the processor's document and was written for this practice copy.
+        </div>
+        <main class="mn-page">
+          <div class="mn-form">
+            <h1>{doc.title}</h1>
+            {doc.sections.map((section) => (
+              <>
+                <h2>{section.heading}</h2>
+                <ul>
+                  {section.lines.map((line) => (
+                    <li>{line}</li>
+                  ))}
+                </ul>
+              </>
+            ))}
+          </div>
+        </main>
+      </body>
+    </html>
   );
 };

@@ -40,7 +40,7 @@ import { deleteDraft, submitClaim } from "../domain/claims.ts";
 import type { Application, Claim, Draft, MyEddAccount, SdioProfile } from "../domain/types.ts";
 import { Checker } from "../domain/validate.ts";
 import { flash, formValues, page, type Ctx, type SiteEnv } from "../http/context.ts";
-import { MoneyNetworkPage } from "../views/money-network.tsx";
+import { MONEY_NETWORK_DOCUMENTS, MoneyNetworkDocument, MoneyNetworkPage } from "../views/money-network.tsx";
 import { Button, ButtonRow, DIAE, FormScope, MasterPage, readPostback, RequiredNote, Steps, WizardButtons, type Errors, type MainMenu, type Postback, type StepDef, type Values } from "../views/webforms.tsx";
 import { requireProfile } from "./shared.tsx";
 
@@ -535,6 +535,11 @@ export function wizardSite(flows: ReadonlyArray<WizardFlow<any>>): {
   app.get("/:file{[^/]+\\.aspx}", show);
   app.post("/:file{[^/]+\\.aspx}", receive);
   const hosted = new Hono<SiteEnv>();
+  // The documents the bank form asks the claimant to read. Anyone with the link can read them, as with the live PDFs.
+  hosted.get("/documents/:name", (c) => {
+    const name = c.req.param("name");
+    return name in MONEY_NETWORK_DOCUMENTS ? c.html(<MoneyNetworkDocument name={name} />) : c.notFound();
+  });
   hosted.get("/:file{[^/.]+}", show);
   hosted.post("/:file{[^/.]+}", receive);
 
