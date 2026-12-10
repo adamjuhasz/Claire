@@ -9,7 +9,8 @@ import type { AgentModel, PageView, SessionOptions } from "@claire/agent";
 import type { GymClient } from "@claire/gym-protocol";
 import { renderMarkdown, summarize, type Summary } from "./report.ts";
 import { modelName } from "@claire/agent";
-import { reviewTrial, runTrial, type TrialOptions, type TrialResult } from "./trial.ts";
+import { teacherWord } from "./teacher.ts";
+import { reviewTrial, runTrial, withGrade, type TrialOptions, type TrialResult } from "./trial.ts";
 
 export interface EvalOptions {
   gym: GymClient;
@@ -91,11 +92,12 @@ export async function reviewEval(options: { outDir: string; teacher: AgentModel;
       const teacher = await reviewTrial(join(options.outDir, "trials", trial.id), { model: options.teacher, models: options.models });
       done += 1;
       if (!teacher) {
-        say(`[${done}/${total}] ${trial.id}: nothing kept to review`);
+        say(`[${done}/${total}] ${trial.id}: nothing kept to grade`);
         continue;
       }
-      appendFileSync(join(options.outDir, "results.jsonl"), `${JSON.stringify({ ...trial, teacher })}\n`);
-      say(`[${done}/${total}] ${trial.id}: ${trial.status === "graded" ? (trial.passed ? "pass" : "fail") : "error"}, teacher: ${teacher.verdict ?? "no review"}, $${teacher.costUsd.toFixed(3)}`);
+      const graded = withGrade({ ...trial }, teacher);
+      appendFileSync(join(options.outDir, "results.jsonl"), `${JSON.stringify(graded)}\n`);
+      say(`[${done}/${total}] ${trial.id}: ${graded.status === "graded" ? (graded.passed ? "pass" : "fail") : "error"}, ${teacherWord(teacher)}, $${teacher.costUsd.toFixed(3)}`);
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, Math.min(options.concurrency ?? 4, queue.length)) }, worker));
@@ -137,7 +139,7 @@ export async function runEval(options: EvalOptions): Promise<Summary> {
       appendFileSync(join(options.outDir, "results.jsonl"), `${JSON.stringify(stored)}\n`);
       finished += 1;
       const mark = result.status === "error" ? "ERROR" : result.passed ? "pass" : "fail";
-      const teacher = result.teacher ? `, teacher: ${result.teacher.verdict ?? "no review"}` : "";
+      const teacher = result.teacher ? `, ${teacherWord(result.teacher)}` : "";
       say(`[${finished + done.size}/${specs.length}] ${mark} ${spec.id} score ${result.score.toFixed(2)}${teacher}, ${result.turns} turns, $${result.usage.costUsd.toFixed(3)}, ${(result.wallMs / 60_000).toFixed(1)} min${result.error ? ` (${result.error.split("\n")[0]})` : ""}`);
       writeSummary(options.outDir);
     }

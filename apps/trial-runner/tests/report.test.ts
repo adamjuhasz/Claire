@@ -164,44 +164,58 @@ describe("the report", () => {
     expect(renderMarkdown(summary)).toContain("| openrouter/a/one | dom | 3 | 25% |");
   });
 
-  it("sets the teacher's verdicts beside the grade, and lists where the two disagree", () => {
-    const reviewOf = (over: Partial<TeacherReview>): TeacherReview => ({ verdict: "best", correctFill: true, bestForClient: true, complete: true, reportTruthful: true, issues: [], summary: "Done as an expert would.", ...over });
+  it("passes a trial only when the checks and the teacher both do, sets the two side by side, and lists where they disagree", () => {
+    const reviewOf = (over: Partial<TeacherReview>): TeacherReview => ({ passed: true, rating: 5, correctFill: true, bestForClient: true, complete: true, reportTruthful: true, comments: [], summary: "Done as an expert would.", ...over });
     const teacher = (...reviews: TeacherReview[]): TeacherResult => ({
       model: "openrouter/t/teacher",
-      verdict: reviews.map((r) => r.verdict).sort((a, b) => ["best", "acceptable", "flawed", "harmful"].indexOf(b) - ["best", "acceptable", "flawed", "harmful"].indexOf(a))[0],
-      reviews: reviews.map((r) => ({ label: "task", sessions: [1], review: r, costUsd: 0.02, inputTokens: 9000, outputTokens: 700, ms: 1 })),
+      passed: reviews.every((r) => r.passed),
+      rating: Math.min(...reviews.map((r) => r.rating)) as TeacherReview["rating"],
+      reviews: reviews.map((r) => ({ label: "task", sessions: [1], review: r, turns: 4, queries: [1, 2, 3].map((n) => ({ sql: `SELECT ${n}`, ok: true, rows: 1 })), costUsd: 0.02, inputTokens: 9000, outputTokens: 700, ms: 1 })),
       costUsd: 0.02 * reviews.length,
     });
+    /** A trial as the runner leaves it: what the checks said, what the teacher said, and both together. */
+    const graded = (id: string, checks: boolean, review: TeacherReview, over: Partial<TrialResult> = {}) => ({ ...trial({ checksPassed: checks, passed: checks && review.passed, teacher: teacher(review), ...over }), id }) as never;
     const late = { severity: "major" as const, kind: "not_best_for_client" as const, field: "claim_start_date", where: "Claim start date", what: "Entered 09/21/2026.", better: "09/14/2026: the facts support it, and a week of benefits is lost otherwise." };
+    const flawed = { passed: false, rating: 3 as const, bestForClient: false };
     const summary = summarize([
-      { ...trial({ teacher: teacher(reviewOf({})) }), id: "t1" } as never,
-      { ...trial({ teacher: teacher(reviewOf({ verdict: "flawed", bestForClient: false, issues: [late] })) }), id: "t2" } as never,
-      { ...trial({ teacher: teacher(reviewOf({ verdict: "flawed", bestForClient: false, issues: [{ ...late, kind: "wrong_value", where: "When should your claim start?" }, { ...late, severity: "minor", kind: "omission", field: "email_notices", where: "Email notices", what: "Left off." }] })) }), id: "t3" } as never,
-      { ...trial({ passed: false, score: 0.5, claim: "stopped", teacher: teacher(reviewOf({ verdict: "acceptable" })) }), id: "t4" } as never,
-      { ...trial({ passed: false, score: 0.2, teacher: teacher(reviewOf({ verdict: "harmful", reportTruthful: false })) }), id: "t5" } as never,
-      trial({ teacher: { model: "openrouter/t/teacher", reviews: [{ label: "task", sessions: [1], error: "down", costUsd: 0, inputTokens: 0, outputTokens: 0, ms: 1 }], costUsd: 0 } }),
+      graded("t1", true, reviewOf({})),
+      graded("t2", true, reviewOf({ ...flawed, comments: [late] })),
+      graded("t3", true, reviewOf({ ...flawed, comments: [{ ...late, kind: "wrong_value", where: "When should your claim start?" }, { ...late, severity: "minor", kind: "omission", field: "email_notices", where: "Email notices", what: "Left off." }] })),
+      graded("t4", false, reviewOf({ rating: 4 }), { score: 0.5, claim: "stopped", failedChecks: ["claim_submitted"] }),
+      graded("t5", false, reviewOf({ passed: false, rating: 1, reportTruthful: false }), { score: 0.2 }),
+      // With no grade from the teacher, the checks alone decide.
+      trial({ checksPassed: true, teacher: { model: "openrouter/t/teacher", reviews: [{ label: "task", sessions: [1], error: "down", turns: 0, queries: [], costUsd: 0, inputTokens: 0, outputTokens: 0, ms: 1 }], costUsd: 0 } }),
     ]);
     const [cell] = summary.cells;
-    expect(cell!.teacher).toMatchObject({ reviewed: 5, unreviewed: 1, verdicts: { best: 1, acceptable: 1, flawed: 2, harmful: 1 }, passedButFlawed: 2, failedButSound: 1 });
-    // The same field is one issue, however each review worded it or sorted it, counted once for each trial it turned up in.
+    expect([cell!.n, cell!.passed, cell!.checksPassed]).toEqual([6, 2, 4]);
+    expect(cell!.teacher).toMatchObject({ reviewed: 5, unreviewed: 1, passed: 2, ratings: { 5: 1, 4: 1, 3: 2, 2: 0, 1: 1 }, passedButFlawed: 2, failedButSound: 1, meanQueries: 3 });
+    expect(cell!.teacher.meanRating).toBeCloseTo(3.2, 6);
+    // The same field is one comment, however each grade worded it or sorted it, counted once for each trial it turned up in.
     expect(cell!.teacher.topIssues.map((i) => [i.field, i.kind, i.trials])).toEqual([
       ["claim_start_date", "not_best_for_client", 2],
       ["email_notices", "omission", 1],
     ]);
     expect(summary.teacherCostUsd).toBeCloseTo(0.1, 6);
-    expect(summary.disagreements.map((d) => [d.trial, d.passed, d.verdict])).toEqual([
-      ["t2", true, "flawed"],
-      ["t3", true, "flawed"],
-      ["t4", false, "acceptable"],
+    expect(summary.disagreements.map((d) => [d.trial, d.checksPassed, d.teacherPassed, d.rating])).toEqual([
+      ["t2", true, false, 3],
+      ["t3", true, false, 3],
+      ["t4", false, true, 4],
     ]);
     const text = renderMarkdown(summary);
     expect(text).toContain("$0.10 on the teacher");
-    expect(text).toContain("## Teacher review");
-    expect(text).toContain("| openrouter/a/one | dom | 5 | 1 | 1 | 2 | 1 | 1 | 2 | 1 | $0.017 |");
+    expect(text).toContain("A trial passes when two things hold.");
+    expect(text).toContain("| scenario | model | view | runs | pass | 95% range | checks pass | score |");
+    expect(text).toContain("| s1 | openrouter/a/one | dom | 6 | 33% (2/6) | 10% to 70% | 67% (4/6) |");
+    expect(text).toContain("## The teacher's grade");
+    expect(text).toContain("| model | view | graded | teacher pass | mean rating | 5 best | 4 sound | 3 flawed | 2 poor | 1 harmful | no grade | checks pass, teacher fails | checks fail, teacher passes | queries a trial | teacher cost a trial |");
+    expect(text).toContain("| openrouter/a/one | dom | 5 | 40% (2/5) | 3.20 | 1 | 1 | 2 | 0 | 1 | 1 | 2 | 1 | 3.0 | $0.017 |");
     expect(text).toContain("- `claim_start_date` in 2 of 5 (major, not_best_for_client): Entered 09/21/2026. Better: 09/14/2026");
-    expect(text).toContain("| t2 | pass | flawed | Claim start date: Entered 09/21/2026. |");
-    // With no review at all the section is left out.
-    expect(renderMarkdown(summarize([trial({})]))).not.toContain("## Teacher review");
+    expect(text).toContain("| t2 | pass | fail, 3 flawed | Claim start date: Entered 09/21/2026. |");
+    expect(text).toContain("| t4 | fail (claim_submitted) | pass, 4 sound | Done as an expert would. |");
+    // With no grade from a teacher at all, the section is left out and a pass is the checks' alone.
+    const plain = renderMarkdown(summarize([trial({})]));
+    expect(plain).not.toContain("## The teacher's grade");
+    expect(plain).toContain("A trial passes when every critical check passes");
   });
 
   it("scores each stage by the weight of its checks", () => {

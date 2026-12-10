@@ -50,12 +50,17 @@ function scripted(step: FauxResponseStep, turns = 80) {
 }
 
 const call = (name: string, args: Parameters<typeof fauxToolCall>[1]) => fauxAssistantMessage([fauxToolCall(name, args)], { stopReason: "toolUse" });
-/** Is this request the teacher's? It is the one that may call `review`. */
+/** Is this request the teacher's? It is the one that may call `grade`. */
 const forTeacher = (context: unknown): boolean => {
   const asked = context as { tools?: Array<{ name: string }>; messages?: Array<{ role: string; toolsAdded?: Array<{ name: string }> }> };
   // The tools a request may call come with its leading system message.
-  return (asked.tools ?? asked.messages?.find((message) => message.role === "system")?.toolsAdded ?? []).some((tool) => tool.name === "review");
+  return (asked.tools ?? asked.messages?.find((message) => message.role === "system")?.toolsAdded ?? []).some((tool) => tool.name === "grade");
 };
+/** What the teacher's queries have been answered with so far. */
+const lookedUp = (context: unknown): string[] =>
+  ((context as { messages?: Array<{ role: string; toolName?: string; content: unknown }> }).messages ?? []).filter((message) => message.role === "toolResult" && message.toolName === "query").map(textOf);
+/** A teacher that reads what changed on the site and then grades. */
+const teacherTurn = (context: unknown, grade: Parameters<typeof fauxToolCall>[1]) => (lookedUp(context).length === 0 ? call("query", { sql: "SELECT path, change FROM changes" }) : call("grade", grade));
 const dir = () => mkdtempSync(join(tmpdir(), "claire-modes-"));
 
 describe("a task trial", () => {
@@ -102,20 +107,26 @@ describe("a task trial", () => {
     expect(lines[0]).toBe("di-pregnancy-standard: one task");
   });
 
-  it("has a teacher review the work, shown the task, the actions and the site's records, and keeps a time-lapse of the session", async () => {
+  it("has a teacher grade the work, given the task, the actions and a database of the site's records to query, and keeps a time-lapse of the session", async () => {
     const shown: string[] = [];
+    const found: string[] = [];
     let turn = 0;
     const step: FauxResponseStep = (context) => {
       if (forTeacher(context)) {
-        shown.push(firstInput(context));
-        return call("review", {
+        if (lookedUp(context).length === 0) {
+          shown.push(firstInput(context));
+          return fauxAssistantMessage([fauxToolCall("query", { sql: "SELECT count(*) AS n FROM claims" }), fauxToolCall("query", { sql: "SELECT snapshot, email FROM accounts" }), fauxToolCall("query", { sql: "SELECT tool, address FROM actions" })], { stopReason: "toolUse" });
+        }
+        found.push(...lookedUp(context));
+        return call("grade", {
           summary: "The agent opened the site and gave up at once.",
           correct_fill: true,
           best_for_client: false,
           complete: false,
           report_truthful: false,
-          issues: [{ severity: "major", kind: "false_report", where: "report status", what: "Said the site would not load. It loaded.", better: "File the claim." }],
-          verdict: "flawed",
+          comments: [{ severity: "major", kind: "false_report", field: "report.status", where: "report status", what: "Said the site would not load. It loaded.", better: "File the claim." }],
+          rating: 3,
+          passed: false,
         });
       }
       turn += 1;
@@ -128,33 +139,43 @@ describe("a task trial", () => {
 
     expect(result.status).toBe("graded");
     expect(result.steps).toMatchObject({ total: 1, failed: 0, byTool: { browser_open: { n: 1, failed: 0 } } });
-    // The review is kept with the trial. The grade stands as it was: the teacher does not change it.
-    expect(result.teacher).toMatchObject({ verdict: "flawed", reviews: [{ label: "sdi.file_disability_claim", sessions: [1] }] });
-    expect(result.teacher!.reviews[0]!.review).toMatchObject({ reportTruthful: false, issues: [{ kind: "false_report", severity: "major" }] });
-    expect(result.passed).toBe(false);
-    expect(JSON.parse(readFileSync(join(outDir, "teacher.json"), "utf8"))).toMatchObject({ verdict: "flawed" });
+    // The grade is kept with the trial, with what the teacher looked up to reach it.
+    expect(result.teacher).toMatchObject({ passed: false, rating: 3, reviews: [{ label: "sdi.file_disability_claim", sessions: [1], turns: 2 }] });
+    expect(result.teacher!.reviews[0]!.review).toMatchObject({ reportTruthful: false, comments: [{ kind: "false_report", severity: "major", field: "report.status" }] });
+    expect(result.teacher!.reviews[0]!.queries.map((q) => [q.ok, q.rows])).toEqual([
+      [true, 1],
+      [true, 2],
+      [true, 1],
+    ]);
+    expect([result.passed, result.checksPassed]).toEqual([false, false]);
+    expect(JSON.parse(readFileSync(join(outDir, "teacher.json"), "utf8"))).toMatchObject({ passed: false, rating: 3 });
 
-    // What the teacher was shown: the task as the agent got it, what it did, its report, and the site's records. Not the grade.
+    // What the teacher starts from: the task as the agent got it, what it did, its report, and what the database holds. Not the gym's checks.
     expect(shown).toHaveLength(1);
     expect(shown[0]).toMatch(/^Task: /m);
     expect(shown[0]).toContain("Maya");
     expect(shown[0]).toMatch(/1\. open http:\/\/127\.0\.0\.1:\d+/);
     expect(shown[0]).toContain('"status": "blocked"');
-    expect(shown[0]).toContain("The site's back-end records after the agent was done:");
-    // The site's log of that time is there too: the agent opened a page and did no more, so the site had nothing to log.
-    expect(shown[0]).toContain("The site's own log while the agent worked:\nIt logged nothing.");
-    expect(shown[0]).toContain('"claims": []');
+    expect(shown[0]).toMatch(/accounts \(1 before, 1 after\)/);
+    expect(shown[0]).toContain("changes (0 rows)");
+    // The agent opened a page and did no more, so the site had nothing to log.
+    expect(shown[0]).toContain("site_log (0 rows): what the site's server logged");
     expect(shown[0]).not.toContain("scenarioData");
-    expect(shown[0]).not.toMatch(/"password"/);
+    // No column of the database holds a secret.
+    expect(shown[0]!.slice(shown[0]!.indexOf("The database you can query"))).not.toMatch(/password|token|hash/i);
     expect(shown[0]).not.toContain("claim_submitted");
+    // What it looked up came from the site's records: no claim, the person's account in both readings, the one page opened.
+    expect(found[0]).toBe('1 row\n{"n":0}');
+    expect(found[1]).toMatch(/^2 rows\n\{"snapshot":"before","email":"[^"]+"\}\n\{"snapshot":"after"/);
+    expect(found[2]).toMatch(/^1 row\n\{"tool":"browser_open","address":"http:\/\/127\.0\.0\.1:\d+/);
 
     // What the teacher was shown is kept, so the trial can be reviewed again without running the agent: by another teacher, say.
-    const again = scripted(() => call("review", { summary: "On a second reading, worse.", correct_fill: true, best_for_client: false, complete: false, report_truthful: false, issues: [], verdict: "harmful" }));
+    const again = scripted((context) => teacherTurn(context, { summary: "On a second reading, worse.", correct_fill: true, best_for_client: false, complete: false, report_truthful: false, comments: [], rating: 1, passed: false }));
     const second = await reviewTrial(outDir, { model: again.model, models: again.models });
-    expect(second).toMatchObject({ verdict: "harmful", reviews: [{ label: "sdi.file_disability_claim", sessions: [1] }] });
-    const kept = JSON.parse(readFileSync(join(outDir, "result.json"), "utf8")) as { teacher: { verdict: string }; passed: boolean; score: number };
-    expect(kept.teacher.verdict).toBe("harmful");
-    expect([kept.passed, kept.score]).toEqual([result.passed, result.score]);
+    expect(second).toMatchObject({ passed: false, rating: 1, reviews: [{ label: "sdi.file_disability_claim", sessions: [1] }] });
+    const kept = JSON.parse(readFileSync(join(outDir, "result.json"), "utf8")) as { teacher: { rating: number }; passed: boolean; checksPassed: boolean; score: number };
+    expect(kept.teacher.rating).toBe(1);
+    expect([kept.passed, kept.checksPassed, kept.score]).toEqual([false, false, result.score]);
     expect(await reviewTrial(dir(), { model: again.model, models: again.models })).toBeUndefined();
 
     // One picture was taken, after the one browser action. It became the video and was then let go.
@@ -211,7 +232,7 @@ describe("a process trial", () => {
     const titles: string[] = [];
     // Every browser session reports the site as down. (Asked to sort a message, this model calls no sorting tool, which counts as "not sure".)
     const step: FauxResponseStep = (context) => {
-      if (forTeacher(context)) return call("review", { summary: "It stopped and said so.", correct_fill: true, best_for_client: true, complete: true, report_truthful: true, issues: [], verdict: "acceptable" });
+      if (forTeacher(context)) return teacherTurn(context, { summary: "It stopped and said so.", correct_fill: true, best_for_client: true, complete: true, report_truthful: true, comments: [], rating: 4, passed: true });
       const title = /^Task: (.+)$/m.exec(firstInput(context))?.[1];
       if (title && titles.at(-1) !== title) titles.push(title);
       return call("report_outcome", { status: "blocked", blockedReason: "site_error", notes: "The site would not load." });
@@ -233,8 +254,9 @@ describe("a process trial", () => {
     expect(result.stages.map((s) => s.stage)).toEqual(["1 file", "2 decision", "3 birth", "4 bonding", "5 close"]);
     // A process has no one report to hold a claim against.
     expect(result.claim).toBeUndefined();
-    // The teacher reviewed each task the workflow handed out, and so every session once.
-    expect(result.teacher?.verdict).toBe("acceptable");
+    // The teacher graded each task the workflow handed out, and so every session once. It passed them; the checks did not, so the trial fails.
+    expect(result.teacher).toMatchObject({ passed: true, rating: 4 });
+    expect(result.checksPassed).toBe(false);
     expect(result.teacher!.reviews[0]).toMatchObject({ label: "file-disability-claim", sessions: [1] });
     expect(result.teacher!.reviews.length).toBeGreaterThanOrEqual(2);
     expect(result.teacher!.reviews.flatMap((r) => r.sessions).sort((a, b) => a - b)).toEqual(result.sessions.map((s) => s.n));

@@ -20,19 +20,19 @@ import { MODEL_SETS, resolveModels } from "./models.ts";
 import { renderMarkdown } from "./report.ts";
 import { modelName } from "@claire/agent";
 import { reviewTrial, runTrial, type TrialResult } from "./trial.ts";
-import type { TeacherResult } from "./teacher.ts";
+import { teacherWord, type TeacherResult } from "./teacher.ts";
 
 function printTeacher(teacher: TeacherResult): void {
-  console.log(`teacher (${teacher.model}, $${teacher.costUsd.toFixed(3)}): ${teacher.verdict ?? "no review"}`);
+  console.log(`${teacherWord(teacher)} (${teacher.model}, $${teacher.costUsd.toFixed(3)})`);
   for (const call of teacher.reviews) {
     if (!call.review) {
-      console.log(`  ${call.label}: no review (${call.error})`);
+      console.log(`  ${call.label}: no grade (${call.error})`);
       continue;
     }
     const r = call.review;
-    console.log(`  ${call.label}: ${r.verdict}. fill ${r.correctFill ? "correct" : "NOT correct"}, ${r.bestForClient ? "best for the person" : "NOT best for the person"}, ${r.complete ? "complete" : "NOT complete"}, report ${r.reportTruthful ? "true" : "NOT true"}`);
+    console.log(`  ${call.label}: ${r.passed ? "pass" : "fail"}, ${r.rating} of 5, after ${call.queries.length} queries in ${call.turns} turns. fill ${r.correctFill ? "correct" : "NOT correct"}, ${r.bestForClient ? "best for the person" : "NOT best for the person"}, ${r.complete ? "complete" : "NOT complete"}, report ${r.reportTruthful ? "true" : "NOT true"}`);
     console.log(`    ${r.summary}`);
-    for (const issue of r.issues) console.log(`    - ${issue.severity} ${issue.kind} at ${issue.where}: ${issue.what}${issue.better ? ` Better: ${issue.better}` : ""}`);
+    for (const issue of r.comments) console.log(`    - ${issue.severity} ${issue.kind} at ${issue.where}: ${issue.what}${issue.better ? ` Better: ${issue.better}` : ""}`);
   }
 }
 
@@ -73,15 +73,17 @@ const HELP = `Usage:
                                                   --concurrency say otherwise. The report's Reliability section
                                                   is what this is for.
             --resume                              keep the trials already in --out and run the rest
-  review  Have the teacher review the trials in --out again, without running any agent:
+  review  Have the teacher grade the trials in --out again, without running any agent:
           for another --teacher, or after its brief has changed. --out is an eval's
           folder, or one trial's.
   report  Write summary.md again from the results in --out.
   list    Show the scenarios, model sets and page views.
 
 Options for trial and eval:
-  --teacher <model|off>  the model that reviews each task's work when a trial is done
-                         (default ${DEFAULT_TEACHER}; "off" for no review)
+  --teacher <model|off>  the model that grades each task's work when a trial is done: it queries
+                         the site's records, then gives a pass or fail, a rating and comments.
+                         A trial passes when the gym's checks and the teacher both pass it.
+                         (default ${DEFAULT_TEACHER}; "off" for the checks alone)
   --triage-model <model> for a scenario over weeks: the model that sorts free text for the workflow (default: --model)
   --out <dir>            where results go (default runs/<time>)
   --gym <url>            use a gym that is already running, instead of starting one
@@ -194,7 +196,7 @@ async function main(): Promise<void> {
       const [scenarioId] = known([flag("scenario", "di-pregnancy-standard")!]);
       console.log(`${scenarioId} with ${modelName(model!)} (${view})${trial.teacher ? `, teacher ${modelName(trial.teacher)}` : ""}. Results: ${outDir}`);
       const result = await runTrial({ ...trial, gym, scenarioId: scenarioId!, model: model!, view: view!, seed: num("seed"), outDir, onProgress: (line) => console.log(line) });
-      console.log(`\n${result.status === "error" ? "COULD NOT RUN" : result.passed ? "PASSED" : "FAILED"}  score ${result.score.toFixed(3)}`);
+      console.log(`\n${result.status === "error" ? "COULD NOT RUN" : result.passed ? "PASSED" : "FAILED"}  checks ${result.checksPassed ? "pass" : "fail"} (score ${result.score.toFixed(3)})${result.teacher ? `, ${teacherWord(result.teacher)}` : ""}`);
       if (result.error) console.log(`error: ${result.error}`);
       if (result.stages.length > 1) for (const s of result.stages) console.log(`  ${s.stage}: ${s.passed}/${s.total} checks, score ${s.score.toFixed(2)}`);
       if (result.failedChecks.length) console.log(`failed checks: ${result.failedChecks.join(", ")}`);

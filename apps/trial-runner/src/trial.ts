@@ -15,8 +15,10 @@
  * Which one is not a choice: a scenario over weeks is a process, any other
  * is its defined task.
  *
- * Every trial gets two more things when it is done. A teacher model reads
- * each task's work and says how good it was (`teacher.ts`). And the pictures
+ * Every trial gets two more things when it is done. A teacher model grades
+ * each task's work: it looks the work up in a database of the site's records
+ * and gives a pass or a fail, a rating and comments (`teacher.ts`). A trial
+ * passes when the gym's checks and the teacher both pass it. And the pictures
  * of the sessions are made into one time-lapse video, `timelapse.mp4`.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -25,7 +27,7 @@ import { makeTimelapse, modelName, sessionFrames, type AgentModel, type PageView
 import { COMMON_STATUSES, type TaskOutcome } from "@claire/browser-task";
 import type { Episode, FaultConfig, GradeRequest, GradeResult, GymClient } from "@claire/gym-protocol";
 import { runGymProcess, runGymTask, type SessionRecord as WorkerSession, type SessionStart } from "@claire/orchestrator";
-import { readTrace, recordsOf, review, worst, type SiteLogLine, type TeacherCall, type TeacherInput, type TeacherResult } from "./teacher.ts";
+import { overall, readTrace, recordsOf, review, type SiteLogLine, type TeacherCall, type TeacherInput, type TeacherResult } from "./teacher.ts";
 
 export type TrialMode = "task" | "process";
 
@@ -131,7 +133,14 @@ export interface TrialResult {
    *   Left out of pass rates and counted on its own.
    */
   status: "graded" | "error";
+  /**
+   * The trial passed: the gym's fixed checks hold, and the teacher passed
+   * every task. With no teacher, or when it gave no grade, the checks alone.
+   */
   passed: boolean;
+  /** The gym's fixed checks passed: every critical one, and a weighted score of 0.85 or more. */
+  checksPassed?: boolean;
+  /** The weighted score of the gym's checks. */
   score: number;
   failedChecks: string[];
   failedCritical: string[];
@@ -277,6 +286,7 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     if (!result.error) {
       result.status = "graded";
       result.passed = grade.passed;
+      result.checksPassed = grade.passed;
       result.score = grade.score;
     }
     result.failedChecks = grade.checks.filter((c) => !c.passed).map((c) => c.id);
@@ -290,11 +300,11 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
   }
   result.wallMs = Date.now() - began;
 
-  // What follows reads what the sessions left behind. None of it can change the grade, and none of it may lose it.
+  // What follows reads what the sessions left behind. A failure in it must not lose what the trial found.
   try {
     result.steps = stepStats(ran);
     const [reviews, video] = await Promise.all([teach(options, [...work.values()], ran, say), film(options, ran)]);
-    if (reviews) result.teacher = reviews;
+    if (reviews) withGrade(result, reviews);
     if (video?.path) result.video = relative(options.outDir, video.path);
     if (video?.error) result.videoError = video.error;
     if (video?.error) say(`  no video: ${video.error}`);
@@ -327,7 +337,7 @@ function stepStats(sessions: WorkerSession[]): StepStats {
 /** What the teacher is shown for a trial, as it was put together when the trial ran. Kept so the trial can be reviewed again. */
 export const TEACHER_INPUT = "teacher-input.json";
 
-/** Have the teacher review each task that was worked on. A task whose last session broke has nothing to review. */
+/** Have the teacher grade each task that was worked on. A task whose last session broke has nothing to grade. */
 async function teach(options: TrialOptions, work: Work[], ran: WorkerSession[], say: (line: string) => void): Promise<TeacherResult | undefined> {
   if (!options.teacher) return undefined;
   const inputs: TeacherInput[] = work
@@ -363,10 +373,10 @@ async function reviewInputs(dir: string, inputs: TeacherInput[], teacher: { mode
     for (let i = next++; i < inputs.length; i = next++) reviews[i] = await review(teacher, inputs[i]!);
   };
   await Promise.all(Array.from({ length: Math.min(4, inputs.length) }, one));
-  for (const call of reviews) say(`  teacher on ${call.label}: ${call.review ? `${call.review.verdict}${call.review.issues.length ? `, ${call.review.issues.length} issue(s)` : ""}` : `no review (${call.error})`}`);
+  for (const call of reviews) say(`  teacher on ${call.label}: ${call.review ? `${call.review.passed ? "pass" : "fail"}, ${call.review.rating} of 5${call.review.comments.length ? `, ${call.review.comments.length} comment(s)` : ""}, ${call.queries.length} queries` : `no grade (${call.error})`}`);
   const result: TeacherResult = {
     model: modelName(teacher.model),
-    verdict: reviews.length && reviews.every((call) => call.review) ? worst(reviews.map((call) => call.review?.verdict)) : undefined,
+    ...overall(reviews),
     reviews,
     costUsd: reviews.reduce((sum, call) => sum + call.costUsd, 0),
   };
@@ -385,8 +395,18 @@ export async function reviewTrial(dir: string, teacher: { model: AgentModel; mod
   if (!existsSync(path)) return undefined;
   const reviews = await reviewInputs(dir, JSON.parse(readFileSync(path, "utf8")) as TeacherInput[], teacher, say);
   const resultPath = join(dir, "result.json");
-  if (existsSync(resultPath)) writeFileSync(resultPath, JSON.stringify({ ...(JSON.parse(readFileSync(resultPath, "utf8")) as TrialResult), teacher: reviews }, null, 1));
+  if (existsSync(resultPath)) writeFileSync(resultPath, JSON.stringify(withGrade(JSON.parse(readFileSync(resultPath, "utf8")) as TrialResult, reviews), null, 1));
   return reviews;
+}
+
+/** Put the teacher's grade on a trial's result. A scored trial passes when the gym's checks hold and the teacher passed it. */
+export function withGrade<T extends TrialResult>(result: T, teacher: TeacherResult): T {
+  result.teacher = teacher;
+  if (result.status !== "graded") return result;
+  // A result from before there were two grades has the checks' word in `passed`.
+  result.checksPassed ??= result.passed;
+  result.passed = result.checksPassed && teacher.passed !== false;
+  return result;
 }
 
 /** Make the trial's time-lapse from the pictures its sessions saved, then let the pictures go. */

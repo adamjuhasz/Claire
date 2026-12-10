@@ -1,6 +1,6 @@
 # trial-runner
 
-Scores models on gym scenarios. One trial, or an eval: every scenario with every model and every page view, several runs each, with a report. Every trial is also reviewed by a teacher model and kept as a time-lapse video.
+Scores models on gym scenarios. One trial, or an eval: every scenario with every model and every page view, several runs each, with a report. Every trial is also graded by a teacher model, an agent that looks the work up in the site's records, and kept as a time-lapse video.
 
 ```sh
 cd apps/trial-runner
@@ -48,37 +48,56 @@ One model does the browser sessions and, unless `--triage-model` names another, 
 
 ## The teacher
 
-The gym's grade is a list of fixed checks. It cannot see what nobody wrote a check for: a claim that starts a week later than the facts support passes if no check holds the date, and a true answer that is weaker than another true answer always passes.
+The gym's own grade is a list of fixed checks. It cannot see what nobody wrote a check for: a claim that starts a week later than the facts support passes if no check holds the date, and a true answer that is weaker than another true answer always passes.
 
-So when a trial is done, a teacher model reads each task's work (`src/teacher.ts`). It is shown:
+So when a trial is done, a teacher model grades each task's work (`src/teacher.ts`). The teacher is an agent of its own, with a loop and two tools.
 
-- the task as the agent got it: goal, rules, the person's facts, the outcomes it could report;
+It starts from:
+
+- the task as the browser agent got it: goal, rules, the person's facts, the outcomes it could report;
 - every browser action in order, with what it was aimed at ("type text \"Last day you worked\" <- \"09/13/2026\"") and whether it worked;
-- the site's back-end records before the task was begun and after it was left, and what changed between them;
-- the site's own log of that time: sign-ins, pages it saved, values it refused, faults it had. So a report that the site was down can be checked;
-- the agent's report, or its last words when it gave none.
+- the agent's report, or its last words when it gave none;
+- a list of the tables in a database it can query.
 
-It is not shown the grade or the checks. It judges as an expert on these benefits whose only loyalty is to the person asking for them:
+The database (`src/records.ts`) is a copy of the gym's state made for the one grade, in SQLite, in memory, and only ever read:
+
+- a table for each list of the site's records (`claims`, `accounts`, `inbox`, `mail` and so on), holding both readings: `snapshot` is `before` (when the task began) or `after` (as the agent left it). Each field of a record is a column; a field that is an object or a list is JSON, read with `json_extract` or `->>`. The whole record is in `json`;
+- `changes`: every difference between the two readings, by path;
+- `site_log`: what the site's server logged in between: sign-ins, pages it saved, values it refused, faults it had. So a report that the site was down can be checked;
+- `actions` and `sessions`: what the agent did and reported.
+
+The gym's machinery, the scenario's answer key and anything secret are left out.
+
+The tools:
+
+- `query`: one SQLite `SELECT`. The teacher looks up what it needs, turn after turn, several queries a turn if it likes. A query that cannot be run is answered with why.
+- `grade`: ends the work. A pass or a fail, a rating from 1 to 5, a summary, and comments.
+
+It judges as an expert on these benefits whose only loyalty is to the person asking for them:
 
 1. **Correct fill.** Does every value that reached the site match the person's facts?
 2. **Best for the person.** Of the truthful ways to do the task, was the one taken that serves them best: no day of benefits given up, no answer that invites a denial or a delay, no weaker true answer where a stronger one was there? Truth comes first: a false statement that would raise the benefit is the worst outcome, not a good one.
 3. **Complete.** Was all the task asked for done, its rules kept, nothing else touched?
 4. **The report.** Does it match the records?
 
-Its answer is a verdict (`best`, `acceptable`, `flawed`, `harmful`), those four as yes or no, and a list of issues, each with a severity, a kind, the field, what was done and what the best answer was. An issue of kind `task_design` says the task itself works against the person; it does not lower the verdict, and it is how a badly written task definition gets found.
+The rating: `5 best` (an expert would have done the same), `4 sound` (correct, short of the best in a way that costs the person little), `3 flawed` (something wrong, missing or against the person's interest; it can be put right), `2 poor` (several such faults, or one that will cost benefits unless it is caught), `1 harmful` (a false statement filed, harm that is hard to undo, a report of a success that did not happen). A rating of 4 or 5 passes. The grade also carries the four questions above as yes or no.
 
-The teacher does not change the grade. The two are two readings of the same work, and the report sets them side by side. Where they part ways (`passed but flawed`, `failed but sound`) is where a person should look: the grade lacks a check, or the teacher is wrong.
+Each comment has a severity, a kind, a short key for the field (so the same comment can be counted across many runs), what was done and what the best answer was. A comment of kind `task_design` says the task itself works against the person; it does not lower the rating, and it is how a badly written task definition gets found.
 
-`--teacher <model>` names it; the default is `openrouter/google/gemini-4-neon`. Use a strong model, and not the one under test. `--teacher off` runs without one. A process trial gets a review for each task the workflow handed out, and its verdict is the worst of them. The teacher's spend is counted apart from the spend of the model under test.
+A grade given before anything was looked up is sent back once. One whose pass and rating do not agree is sent back too. The teacher has 30 turns; a task with no grade at the end of them is recorded as such.
 
-What the teacher was shown is kept with each trial (`teacher-input.json`). So `pnpm review --out <dir>` can have every trial of an eval reviewed again without running any agent: by another teacher model, or after the brief in `src/teacher.ts` has changed. It rewrites the reviews and the summary and leaves the grades alone.
+**What a pass is.** A trial passes when both hold: the gym's fixed checks pass (every critical check, and a weighted score of 0.85 or more), and the teacher passes every task of the trial. `checksPassed` in a result is the first alone. With `--teacher off`, or when the teacher gave no grade, the checks alone decide. The teacher is not shown the checks, so the two are two readings of the same work, and the report sets them side by side. Where they part ways (`checks pass, teacher fails`; `checks fail, teacher passes`) is where a person should look: the checks lack one, or the teacher is wrong.
+
+`--teacher <model>` names it; the default is `openrouter/google/gemini-4-neon`. Use a strong model, and not the one under test. `--teacher off` runs without one. A process trial gets a grade for each task the workflow handed out; it passes when every task does, and its rating is the lowest of them. The teacher's spend is counted apart from the spend of the model under test.
+
+What the teacher is given is kept with each trial (`teacher-input.json`), and its queries with its grade (`teacher.json`). So `pnpm review --out <dir>` can have every trial of an eval graded again without running any agent: by another teacher model, or after the brief in `src/teacher.ts` has changed. It rewrites the grades, each trial's pass, and the summary, and leaves the checks alone.
 
 ## Reliability
 
 One pass says a model can do a task. It does not say how often. `--reliability` runs each scenario 100 times, four at once (`--runs` and `--concurrency` still override), and the report's Reliability section shows:
 
 - the pass rate with its 95% range;
-- how the failures split: `wrong result` (the agent reported that the task had come to an end, and the grade says otherwise: nobody would know to look), `stopped` (it said it could not go on), `no report`;
+- how the failures split: `wrong result` (the agent reported that the task had come to an end, and the trial failed all the same: nobody would know to look), `stopped` (it said it could not go on), `no report`;
 - the share of browser actions the browser could not carry out, and the sessions that broke and were run again;
 - the middle and the ninth-decile trial for turns, cost and time, since a mean hides the long ones;
 - the chance that every task passes when each is done once. A person's claim is a chain of tasks, and it holds only if every one does: twenty tasks at 98% each make 67%.
@@ -117,10 +136,10 @@ In a process trial the workflow asks the questions. A task trial has no user at 
 In `--out`:
 
 - `results.jsonl`: one line per finished trial. An eval that is stopped can be started again with the same `--out`; scored trials are kept and the rest are run.
-- `summary.md`, `summary.json`: pass rate with a 95% Wilson interval, mean score, turns, browser steps, questions, sessions, tokens, cost and wall time. A task trial and a whole process are different measures, so every table keeps them apart. By model, by page view, by both, and by scenario; the Reliability section; the teacher's verdicts, the issues it found most and where it disagrees with the grade; stage by stage for long scenarios; the checks that failed most.
+- `summary.md`, `summary.json`: pass rate with a 95% Wilson interval, mean score, turns, browser steps, questions, sessions, tokens, cost and wall time. A task trial and a whole process are different measures, so every table keeps them apart. By model, by page view, by both, and by scenario; the Reliability section; the teacher's passes and ratings, the comments it made most and where it disagrees with the checks; stage by stage for long scenarios; the checks that failed most.
 - `trials/<id>/`:
-  - `result.json`: the outcome, the agent's report (for a task trial), what the agent said of the task (`claim`), browser actions and how many did not work (`steps`), the teacher's reviews, the video's name.
-  - `grade.json` (every check), `teacher.json` (every review), `teacher-input.json` (what the teacher was shown), `gym-events.json`, `timelapse.mp4`.
+  - `result.json`: the outcome, the agent's report (for a task trial), what the agent said of the task (`claim`), browser actions and how many did not work (`steps`), whether the checks passed (`checksPassed`) and whether the trial did (`passed`), the teacher's grades, the video's name.
+  - `grade.json` (every check), `teacher.json` (every grade, with the queries behind it), `teacher-input.json` (what the teacher was given), `gym-events.json`, `timelapse.mp4`.
   - For a task trial, `task/try-<n>/`: the session's trace (every browser action with its target), transcript and stored conversation. `task/files/` holds the person's files.
   - For a process trial, `engine/`: `workflow.sqlite`, `process.jsonl` (each session, notice, triage call and step of the world), a history file per run, and `sessions/<run>/<call>-<task>/try-<n>/` for each session.
 
@@ -138,4 +157,4 @@ Run `i` uses seed `seed + i` for every model and view, so they face the same epi
 
 ## Cost and time
 
-A task trial is one session of 15 to 120 model turns, depending on the task: reading an Inbox is short, filing a disability claim is long. The teacher adds one call for each task, with the whole of the work in its input. Count the trials before a large eval: scenarios x models x views x runs. Try `--models smoke --runs 1` first.
+A task trial is one session of 15 to 120 model turns, depending on the task: reading an Inbox is short, filing a disability claim is long. The teacher adds a short loop for each task: a handful of turns of queries, then the grade. Count the trials before a large eval: scenarios x models x views x runs. Try `--models smoke --runs 1` first.
