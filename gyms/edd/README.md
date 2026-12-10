@@ -20,6 +20,8 @@ PORT=4020 EDD_GYM_SCENARIO=pfl-father-bonding pnpm gym
 
 A browser that was never tied to an episode lands in a default one, so you can click around by hand straight away.
 
+The myEDD pages use the real site's paths and markup: `/myedd/s/scpregistration`, `c-scp-login`, `input[name="Login password"]`, `div[data-id="errorCard"]` and so on. Anything the gym adds is marked `data-gym`. See [docs/FIDELITY.md](docs/FIDELITY.md), "myEDD markup".
+
 ## How a trial works
 
 1. The harness creates an **episode** from a scenario. Each episode has its own state, clock and mailbox.

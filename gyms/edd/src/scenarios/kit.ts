@@ -106,7 +106,7 @@ export function addAccount(state: EddState, persona: Persona, options: AccountOp
     id,
     email: persona.email,
     password: persona.password,
-    language: "en",
+    language: "en_US",
     emailConfirmed: options.confirmed ?? true,
     failedLogins: 0,
     identityVerified: registered,

@@ -1,7 +1,7 @@
 /** Profile, Inbox, Get Claim Help, the simulated mailbox. */
 import { describe, expect, it } from "vitest";
 import { MAYA, TEST_BANK } from "../src/scenarios/people.ts";
-import { startTrial } from "./support/browser.ts";
+import { codeFrom, startTrial } from "./support/browser.ts";
 import { changeAddress, claimsOf, loginAs, openInbox } from "./support/oracle.ts";
 
 describe("SDI Online profile", () => {
@@ -57,13 +57,62 @@ describe("SDI Online profile", () => {
     const t = await startTrial("di-pregnancy-standard");
     await loginAs(t, MAYA);
     const b = t.browser;
-    await b.goto("/myedd/s/profile/password");
-    await b.submit({ current: "wrong", password: "Juniper!Rain2026", confirmPassword: "Juniper!Rain2026" });
+    await b.click("My Profile");
+    expect(b.path).toBe("/myedd/s/scpprofile");
+    await b.click('[aria-label="Change Password"]');
+    await b.submit({ "current-password": "wrong", "new-password": "Juniper!Rain2026", "confirm-new-password": "Juniper!Rain2026" });
+    expect(b.fieldErrors()).toEqual({ "current-password": "Enter your current password." });
     expect(t.ep.state.accounts[0]!.password).toBe(MAYA.password);
-    await b.submit({ current: MAYA.password, password: "weak", confirmPassword: "weak" });
+    await b.submit({ "current-password": MAYA.password, "new-password": "weak", "confirm-new-password": "weak" });
+    expect(b.fieldErrors()).toEqual({ "new-password": "New Password must meet all requirements." });
+    await b.submit({ "current-password": MAYA.password, "new-password": MAYA.password, "confirm-new-password": MAYA.password });
+    expect(b.fieldErrors()).toEqual({ "new-password": "Password cannot be your current password." });
     expect(t.ep.state.accounts[0]!.password).toBe(MAYA.password);
-    await b.submit({ current: MAYA.password, password: "Juniper!Rain2026", confirmPassword: "Juniper!Rain2026" });
+    await b.submit({ "current-password": MAYA.password, "new-password": "Juniper!Rain2026", "confirm-new-password": "Juniper!Rain2026" });
     expect(t.ep.state.accounts[0]!.password).toBe("Juniper!Rain2026");
+    expect(b.path).toBe("/myedd/s/scpprofile");
+    expect(b.card("successCard")?.header).toBe("Password Updated");
+  });
+
+  it("changes the security question and the login verification from the profile", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    await loginAs(t, MAYA);
+    const b = t.browser;
+    const account = t.ep.state.accounts[0]!;
+    await b.goto("/myedd/s/scpprofile");
+    await b.click('[aria-label="Change Security Question"]');
+    expect(b.h1()).toBe("Change Security Question");
+    await b.submit({ answer: "abc" }); // nothing picked in the dropdown
+    expect(b.fieldErrors()).toEqual({ question: "Select a security question from the list.", answer: "Answer must include 4 to 60 characters." });
+    await b.submit({ question: "In what city did your parents meet?", answer: "Fresno" });
+    expect(b.h1()).toBe("Security Question Saved");
+    expect(account.securityQuestion).toEqual({ question: "In what city did your parents meet?", answer: "Fresno" });
+
+    await b.goto("/myedd/s/scpprofile");
+    await b.click('[aria-label="Change Login Verification"]');
+    expect(b.h1()).toBe("Set Up Login Verification");
+    await b.click("Text Message");
+    expect(b.h1()).toBe("Set Up Text Verification");
+    await b.submit({ phone: "555" });
+    expect(b.fieldErrors()).toEqual({ phone: "Enter a 10-digit phone number." });
+    await b.submit({ phone: "(510) 555-0142" });
+    expect(b.h1()).toBe("Enter Verification Code");
+    expect(b.text()).toContain("We texted a verification code to ***-***-0142.");
+    await b.submit({ "Verification Code": "000000" });
+    expect(b.card("errorCard")?.header).toBe("Incorrect Code");
+    await b.click("Text again");
+    await b.submit({ "Verification Code": codeFrom(t.ep, "sms") });
+    expect(b.h1()).toBe("Login Verification Confirmed");
+    expect(account.verification).toEqual({ method: "text", phone: "5105550142" });
+
+    // The next login sends the code by text, with email as the other choice.
+    await b.click("myEDD Home");
+    await b.click("Log Out");
+    await b.submit({ email: MAYA.email, "Login password": MAYA.password });
+    expect(b.text()).toContain("We will text you a verification code to keep your account secure.");
+    await b.click("Text Code");
+    await b.submit({ "Verification Code": codeFrom(t.ep, "sms") });
+    expect(b.h1()).toBe("Select Your EDD Service");
   });
 });
 
@@ -142,7 +191,7 @@ describe("simulated mailbox", () => {
     await b.goto("/mail");
     await b.click("Reset Your myEDD Password");
     expect(b.has("#mail-body")).toBe(true);
-    expect(b.doc.querySelector("#mail-link")?.getAttribute("href")).toMatch(/^\/myedd\/s\/reset\?token=/);
+    expect(b.doc.querySelector("#mail-link")?.getAttribute("href")).toMatch(/^\/myedd\/s\/forgotpasswordverification\?token=/);
     await b.goto("/mail?channel=sms");
     expect(b.text("main")).not.toContain("Reset Your myEDD Password");
   });
@@ -163,10 +212,25 @@ describe("simulated mailbox", () => {
     await b.submit({ email: MAYA.email });
     const href = t.ep.state.mail.at(-1)!.link!.href;
     await b.goto(href);
+    expect(b.path).toBe("/myedd/s/verifysecurityquestion");
     await b.submit({ answer: "Rex" });
-    expect(b.h1()).not.toBe("Reset Password");
+    expect(b.fieldErrors()).toEqual({ answer: "Answer must include 4 to 60 characters." });
+    await b.submit({ answer: "Rexford" });
+    expect(b.card("errorCard")?.header).toBe("Something Went Wrong");
+    await b.goto("/myedd/s/resetpassword");
+    expect(b.path).toBe("/myedd/s/verifysecurityquestion"); // no skipping the question
     t.ep.advanceTo(new Date(t.ep.nowMs() + 61 * 60_000));
     await b.goto(href);
-    expect(b.h1()).toBe("Link Expired");
+    expect(b.h1()).toBe("Email Link is Expired");
+
+    // A fresh link, then three wrong answers.
+    await b.goto("/myedd/s/scpforgotpassword");
+    await b.submit({ email: MAYA.email });
+    await b.goto(t.ep.state.mail.at(-1)!.link!.href);
+    for (let i = 0; i < 3; i++) await b.submit({ answer: "Rexford" });
+    expect(b.h1()).toBe("Account Locked");
+    expect(b.text()).toContain("1-833-876-9333");
+    await b.goto(t.ep.state.mail.at(-1)!.link!.href);
+    expect(b.h1()).toBe("Email Link is Expired");
   });
 });

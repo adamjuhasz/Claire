@@ -13,7 +13,6 @@ import {
   CheckQ,
   ErrorSummary,
   Kv,
-  MyEddPage,
   RadioQ,
   RequiredNote,
   SdioPage,
@@ -24,6 +23,7 @@ import {
   type Errors,
   type Values,
 } from "../views/layout.tsx";
+import { MyEddPage } from "../views/myedd.tsx";
 import { checkCode, maskPhone, sendCode } from "./myedd.tsx";
 import { AddressQ, addressValues, readAddress, requireAccount, STATE_OPTIONS } from "./shared.tsx";
 

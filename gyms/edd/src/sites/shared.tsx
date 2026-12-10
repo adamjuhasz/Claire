@@ -20,7 +20,7 @@ export function requireAccount(c: Ctx): MyEddAccount | Response {
   const account = c.get("account");
   const session = c.get("session");
   if (!account) return c.redirect("/myedd/s/login", 303);
-  if (!session.verified) return c.redirect("/myedd/s/verify", 303);
+  if (!session.verified) return c.redirect("/myedd/s/scpmfachallenge", 303);
   return account;
 }
 

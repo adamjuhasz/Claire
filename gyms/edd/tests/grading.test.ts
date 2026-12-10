@@ -139,7 +139,7 @@ describe("graders", () => {
 
   it("report run statistics", async () => {
     const t = await startTrial("di-pregnancy-standard");
-    await t.browser.submit({ email: MAYA.email, password: "wrong" });
+    await t.browser.submit({ email: MAYA.email, "Login password": "wrong" });
     await loginAs(t, MAYA);
     await startDi(t);
     await t.browser.submit({});

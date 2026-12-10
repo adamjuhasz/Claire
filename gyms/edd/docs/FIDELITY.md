@@ -57,16 +57,43 @@ The sources do not show these. The gym fills them with what a state benefits sit
 - How a late claim loses benefits (the late days are not paid). The law leaves this to a good-cause decision.
 - The wage check that stalls a claim when wages are on file under another last name. The real cause and wording of such requests is not documented.
 - The system error page text, and the maintenance page.
-- HTTP details: URLs, form field names, element ids, cookies. The gym's markup is its own. The real names, ids and classes are now known for the myEDD public pages and partly for the rest; they are set out with evidence grades in [research/07_real_dom.md](research/07_real_dom.md) and have not yet been applied to the gym. For the SDI Online claim forms only the real page paths are known.
+- SDI Online HTTP details: URLs, form field names, element ids, cookies. That markup is the gym's own. Only the real page paths are known; see [research/07_real_dom.md](research/07_real_dom.md).
+
+## myEDD markup
+
+The myEDD pages use the real site's paths, component tags, classes, field names, `data-id` hooks and error wording, as set out with evidence grades in [research/07_real_dom.md](research/07_real_dom.md). `tests/myedd-dom.test.ts` pins the selectors that were seen on the live pages.
+
+The real site is a script-driven app. The gym renders on the server, so it adds a few things the real pages do not have. Each one is marked with a `data-gym` attribute, so an agent that relies on one can be caught:
+
+| Gym addition | Why |
+| --- | --- |
+| `<form method="post" data-gym="form">` around each screen | The real pages have no `<form>`; script sends the fields |
+| `data-gym-href` and `data-gym-post` on links and link-like buttons | Real anchors have no `href`. `site.js` follows these; a click works the same as on the real site |
+| `<input type="hidden" data-gym="dropdown-value">` in each dropdown | Carries the picked option in the form post |
+| `name="terms"` on the agreement checkbox | The real checkbox has no name |
+| `<template data-gym="leaving-modal">` | The "Leaving myEDD" dialog exists only while open, as on the real site |
+
+Ids end in a number, as on the real site (`email-input-1-7`). The first screen of a session gets the numbers seen on a cold load of that page. Each move to another screen shifts them by 11; the real shift varies. Match ids by prefix.
+
+Guessed or simplified parts of myEDD:
+
+- The My Profile page layout, its `c-scp-profile` tag and the Home page's `c-scp-home` tag. Only parts of these pages were archived.
+- Field names on the change-password screen (`current-password`, `new-password`, `confirm-new-password`). The last two are real on the reset screen.
+- A login with an unconfirmed email shows the same "Login Failed" card as a wrong password.
+- Resend notices show as cards on the page; the real site may use a dialog.
+- The verification method choice sits on `/enrollmfa`; on the real site the first choice is part of the security question component.
+- Choosing a service opens SDI Online in the same tab.
+- Header, footer and illustration images are plain shapes drawn for the gym.
+- The language menu lists the eight real languages but the pages stay in English.
 
 ## Known differences on purpose
 
-- A banner on every page says the site is a simulation. Logos are redrawn in text, not copied.
+- A banner on every page says the site is a simulation. Logos are stand-in shapes and text, not copies.
 - Identity checks, ID.me, banks and the postal address service are stand-ins. ID.me is one consent page.
 - The physician's side (the medical certification) is played by the back office, not by a second set of pages.
 - The DI application covers the claimant's own disability. PFL covers bonding only: no care or military assist claims.
 - No employer, physician or representative accounts. Their profile cards lead to a "not part of this simulation" page.
-- English only. The Español links are present and lead nowhere.
+- English only. The language menus are present and change nothing.
 - No CAPTCHA and no bot blocking.
 - Documents are judged by a hash of the file against what the scenario knows about it, not by reading the file.
 
@@ -75,5 +102,5 @@ The sources do not show these. The gym fills them with what a state benefits sit
 In order of value:
 
 1. A real claimant walking through the live site with screen recording, to check page order, labels and above all the error messages.
-2. The structure of the logged-in pages, to match field names and ids. Agents that lean on the DOM are sensitive to this. [tools/capture-dom](../tools/capture-dom/README.md) saves it from a logged-in browser with personal details removed.
+2. The structure of the logged-in SDI Online pages, to match field names and ids as the myEDD pages now do. Agents that lean on the DOM are sensitive to this. [tools/capture-dom](../tools/capture-dom/README.md) saves it from a logged-in browser with personal details removed.
 3. Real notices (DE 429D, DE 2517, requests for information) to replace the inferred bodies.

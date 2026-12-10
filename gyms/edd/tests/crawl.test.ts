@@ -34,8 +34,9 @@ describe("every link a claimant can reach", () => {
       if (b.status !== 200) problems.push(`${b.status} ${path}`);
       if (!b.html.includes('data-gym="simulation-banner"') && b.status === 200 && b.html.includes("<html")) problems.push(`no banner: ${path}`);
       if (b.html.includes("<html") && !b.h1()) problems.push(`no h1: ${path}`);
-      for (const a of b.doc.querySelectorAll("a[href]")) {
-        const href = a.getAttribute("href")!;
+      // myEDD links have no href; the gym names their target in data-gym-href.
+      for (const a of b.doc.querySelectorAll("a[href], [data-gym-href]")) {
+        const href = (a.getAttribute("href") ?? a.getAttribute("data-gym-href"))!;
         if (!href.startsWith("/") || href.startsWith("//")) continue;
         const clean = href.split("#")[0]!;
         if (clean && !seen.has(clean)) queue.push(clean);
@@ -52,8 +53,8 @@ describe("every link a claimant can reach", () => {
     const external = new Set<string>();
     for (const path of ["/myedd/s/", "/sdio/home", "/sdio/help", "/sdio/utilities", "/sdio/profile", "/myedd/s/login"]) {
       await b.goto(path);
-      for (const a of b.doc.querySelectorAll("a[href]")) {
-        const href = a.getAttribute("href")!;
+      for (const a of b.doc.querySelectorAll("a[href], [data-gym-href]")) {
+        const href = (a.getAttribute("href") ?? a.getAttribute("data-gym-href"))!;
         if (/^(https?:)?\/\//.test(href)) external.add(href);
       }
     }

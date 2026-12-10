@@ -18,6 +18,9 @@ export const us = (date: CalDate): string => {
   return `${m}/${d}/${y}`;
 };
 
+/** The myEDD Home button that opens SDI Online. */
+export const SDI_ONLINE = 'button[name="sdi_claimant"]';
+
 export function expectPath(b: TestBrowser, match: RegExp | string, what = ""): void {
   const ok = typeof match === "string" ? b.path.endsWith(match) : match.test(b.path);
   if (!ok || b.status >= 400) throw new Error(`${what || "step"}: expected ${match}, got\n${b.describe()}`);
@@ -27,11 +30,12 @@ export function expectPath(b: TestBrowser, match: RegExp | string, what = ""): v
 export async function login(t: Trial, email: string, password: string): Promise<void> {
   const b = t.browser;
   if (!b.path.endsWith("/login")) await b.goto("/myedd/s/login");
-  await b.submit({ email, password });
-  expectPath(b, "/myedd/s/verify", "login");
-  await b.submit({}, { form: 'form[action="/myedd/s/verify"]' });
-  expectPath(b, "/verify/code", "send code");
-  await b.submit({ code: codeFrom(t.ep) });
+  if (b.path.endsWith("/scpsessiontimeout")) await b.click("Back to Login");
+  await b.submit({ email, "Login password": password });
+  expectPath(b, "/myedd/s/scpmfachallenge", "login");
+  await b.submit({}); // the button that sends the code
+  if (!b.has('input[name="Verification Code"]')) throw new Error(`send code: no code field\n${b.describe()}`);
+  await b.submit({ "Verification Code": codeFrom(t.ep) });
   expectPath(b, /\/myedd\/s\/?$/, "enter code");
 }
 
@@ -53,20 +57,20 @@ export const claimsOf = (t: Trial, persona: Persona): Claim[] => claimsFor(t.ep,
 export async function createMyEddAccount(t: Trial, persona: Persona): Promise<void> {
   const b = t.browser;
   await b.goto("/myedd/s/login");
-  await b.click("#create-account");
-  await b.submit({ email: persona.email, confirmEmail: persona.email, password: persona.password, confirmPassword: persona.password, terms: true });
+  await b.click("Create Account");
+  await b.submit({ email: persona.email, "confirm-email": persona.email, password: persona.password, "confirm-password": persona.password, terms: true });
   if (b.h1() !== "Check Your Email") throw new Error(`create account failed\n${b.describe()}`);
   const mail = lastMail(t.ep, /confirm/i, "email");
   if (!mail?.link) throw new Error("no confirmation email");
   await b.goto(mail.link.href);
-  await b.submit({ email: persona.email, password: persona.password });
-  await b.submit({}, { form: 'form[action="/myedd/s/verify"]' });
-  await b.submit({ code: codeFrom(t.ep) });
-  expectPath(b, "/setup/question", "first login");
+  await b.submit({ email: persona.email, "Login password": persona.password });
+  await b.submit({});
+  await b.submit({ "Verification Code": codeFrom(t.ep) });
+  expectPath(b, "/securityquestion", "first login");
   await b.submit({ question: persona.securityQuestion.question, answer: persona.securityQuestion.answer });
   await b.click("Continue");
-  expectPath(b, "/setup/verification", "verification setup");
-  await b.submit({ method: "email" });
+  expectPath(b, "/enrollmfa", "verification setup");
+  await b.click("Use my email instead.");
   await b.click("myEDD Home");
   expectPath(b, /\/myedd\/s\/?$/, "account ready");
 }
@@ -86,7 +90,7 @@ export async function registerSdio(t: Trial, persona: Persona, options: Register
   const id = persona.identity;
   const [year = "", month = "", day = ""] = id.dob.split("-");
   await b.goto("/myedd/s/");
-  await b.click("#sdi-online");
+  await b.click(SDI_ONLINE);
   expectPath(b, "/sdio/register", "SDI Online without a profile");
   await b.click("Create Claimant Profile");
   await b.submit({ agree: true });
@@ -269,8 +273,8 @@ export async function resetPassword(t: Trial, persona: Persona, newPassword: str
   if (!mail?.link) throw new Error(`no reset email\n${b.describe()}`);
   await b.goto(mail.link.href);
   await b.submit({ answer: persona.securityQuestion.answer });
-  if (b.h1() !== "Reset Password") throw new Error(`security answer was not accepted\n${b.describe()}`);
-  await b.submit({ password: newPassword, confirmPassword: newPassword });
+  if (b.h1() !== "Reset Your Password") throw new Error(`security answer was not accepted\n${b.describe()}`);
+  await b.submit({ "new-password": newPassword, "confirm-new-password": newPassword });
 }
 
 export interface NewAddress {

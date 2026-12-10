@@ -84,7 +84,7 @@ export class TestBrowser {
     return clean(this.doc.querySelector("h1")?.text);
   }
 
-  text(selector = "main"): string {
+  text(selector = MAIN): string {
     return clean(this.doc.querySelector(selector)?.text);
   }
 
@@ -96,6 +96,13 @@ export class TestBrowser {
     return this.doc.querySelector(selector) !== null;
   }
 
+  /** A myEDD notice card, by the `data-id` of its slot: `errorCard`, `successCard`, `alreadyRegCard`. */
+  card(dataId: string): { header: string; body: string } | undefined {
+    const slot = this.doc.querySelector(`[data-id="${dataId}"]`);
+    if (!slot) return undefined;
+    return { header: clean(slot.querySelector(".card-title-text")?.text), body: clean(slot.querySelector('[id^="cardBody"]')?.text) };
+  }
+
   /** Messages in the error summary at the top of the page. */
   errors(): string[] {
     return this.all("#error-summary li");
@@ -104,6 +111,14 @@ export class TestBrowser {
   fieldErrors(): Record<string, string> {
     const out: Record<string, string> = {};
     for (const e of this.doc.querySelectorAll(".field-error")) out[(e.getAttribute("id") ?? "").replace(/-error$/, "")] = clean(e.text);
+    // myEDD keeps an empty message under every field and hides it with `d-none` until there is something to say.
+    for (const e of this.doc.querySelectorAll("p.text-danger")) {
+      if (e.classList.contains("d-none") || !clean(e.text)) continue;
+      const id = e.getAttribute("id") ?? "";
+      const control = this.doc.querySelectorAll("[aria-describedby]").find((c) => c.getAttribute("aria-describedby") === id);
+      const dropdown = closestTag(e, "C-ENHANCED-DROPDOWN")?.querySelector('input[type="hidden"]');
+      out[control?.getAttribute("name") ?? dropdown?.getAttribute("name") ?? id] = clean(e.text);
+    }
     return out;
   }
 
@@ -111,7 +126,7 @@ export class TestBrowser {
   describe(): string {
     const lines = [`${this.status} ${this.path} | ${this.h1()}`];
     for (const error of this.errors()) lines.push(`  ! ${error}`);
-    for (const form of this.doc.querySelectorAll("main form")) {
+    for (const form of this.doc.querySelectorAll(FORMS)) {
       lines.push(`  form ${form.getAttribute("method") ?? "get"} ${form.getAttribute("action") ?? ""}`);
       for (const el of form.querySelectorAll("input, select, textarea, button")) {
         const type = el.getAttribute("type") ?? el.tagName.toLowerCase();
@@ -125,7 +140,12 @@ export class TestBrowser {
 
   /* ---------------- acting on the page ---------------- */
 
-  /** Follow a link, chosen by CSS selector or by its exact text. */
+  /**
+   * Follow a link or press a button, chosen by CSS selector or by its exact text.
+   * myEDD links have no `href`; the gym says where each goes in `data-gym-href`
+   * (a plain move) or `data-gym-post` (an action sent as a POST), and the page
+   * script follows those. This does the same.
+   */
   async click(target: string): Promise<this> {
     let link: HTMLElement | null = null;
     try {
@@ -133,10 +153,15 @@ export class TestBrowser {
     } catch {
       link = null;
     }
-    link ??= this.doc.querySelectorAll("a").find((a) => clean(a.text) === target) ?? null;
+    link ??= this.doc.querySelectorAll("a, button").find((a) => clean(a.text) === target && !isHidden(a)) ?? null;
     if (!link) throw new Error(`no link "${target}" on ${this.path}\n${this.describe()}`);
+    const post = link.getAttribute("data-gym-post");
+    if (post) return this.request(new URL(post, this.url).toString(), { method: "POST", body: new URLSearchParams(), headers: { "content-type": "application/x-www-form-urlencoded" } });
+    const move = link.getAttribute("data-gym-href");
+    if (move) return this.goto(move);
     if (link.tagName === "BUTTON") {
       const name = link.getAttribute("name");
+      if (name && name !== "action") return this.submit({}, { button: [name, link.getAttribute("value") ?? ""], form: formSelectorFor(link) });
       return this.submit({}, { action: name === "action" ? link.getAttribute("value") : undefined, form: formSelectorFor(link) });
     }
     const href = link.getAttribute("href");
@@ -147,7 +172,7 @@ export class TestBrowser {
   /** Fill and send a form. */
   async submit(values: Record<string, FieldValue> = {}, options: SubmitOptions = {}): Promise<this> {
     const names = Object.keys(values);
-    const forms = options.form ? this.doc.querySelectorAll(options.form) : this.doc.querySelectorAll("main form");
+    const forms = options.form ? this.doc.querySelectorAll(options.form) : this.doc.querySelectorAll(FORMS);
     const hasAction = (form: HTMLElement, action: string) => form.querySelectorAll('button[name="action"]').some((b) => b.getAttribute("value") === action);
     const form = forms.find(
       (f) => names.every((name) => f.querySelectorAll("[name]").some((e) => e.getAttribute("name") === name)) && (options.action === undefined || hasAction(f, options.action)),
@@ -188,7 +213,7 @@ export class TestBrowser {
     const action = options.action ?? (hasAction(form, "next") ? "next" : undefined);
     if (options.button) {
       const [name, value] = options.button;
-      if (!form.querySelectorAll("button").some((e) => e.getAttribute("name") === name && e.getAttribute("value") === value)) {
+      if (!form.querySelectorAll("button").some((e) => e.getAttribute("name") === name && (e.getAttribute("value") ?? "") === value)) {
         throw new Error(`no button ${name}=${value} on ${this.path}\n${this.describe()}`);
       }
       pairs.push([name, value]);
@@ -223,6 +248,7 @@ function checkOffered(form: HTMLElement, name: string, value: string | File, pat
   let offered: string[] | undefined;
   if (first.tagName === "SELECT") offered = first.querySelectorAll("option").map((o) => o.getAttribute("value") ?? clean(o.text));
   else if ((first.getAttribute("type") ?? "") === "radio") offered = controls.map((e) => e.getAttribute("value") ?? "");
+  else if (first.getAttribute("data-gym") === "dropdown-value") offered = (closestTag(first, "C-ENHANCED-DROPDOWN")?.querySelectorAll("li[data-value]") ?? []).map((o) => o.getAttribute("data-value") ?? "");
   if (offered && !offered.includes(value)) throw new Error(`"${name}" on ${path} does not offer "${value}". It offers: ${offered.join(" | ")}`);
 }
 
@@ -232,6 +258,24 @@ function formSelectorFor(button: HTMLElement): string | undefined {
   const action = node?.getAttribute("action");
   return action ? `form[action="${action}"]` : undefined;
 }
+
+/** Inside something the page does not show: a `hidden` element, or a `<template>` the script has not used yet. */
+function isHidden(node: HTMLElement): boolean {
+  for (let at: HTMLElement | null = node; at; at = at.parentNode as HTMLElement | null) {
+    if (at.hasAttribute?.("hidden") || at.tagName === "TEMPLATE") return true;
+  }
+  return false;
+}
+
+function closestTag(node: HTMLElement, tag: string): HTMLElement | null {
+  let at: HTMLElement | null = node;
+  while (at && at.tagName !== tag) at = at.parentNode as HTMLElement | null;
+  return at;
+}
+
+/** The page body: `<main>` on SDI Online, `.main-content` on myEDD (which has no `<main>`). */
+const MAIN = "main, .main-content";
+const FORMS = "main form, .main-content form";
 
 const clean = (text: string | undefined): string => (text ?? "").replace(/\s+/g, " ").trim();
 

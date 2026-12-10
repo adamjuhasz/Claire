@@ -35,7 +35,8 @@ export interface MyEddAccount {
   id: string;
   email: string;
   password: string;
-  language: "en" | "es";
+  /** Written language preference, as a Salesforce language code (`en_US`, `es`, ...). */
+  language: string;
   emailConfirmed: boolean;
   /** Token in the confirmation email link. */
   confirmToken?: string;

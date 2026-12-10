@@ -2,7 +2,7 @@
 
 Research date: 2026-12-10. Six agents searched the Wayback Machine, Common Crawl, other archives, GitHub and the open web. Three public myEDD pages were also read live through a hosted browser.
 
-**The gym does not use these ids, names or classes yet.** This file is the reference for that change.
+**The gym's myEDD pages now use these names, classes, tags and paths** (under `/myedd/s/...`). The gym-only additions and the guessed parts are listed in [../FIDELITY.md](../FIDELITY.md) under "myEDD markup". The SDI Online pages still use the gym's own markup.
 
 ## Evidence grades
 
@@ -33,7 +33,8 @@ Detail: `dom/lane-myedd.md`, `dom/myedd-elements.md` (one table per component, 4
 - Ids carry a per-load suffix: `email-input-1-7`, `emailError-7`, `flexCheckDefault-1`. Match by prefix, never by the full id. Dropdown ids hold a random token (`edd-combo-ejzrbaka7if-12`).
 - Aura wrapper ids (`data-aura-rendered-by="123:0"`) change on every load.
 - Stable hooks: `name`, `data-id`, `data-comp`, the custom element tag (`c-scp-login`, `c-input-email`), and the `edd-*` classes.
-- Links are `href="javascript:void(0)"`; navigation runs in script.
+- Links have no `href` in the live DOM (the templates say `href="javascript:void(0)"`); navigation runs in script.
+- The pages have no `<form>` element. Script reads the fields and sends them.
 - Every page has `h1.comp-header[data-id="skip-content"]`.
 - Every URL carries `?language=` (en_US, es, hy, zh_CN, zh_TW, ko, tl, vi).
 

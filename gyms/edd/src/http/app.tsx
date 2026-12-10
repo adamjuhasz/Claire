@@ -9,7 +9,8 @@ import { mailSite } from "../sites/mail.tsx";
 import { myEddSite } from "../sites/myedd.tsx";
 import { registerSite } from "../sites/register.tsx";
 import { sdioSite } from "../sites/sdio.tsx";
-import { MyEddPage } from "../views/layout.tsx";
+import { IMAGES } from "../public/images.ts";
+import { MyEddPage } from "../views/myedd.tsx";
 import { EPISODE_COOKIE, page, SESSION_COOKIE, type Ctx, type SiteEnv } from "./context.ts";
 
 const asset = (name: string) => readFileSync(new URL(`../public/${name}`, import.meta.url), "utf8");
@@ -32,6 +33,11 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
 
   app.get("/static/site.css", (c) => c.body(css, 200, { "content-type": "text/css; charset=utf-8", "cache-control": "no-cache" }));
   app.get("/static/site.js", (c) => c.body(js, 200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" }));
+  app.get("/static/img/:name", (c) => {
+    const svg = IMAGES[c.req.param("name")];
+    if (!svg) return c.notFound();
+    return c.body(svg, 200, { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "max-age=3600" });
+  });
   app.get("/static/info/:name", (c) => {
     const info = INFO[c.req.param("name")] ?? INFO.contact!;
     return page(
