@@ -48,17 +48,6 @@ function startPage(session: WebSession | undefined, route: string): void {
 /** Only call while rendering below `MyEddShell`, never while building props. */
 const gid = (base: string, n: number): string => `${base}-${n + shift}`;
 
-/** The dropdown's ids carry a random-looking token as well. */
-function token(n: number): string {
-  let x = (shift + 1) * 2654435761 + n * 40503;
-  let out = "";
-  for (let i = 0; i < 11; i++) {
-    x = (x * 1103515245 + 12345) % 2147483648;
-    out += (x % 36).toString(36);
-  }
-  return out;
-}
-
 /* ------------------------------------------------------------------ */
 /* Links and buttons                                                   */
 /* ------------------------------------------------------------------ */
@@ -218,87 +207,8 @@ export const InputText: FC<{
 
 export type DropdownOption = readonly [value: string, label: string];
 
-/**
- * `c-enhanced-dropdown`: a listbox built from divs, not a `<select>`.
- * The hidden input is the gym's own; the real component keeps its value in script.
- */
-export const Dropdown: FC<{
-  n: number;
-  name: string;
-  label: string;
-  options: readonly DropdownOption[];
-  value?: string;
-  placeholder?: string;
-  help?: string;
-  error?: string;
-  dataId?: string;
-}> = ({ n, name, label, options, value, placeholder, help, error, dataId }) => {
-  const tok = token(n);
-  const labelId = gid(`edd-label-${tok}`, n);
-  const comboId = gid(`edd-combo-${tok}`, n);
-  const listId = gid(`edd-listbox-${tok}`, n);
-  const picked = options.find(([v]) => v === value);
-  const slug = (v: string) => v.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
-  return (
-    <c-enhanced-dropdown data-id={dataId}>
-      <div aria-live="assertive" role="status" class="slds-assistive-text" data-id="srAnnouncer"></div>
-      <label id={labelId} class="form-control-label pb-2">
-        <Star />
-        {label}
-      </label>
-      {help ? (
-        <div>
-          <p class="body-text edd-mr-bottom">{help}</p>
-        </div>
-      ) : null}
-      <div class="slds-form-element">
-        <div class="slds-form-element__control">
-          <div class="slds-combobox_container">
-            <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click input-width drop" id={gid("dropbox1", n)}>
-              <div
-                class={picked ? "slds-input_faux slds-combobox__input selected-option-color" : "slds-input_faux slds-combobox__input"}
-                role="combobox"
-                tabindex={0}
-                aria-labelledby={labelId}
-                id={comboId}
-                aria-controls={listId}
-                aria-haspopup="listbox"
-                aria-expanded="false"
-                aria-invalid={error ? "true" : "false"}
-                data-placeholder={placeholder}
-              >
-                <span class="slds-truncate">{picked ? picked[1] : placeholder}</span>
-              </div>
-              <div class="slds-dropdown slds-dropdown_fluid slds-dropdown_length-7 dropdown-custom" id={listId} role="listbox" aria-labelledby={labelId}>
-                <ul class="slds-listbox slds-listbox_vertical" role="presentation">
-                  {options.map(([v, text]) => (
-                    <li class="slds-listbox__item" role="presentation" data-value={v} data-label={text} data-option="drop" tabindex={-1}>
-                      <div class="listboxoption-state focusn" id={gid(`edd-opt-${tok}-${slug(v)}`, n)} role="option" aria-selected={v === value ? "true" : "false"}>
-                        <span class="option-row-country">
-                          <span class="country-label">{text}</span>
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <input type="hidden" name={name} value={picked ? picked[0] : ""} data-gym="dropdown-value" />
-      {error ? (
-        <p id={gid("edd-dropdown-error", n)} class="edd-alert-text text-danger d-flex pt-2">
-          <span class="ca-gov-icon-warning-circle edd-required pe-2"></span>
-          {error}
-        </p>
-      ) : null}
-    </c-enhanced-dropdown>
-  );
-};
-
 /* ------------------------------------------------------------------ */
-/* Cards, messages, code entry                                         */
+/* Cards and messages                                                  */
 /* ------------------------------------------------------------------ */
 
 export type CardType = "error" | "success" | "warning" | "understated" | "default";
@@ -387,63 +297,6 @@ export const Message: FC<{ header: string; children?: Child; button?: { label: s
     ) : null}
   </c-message>
 );
-
-/** `c-passcode`: the screen that takes a verification code. */
-export const Passcode: FC<{
-  n: number;
-  intro: string;
-  error?: string;
-  buttonName?: string;
-  /** "Didn't get the code?" and the links under it. */
-  again: { question: string; before?: string; links: Array<{ label: string; post?: string; to?: string }> };
-}> = ({ n, intro, error, buttonName = "Submit", again }) => {
-  const id = gid("passcodeInput", n);
-  const errorId = gid("passcodeError", n);
-  return (
-    <c-passcode>
-      <h1 class="edd-mr-bottom comp-header" data-id="skip-content">
-        Enter Verification Code
-      </h1>
-      <p class="intro-text edd-mr-bottom">
-        <b>{intro}</b>
-      </p>
-      <div class="req-text edd-mr-bottom">
-        <span class="required-label edd-mr-bottom">*</span>Required Field
-      </div>
-      <div class="form-group edd-mr-bottom">
-        <label for={id} class="form-control-label">
-          <Star />
-          Verification Code
-        </label>
-        <input id={id} aria-describedby={errorId} class={error ? "form-control edd-input validate edd-input-error" : "form-control edd-input validate"} name="Verification Code" autocomplete="off" inputmode="numeric" maxlength={6} />
-        <p id={errorId} class={error ? "edd-alert-text text-danger d-flex verificationcode-error" : "edd-alert-text text-danger d-none d-flex verificationcode-error"}>
-          <span class="ca-gov-icon-warning-circle edd-required pe-2"></span>
-          {error}
-        </p>
-      </div>
-      <div class="edd-mr-bottom">
-        <button data-type="submit" type="submit" class="edd-btn edd-btn-primary" name={buttonName}>
-          Submit
-        </button>
-      </div>
-      <div class="body-text">
-        <strong>{again.question}</strong>
-        <br />
-        {again.before}
-        {again.links.map((link, i) => (
-          <>
-            {i > 0 ? " or " : null}
-            <span>
-              <A class="body-text" post={link.post} to={link.to}>
-                {link.label}
-              </A>
-            </span>
-          </>
-        ))}
-      </div>
-    </c-passcode>
-  );
-};
 
 /* ------------------------------------------------------------------ */
 /* Page chrome                                                         */

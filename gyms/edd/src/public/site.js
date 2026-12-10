@@ -55,6 +55,20 @@
     window.location.href = to;
   }
 
+  /* The Lightning pages read who is logged in from sessionStorage, which the
+     login page fills for its own tab. A server-rendered page that links to one
+     fills it too, so those links also work in a tab opened later. */
+  var seed = document.querySelector("[data-gym-seed-hash]");
+  if (seed) {
+    try {
+      var seedEmail = seed.getAttribute("data-gym-seed-email");
+      window.sessionStorage.setItem(seed.getAttribute("data-gym-seed-hash"), seedEmail);
+      if (!window.sessionStorage.getItem(seedEmail)) window.sessionStorage.setItem(seedEmail, seed.getAttribute("data-gym-seed-token"));
+    } catch (e) {
+      /* storage is off; the links then fall back to Home, as on the live site */
+    }
+  }
+
   function openLeaving(to) {
     var template = document.querySelector('template[data-gym="leaving-modal"]');
     if (!template) return leave(to);
@@ -196,84 +210,6 @@
         icon.classList.toggle("ca-gov-icon-close-mark", !ok);
         icon.setAttribute("aria-label", ok ? "Pass" : "Fail");
       }
-    }
-  });
-
-  /* Dropdowns (c-enhanced-dropdown): a listbox made of divs. The chosen value
-     goes into the gym's hidden input so the form can post it. */
-  function dropParts(node) {
-    var host = closest(node, "c-enhanced-dropdown");
-    if (!host) return null;
-    return {
-      host: host,
-      box: host.querySelector(".drop"),
-      combo: host.querySelector('[role="combobox"]'),
-      items: host.querySelectorAll('.slds-listbox__item[data-option="drop"]'),
-      value: host.querySelector('[data-gym="dropdown-value"]')
-    };
-  }
-
-  function setOpen(parts, open) {
-    parts.box.classList.toggle("slds-is-open", open);
-    parts.combo.setAttribute("aria-expanded", open ? "true" : "false");
-    if (!open) for (var i = 0; i < parts.items.length; i++) parts.items[i].classList.remove("slds-has-focus1");
-  }
-
-  function focusedIndex(parts) {
-    for (var i = 0; i < parts.items.length; i++) if (parts.items[i].classList.contains("slds-has-focus1")) return i;
-    for (var j = 0; j < parts.items.length; j++) if (parts.items[j].firstElementChild.getAttribute("aria-selected") === "true") return j;
-    return -1;
-  }
-
-  function moveFocus(parts, index) {
-    for (var i = 0; i < parts.items.length; i++) parts.items[i].classList.toggle("slds-has-focus1", i === index);
-    var option = parts.items[index] && parts.items[index].firstElementChild;
-    if (option) {
-      parts.combo.setAttribute("aria-activedescendant", option.id);
-      option.scrollIntoView({ block: "nearest" });
-    }
-  }
-
-  function choose(parts, item) {
-    for (var i = 0; i < parts.items.length; i++) parts.items[i].firstElementChild.setAttribute("aria-selected", parts.items[i] === item ? "true" : "false");
-    parts.value.value = item.getAttribute("data-value");
-    parts.combo.querySelector(".slds-truncate").textContent = item.getAttribute("data-label");
-    parts.combo.classList.add("selected-option-color");
-    var announcer = parts.host.querySelector('[data-id="srAnnouncer"]');
-    if (announcer) announcer.textContent = item.getAttribute("data-label");
-    setOpen(parts, false);
-    parts.combo.focus();
-    parts.value.dispatchEvent(new Event("change", { bubbles: true }));
-  }
-
-  document.addEventListener("click", function (event) {
-    var parts = dropParts(event.target);
-    var all = document.querySelectorAll("c-enhanced-dropdown .drop.slds-is-open");
-    for (var i = 0; i < all.length; i++) if (!parts || all[i] !== parts.box) setOpen(dropParts(all[i]), false);
-    if (!parts) return;
-    var item = closest(event.target, '.slds-listbox__item[data-option="drop"]');
-    if (item) return choose(parts, item);
-    if (closest(event.target, '[role="combobox"]')) setOpen(parts, !parts.box.classList.contains("slds-is-open"));
-  });
-
-  document.addEventListener("keydown", function (event) {
-    if (!closest(event.target, '[role="combobox"]')) return;
-    var parts = dropParts(event.target);
-    if (!parts) return;
-    var open = parts.box.classList.contains("slds-is-open");
-    var at = focusedIndex(parts);
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      if (!open) setOpen(parts, true);
-      var step = event.key === "ArrowDown" ? 1 : -1;
-      moveFocus(parts, Math.max(0, Math.min(parts.items.length - 1, at + (open || at === -1 ? step : 0))));
-    } else if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      if (open && at >= 0) choose(parts, parts.items[at]);
-      else setOpen(parts, !open);
-    } else if (event.key === "Escape" && open) {
-      event.preventDefault();
-      setOpen(parts, false);
     }
   });
 

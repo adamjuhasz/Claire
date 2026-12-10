@@ -79,33 +79,75 @@ describe("SDI Online profile", () => {
     await loginAs(t, MAYA);
     const b = t.browser;
     const account = t.ep.state.accounts[0]!;
+    const hash = await b.apex<string>("Utility.encodeEmail", { userEmail: MAYA.email });
     await b.goto("/myedd/s/scpprofile");
-    await b.click('[aria-label="Change Security Question"]');
-    expect(b.h1()).toBe("Change Security Question");
-    await b.submit({ answer: "abc" }); // nothing picked in the dropdown
-    expect(b.fieldErrors()).toEqual({ question: "Select a security question from the list.", answer: "Answer must include 4 to 60 characters." });
-    await b.submit({ question: "In what city did your parents meet?", answer: "Fresno" });
-    expect(b.h1()).toBe("Security Question Saved");
-    expect(account.securityQuestion).toEqual({ question: "In what city did your parents meet?", answer: "Fresno" });
+    // Both "Change" links open Lightning pages; these are the calls those pages make.
+    const link = (label: string) => b.doc.querySelector(`[aria-label="Change ${label}"]`)?.getAttribute("data-gym-href");
+    expect(link("Security Question")).toBe(`/myedd/s/securityquestion?language=en_US&userEmail=${hash}#updateSec`);
+    expect(link("Login Verification")).toBe(`/myedd/s/securityquestion?language=en_US&show=auth&userEmail=${hash}&navToProfile=true&oldFactorEnrolled=Email`);
+
+    const question = "In what city did your parents meet?";
+    const before = account.securityQuestion;
+    const change = (answer: string) => b.apex("MFASecurityQuestion.changeSecurityQuestion", { userId: hash, question, answer, password: "x" });
+    expect(await change("parents")).toEqual({
+      status: "error",
+      errorBody: [{ errorSummary: "securityAnswer: The security question answer is too weak, answer must not be part of the question" }],
+    });
+    account.password = "Juniper2026Rain";
+    expect(await change("Juniper2026Rain")).toEqual({ status: "error", errorBody: [{ errorSummary: "securityAnswer: The field cannot be your username" }] });
+    account.password = MAYA.password;
+    expect(account.securityQuestion).toEqual(before);
+    expect(await change("Fresno")).toEqual({ status: "success", securityQuestion: question });
+    expect(account.securityQuestion).toEqual({ question, answer: "Fresno" });
+
+    const enroll = (phoneNumber: string) => b.apex<string>("EnrollmentMFA.enrollSMS", { userId: hash, factorType: "sms", phoneNumber });
+    expect(await enroll("(110) 555-0142")).toBe("sms_not_requested"); // no such area code
+    const factorId = await enroll("(510) 555-0142");
+    expect(factorId).toBe("sms" + account.id);
+    expect(t.ep.state.mail.at(-1)).toMatchObject({ channel: "sms", to: "5105550142" });
+    expect(await enroll("(510) 555-0142")).toBe("wait_30sec");
+    const activate = (passCode: string) => b.apex<string>("EnrollmentMFA.activateFactor", { userId: hash, factorId, passCode });
+    expect(await activate("000000")).toBe("Invalid Passcode/Answer");
+    expect(await b.apex("EnrollmentMFA.resendCode", { userId: hash, factorId, factorType: "sms" })).toContain("wait 30 seconds");
+    t.ep.advanceTo(new Date(t.ep.nowMs() + 31_000));
+    const first = codeFrom(t.ep, "sms");
+    expect(await b.apex("EnrollmentMFA.resendCode", { userId: hash, factorId, factorType: "sms" })).toBe("STAGED");
+    expect(await activate(first)).toBe("Invalid Passcode/Answer"); // the first code died with the resend
+    expect(account.verification).toEqual({ method: "email" });
+    expect(await activate(codeFrom(t.ep, "sms"))).toBe("ACTIVE");
+    expect(account.verification).toEqual({ method: "text", phone: "5105550142" });
+    expect(await activate("123456")).toBe("Not Activated"); // nothing is waiting any more
 
     await b.goto("/myedd/s/scpprofile");
-    await b.click('[aria-label="Change Login Verification"]');
-    expect(b.h1()).toBe("Set Up Login Verification");
-    await b.click("Text Message");
-    expect(b.h1()).toBe("Set Up Text Verification");
-    await b.submit({ phone: "555" });
-    expect(b.fieldErrors()).toEqual({ phone: "Enter a 10-digit phone number." });
-    await b.submit({ phone: "(510) 555-0142" });
-    expect(b.h1()).toBe("Enter Verification Code");
-    expect(b.text()).toContain("We texted a verification code to ***-***-0142.");
-    await b.submit({ "Verification Code": "000000" });
-    expect(b.card("errorCard")?.header).toBe("Incorrect Code");
-    await b.click("Text again");
-    await b.submit({ "Verification Code": codeFrom(t.ep, "sms") });
-    expect(b.h1()).toBe("Login Verification Confirmed");
-    expect(account.verification).toEqual({ method: "text", phone: "5105550142" });
-    // That the next login then challenges by text is covered by the Playwright
-    // login suite, which drives the real myEDD login component.
+    expect(b.text()).toContain("Text Message to ***-***-0142");
+    expect(link("Login Verification")).toContain("oldFactorEnrolled=Email_Text%20Message");
+    // "Use my email instead." on the choice screen comes back with this mark: codes go to email again.
+    await b.goto(`/myedd/s/scpprofile?language=en_US&userEmail=${hash}&navToProfile=true`);
+    expect(account.verification).toEqual({ method: "email" });
+    expect(b.path).toBe("/myedd/s/scpprofile");
+    // That the next login then challenges by text or email is covered by the Playwright
+    // suite, which drives the real myEDD components.
+  });
+
+  it("keeps the setup calls for the logged-in account only", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    const b = t.browser;
+    await b.goto("/myedd/s/login");
+    const hash = await b.apex<string>("Utility.encodeEmail", { userEmail: MAYA.email });
+    const refused = { message: "Script-thrown exception" };
+    expect(await b.apex("MFASecurityQuestion.checkSecurityQuestion", { email: MAYA.email })).toEqual(refused);
+    expect(await b.apex("MFASecurityQuestion.changeSecurityQuestion", { userId: hash, question: "In what city did your parents meet?", answer: "Fresno" })).toEqual(refused);
+    expect(await b.apex("EnrollmentMFA.enrollSMS", { userId: hash, factorType: "sms", phoneNumber: "(510) 555-0142" })).toEqual(refused);
+    expect(await b.apex("MFAChallenge.isGuestUser")).toBe(true);
+    await b.goto("/myedd/s/securityquestion");
+    expect(b.path).toBe("/myedd/s/login");
+
+    await loginAs(t, MAYA);
+    expect(await b.apex("MFAChallenge.isGuestUser")).toBe(false);
+    expect(await b.apex("MFASecurityQuestion.checkSecurityQuestion", { email: MAYA.email })).toMatchObject({ securityQuestion: MAYA.securityQuestion.question, recoveryQuestionStatus: true });
+    // Another account's hash is refused even with a session.
+    const other = await b.apex<string>("Utility.encodeEmail", { userEmail: "someone.else@example.com" });
+    expect(await b.apex("EnrollmentMFA.enrollSMS", { userId: other, factorType: "sms", phoneNumber: "(510) 555-0142" })).toEqual(refused);
   });
 });
 

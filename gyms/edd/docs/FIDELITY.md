@@ -67,7 +67,7 @@ The real myEDD is a script-driven app: Lightning Web Components inside a Salesfo
 
 ### Pages that run as real Lightning components
 
-**Log In** (`/myedd/s/login`), **Create Your Account / Check Your Email** (`/myedd/s/scpregistration`) the **verification code step** (`/myedd/s/scpmfachallenge`: Protect Your Account, Enter Verification Code, Verification Code Expired), **Account Locked** (`/myedd/s/scpaccountlocked`), **Session Timeout** (`/myedd/s/scpsessiontimeout`) and **Something Went Wrong** (`/myedd/s/unknown-error`).
+**Log In** (`/myedd/s/login`), **Create Your Account / Check Your Email** (`/myedd/s/scpregistration`), the **verification code step** (`/myedd/s/scpmfachallenge`: Protect Your Account, Enter Verification Code, Verification Code Expired), the **security question** (`/myedd/s/securityquestion`: Set Up or Change Security Question, Security Question Saved, Set Up Login Verification), **login verification setup** (`/myedd/s/enrollmfa`: phone number, code, confirmed, expired), **Account Locked** (`/myedd/s/scpaccountlocked`), **Session Timeout** (`/myedd/s/scpsessiontimeout`) and **Something Went Wrong** (`/myedd/s/unknown-error`).
 
 - The page is the Experience Cloud shell with one root component mounted in it. The components are compiled with Salesforce's open-source LWC compiler from source in `myedd-app/modules/`, written to give the live components' markup, public methods, events, messages and flow.
 - There is no `<form>`, links have no real `href`, and nothing is marked `data-gym` except the simulation banner. Script reads the fields and calls the backend at `/myedd/apex/<Class.method>`, with the live method names and answer shapes.
@@ -80,7 +80,7 @@ How these were checked:
 | --- | --- | --- |
 | `tests/myedd-ui.test.ts`, DOM outline | Every element, class and attribute under the root component against a saved live page (`tests/fixtures/myedd/*.outline.txt`) | Create Your Account and Check Your Email match element for element |
 | `scripts/layout-diff.ts` | Each element's box and 24 computed styles against the saved live page, rendered with none of its scripts | No difference on either screen (229 and 116 elements, 1280 px wide) |
-| `tests/myedd-ui.test.ts`, behaviour | Validation messages, the password checklist, account creation, resend, duplicate and Gmail rules, language switch, login outcomes, sending, resending and checking a code | Follows the archived component code |
+| `tests/myedd-ui.test.ts`, behaviour | Validation messages, the password checklist, account creation, resend, duplicate and Gmail rules, language switch, login outcomes, sending, resending and checking a code, saving a security question, setting up a text or a call | Follows the archived component code |
 
 Only the registration screens have a saved live copy. The other pages take their templates, stylesheets and logic from the archived components, so their outline and layout are not yet checked against the live page.
 
@@ -91,13 +91,28 @@ The verification step, as the live components run it:
 - A wrong code redraws the form under an "Incorrect Code" card. Resend opens a dialog ("Email Resent", or "Email Already Sent" when asked too soon).
 - The page keeps the sent factor in `localStorage`, so a reload on `#code` stays on the code screen.
 
+First-login setup, as the live components run it:
+
+- An account with no security question is sent to `/securityquestion#squestion` after its code. The page checks the answer itself (4 to 60 characters, letters, digits and spaces only); the sign-in service also refuses an answer taken from the question or equal to the password. Saving moves to `#success`, and "Continue" to `#auth`.
+- `#auth` is the choice of how codes are sent. The live component names the "Text Message" button `phone` and the "Phone Call" button `text`. "Use my email instead." makes no call: codes stay on email and the page goes to myEDD Home.
+- `/enrollmfa?enroll=text|phone` takes the phone number, formatting it as it is typed. A sent code moves to `#smscode` or `#callcode`, a confirmed one to `#success`.
+- The page keeps its own clocks: it will not ask for another code within 30 seconds, and a code entered more than five minutes after it was sent shows "Verification Code Expired" (`#expired`). The service gives a late code and a wrong code the same answer.
+- With verification codes switched off for the episode, login goes to `/securityquestion#mfacheck`, which saves the question and goes straight to Home.
+- My Profile opens the same pages: the question form with "update" in its address, and the choice screen with `navToProfile=true`. Both then show the site menu.
+
 Known stand-ins on these pages:
 
 - Logos, the favicon, the login illustration and three small icons are shapes drawn for the gym. The header mark keeps the live image's 150 by 85 frame so it takes the same room.
 - The four `data-item-id` values in each page shell and the name each shell announces, except on registration, which uses the live values. Also the address stamp of the login image folder.
 - Factor ids, state tokens and session tokens are the gym's own. The wait before another code can be sent (5 seconds by email, 30 by text or call) follows the messages the live page looks for.
 - Three wrong codes lock the account for an hour. The live page has a "User Locked" outcome; how many tries it takes is not published.
-- The verification page's session timer is set to 30 minutes, the registration page's value. The live setting for this page is not known.
+- The session timer on the verification, security question and setup pages is set to 30 minutes, the registration page's value. The live settings for these pages are not known.
+- After login the live site sends the browser through its sign-in service with a session token and on to Home. The gym's hop is `/myedd/s/sso?sessionToken=...`, which redirects to Home.
+- The security question list, and its English-only wording. The rule for an answer that is "your email or password" is the gym's reading of the live message.
+- A phone number whose area code starts with 0 or 1 is refused by the service, which lands on Something Went Wrong. What the live service refuses is not known.
+- Wrong setup codes never lock anything. The live page has a locked page for this (`/enroll-verification-locked`) that was not archived.
+- "Change Security Question" stands alone as a page and returns to My Profile when it saves. On the live site My Profile holds that form, and asks for the password first. The gym checks the session instead.
+- "Use my email instead." from My Profile returns with `navToProfile=true`, and the gym's profile then drops the phone. What the live profile does with that mark is not known.
 - The list of blocked email domains (the live list is not public).
 - The token that stands for an email in an address (`userEmail=`) is the gym's own encoding.
 - Text is English only. The language menu reloads the page with the chosen code, as the live one does.
@@ -106,7 +121,7 @@ Known stand-ins on these pages:
 
 ### Pages still rendered on the server
 
-Security question, verification setup, forgot and reset password, Home and My Profile. They use the real paths, component tags, classes, field names, `data-id` hooks and error wording, as set out with evidence grades in [research/07_real_dom.md](research/07_real_dom.md). `tests/myedd-dom.test.ts` pins the selectors that were seen on the live pages.
+Forgot and reset password, Home and My Profile. They use the real paths, component tags, classes, field names, `data-id` hooks and error wording, as set out with evidence grades in [research/07_real_dom.md](research/07_real_dom.md). `tests/myedd-dom.test.ts` pins the selectors that were seen on the live pages.
 
 Because these render on the server, they add a few things the real pages do not have. Each one is marked with a `data-gym` attribute, so an agent that relies on one can be caught:
 
@@ -114,7 +129,7 @@ Because these render on the server, they add a few things the real pages do not 
 | --- | --- |
 | `<form method="post" data-gym="form">` around each screen | The real pages have no `<form>`; script sends the fields |
 | `data-gym-href` and `data-gym-post` on links and link-like buttons | Real anchors have no `href`. `site.js` follows these; a click works the same as on the real site |
-| `<input type="hidden" data-gym="dropdown-value">` in each dropdown | Carries the picked option in the form post |
+| `data-gym-seed-*` on My Profile | The Lightning pages read who is logged in from `sessionStorage`, which login fills for its own tab. My Profile fills it again so its "Change" links work in a tab opened later |
 | `<template data-gym="leaving-modal">` | The "Leaving myEDD" dialog exists only while open, as on the real site |
 
 Ids end in a number, as on the real site (`email-input-1-7`). Match ids by prefix.
@@ -123,8 +138,6 @@ Guessed or simplified parts of these pages:
 
 - The My Profile page layout, its `c-scp-profile` tag and the Home page's `c-scp-home` tag. Only parts of these pages were archived.
 - Field names on the change-password screen (`current-password`, `new-password`, `confirm-new-password`). The last two are real on the reset screen.
-- Resend notices show as cards on the page; the real site may use a dialog.
-- The verification method choice sits on `/enrollmfa`; on the real site the first choice is part of the security question component.
 - Choosing a service opens SDI Online in the same tab.
 - These pages use the gym's older stylesheet, not the live ones.
 

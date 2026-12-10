@@ -20,7 +20,7 @@ PORT=4020 EDD_GYM_SCENARIO=pfl-father-bonding pnpm gym
 
 A browser that was never tied to an episode lands in a default one, so you can click around by hand straight away.
 
-The myEDD pages use the real site's paths and markup: `/myedd/s/scpregistration`, `c-scp-login`, `input[name="Login password"]`, `div[data-id="errorCard"]` and so on. Log In, Create Your Account, the verification code step and the status pages (account locked, session timeout, error) run as real Lightning Web Components with the live site's stylesheets; the other myEDD pages still render on the server and mark what they add with `data-gym`. See [docs/FIDELITY.md](docs/FIDELITY.md), "myEDD markup".
+The myEDD pages use the real site's paths and markup: `/myedd/s/scpregistration`, `c-scp-login`, `input[name="Login password"]`, `div[data-id="errorCard"]` and so on. Log In, Create Your Account, the verification code step, the security question, login verification setup and the status pages (account locked, session timeout, error) run as real Lightning Web Components with the live site's stylesheets; the other myEDD pages (forgot password, Home, My Profile) still render on the server and mark what they add with `data-gym`. See [docs/FIDELITY.md](docs/FIDELITY.md), "myEDD markup".
 
 After changing anything under `myedd-app/`, run `pnpm build:myedd` to rebuild `src/public/myedd/app.js`. `tests/myedd-ui.test.ts` drives these pages in Chromium through Playwright and skips where no browser is installed. To compare a page with a saved copy of the live one, see the notes at the top of `scripts/layout-diff.ts`.
 

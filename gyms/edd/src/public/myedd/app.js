@@ -3474,11 +3474,11 @@
   }
   function flattenStylesheets(stylesheets) {
     const list = [];
-    for (const stylesheet24 of stylesheets) {
-      if (!isArray$1(stylesheet24)) {
-        list.push(stylesheet24);
+    for (const stylesheet27 of stylesheets) {
+      if (!isArray$1(stylesheet27)) {
+        list.push(stylesheet27);
       } else {
-        list.push(...flattenStylesheets(stylesheet24));
+        list.push(...flattenStylesheets(stylesheet27));
       }
     }
     return list;
@@ -5292,16 +5292,16 @@ ${stack}`;
     const content = [];
     let root;
     for (let i2 = 0; i2 < stylesheets.length; i2++) {
-      let stylesheet24 = stylesheets[i2];
-      if (isArray$1(stylesheet24)) {
-        ArrayPush$1.apply(content, evaluateStylesheetsContent(stylesheet24, stylesheetToken, vm));
+      let stylesheet27 = stylesheets[i2];
+      if (isArray$1(stylesheet27)) {
+        ArrayPush$1.apply(content, evaluateStylesheetsContent(stylesheet27, stylesheetToken, vm));
       } else {
         if (false) {
-          checkVersionMismatch(stylesheet24, "stylesheet");
-          stylesheet24 = getStyleOrSwappedStyle(stylesheet24);
+          checkVersionMismatch(stylesheet27, "stylesheet");
+          stylesheet27 = getStyleOrSwappedStyle(stylesheet27);
         }
-        const isScopedCss = isTrue(stylesheet24[KEY__SCOPED_CSS]);
-        const isNativeOnlyCss = isTrue(stylesheet24[KEY__NATIVE_ONLY_CSS]);
+        const isScopedCss = isTrue(stylesheet27[KEY__SCOPED_CSS]);
+        const isNativeOnlyCss = isTrue(stylesheet27[KEY__NATIVE_ONLY_CSS]);
         const { renderMode, shadowMode } = vm;
         if (lwcRuntimeFlags.DISABLE_LIGHT_DOM_UNSCOPED_CSS && !isScopedCss && renderMode === 0) {
           logError("Unscoped CSS is not supported in Light DOM in this environment. Please use scoped CSS (*.scoped.css) instead of unscoped CSS (*.css). See also: https://sfdc.co/scoped-styles-light-dom");
@@ -5322,10 +5322,10 @@ ${stack}`;
         if (isNativeOnlyCss && renderMode === 1 && shadowMode === 1) {
           cssContent = "/* ignored native-only CSS */";
         } else {
-          cssContent = stylesheet24(scopeToken, useActualHostSelector, useNativeDirPseudoclass);
+          cssContent = stylesheet27(scopeToken, useActualHostSelector, useNativeDirPseudoclass);
         }
         if (false) {
-          linkStylesheetToCssContentInDevMode(stylesheet24, cssContent);
+          linkStylesheetToCssContentInDevMode(stylesheet27, cssContent);
         }
         ArrayPush$1.call(content, cssContent);
       }
@@ -5377,8 +5377,8 @@ ${stack}`;
     const { renderMode, shadowMode, renderer: { insertStylesheet: insertStylesheet2 } } = vm;
     if (renderMode === 1 && shadowMode === 1) {
       for (let i2 = 0; i2 < stylesheets.length; i2++) {
-        const stylesheet24 = stylesheets[i2];
-        insertStylesheet2(stylesheet24, void 0, getOrCreateAbortSignal(stylesheet24));
+        const stylesheet27 = stylesheets[i2];
+        insertStylesheet2(stylesheet27, void 0, getOrCreateAbortSignal(stylesheet27));
       }
     } else if (vm.hydrated) {
       return ArrayMap.call(stylesheets, createInlineStyleVNode);
@@ -5386,8 +5386,8 @@ ${stack}`;
       const root = getNearestNativeShadowComponent(vm);
       const target = isNull(root) ? void 0 : root.shadowRoot;
       for (let i2 = 0; i2 < stylesheets.length; i2++) {
-        const stylesheet24 = stylesheets[i2];
-        insertStylesheet2(stylesheet24, target, getOrCreateAbortSignal(stylesheet24));
+        const stylesheet27 = stylesheets[i2];
+        insertStylesheet2(stylesheet27, target, getOrCreateAbortSignal(stylesheet27));
       }
     }
     return null;
@@ -8383,10 +8383,10 @@ ${stack}`;
       };
     }
   }
-  function warnOnStylesheetFunctionMutation(stylesheet24) {
+  function warnOnStylesheetFunctionMutation(stylesheet27) {
     for (const prop of STYLESHEET_PROPS) {
-      let value = stylesheet24[prop];
-      defineProperty(stylesheet24, prop, {
+      let value = stylesheet27[prop];
+      defineProperty(stylesheet27, prop, {
         enumerable: true,
         configurable: true,
         get() {
@@ -8416,21 +8416,21 @@ ${stack}`;
   function traverseStylesheets(stylesheets, callback) {
     callback(stylesheets);
     for (let i2 = 0; i2 < stylesheets.length; i2++) {
-      const stylesheet24 = stylesheets[i2];
-      if (isArray$1(stylesheet24)) {
-        traverseStylesheets(stylesheet24, callback);
+      const stylesheet27 = stylesheets[i2];
+      if (isArray$1(stylesheet27)) {
+        traverseStylesheets(stylesheet27, callback);
       } else {
-        callback(stylesheet24);
+        callback(stylesheet27);
       }
     }
   }
-  function trackMutations(tmpl28) {
-    if (!isUndefined$1(tmpl28.stylesheets)) {
-      trackStylesheetsMutation(tmpl28.stylesheets);
+  function trackMutations(tmpl31) {
+    if (!isUndefined$1(tmpl31.stylesheets)) {
+      trackStylesheetsMutation(tmpl31.stylesheets);
     }
     for (const prop of TEMPLATE_PROPS) {
-      let value = tmpl28[prop];
-      defineProperty(tmpl28, prop, {
+      let value = tmpl31[prop];
+      defineProperty(tmpl31, prop, {
         enumerable: true,
         configurable: true,
         get() {
@@ -8444,8 +8444,8 @@ ${stack}`;
         }
       });
     }
-    const originalDescriptor = getOwnPropertyDescriptor$1(tmpl28, "stylesheetTokens");
-    defineProperty(tmpl28, "stylesheetTokens", {
+    const originalDescriptor = getOwnPropertyDescriptor$1(tmpl31, "stylesheetTokens");
+    defineProperty(tmpl31, "stylesheetTokens", {
       enumerable: true,
       configurable: true,
       get: originalDescriptor.get,
@@ -8457,8 +8457,8 @@ ${stack}`;
       }
     });
   }
-  function addLegacyStylesheetTokensShim(tmpl28) {
-    defineProperty(tmpl28, "stylesheetTokens", {
+  function addLegacyStylesheetTokensShim(tmpl31) {
+    defineProperty(tmpl31, "stylesheetTokens", {
       enumerable: true,
       configurable: true,
       get() {
@@ -8476,19 +8476,19 @@ ${stack}`;
       }
     });
   }
-  function freezeTemplate(tmpl28) {
+  function freezeTemplate(tmpl31) {
     if (lwcRuntimeFlags.ENABLE_FROZEN_TEMPLATE) {
-      freeze(tmpl28);
-      if (!isUndefined$1(tmpl28.stylesheets)) {
-        deepFreeze(tmpl28.stylesheets);
+      freeze(tmpl31);
+      if (!isUndefined$1(tmpl31.stylesheets)) {
+        deepFreeze(tmpl31.stylesheets);
       }
     } else {
-      addLegacyStylesheetTokensShim(tmpl28);
+      addLegacyStylesheetTokensShim(tmpl31);
       if (false) {
-        trackMutations(tmpl28);
+        trackMutations(tmpl31);
       } else {
         onReportingEnabled(() => {
-          trackMutations(tmpl28);
+          trackMutations(tmpl31);
         });
       }
     }
@@ -8519,20 +8519,20 @@ ${stack}`;
     return element;
   }
   function createConstructableStylesheet(content) {
-    const stylesheet24 = new CSSStyleSheet();
-    stylesheet24.replaceSync(content);
-    return stylesheet24;
+    const stylesheet27 = new CSSStyleSheet();
+    stylesheet27.replaceSync(content);
+    return stylesheet27;
   }
   function insertConstructableStylesheet(content, target, cacheData, signal) {
     const { adoptedStyleSheets } = target;
-    const { stylesheet: stylesheet24 } = cacheData;
-    adoptedStyleSheets.push(stylesheet24);
+    const { stylesheet: stylesheet27 } = cacheData;
+    adoptedStyleSheets.push(stylesheet27);
     if (false) {
       if (isUndefined$1(signal)) {
         throw new Error("Expected AbortSignal to be defined in dev mode");
       }
       signal.addEventListener("abort", () => {
-        adoptedStyleSheets.splice(adoptedStyleSheets.indexOf(stylesheet24), 1);
+        adoptedStyleSheets.splice(adoptedStyleSheets.indexOf(stylesheet27), 1);
         stylesheetCache.delete(content);
       });
     }
@@ -9847,6 +9847,15 @@ ${stack}`;
   var getUserId = (p) => call("SelfRegistration.getUserId", p);
   var getSecurityQuestionUser = (p) => call("MFASecurityQuestion.getUser", p);
   var createUserLockedOutTransaction = (p) => call("Utility.createUserLockedOutTransaction", p);
+  var enrollSecurityQuestion = (p) => call("MFASecurityQuestion.enrollSecurityQuestion", p);
+  var changeSecurityQuestion = (p) => call("MFASecurityQuestion.changeSecurityQuestion", p);
+  var checkSecurityQuestion = (p) => call("MFASecurityQuestion.checkSecurityQuestion", p);
+  var getOktaSecQuestionSettingsByLanguage = (p) => call("MFASecurityQuestion.getOktaSecQuestionSettingsByLanguage", p);
+  var isGuestUser = () => call("MFAChallenge.isGuestUser", {});
+  var decodePassword = (p) => call("Utility.decodePassword", p);
+  var enrollSMS = (p) => call("EnrollmentMFA.enrollSMS", p);
+  var activateFactor = (p) => call("EnrollmentMFA.activateFactor", p);
+  var resendCode = (p) => call("EnrollmentMFA.resendCode", p);
 
   // myedd-app/modules/c/nav/nav.js
   var SITE_BASE = "/myedd";
@@ -10190,7 +10199,56 @@ ${stack}`;
     Account_Locked: "Account Locked",
     Reset_Password_Title_Header: "Reset Your Password",
     Session_Timeout: "Session Timeout",
-    Session_Timeout_Content: "Your session expired due to inactivity. Any unsaved information was lost."
+    Session_Timeout_Content: "Your session expired due to inactivity. Any unsaved information was lost.",
+    Answer_Field_Label: "Answer",
+    Card_Body_Msg: "The verification code you entered is incorrect. Check the code and try again.",
+    Enroll_Set_Up_By_Voice_Call: "Set Up Phone Call Verification",
+    Enroll_Set_Up_Text_Verification: "Set Up Text Verification",
+    Enroll_page_body_msg: "We will text you a verification code, which <b>expires in 5 minutes.</b><br><br/>Message and data rates may apply.",
+    Enroll_text_button: "Text Code",
+    Enroll_verify_identity_header: "Verification Code Expired",
+    Enroll_voice_body_msg: "We will call you with a verification code, which <b>expires in 5 minutes.</b>",
+    Enroll_voice_call_button: "Call My Phone",
+    Enrollment_Verified_Text: "You successfully set up a text message as your login verification.\n            <br/><br/>\n            Next, go to myEDD and select the service you are looking for.",
+    Enrollment_verify_body: "You successfully set up a phone call as your login verification.<br/><br/>Next, go to myEDD and select the service you are looking for.",
+    Enrollment_verify_header: "Login Verification Confirmed",
+    Enter_Phone_Number: "Enter a 10-digit phone number.",
+    Enter_Valid_Phone_Number: "Enter a valid phone number.",
+    Expired_Page_Text_Again_Button: "Text Again",
+    MFAEnrollment_Call_Code_Expired_Message: "We're sorry, your verification code expired. We can call with a new code.",
+    MFAEnrollment_Text_Code_Expired_Message: "We're sorry, your verification code expired. We can text a new code.",
+    Or: "&nbsp;or&nbsp;",
+    Phone_Number: "Phone Number",
+    Security_Layer_Security_Question: "Set Up Security Question",
+    Security_Layer_Security_Question_Update: "Change Security Question",
+    Security_Question: "Security Question",
+    Security_Question_Continue_Button: "Continue",
+    Security_Question_Error_Button: "Set Up Security Question",
+    Security_Question_Error_Message_Body: `We're working to fix the problem. Please try setting up your security question later or call <span style="white-space: nowrap;">1-833-876-9333.</span>`,
+    Security_Question_Error_Question: "Answer cannot include part of the security question.",
+    Security_Question_Error_Username: "Answer cannot include your email or password.",
+    Security_Question_Success_Header_Message: "Security Question Saved",
+    Security_Question_Success_Message_Body: "Your security question was successfully saved. <br/><br/> Next, set up your login verification.",
+    Security_Question_Title: "Select a security question and enter your answer.",
+    Security_phone_call_button: "Phone Call",
+    Security_set_up_later: "Use my email instead.",
+    Security_set_up_login: "Set Up Login Verification",
+    Security_set_up_login_message: "To protect your account, we will send you a verification code every time you log in. Select your login verification option. You can change this option at any time.",
+    Security_text_message_button: "Text Message",
+    Select_a_question: "Select a question",
+    Text_again: "Text again",
+    Validate_Answer_Field: "Answer must include 4 to 60 characters.",
+    Validate_Security_Question: "Select a security question from the list.",
+    Validate_Special_Character_Answer: "Answer cannot include accents or special characters.",
+    Verify_Enter_The_Code_You_Received: "Enter Verification Code",
+    Verify_Page_Append_Txt: "&nbsp;or&nbsp;",
+    Verify_Success_button: "myEDD Home",
+    Verify_call_body_msg: "We called ***-***-0 with a verification code. This code expires in 5 minutes.",
+    enroll_verification_code: "Verification Code",
+    enroll_verification_option: "Choose another verification option.",
+    enroll_verify_code_sms_body: "We texted a verification code to ***-***-0. This code expires in 5 minutes.",
+    enroll_verify_code_sms_header: "Enter Verification Code",
+    text_a_different_number: "text a different number."
   };
 
   // myedd-app/modules/c/navigation/navigation.js
@@ -16185,6 +16243,2274 @@ ${stack}`;
   });
   var scpSessionTimeout_default3 = __lwc_component_class_internal27;
 
+  // myedd-app/modules/c/securityQuestion/securityQuestion.css
+  function stylesheet24(token, useActualHostSelector, useNativeDirPseudoclass) {
+    var shadowSelector = token ? "[" + token + "]" : "";
+    var hostSelector = token ? "[" + token + "-host]" : "";
+    var suffixToken = token ? "-" + token : "";
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}", useActualHostSelector ? ":host {" : hostSelector + " {", "display: grid;grid-template-rows: auto 1fr auto;grid-template-columns: 100%;min-height: 100vh;min-height: 100svh;}.button-padding", shadowSelector, " {padding-top: 25px;padding-bottom: 25px;}.absolute-full", shadowSelector, " {position: absolute;width: 100%;}.pe-2", shadowSelector, " {padding-right: 0.5rem;}@media only screen and (min-width : 1200px) {.pe-2", shadowSelector, " {padding-right: 0.5rem;}}"].join("");
+  }
+  var securityQuestion_default = [stylesheet24];
+
+  // myedd-app/modules/c/securityQuestion/securityQuestion.html
+  var $fragment127 = parseFragment`<a href="javascript:void(0)" class="skip-link${0}"${2}>Skip to Main Content</a>`;
+  var $fragment219 = parseFragment`<div${3}><h1 class="edd-mr-bottom comp-header${0}" data-id="skip-content"${2}>${"t2"}</h1></div>`;
+  var $fragment315 = parseFragment`<div${3}><h1 class="edd-mr-bottom comp-header${0}" data-id="skip-content"${2}>${"t2"}</h1></div>`;
+  var $fragment49 = parseFragment`<p class="intro-text edd-mr-bottom${0}"${2}>${"t1"}</p>`;
+  var $fragment59 = parseFragment`<p class="req-text edd-mr-bottom${0}"${2}><span class="edd-required fw-bold${0}"${2}>*</span>${"t3"}</p>`;
+  var $fragment69 = parseFragment`<span class="required-label${0}"${2}>*</span>`;
+  var $fragment77 = parseFragment`<p class="edd-alert-texts text-danger d-flex d-none${0}"${"a0:id"}${2}><span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span>${"t2"}</p>`;
+  var $fragment85 = parseFragment`<div class="form-element edd-mr-bottom${0}"${2}><button type="submit" class="edd-btn edd-btn-primary btn-sm${0}"${2}>${"t2"}</button></div>`;
+  var $fragment94 = parseFragment`<a href="javascript:void(0)" class="body-text${0}"${2}>${"t1"}</a>`;
+  var stc024 = {
+    classMap: {
+      "container-fluid": true,
+      "main-content": true
+    },
+    key: 3
+  };
+  var stc124 = {
+    classMap: {
+      "row": true,
+      "justify-content-md-center": true,
+      "edd-body": true
+    },
+    key: 4
+  };
+  var stc216 = {
+    classMap: {
+      "col": true,
+      "col-lg-6": true,
+      "center-div": true
+    },
+    key: 5
+  };
+  var stc316 = {
+    classMap: {
+      "left-div-form": true
+    },
+    key: 6
+  };
+  var stc416 = {
+    classMap: {
+      "container": true
+    },
+    key: 7
+  };
+  var stc515 = {
+    classMap: {
+      "absolute-full": true
+    },
+    props: {
+      "variant": "brand",
+      "alternativeText": "Loading...",
+      "size": "medium"
+    },
+    key: 8
+  };
+  var stc611 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 11
+  };
+  var stc710 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 20
+  };
+  var stc88 = {
+    classMap: {
+      "form-element": true,
+      "edd-mr-bottom": true
+    },
+    key: 21
+  };
+  var stc95 = {
+    classMap: {
+      "form-group": true
+    },
+    key: 22
+  };
+  var stc104 = {
+    classMap: {
+      "form-element": true,
+      "edd-mr-bottom": true,
+      "selectQuestion-combo": true
+    },
+    key: 23
+  };
+  var stc1110 = {
+    "data-id": "dropdown"
+  };
+  var stc125 = {
+    classMap: {
+      "form-element": true,
+      "edd-mr-bottom": true
+    },
+    key: 25
+  };
+  var stc134 = {
+    "form-control-label": true
+  };
+  var stc144 = {
+    "form-control": true,
+    "edd-input": true
+  };
+  var stc154 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 34
+  };
+  var stc164 = {
+    classMap: {
+      "btn-row": true,
+      "edd-mr-bottom": true,
+      "w-max-content": true
+    },
+    key: 36
+  };
+  var stc174 = {
+    "edd-btn": true,
+    "p-0": true
+  };
+  var stc184 = {
+    "edd-btn": true,
+    "button-padding": true,
+    "p-0": true
+  };
+  function tmpl28($api, $cmp, $slotset, $ctx) {
+    const { b: api_bind, sp: api_static_part, st: api_static_fragment, c: api_custom_element, h: api_element, d: api_dynamic_text, gid: api_scoped_id, t: api_text } = $api;
+    const { _m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7, _m8, _m9, _m10, _m11, _m12 } = $ctx;
+    return [api_static_fragment($fragment127, 1, [api_static_part(0, {
+      on: _m1 || ($ctx._m1 = {
+        "click": api_bind($cmp.handleSkipLink)
+      })
+    }, null)]), api_custom_element("c-global-header", globalHeader_default3, {
+      props: {
+        "navbar": $cmp.securityQuestionUpdate,
+        "pageName": "securityquestion"
+      },
+      key: 2,
+      on: _m2 || ($ctx._m2 = {
+        "trackmodal": api_bind($cmp.handleModal)
+      })
+    }), api_element("div", stc024, [api_element("div", stc124, [api_element("div", stc216, [api_element("div", stc316, [$cmp.isLoading ? api_element("div", stc416, [api_custom_element("lightning-spinner", spinner_default3, stc515)]) : null, $cmp.showSuccessMsg ? api_custom_element("c-message", message_default3, {
+      props: {
+        "header": $cmp.label.Security_Question_Success_Header_Message,
+        "body": $cmp.label.Security_Question_Success_Message_Body,
+        "name": $cmp.label.Security_Question_Continue_Button,
+        "type": "primary",
+        "label": $cmp.label.Security_Question_Continue_Button
+      },
+      key: 9,
+      on: _m3 || ($ctx._m3 = {
+        "submit": api_bind($cmp.continueButtonClicked)
+      })
+    }) : null, $cmp.showErrorMsg ? api_custom_element("c-message", message_default3, {
+      props: {
+        "header": $cmp.label.Security_Question_Error_Message_Header,
+        "body": $cmp.label.Security_Question_Error_Message_Body,
+        "name": $cmp.label.Security_Question_Error_Button,
+        "type": "primary",
+        "label": $cmp.label.Security_Question_Error_Button
+      },
+      key: 10,
+      on: _m4 || ($ctx._m4 = {
+        "submit": api_bind($cmp.backtoSecQuestion)
+      })
+    }) : null, $cmp.secquestionVerify ? api_element("div", stc611, [$cmp.securityQuestionInitial ? api_static_fragment($fragment219, 13, [api_static_part(2, null, api_dynamic_text($cmp.label.Security_Layer_Security_Question))]) : null, $cmp.securityQuestionUpdate ? api_static_fragment($fragment315, 15, [api_static_part(2, null, api_dynamic_text($cmp.label.SecurityQuestionUpdate))]) : null, api_static_fragment($fragment49, 17, [api_static_part(1, null, api_dynamic_text($cmp.label.Security_Question_Title))]), api_static_fragment($fragment59, 19, [api_static_part(3, null, api_dynamic_text($cmp.label.requiredField))])]) : null, $cmp.secquestionVerify ? api_element("div", stc710, [api_element("div", stc88, [api_element("div", stc95, [$cmp.loadDropdown ? api_element("div", stc104, [api_custom_element("c-enhanced-dropdown", enhancedDropdown_default3, {
+      attrs: stc1110,
+      props: {
+        "selectedValue": $cmp.selectedValue,
+        "selectedLabel": $cmp.selectedLabel,
+        "errorMsg": $cmp.alertText,
+        "errorMsgFlag": $cmp.questionHasError,
+        "fieldName": $cmp.label.Security_Question,
+        "options": $cmp.showSecQuestionList
+      },
+      key: 24,
+      on: _m5 || ($ctx._m5 = {
+        "dropdownchange": api_bind($cmp.selectedValueHandler)
+      })
+    })]) : null])]), api_element("div", stc125, [api_element("label", {
+      classMap: stc134,
+      attrs: {
+        "for": api_scoped_id("secQuestInput")
+      },
+      key: 26
+    }, [$cmp.required ? api_static_fragment($fragment69, 28) : null, api_text(api_dynamic_text($cmp.label.Answer_Field_Label))]), api_element("input", {
+      classMap: stc144,
+      attrs: {
+        "id": api_scoped_id("secQuestInput"),
+        "type": "text",
+        "name": "answer",
+        "data-comp": "text-input",
+        "aria-describedby": api_scoped_id("secQuestAlert")
+      },
+      props: {
+        "value": $cmp.answerValue
+      },
+      key: 29,
+      on: _m6 || ($ctx._m6 = {
+        "input": api_bind($cmp.handleAnswerChange)
+      })
+    }), api_static_fragment($fragment77, 31, [api_static_part(0, {
+      attrs: {
+        "id": api_scoped_id("secQuestAlert")
+      }
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.alertTextAnswer))])]), api_static_fragment($fragment85, 33, [api_static_part(1, {
+      on: _m7 || ($ctx._m7 = {
+        "click": api_bind($cmp.handleSubmit)
+      })
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.label.submit))])]) : null, $cmp.showAuthenticationScreen ? api_element("div", stc154, [api_custom_element("c-message", message_default3, {
+      props: {
+        "header": $cmp.label.authentication_header,
+        "body": $cmp.label.authentication_message
+      },
+      key: 35
+    }), api_element("div", stc164, [api_custom_element("c-button", button_default3, {
+      classMap: stc174,
+      props: {
+        "name": $cmp.authenticationButtonTextName,
+        "type": $cmp.authenticationButtonType,
+        "label": $cmp.label.authentication_text_Button,
+        "icon": $cmp.authenticationButtonTextIcon,
+        "setMarginBottom": $cmp.booleanTrue
+      },
+      key: 37,
+      on: _m8 || ($ctx._m8 = {
+        "buttonclick": api_bind($cmp.textButtonClicked)
+      })
+    }), api_custom_element("c-button", button_default3, {
+      classMap: stc184,
+      props: {
+        "name": $cmp.authenticationButtonPhoneName,
+        "type": $cmp.authenticationButtonType,
+        "label": $cmp.label.authentication_phone_button,
+        "icon": $cmp.authenticationButtonPhoneIcon
+      },
+      key: 38,
+      on: _m9 || ($ctx._m9 = {
+        "buttonclick": api_bind($cmp.phoneButtonClicked)
+      })
+    })]), api_static_fragment($fragment94, 40, [api_static_part(0, {
+      on: _m11 || ($ctx._m11 = {
+        "click": api_bind($cmp.navigateToHome)
+      })
+    }, null), api_static_part(1, null, api_dynamic_text($cmp.label.authentication_setup_later_button))])]) : null])])])]), api_custom_element("c-global-footer", globalFooter_default3, {
+      key: 41,
+      on: _m12 || ($ctx._m12 = {
+        "trackmodal": api_bind($cmp.handleModal)
+      })
+    })];
+  }
+  var securityQuestion_default2 = registerTemplate(tmpl28);
+  tmpl28.stylesheets = [];
+  tmpl28.stylesheetToken = "lwc-do0o1olllh";
+  if (securityQuestion_default) {
+    tmpl28.stylesheets.push.apply(tmpl28.stylesheets, securityQuestion_default);
+  }
+  if (empty_scoped_default) {
+    tmpl28.stylesheets.push.apply(tmpl28.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl28);
+
+  // myedd-app/modules/c/securityQuestion/securityQuestion.js
+  var NOT_PLAIN = "[^a-zA-Z0-9 ]";
+  var WEAK_ANSWER = "securityAnswer: The security question answer is too weak, answer must not be part of the question";
+  var ANSWER_IS_USERNAME = "securityAnswer: The field cannot be your username";
+  var hashState2 = () => (location.hash || "").replace(/^#/, "").split("&")[0];
+  var SecurityQuestion = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this.userId = void 0;
+      this.password = void 0;
+      this.answerValue = "";
+      this.secQuestionList = [];
+      this.selectedValue = "";
+      this.required = true;
+      this.showSuccessMsg = false;
+      this.showErrorMsg = false;
+      this.alertText = void 0;
+      this.alertTextAnswer = void 0;
+      this.hashingEmail = void 0;
+      this.secquestionVerify = false;
+      this.minlength = 4;
+      this.maxlength = 60;
+      this.profileScreen = false;
+      this.securityQuestionInitial = void 0;
+      this.securityQuestionUpdate = false;
+      this.securityQuestionValue = void 0;
+      this.decodedEmail = void 0;
+      this.showAuthenticationScreen = false;
+      this.authenticationButtonTextIcon = "ca-gov-icon-chat edd-icon";
+      this.authenticationButtonPhoneIcon = " ca-gov-icon-phone edd-icon";
+      this.authenticationButtonTextName = "phone";
+      this.authenticationButtonPhoneName = "text";
+      this.authenticationButtonType = "primary";
+      this.oktaUserId = void 0;
+      this.question = void 0;
+      this.languageChosen = void 0;
+      this.runOnce = true;
+      this.secQuestion = void 0;
+      this._handler = void 0;
+      this.sessionToken = void 0;
+      this.isLoading = false;
+      this.uniqueNumber = void 0;
+      this.isModalActive = false;
+      this.storeCookieToken = void 0;
+      this.selectedLanguage = void 0;
+      this.languageMap = /* @__PURE__ */ new Map();
+      this.skipLinkTriggered = void 0;
+      this.questionHasError = false;
+      this.answerHasError = false;
+      this.secToken = void 0;
+      this.mfaToken = void 0;
+      this.loadDropdown = false;
+      this.selectedQuestionLabel = void 0;
+      this.booleanTrue = true;
+      this.label = {
+        SecurityQuestionUpdate: labels_default.Security_Layer_Security_Question_Update,
+        requiredField: labels_default.Register_Reqiured,
+        Security_Layer_Security_Question: labels_default.Security_Layer_Security_Question,
+        Security_Question_Title: labels_default.Security_Question_Title,
+        Security_Question: labels_default.Security_Question,
+        Select_a_question: labels_default.Select_a_question,
+        Answer_Field_Label: labels_default.Answer_Field_Label,
+        submit: labels_default.Registration_Submit,
+        Security_Question_Success_Header_Message: labels_default.Security_Question_Success_Header_Message,
+        Security_Question_Success_Message_Body: labels_default.Security_Question_Success_Message_Body,
+        Security_Question_Continue_Button: labels_default.Security_Question_Continue_Button,
+        Security_Question_Error_Message_Header: labels_default.Security_Question_Error_Message_Header,
+        Security_Question_Error_Message_Body: labels_default.Security_Question_Error_Message_Body,
+        Security_Question_Error_Button: labels_default.Security_Question_Error_Button,
+        authentication_phone_button: labels_default.Security_phone_call_button,
+        authentication_setup_later_button: labels_default.Security_set_up_later,
+        authentication_header: labels_default.Security_set_up_login,
+        authentication_message: labels_default.Security_set_up_login_message,
+        authentication_text_Button: labels_default.Security_text_message_button,
+        Validate_Special_Character_Answer: labels_default.Validate_Special_Character_Answer,
+        Validate_Answer_Field: labels_default.Validate_Answer_Field,
+        Validate_Security_Question: labels_default.Validate_Security_Question,
+        Security_Question_Error_Question: labels_default.Security_Question_Error_Question,
+        Security_Question_Error_Username: labels_default.Security_Question_Error_Username
+      };
+    }
+    connectedCallback() {
+      window.addEventListener("hashchange", this._handler = this.handleURLChange.bind(this));
+      this.isLoading = true;
+      const params = new URL(location.href).searchParams;
+      this.currentRecordId = params.get("userEmail");
+      this.secToken = params.get("token");
+      window.localStorage.setItem("secToken", this.secToken);
+      this.selectedLanguage = params.get("language");
+      this.encodedEmailId = `${encodeURIComponent(this.currentRecordId)}`;
+      this.hashingEmail = this.encodedEmailId;
+      const language = params.get("language");
+      this.languageChosen = language != null && language.length > 0 ? language : "en_US";
+      this.handleSupportedLanguageDetails();
+      this.loadQuestions();
+      this.handleMultipleScreens();
+      this.loadDropdown = true;
+    }
+    handleSupportedLanguageDetails() {
+      getSupportedLanguageList().then((rows) => {
+        if (rows) for (const row of rows) this.languageMap.set(row.Language_Code__c, row);
+      }).catch(() => {
+        this.navigateToUnknownerror();
+      });
+    }
+    // The list of questions, in the page's language.
+    loadQuestions() {
+      getOktaSecQuestionSettingsByLanguage({
+        languageCode: this.selectedLanguage
+      }).then((rows) => {
+        for (const row of rows) this.secQuestionList = [...this.secQuestionList, {
+          label: row.questionText,
+          value: row.questionText
+        }];
+        const picked = this.secQuestionList.find((q) => q.value === this.selectedValue);
+        this.selectedQuestionLabel = picked ? picked.label : null;
+      }).catch(() => {
+        this.navigateToUnknownerror();
+      });
+    }
+    handleMultipleScreens() {
+      const state = hashState2();
+      if (state == "success" || state == "error") {
+        this.secquestionVerify = false;
+        this.securityQuestionUpdate = false;
+        this.showSuccessMsg = false;
+        this.showErrorMsg = false;
+        this.showAuthenticationScreen = false;
+        this.securityQuestionInitial = true;
+        this.handleSecurityProfileChanges();
+        if (state == "success") this.showSuccessMsg = true;
+        else this.showErrorMsg = true;
+        this.isLoading = false;
+      } else this.getUserInformationOkta();
+    }
+    // Reached from My Profile to change how codes are sent: the choice screen, with the site menu.
+    handleSecurityProfileChanges() {
+      const params = new URL(location.href).searchParams;
+      if (params.get("navToProfile") === "true") {
+        this.profileScreen = true;
+        this.showAuthenticationScreen = true;
+        this.secquestionVerify = false;
+        this.showSuccessMsg = false;
+        this.showErrorMsg = false;
+        this.securityQuestionInitial = false;
+        this.securityQuestionUpdate = true;
+        this.oktaUserId = params.get("id");
+      }
+    }
+    async getUserInformationOkta() {
+      try {
+        if (this.encodedEmailId == null || this.encodedEmailId.length === 0) return;
+        const known = window.sessionStorage.getItem(this.encodedEmailId);
+        this.storeCookieToken = window.sessionStorage.getItem(known);
+        if (this.storeCookieToken == null || this.storeCookieToken.length === 0) this.redirectToHomePageInactive();
+        if (known == null || known.length === 0) {
+          const email = await decodeUserEmail({
+            encodedEmail: this.encodedEmailId,
+            compName: "securityQuestion.js"
+          });
+          this.decodedEmail = email;
+          window.sessionStorage.setItem(this.encodedEmailId, email);
+        } else this.decodedEmail = known;
+        const user = await checkSecurityQuestion({
+          email: this.decodedEmail
+        });
+        this.secQuestion = user.securityQuestion;
+        this.userId = user.id;
+        window.sessionStorage.setItem("userId", this.userId);
+        this.securityQuestionValue = user.recoveryQuestionStatus;
+        this.uniqueNumber = user.uniqueNumber;
+        if (this.secQuestion == "null") {
+          this.securityQuestionInitial = true;
+          this.securityQuestionUpdate = false;
+        } else this.statusCheck();
+        this.handleScreens();
+        this.isLoading = false;
+      } catch (e) {
+        this.navigateToUnknownerror();
+      }
+    }
+    handleURLChange() {
+      this.isLoading = true;
+      this.handleMultipleScreens();
+    }
+    get showSecQuestionList() {
+      return this.secQuestionList;
+    }
+    get selectedLabel() {
+      const picked = this.selectedQuestionLabel;
+      return picked === null || picked === "" || picked === void 0 ? this.label.Select_a_question : picked;
+    }
+    handleScreens() {
+      const state = hashState2();
+      this.showAuthenticationScreen = false;
+      const here = location.href;
+      if (state == "squestion" || state == "mfacheck") {
+        this.secquestionVerify = true;
+        this.securityQuestionInitial = true;
+        this.securityQuestionUpdate = false;
+        this.showSuccessMsg = false;
+        this.showErrorMsg = false;
+        this.selectedValue = "";
+        this.answerValue = "";
+      } else if (here.includes("set")) {
+        this.securityQuestionInitial = true;
+        this.securityQuestionUpdate = false;
+      } else if (here.includes("update")) {
+        this.securityQuestionInitial = false;
+        this.secquestionVerify = true;
+        this.securityQuestionUpdate = true;
+      }
+      const params = new URL(here).searchParams;
+      if ((params.get("show") === "auth" || state == "auth") && !here.includes("navToProfile")) {
+        this.showAuthenticationScreen = true;
+        this.secquestionVerify = false;
+        this.showSuccessMsg = false;
+        this.showErrorMsg = false;
+        this.securityQuestionInitial = true;
+        this.securityQuestionUpdate = false;
+        this.oktaUserId = params.get("id");
+      }
+      this.handleSecurityProfileChanges();
+    }
+    disconnectedCallback() {
+      window.removeEventListener("hashchange", this._handler);
+    }
+    renderedCallback() {
+      const header = this.template.querySelector(".comp-header");
+      if (header != null) document.title = header.innerHTML;
+      if (this.runOnce) {
+        this.runOnce = false;
+        const submit = this.template.querySelector('button[type="submit"]');
+        const dropdown = this.template.querySelector('c-enhanced-dropdown[data-id="dropdown"]');
+        if (dropdown && typeof dropdown.focusCombobox === "function") setTimeout(() => dropdown.focusCombobox(), 0);
+        document.addEventListener("keyup", (event) => {
+          if ((event.keyCode === 13 || event.key === "Enter") && submit != null) {
+            if (window.sessionStorage.getItem("isModalPopup") === "true") {
+              window.sessionStorage.setItem("isModalPopup", false);
+              return;
+            }
+            if (this.skipLinkTriggered) this.skipLinkTriggered = false;
+            else submit.click();
+          }
+        });
+        loadStyle(this, resourceUrl.dropdown_ovrrides);
+      }
+    }
+    statusCheck() {
+      if (this.securityQuestionValue == null) return;
+      if (this.secquestionVerify == true && this.securityQuestionInitial == true && this.securityQuestionValue == true) {
+        this.secquestionVerify = true;
+        this.securityQuestionUpdate = false;
+      } else if (this.secquestionVerify == true && this.securityQuestionUpdate == true && this.securityQuestionValue == true) {
+        this.securityQuestionInitial = false;
+        this.secquestionVerify = true;
+      }
+    }
+    selectedValueHandler(event) {
+      this.selectedValue = event.detail.value;
+      this.answerValue = "";
+      const picked = this.secQuestionList.find((q) => q.value === this.selectedValue);
+      this.selectedQuestionLabel = picked ? picked.label : null;
+      this.validateselectedValue();
+    }
+    handleAnswerChange() {
+      this.answerValue = this.template.querySelector("[data-comp=text-input]").value;
+      const answer = this.answerValue.replaceAll(NOT_PLAIN, "");
+      if (answer.match(NOT_PLAIN)) this.showErrorText(this.label.Validate_Special_Character_Answer);
+      else if (!answer.trim() || answer.length < this.minlength || answer.length > this.maxlength) this.showErrorText(this.label.Validate_Answer_Field);
+      else this.hideErrorText();
+    }
+    showError(message) {
+      this.alertText = message;
+      this.questionHasError = true;
+      requestAnimationFrame(() => {
+        const dropdown = this.template.querySelector('c-enhanced-dropdown[data-id="dropdown"]');
+        if (dropdown) dropdown.setErrorState(this.questionHasError);
+      });
+    }
+    hideError() {
+      this.questionHasError = false;
+      requestAnimationFrame(() => {
+        const dropdown = this.template.querySelector('c-enhanced-dropdown[data-id="dropdown"]');
+        if (dropdown) dropdown.clearError();
+      });
+    }
+    focusQuestion() {
+      const dropdown = this.template.querySelector('c-enhanced-dropdown[data-id="dropdown"]');
+      if (dropdown && typeof dropdown.focusCombobox === "function") setTimeout(() => dropdown.focusCombobox(), 0);
+    }
+    showErrorText(message) {
+      this.template.querySelector(".edd-input").classList.add("edd-input-error");
+      this.template.querySelector(".edd-alert-texts").classList.remove("d-none");
+      this.alertTextAnswer = message;
+      this.answerHasError = true;
+    }
+    hideErrorText() {
+      this.template.querySelector(".edd-input").classList.remove("edd-input-error");
+      this.template.querySelector(".edd-alert-texts").classList.add("d-none");
+      this.answerHasError = false;
+    }
+    focusAnswer() {
+      this.template.querySelector("[data-comp=text-input]")?.focus();
+    }
+    // What the sign-in service says about a refused answer, shown beside the field.
+    showRefusal(answer) {
+      const errors = JSON.parse(JSON.stringify(answer.errorBody));
+      if (errors.length === 0) return false;
+      if (errors[0].errorSummary.includes(WEAK_ANSWER)) this.showErrorText(this.label.Security_Question_Error_Question);
+      else if (errors[0].errorSummary.includes(ANSWER_IS_USERNAME)) this.showErrorText(this.label.Security_Question_Error_Username);
+      this.focusOnFirstErrorField();
+      return true;
+    }
+    async handleSubmit() {
+      if (hashState2() === "updateSec" && await this.guestUserCheck()) {
+        this.redirectToHomePageInactive();
+        return;
+      }
+      const field = this.template.querySelector("[data-comp=text-input]");
+      if (this.template.querySelector('c-enhanced-dropdown[data-id="dropdown"]')) this.validateselectedValue();
+      if (field) this.validatetextValue();
+      const question = this.selectedValue;
+      const answer = field.value != null && field.value.length > 0 ? field.value : this.answerValue;
+      const stripped = answer.replaceAll(NOT_PLAIN, "");
+      this.focusOnFirstErrorField();
+      if (question == null || question.length === 0) return;
+      if (answer == null || answer.length === 0 || answer.length > this.maxlength || !answer.trim() || answer.length < this.minlength || stripped.match(NOT_PLAIN)) return;
+      const noSession = () => this.storeCookieToken == null || this.storeCookieToken.length === 0;
+      if (this.securityQuestionUpdate == true) {
+        this.isLoading = true;
+        if (noSession()) this.redirectToHomePageInactive();
+        decodePassword({
+          encodedPassword: window.localStorage.getItem("updatePassword"),
+          compName: "securityQuestionUpdate"
+        }).then((password) => {
+          if (password == "Error") {
+            this.navigateToUnknownerror();
+            return;
+          }
+          changeSecurityQuestion({
+            password,
+            userId: this.hashingEmail,
+            question,
+            answer,
+            uniqueNumber: this.uniqueNumber
+          }).then((r) => {
+            this.isLoading = false;
+            if (r.status == "success") {
+              this.question = r.securityQuestion;
+              this.dispatchEvent(new CustomEvent("change", {
+                detail: {
+                  id: this.userId,
+                  update: true,
+                  question: this.question
+                }
+              }));
+            } else this.showRefusal(r);
+          }).catch(() => {
+            this.navigateToUnknownerror();
+          });
+        });
+        return;
+      }
+      this.isLoading = true;
+      if (noSession()) this.redirectToHomePageInactive();
+      if (this.secToken === void 0) this.secToken = window.localStorage.getItem("secToken");
+      if (hashState2() == "mfacheck") {
+        this.sessionToken = new URL(location.href).searchParams.get("sessionToken");
+        const sessionToken = window.localStorage.getItem("sessionToken");
+        enrollSecurityQuestion({
+          userId: this.hashingEmail,
+          question,
+          answer,
+          token: this.secToken
+        }).then((r) => {
+          if (r.status == "success") {
+            this.mfaToken = r.mfaToken;
+            window.localStorage.setItem("mfaToken", this.mfaToken);
+            this.oktaUserId = r.id;
+            window.localStorage.setItem("mfadisabled", true);
+            window.localStorage.setItem("sessionLanguage", this.sessionLanguage());
+            homePageRedirection({
+              sessionToken,
+              userId: this.userId
+            }).then((url) => {
+              if (url.includes("sessionToken")) openSitePage(url);
+              else this.navigateToUnknownerror();
+            }).catch(() => {
+              this.navigateToUnknownerror();
+            });
+          } else if (!this.showRefusal(r)) {
+            this.secquestionVerify = false;
+            this.isLoading = false;
+          }
+        }).catch(() => {
+          this.navigateToUnknownerror();
+        });
+        return;
+      }
+      enrollSecurityQuestion({
+        userId: this.hashingEmail,
+        question,
+        answer,
+        token: this.secToken
+      }).then((r) => {
+        if (r.status == "success") {
+          this.mfaToken = r.mfaToken;
+          window.localStorage.setItem("mfaToken", this.mfaToken);
+          this.oktaUserId = r.id;
+          this.securityQuestionInitial = true;
+          this.showSuccessMsg = true;
+          this.secquestionVerify = false;
+          location.assign("#success");
+        } else if (!this.showRefusal(r)) this.secquestionVerify = false;
+        this.isLoading = false;
+      }).catch(() => {
+        this.navigateToUnknownerror();
+      });
+    }
+    sessionLanguage() {
+      const row = this.languageMap.get(new URL(location.href).searchParams.get("language"));
+      return row != null && row != "undefined" && row.Session_Language__c != null ? row.Session_Language__c : "en-US";
+    }
+    validateselectedValue() {
+      if (this.selectedValue == null || this.selectedValue == "") this.showError(this.label.Validate_Security_Question);
+      else this.hideError();
+    }
+    validatetextValue() {
+      this.answerValue = this.template.querySelector("[data-comp=text-input]").value;
+      if (this.answerValue == null || this.answerValue == "") this.showErrorText(this.label.Validate_Answer_Field);
+      else this.handleAnswerChange();
+    }
+    focusOnFirstErrorField() {
+      let first = null;
+      const dropdown = this.template.querySelector('c-enhanced-dropdown[data-id="dropdown"]');
+      const field = this.template.querySelector("[data-comp=text-input]");
+      if (this.questionHasError && dropdown) {
+        first = dropdown;
+        if (typeof dropdown.focusCombobox === "function") setTimeout(() => dropdown.focusCombobox(), 0);
+      } else if (this.answerHasError && field) first = field;
+      if (first) {
+        first.scrollIntoView({
+          behavior: "smooth",
+          block: "center"
+        });
+        first.focus();
+      }
+    }
+    // An account that already gets codes by text or call skips the choice of how to get them.
+    continueButtonClicked() {
+      const enrolled = window.localStorage.getItem("enrolledFactor");
+      if (enrolled != null && enrolled.length > 0) this.navigateToHome();
+      else {
+        this.showSuccessMsg = false;
+        this.showAuthenticationScreen = true;
+        location.assign("#auth");
+      }
+    }
+    backtoSecQuestion() {
+      openSitePage("/s/securityquestion?language=" + this.languageChosen + "&userEmail=" + this.hashingEmail + "#squestion");
+    }
+    goEnroll(kind) {
+      const oldFactor = new URL(location.href).searchParams.get("oldFactorEnrolled");
+      if (this.mfaToken === void 0) this.mfaToken = window.localStorage.getItem("mfaToken");
+      const base = "/s/enrollmfa?language=" + this.languageChosen + "&enroll=" + kind + "&userEmail=" + this.hashingEmail;
+      openSitePage(this.profileScreen ? base + "&navToProfile=true&oldFactorEnrolled=" + oldFactor : base + "&token=" + this.mfaToken);
+    }
+    textButtonClicked() {
+      this.goEnroll("text");
+    }
+    phoneButtonClicked() {
+      this.goEnroll("phone");
+    }
+    navigateToHome() {
+      this.isLoading = true;
+      if (this.profileScreen) {
+        let back = "&navToProfile=true";
+        const oldFactor = new URL(location.href).searchParams.get("oldFactorEnrolled");
+        if (oldFactor != null && oldFactor.length > 0) {
+          const had = oldFactor.split("_");
+          if (!had.includes(this.label.authentication_phone_button) && !had.includes(this.label.authentication_text_Button)) back = "";
+        }
+        openSitePage("/s/scpprofile?language=" + this.languageChosen + "&userEmail=" + this.hashingEmail + back);
+        return;
+      }
+      if (this.userId == null) this.userId = window.sessionStorage.getItem("userId");
+      window.localStorage.setItem("sessionLanguage", this.sessionLanguage());
+      homePageRedirection({
+        sessionToken: window.localStorage.getItem("sessionStorage"),
+        userId: this.userId
+      }).then((url) => {
+        const expires = window.localStorage.getItem("expirationTime");
+        if (new Date(expires) - /* @__PURE__ */ new Date() > 0 && url.includes("sessionToken")) openSitePage(url);
+        else this.navigateToUnknownerror();
+      }).catch(() => {
+        this.showError = true;
+      });
+    }
+    navigateToUnknownerror() {
+      openSitePage("/s/unknown-error?language=" + this.languageChosen);
+    }
+    handleModal(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.isModalActive = event.detail;
+      window.sessionStorage.setItem("isModalPopup", true);
+    }
+    handleSkipLink() {
+      this.skipLinkTriggered = true;
+      this.template.querySelector(".main-content").scrollIntoView({
+        behavior: "smooth"
+      });
+      if (this.secquestionVerify) {
+        const header = this.template.querySelector('h1[data-id="skip-content"]');
+        if (header === null) return;
+        header.focus();
+      } else this.template.querySelector("c-message").focusHeader();
+    }
+    guestUserCheck() {
+      this.showSpinner = true;
+      return isGuestUser().then((guest) => {
+        this.showSpinner = false;
+        return guest;
+      }).catch(() => {
+        this.showSpinner = false;
+        throw "error";
+      });
+    }
+    redirectToHomePageInactive() {
+      openSitePage("/s/");
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(SecurityQuestion, {
+    publicProps: {
+      userId: {
+        config: 0
+      },
+      password: {
+        config: 0
+      }
+    },
+    publicMethods: ["focusQuestion", "focusAnswer"],
+    fields: ["answerValue", "secQuestionList", "selectedValue", "required", "showSuccessMsg", "showErrorMsg", "alertText", "alertTextAnswer", "hashingEmail", "secquestionVerify", "minlength", "maxlength", "profileScreen", "securityQuestionInitial", "securityQuestionUpdate", "securityQuestionValue", "decodedEmail", "showAuthenticationScreen", "authenticationButtonTextIcon", "authenticationButtonPhoneIcon", "authenticationButtonTextName", "authenticationButtonPhoneName", "authenticationButtonType", "oktaUserId", "question", "languageChosen", "runOnce", "secQuestion", "_handler", "sessionToken", "isLoading", "uniqueNumber", "isModalActive", "storeCookieToken", "selectedLanguage", "languageMap", "skipLinkTriggered", "questionHasError", "answerHasError", "secToken", "mfaToken", "loadDropdown", "selectedQuestionLabel", "booleanTrue", "label"]
+  });
+  var __lwc_component_class_internal28 = registerComponent(SecurityQuestion, {
+    tmpl: securityQuestion_default2,
+    sel: "c-security-question",
+    apiVersion: 66
+  });
+  var securityQuestion_default3 = __lwc_component_class_internal28;
+
+  // myedd-app/modules/c/enrollMFA/enrollMFA.css
+  function stylesheet25(token, useActualHostSelector, useNativeDirPseudoclass) {
+    var shadowSelector = token ? "[" + token + "]" : "";
+    var hostSelector = token ? "[" + token + "-host]" : "";
+    var suffixToken = token ? "-" + token : "";
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}", useActualHostSelector ? ":host {" : hostSelector + " {", "display: grid;grid-template-rows: auto 1fr auto;grid-template-columns: 100%;min-height: 100vh;min-height: 100svh;}.absolute-full", shadowSelector, " {position: absolute;width: 100%;}.pe-2", shadowSelector, " {padding-right: 0.5rem;}@media only screen and (min-width : 1200px) {.pe-2", shadowSelector, " {padding-right: 0.5rem;}}"].join("");
+  }
+  var enrollMFA_default = [stylesheet25];
+
+  // myedd-app/modules/c/enrollSMSFactor/enrollSMSFactor.css
+  function stylesheet26(token, useActualHostSelector, useNativeDirPseudoclass) {
+    var shadowSelector = token ? "[" + token + "]" : "";
+    var hostSelector = token ? "[" + token + "-host]" : "";
+    var suffixToken = token ? "-" + token : "";
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}.padding-style", shadowSelector, " {padding-top: 25px;}.absolute-full", shadowSelector, " {position: absolute;width: 100%;}.pe-2", shadowSelector, " {padding-right: 0.5rem;}@media only screen and (min-width : 1200px) {.pe-2", shadowSelector, " {padding-right: 0.5rem;}}"].join("");
+  }
+  var enrollSMSFactor_default = [stylesheet26];
+
+  // myedd-app/modules/c/enrollSMSFactor/enrollSMSFactor.html
+  var $fragment128 = parseFragment`<span class="required-label edd-mr-bottom${0}"${2}>*</span>`;
+  var $fragment220 = parseFragment`<span class="req-text${0}"${2}>${"t1"}</span>`;
+  var $fragment316 = parseFragment`<div class="edd-form-information${0}"${2}><div class="edd-mr-bottom${0}"${2}><label${"a2:for"} class="form-control-label${0}"${2}><span class="required-label${0}"${2}>*</span>${"t5"}</label><input${"a6:id"}${"a6:aria-describedby"} class="form-control edd-input user-phone-number${0}" maxlength="14" name="phone" placeholder="(___) ___ - ____"${2}><p${"a7:id"} class="edd-alert-text text-danger d-none d-flex phone-field-error${0}"${2}><span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span>${"t9"}</p></div></div>`;
+  var $fragment410 = parseFragment`<div class="edd-form-information${0}"${2}><div class="edd-mr-bottom${0}"${2}><button data-type="submit" class="edd-btn edd-btn-primary${0}" name="smsButton"${2}><div class="d-flex align-items-center justify-content-center${0}"${2}><i${"c4"}${2}></i>  <label${3}>${"t7"}</label></div></button></div></div>`;
+  var $fragment510 = parseFragment`<span class="required-label edd-mr-bottom${0}"${2}>*</span>`;
+  var $fragment610 = parseFragment`<span class="req-text${0}"${2}>${"t1"}</span>`;
+  var $fragment78 = parseFragment`<div class="edd-mr-bottom${0}"${2}><label${"a1:for"} class="form-control-label${0}"${2}><span class="required-label${0}"${2}>*</span>${"t4"}</label><input${"a5:id"}${"a5:aria-describedby"} class="form-control edd-input user-phone-number${0}" maxlength="14" name="phone" placeholder="(___) ___ - ____"${2}><p${"a6:id"} class="edd-alert-text text-danger d-none d-flex phone-field-error${0}"${2}><span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span>${"t8"}</p></div>`;
+  var $fragment86 = parseFragment`<div class="edd-form-information${0}"${2}><div class="edd-mr-bottom${0}"${2}><button data-type="submit" class="edd-btn edd-btn-primary${0}" name="callButton"${2}><div class="d-flex align-items-center justify-content-center${0}"${2}><i${"c4"}${2}></i>  <label${3}>${"t7"}</label></div></button></div></div>`;
+  var $fragment95 = parseFragment`<a href="javascript:void(0)" class="body-text${0}"${2}>${"t1"}</a>`;
+  var stc025 = {
+    classMap: {
+      "container": true
+    },
+    key: 0
+  };
+  var stc126 = {
+    classMap: {
+      "absolute-full": true
+    },
+    props: {
+      "variant": "brand",
+      "alternativeText": "Loading...",
+      "size": "medium"
+    },
+    key: 1
+  };
+  var stc217 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 2
+  };
+  var stc317 = {
+    classMap: {
+      "edd-mr-bottom": true
+    },
+    key: 3
+  };
+  var stc417 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 13
+  };
+  var stc516 = {
+    classMap: {
+      "edd-mr-bottom": true
+    },
+    key: 14
+  };
+  function tmpl29($api, $cmp, $slotset, $ctx) {
+    const { c: api_custom_element, h: api_element, st: api_static_fragment, d: api_dynamic_text, sp: api_static_part, gid: api_scoped_id, b: api_bind, ncls: api_normalize_class_name } = $api;
+    const { _m0, _m1, _m2, _m3, _m4, _m5 } = $ctx;
+    return [$cmp.showSpinner ? api_element("div", stc025, [api_custom_element("lightning-spinner", spinner_default3, stc126)]) : null, $cmp.showSms ? api_element("div", stc217, [api_element("div", stc317, [api_custom_element("c-message", message_default3, {
+      props: {
+        "header": $cmp.label.enroll_setup_header,
+        "body": $cmp.label.enroll_setup_body
+      },
+      key: 4
+    }), api_static_fragment($fragment128, 6), api_static_fragment($fragment220, 8, [api_static_part(1, null, api_dynamic_text($cmp.label.required))])])]) : null, $cmp.showSms ? api_static_fragment($fragment316, 10, [api_static_part(2, {
+      attrs: {
+        "for": api_scoped_id("smsPhoneInput")
+      }
+    }, null), api_static_part(5, null, api_dynamic_text($cmp.label.Phone_Number)), api_static_part(6, {
+      on: _m0 || ($ctx._m0 = {
+        "input": api_bind($cmp.handlePhoneChange)
+      }),
+      attrs: {
+        "id": api_scoped_id("smsPhoneInput"),
+        "aria-describedby": api_scoped_id("smsFactorError")
+      }
+    }, null), api_static_part(7, {
+      attrs: {
+        "id": api_scoped_id("smsFactorError")
+      }
+    }, null), api_static_part(9, null, api_dynamic_text($cmp.alertText))]) : null, $cmp.showSms ? api_static_fragment($fragment410, 12, [api_static_part(2, {
+      on: _m1 || ($ctx._m1 = {
+        "click": api_bind($cmp.textButtonClicked)
+      })
+    }, null), api_static_part(4, {
+      className: api_normalize_class_name($cmp.textButtonIcon)
+    }, null), api_static_part(7, null, api_dynamic_text($cmp.label.verification_text_button))]) : null, $cmp.showCall ? api_element("div", stc417, [api_element("div", stc516, [api_custom_element("c-message", message_default3, {
+      props: {
+        "header": $cmp.label.Enroll_Set_Up_By_Voice_Call,
+        "body": $cmp.label.Enroll_voice_body_msg
+      },
+      key: 15
+    }), api_static_fragment($fragment510, 17), api_static_fragment($fragment610, 19, [api_static_part(1, null, api_dynamic_text($cmp.label.required))])]), api_static_fragment($fragment78, 21, [api_static_part(1, {
+      attrs: {
+        "for": api_scoped_id("callPhoneInput")
+      }
+    }, null), api_static_part(4, null, api_dynamic_text($cmp.label.Phone_Number)), api_static_part(5, {
+      on: _m2 || ($ctx._m2 = {
+        "input": api_bind($cmp.handlePhoneChange)
+      }),
+      attrs: {
+        "id": api_scoped_id("callPhoneInput"),
+        "aria-describedby": api_scoped_id("phoneFactorError")
+      }
+    }, null), api_static_part(6, {
+      attrs: {
+        "id": api_scoped_id("phoneFactorError")
+      }
+    }, null), api_static_part(8, null, api_dynamic_text($cmp.alertText))])]) : null, $cmp.showCall ? api_static_fragment($fragment86, 23, [api_static_part(2, {
+      on: _m3 || ($ctx._m3 = {
+        "click": api_bind($cmp.sndVoiceClicked)
+      })
+    }, null), api_static_part(4, {
+      className: api_normalize_class_name($cmp.textButtonIconCall)
+    }, null), api_static_part(7, null, api_dynamic_text($cmp.label.Enroll_voice_call_button))]) : null, $cmp.showOtherOption ? api_static_fragment($fragment95, 25, [api_static_part(0, {
+      on: _m5 || ($ctx._m5 = {
+        "click": api_bind($cmp.navigateToAuthentication)
+      })
+    }, null), api_static_part(1, null, api_dynamic_text($cmp.label.verification_option))]) : null];
+  }
+  var enrollSMSFactor_default2 = registerTemplate(tmpl29);
+  tmpl29.stylesheets = [];
+  tmpl29.stylesheetToken = "lwc-4nn6gf1vmnp";
+  if (enrollSMSFactor_default) {
+    tmpl29.stylesheets.push.apply(tmpl29.stylesheets, enrollSMSFactor_default);
+  }
+  if (empty_scoped_default) {
+    tmpl29.stylesheets.push.apply(tmpl29.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl29);
+
+  // myedd-app/modules/c/enrollSMSFactor/enrollSMSFactor.js
+  var NOT_SENT = ["sms_not_requested", "updation_failed", "wait_30sec"];
+  var EnrollSMSFactor = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this.isCallFactor = void 0;
+      this.isSmsFactor = void 0;
+      this.userId = void 0;
+      this.makeAnotherCall = false;
+      this.decodedPhoneNumber = void 0;
+      this.calloutalone = false;
+      this.hashEmail = void 0;
+      this.languageChosen = void 0;
+      this.isModalActive = false;
+      this.label = {
+        enroll_setup_header: labels_default.Enroll_Set_Up_Text_Verification,
+        enroll_setup_body: labels_default.Enroll_page_body_msg,
+        required: labels_default.Register_Reqiured,
+        Enroll_voice_call_button: labels_default.Enroll_voice_call_button,
+        verification_text_button: labels_default.Enroll_text_button,
+        verification_option: labels_default.enroll_verification_option,
+        Enroll_voice_body_msg: labels_default.Enroll_voice_body_msg,
+        Enroll_Set_Up_By_Voice_Call: labels_default.Enroll_Set_Up_By_Voice_Call,
+        Enter_Valid_Phone_Number: labels_default.Enter_Valid_Phone_Number,
+        Enter_Phone_Number: labels_default.Enter_Phone_Number,
+        Phone_Number: labels_default.Phone_Number
+      };
+      this.textButtonIcon = "ca-gov-icon-chat edd-icon";
+      this.textButtonIconCall = "ca-gov-icon-phone edd-icon";
+      this.showSpinner = false;
+      this.showTemplate = true;
+      this.phone = "";
+      this.callFactorId = void 0;
+      this.phoneWithHyphen = "";
+      this.preValue = "";
+      this.alertText = void 0;
+      this.runOnce = true;
+      this.btn = void 0;
+      this.enterKeyHandler = void 0;
+      this.enrollmentFailed = "#enrolledFailed";
+      this.urlString = void 0;
+      this.profileScreen = false;
+      this.storeCookieToken = void 0;
+      this.skipLinkTriggered = void 0;
+      this.phoneNumHasError = false;
+      this.mfaToken = void 0;
+    }
+    get showSms() {
+      return this.showTemplate && this.isSmsFactor;
+    }
+    get showCall() {
+      return this.showTemplate && this.isCallFactor;
+    }
+    get showOtherOption() {
+      return this.showTemplate && !this.makeAnotherCall;
+    }
+    connectedCallback() {
+      this.urlString = location.href;
+      const params = new URL(location.href).searchParams;
+      this.mfaToken = params.get("token");
+      const email = window.sessionStorage.getItem(this.hashEmail);
+      this.storeCookieToken = window.sessionStorage.getItem(email);
+      if (params.get("navToProfile") === "true") this.profileScreen = true;
+    }
+    renderedCallback() {
+      if (!this.runOnce) return;
+      this.runOnce = false;
+      this.btn = this.template.querySelector("button[data-type=submit]");
+      const field = this.template.querySelector("input");
+      if (field != null) field.focus();
+      this.enterKeyHandler = this.handleEnterKey.bind(this);
+      document.addEventListener("keyup", this.enterKeyHandler);
+    }
+    handleEnterKey(event) {
+      if ((event.keyCode === 13 || event.key === "Enter") && this.btn != null) {
+        if (window.sessionStorage.getItem("isModalPopup") === "true") {
+          window.sessionStorage.setItem("isModalPopup", false);
+          return;
+        }
+        if (this.skipLinkTriggered) this.skipLinkTriggered = false;
+        else this.btn.click();
+      }
+    }
+    disconnectedCallback() {
+      document.removeEventListener("keyup", this.enterKeyHandler);
+    }
+    showError(message) {
+      this.template.querySelector(".edd-input").classList.add("edd-input-error");
+      this.template.querySelector(".phone-field-error").classList.remove("d-none");
+      this.alertText = message;
+      this.phoneNumHasError = true;
+    }
+    hideError() {
+      this.template.querySelector(".edd-input").classList.remove("edd-input-error");
+      this.template.querySelector(".phone-field-error").classList.add("d-none");
+      this.phoneNumHasError = false;
+    }
+    focusInput() {
+      this.template.querySelector(".edd-input")?.focus();
+    }
+    focusOnFirstErrorField() {
+      const field = this.template.querySelector(".edd-input");
+      if (this.phoneNumHasError && field) {
+        field.scrollIntoView({
+          behavior: "smooth",
+          block: "center"
+        });
+        field.focus();
+      }
+    }
+    navigateToAuthentication() {
+      const params = new URL(location.href).searchParams;
+      const fromProfile = params.get("navToProfile");
+      let url = "/s/securityquestion?language=" + this.languageChosen + "&show=auth&userEmail=" + this.hashEmail;
+      if (this.profileScreen) url += "&navToProfile=true&oldFactorEnrolled=" + params.get("oldFactorEnrolled");
+      else if (fromProfile != null && fromProfile.length > 0) url += "&navToProfile=true";
+      openSitePage(url);
+    }
+    // The field formats itself as (510) 555-0142 while digits are typed, and holds the caret in place.
+    handlePhoneChange(event) {
+      this.hideError();
+      const field = event.target;
+      const digitsBeforeCaret = field.value.slice(0, field.selectionStart).replace(/\D/g, "").length;
+      const digits = field.value.replace(/\D/g, "").slice(0, 10);
+      this.phone = digits;
+      this.preValue = digits;
+      this.phoneWithHyphen = this.formatPhoneNumber(digits);
+      field.value = this.phoneWithHyphen;
+      requestAnimationFrame(() => {
+        const caret = this.getPhoneCursorFromDigitCount(this.phoneWithHyphen, digitsBeforeCaret);
+        field.setSelectionRange(caret, caret);
+      });
+    }
+    getPhoneCursorFromDigitCount(text, count) {
+      if (count <= 0) return 0;
+      let seen = 0;
+      for (let i2 = 0; i2 < text.length; i2++) {
+        if (/\d/.test(text[i2])) seen++;
+        if (seen === count) return i2 + 1;
+      }
+      return text.length;
+    }
+    phoneValidation() {
+      const digits = this.phone.replace(/[+\-\(\)\ ]/g, "");
+      if (this.phone == null || this.phone == "" || this.phone == "undefined" || digits.length === 0) {
+        this.showError(this.label.Enter_Valid_Phone_Number);
+        this.focusOnFirstErrorField();
+        return false;
+      }
+      const found = digits.match(/[0-9]/g);
+      if (found == null || found.length != digits.length || digits.length != 10) {
+        this.showError(this.label.Enter_Phone_Number);
+        this.focusOnFirstErrorField();
+        return false;
+      }
+      this.hideError();
+      return true;
+    }
+    // From My Profile the session is checked first; a visitor who is no longer logged in is sent to the site root.
+    async stillLoggedIn() {
+      const fromProfile = new URL(location.href).searchParams.get("navToProfile");
+      if (fromProfile == null || fromProfile.length === 0) return true;
+      if (await this.guestUserCheck()) {
+        this.redirectToHomePageInactive();
+        return false;
+      }
+      return true;
+    }
+    async textButtonClicked() {
+      if (!await this.stillLoggedIn()) return;
+      if (this.phoneValidation()) {
+        this.showSpinner = true;
+        this.showTemplate = false;
+        if (this.storeCookieToken == null || this.storeCookieToken.length === 0) return;
+        window.sessionStorage.setItem("requestStartTime", /* @__PURE__ */ new Date());
+        enrollSMS({
+          userId: this.hashEmail,
+          factorType: "sms",
+          phoneNumber: this.phoneWithHyphen,
+          token: this.mfaToken
+        }).then((r) => {
+          this.showSpinner = false;
+          this.showTemplate = true;
+          if (NOT_SENT.includes(r)) {
+            if (r == "wait_30sec") this.smsEventDispatcher();
+            else this.navigateToUnknownerror();
+          } else {
+            window.localStorage.setItem("factorid", r);
+            window.localStorage.setItem("phone", this.phoneWithHyphen);
+            this.smsEventDispatcher();
+          }
+        }).catch(() => {
+          this.navigateToUnknownerror();
+          this.showSpinner = false;
+        });
+      }
+      if (this.isCallFactor) this.dispatchEvent(new CustomEvent("valid", {
+        detail: {
+          EnterCallCode: true
+        }
+      }));
+    }
+    smsEventDispatcher() {
+      this.dispatchEvent(new CustomEvent("pendingresponse", {
+        detail: {
+          factorId: window.localStorage.getItem("factorid"),
+          phoneNumber: this.phoneWithHyphen
+        }
+      }));
+    }
+    async sndVoiceClicked() {
+      if (!await this.stillLoggedIn()) return;
+      const digits = this.preValue.replace(/[+\-\(\)\ ]/g, "");
+      const found = digits.match(/[0-9]/g);
+      if (this.preValue == null || this.preValue == "" || this.preValue == "undefined" || digits.length === 0) {
+        this.showSpinner = false;
+        this.showTemplate = true;
+        this.showError(this.label.Enter_Valid_Phone_Number);
+      } else if (found == null || found.length != digits.length || digits.length != 10) {
+        this.showSpinner = false;
+        this.showTemplate = true;
+        this.showError(this.label.Enter_Phone_Number);
+      } else {
+        this.showSpinner = true;
+        this.showTemplate = false;
+        this.hideErrorIfShown();
+        if (this.storeCookieToken == null || this.storeCookieToken.length === 0) return;
+        window.sessionStorage.setItem("requestStartTime", /* @__PURE__ */ new Date());
+        enrollSMS({
+          userId: this.hashEmail,
+          factorType: "call",
+          phoneNumber: this.phoneWithHyphen,
+          token: this.mfaToken
+        }).then((r) => {
+          if (NOT_SENT.includes(r)) {
+            if (r == "wait_30sec") this.eventDispatcher();
+            else this.navigateToUnknownerror();
+          } else {
+            this.callFactorId = r;
+            window.localStorage.setItem("factorid", this.callFactorId);
+            window.localStorage.setItem("phone", this.phoneWithHyphen);
+            this.eventDispatcher();
+          }
+        }).catch(() => {
+          this.isCallFactor = true;
+          this.showSpinner = false;
+          this.navigateToUnknownerror();
+        });
+      }
+      this.focusOnFirstErrorField();
+    }
+    // The form is already off screen when the call goes out, so there is no field to clear.
+    hideErrorIfShown() {
+      this.phoneNumHasError = false;
+    }
+    eventDispatcher() {
+      this.dispatchEvent(new CustomEvent("valid", {
+        detail: {
+          EnterCallCode: true,
+          callFactorId: this.callFactorId,
+          userPhoneNumber: this.phoneWithHyphen
+        }
+      }));
+    }
+    navigateToUnknownerror() {
+      window.localStorage.setItem("enrollMfa", this.urlString);
+      openSitePage("/s/unknown-error?language=" + this.languageChosen + this.enrollmentFailed);
+    }
+    focusHeader() {
+      this.template.querySelector("c-message").focusHeader();
+      this.skipLinkTriggered = true;
+    }
+    guestUserCheck() {
+      this.showSpinner = true;
+      return isGuestUser().then((guest) => {
+        this.showSpinner = false;
+        return guest;
+      }).catch(() => {
+        this.showSpinner = false;
+        throw "error";
+      });
+    }
+    redirectToHomePageInactive() {
+      openSitePage("/s/");
+    }
+    formatPhoneNumber(value) {
+      const digits = value.replace(/\D/g, "");
+      let out = "";
+      if (digits.length > 0) out = "(" + digits.substring(0, 3);
+      if (digits.length >= 4) out += ") " + digits.substring(3, 6);
+      if (digits.length >= 7) out += "-" + digits.substring(6, 10);
+      return out;
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(EnrollSMSFactor, {
+    publicProps: {
+      isCallFactor: {
+        config: 0
+      },
+      isSmsFactor: {
+        config: 0
+      },
+      userId: {
+        config: 0
+      },
+      makeAnotherCall: {
+        config: 0
+      },
+      decodedPhoneNumber: {
+        config: 0
+      },
+      calloutalone: {
+        config: 0
+      },
+      hashEmail: {
+        config: 0
+      },
+      languageChosen: {
+        config: 0
+      },
+      isModalActive: {
+        config: 0
+      }
+    },
+    publicMethods: ["focusInput", "focusHeader"],
+    fields: ["label", "textButtonIcon", "textButtonIconCall", "showSpinner", "showTemplate", "phone", "callFactorId", "phoneWithHyphen", "preValue", "alertText", "runOnce", "btn", "enterKeyHandler", "enrollmentFailed", "urlString", "profileScreen", "storeCookieToken", "skipLinkTriggered", "phoneNumHasError", "mfaToken"]
+  });
+  var __lwc_component_class_internal29 = registerComponent(EnrollSMSFactor, {
+    tmpl: enrollSMSFactor_default2,
+    sel: "c-enroll-smsfactor",
+    apiVersion: 66
+  });
+  var enrollSMSFactor_default3 = __lwc_component_class_internal29;
+
+  // myedd-app/modules/c/enrollMFA/enrollMFA.html
+  var $fragment129 = parseFragment`<a href="javascript:void(0)" class="skip-link${0}"${2}>Skip to Main Content</a>`;
+  var $fragment221 = parseFragment`<div class="edd-form-information${0}"${2}></div>`;
+  var $fragment317 = parseFragment`<div class="slds-modal__content slds-p-around_small${0}"${"a0:id"}${2}><div class="body-text${0}"${2}>${"t2"}</div></div>`;
+  var $fragment411 = parseFragment`<div class="slds-text-align--right${0}"${2}><button data-id="closeButton" class="edd-btn edd-btn-primary slds-p-around_xx-small${0}"${2}>${"t2"}</button></div>`;
+  var $fragment511 = parseFragment`<div class="slds-modal__content slds-p-around_small${0}"${"a0:id"}${2}><div class="body-text${0}"${2}>${"t2"}</div></div>`;
+  var $fragment611 = parseFragment`<div class="slds-text-align--right${0}"${2}><button data-id="closeButton" class="edd-btn edd-btn-primary slds-p-around_xx-small${0}"${2}>${"t2"}</button></div>`;
+  var stc026 = {
+    "pageName": "enrollmfa"
+  };
+  var stc127 = {
+    classMap: {
+      "container-fluid": true,
+      "main-content": true
+    },
+    key: 3
+  };
+  var stc218 = {
+    classMap: {
+      "row": true,
+      "justify-content-md-center": true,
+      "edd-body": true
+    },
+    key: 4
+  };
+  var stc318 = {
+    classMap: {
+      "col": true,
+      "col-lg-6": true,
+      "left-div": true
+    },
+    key: 5
+  };
+  var stc418 = {
+    classMap: {
+      "left-div-form": true
+    },
+    key: 6
+  };
+  var stc517 = {
+    classMap: {
+      "container": true
+    },
+    key: 7
+  };
+  var stc612 = {
+    classMap: {
+      "absolute-full": true
+    },
+    props: {
+      "variant": "brand",
+      "alternativeText": "Loading...",
+      "size": "medium"
+    },
+    key: 8
+  };
+  var stc711 = {
+    "reset": true
+  };
+  var stc89 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 19
+  };
+  var stc96 = {
+    classMap: {
+      "edd-mr-bottom": true
+    },
+    key: 20
+  };
+  var stc105 = {
+    "resetcall": true
+  };
+  var stc1111 = {
+    "data-id": "childModal"
+  };
+  var stc128 = {
+    slotAssignment: "content",
+    key: 24
+  };
+  var stc135 = {
+    slotAssignment: "footer",
+    key: 27
+  };
+  var stc145 = {
+    "data-id": "childModalResentAgain"
+  };
+  var stc155 = {
+    slotAssignment: "content",
+    key: 31
+  };
+  var stc165 = {
+    slotAssignment: "footer",
+    key: 34
+  };
+  function tmpl30($api, $cmp, $slotset, $ctx) {
+    const { b: api_bind, sp: api_static_part, st: api_static_fragment, c: api_custom_element, h: api_element, gid: api_scoped_id, d: api_dynamic_text } = $api;
+    const { _m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7, _m8, _m9, _m10, _m11, _m12, _m13, _m14, _m15 } = $ctx;
+    return [api_static_fragment($fragment129, 1, [api_static_part(0, {
+      on: _m1 || ($ctx._m1 = {
+        "click": api_bind($cmp.handleSkipLink)
+      })
+    }, null)]), api_custom_element("c-global-header", globalHeader_default3, {
+      props: stc026,
+      key: 2,
+      on: _m2 || ($ctx._m2 = {
+        "trackmodal": api_bind($cmp.handleModal)
+      })
+    }), api_element("div", stc127, [api_element("div", stc218, [api_element("div", stc318, [api_element("div", stc418, [$cmp.showSpinner ? api_element("div", stc517, [api_custom_element("lightning-spinner", spinner_default3, stc612)]) : null, $cmp.showTemplate ? api_static_fragment($fragment221, 10) : null, $cmp.showEnrollText ? api_custom_element("c-enroll-s-m-s-factor", enrollSMSFactor_default3, {
+      props: {
+        "isSmsFactor": $cmp.enrollTextScreen,
+        "hashEmail": $cmp.hashingEmail,
+        "userId": $cmp.userId,
+        "languageChosen": $cmp.languageChosen,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 11,
+      on: _m3 || ($ctx._m3 = {
+        "pendingresponse": api_bind($cmp.handleEnrollResponse)
+      })
+    }) : null, $cmp.showTextCode ? api_custom_element("c-passcode", passcode_default3, {
+      props: {
+        "title": $cmp.label.verify_sms_header,
+        "bodyMsg": $cmp.verifybodyWithPhone,
+        "label": $cmp.label.verify_sms_input,
+        "btnName": "Submit",
+        "btnType": "primary",
+        "btnLabel": $cmp.label.Registration_Submit,
+        "factorType": "sms",
+        "factorId": $cmp.enrollSmsFactorId,
+        "anchorContent": $cmp.label.Text_again,
+        "anchorContentTwo": $cmp.label.text_a_different_number,
+        "appendtxt": $cmp.label.Or,
+        "anchorLabel": $cmp.label.Authentication_Text_Factor_Question,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 12,
+      on: _m4 || ($ctx._m4 = {
+        "submitcode": api_bind($cmp.verifyCode),
+        "resendnewcode": api_bind($cmp.anchorLink),
+        "redirecttoprevious": api_bind($cmp.anchorLinkTwo)
+      })
+    }) : null, $cmp.showTextVerified ? api_custom_element("c-message", message_default3, {
+      props: {
+        "header": $cmp.label.Enrollment_verify_header,
+        "body": $cmp.label.Enrollment_Verified_Text,
+        "type": "primary",
+        "label": $cmp.label.Verify_Success_button,
+        "name": $cmp.label.Verify_Success_button
+      },
+      key: 13,
+      on: _m5 || ($ctx._m5 = {
+        "submit": api_bind($cmp.redirectToHome)
+      })
+    }) : null, $cmp.showTextExpired ? api_custom_element("c-message", message_default3, {
+      props: {
+        "header": $cmp.label.Enroll_verify_identity_header,
+        "body": $cmp.label.MFAEnrollment_Text_Code_Expired_Message,
+        "type": "primary",
+        "label": $cmp.label.Expired_Page_Text_Again_Button,
+        "name": "Text Again",
+        "showLink": $cmp.booleanTrue,
+        "icon": $cmp.authenticationButtonTextIcon,
+        "anchorLabel": $cmp.label.verification_option,
+        "factorType": "sms",
+        "factorId": $cmp.enrollSmsFactorId
+      },
+      key: 14,
+      on: _m6 || ($ctx._m6 = {
+        "redirecttooptionscreen": api_bind($cmp.redirectToOptionScreen),
+        "resendnewcode": api_bind($cmp.anchorLink)
+      })
+    }) : null, $cmp.showTextInvalid ? api_custom_element("c-passcode", passcode_default3, {
+      classMap: stc711,
+      props: {
+        "title": $cmp.label.Verify_Enter_The_Code_You_Received,
+        "bodyMsg": $cmp.verifybodyWithPhone,
+        "label": $cmp.label.verify_sms_input,
+        "btnName": "Submit",
+        "btnType": "primary",
+        "btnLabel": $cmp.label.Registration_Submit,
+        "factorType": "sms",
+        "showCard": $cmp.showResendCode,
+        "cardType": "error",
+        "failedHeader": $cmp.label.card_header_error,
+        "failedMsg": $cmp.label.card_body_msg,
+        "factorId": $cmp.enrollSmsFactorId,
+        "anchorContent": $cmp.label.Text_again,
+        "anchorContentTwo": $cmp.label.text_a_different_number,
+        "appendtxt": $cmp.label.Or,
+        "anchorLabel": $cmp.label.Authentication_Text_Factor_Question,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 15,
+      on: _m7 || ($ctx._m7 = {
+        "submitcode": api_bind($cmp.verifyCode),
+        "resendnewcode": api_bind($cmp.anchorLink),
+        "redirecttoprevious": api_bind($cmp.anchorLinkTwo)
+      })
+    }) : null, $cmp.showEnrollPhone ? api_custom_element("c-enroll-s-m-s-factor", enrollSMSFactor_default3, {
+      props: {
+        "languageChosen": $cmp.languageChosen,
+        "isCallFactor": $cmp.booleanTrue,
+        "hashEmail": $cmp.hashingEmail,
+        "userId": $cmp.userId,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 16,
+      on: _m8 || ($ctx._m8 = {
+        "valid": api_bind($cmp.verifyingPhone)
+      })
+    }) : null, $cmp.showCallCode ? api_custom_element("c-passcode", passcode_default3, {
+      props: {
+        "title": $cmp.label.Verify_Enter_The_Code_You_Received,
+        "anchorLabel": $cmp.label.Verify_page_link_Didnt_Didnt_get_the_call,
+        "anchorContent": $cmp.label.Verify_Page_call_again,
+        "anchorContentTwo": $cmp.label.Verify_page_link_call_diff_phone_number,
+        "appendtxt": $cmp.label.Verify_Page_Append_Txt,
+        "bodyMsg": $cmp.bodymsg,
+        "label": $cmp.label.verify_sms_input,
+        "decodedPhoneNumber": $cmp.userPhoneNumber,
+        "btnName": "Submit",
+        "required": "true",
+        "btnType": "primary",
+        "btnLabel": $cmp.label.Registration_Submit,
+        "factorType": "call",
+        "userId": $cmp.userId,
+        "factorId": $cmp.callFactorId,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 17,
+      on: _m9 || ($ctx._m9 = {
+        "submitcode": api_bind($cmp.verifyCode),
+        "callagain": api_bind($cmp.callAgain),
+        "callwithanothernumber": api_bind($cmp.anchorLinkTwo)
+      })
+    }) : null, $cmp.showCallSuccess ? api_custom_element("c-message", message_default3, {
+      props: {
+        "header": $cmp.label.Enrollment_verify_header,
+        "body": $cmp.label.Enrollment_verify_body,
+        "type": "primary",
+        "label": $cmp.label.Verify_Success_button,
+        "name": $cmp.label.Verify_Success_button
+      },
+      key: 18,
+      on: _m10 || ($ctx._m10 = {
+        "submit": api_bind($cmp.redirectToHome)
+      })
+    }) : null, $cmp.showCallExpired ? api_element("div", stc89, [api_element("div", stc96, [api_custom_element("c-message", message_default3, {
+      props: {
+        "header": $cmp.label.Enroll_verify_identity_header,
+        "body": $cmp.label.MFAEnrollment_Call_Code_Expired_Message,
+        "type": "primary",
+        "label": $cmp.label.Verify_Page_call_again,
+        "name": "Call Again",
+        "icon": "ca-gov-icon-phone edd-icon",
+        "showLink": $cmp.booleanTrue,
+        "factorId": $cmp.callFactorId,
+        "factorType": "call",
+        "anchorLabel": $cmp.label.verification_option
+      },
+      key: 21,
+      on: _m11 || ($ctx._m11 = {
+        "resendnewcode": api_bind($cmp.callAgain),
+        "submit": api_bind($cmp.ifCalledAgain),
+        "redirecttooptionscreen": api_bind($cmp.redirectToOptionScreen)
+      })
+    })])]) : null, $cmp.showCallInvalid ? api_custom_element("c-passcode", passcode_default3, {
+      classMap: stc105,
+      props: {
+        "title": $cmp.label.Verify_Enter_The_Code_You_Received,
+        "anchorLabel": $cmp.label.Verify_page_link_Didnt_Didnt_get_the_call,
+        "anchorContent": $cmp.label.Verify_Page_call_again,
+        "anchorContentTwo": $cmp.label.Verify_page_link_call_diff_phone_number,
+        "appendtxt": $cmp.label.Verify_Page_Append_Txt,
+        "bodyMsg": $cmp.bodymsg,
+        "label": $cmp.label.verify_sms_input,
+        "decodedPhoneNumber": $cmp.userPhoneNumber,
+        "btnName": "Submit",
+        "required": "true",
+        "btnType": "primary",
+        "btnLabel": $cmp.label.Registration_Submit,
+        "factorType": "call",
+        "userId": $cmp.userId,
+        "factorId": $cmp.callFactorId,
+        "showCard": $cmp.booleanTrue,
+        "cardType": "error",
+        "failedHeader": $cmp.label.card_header_error,
+        "failedMsg": $cmp.label.card_body_msg,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 22,
+      on: _m12 || ($ctx._m12 = {
+        "submitcode": api_bind($cmp.verifyCode),
+        "callagain": api_bind($cmp.callAgain),
+        "callwithanothernumber": api_bind($cmp.anchorLinkTwo)
+      })
+    }) : null])])])]), api_custom_element("c-app-modal", appModal_default3, {
+      attrs: stc1111,
+      props: {
+        "headerName": $cmp.modalHeader,
+        "modalSize": "small"
+      },
+      key: 23
+    }, [api_element("div", stc128, [api_static_fragment($fragment317, 26, [api_static_part(0, {
+      attrs: {
+        "id": api_scoped_id("modal-content-id-1")
+      }
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.modalBodyMsg))])]), api_element("div", stc135, [api_static_fragment($fragment411, 29, [api_static_part(1, {
+      on: _m13 || ($ctx._m13 = {
+        "click": api_bind($cmp.closeModal)
+      })
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.label.Close))])])]), api_custom_element("c-app-modal", appModal_default3, {
+      attrs: stc145,
+      props: {
+        "headerName": $cmp.modalHeaderResentAgain,
+        "modalSize": "small"
+      },
+      key: 30
+    }, [api_element("div", stc155, [api_static_fragment($fragment511, 33, [api_static_part(0, {
+      attrs: {
+        "id": api_scoped_id("modal-content-id-2")
+      }
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.modalBodyMsgResentAgain))])]), api_element("div", stc165, [api_static_fragment($fragment611, 36, [api_static_part(1, {
+      on: _m14 || ($ctx._m14 = {
+        "click": api_bind($cmp.closeResentModal)
+      })
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.label.Close))])])]), api_custom_element("c-global-footer", globalFooter_default3, {
+      key: 37,
+      on: _m15 || ($ctx._m15 = {
+        "trackmodal": api_bind($cmp.handleModal)
+      })
+    })];
+  }
+  var enrollMFA_default2 = registerTemplate(tmpl30);
+  tmpl30.stylesheets = [];
+  tmpl30.stylesheetToken = "lwc-6oku19l34gh";
+  if (enrollMFA_default) {
+    tmpl30.stylesheets.push.apply(tmpl30.stylesheets, enrollMFA_default);
+  }
+  if (empty_scoped_default) {
+    tmpl30.stylesheets.push.apply(tmpl30.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl30);
+
+  // myedd-app/modules/c/enrollMFA/enrollMFA.js
+  var NOT_SENT2 = ["sms_not_requested", "updation_failed", "wait_30sec"];
+  var FIVE_MINUTES = 3e5;
+  var EnrollMFA = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this.label = {
+        enrollment_header: labels_default.Enrollment_verify_header,
+        Enrollment_Verified_Text: labels_default.Enrollment_Verified_Text,
+        Enroll_verify_identity_header: labels_default.Enroll_verify_identity_header,
+        Text_Already_Resent: labels_default.Text_Already_Resent,
+        Text_Already_Resent_Body: labels_default.Text_Already_Resent_Message,
+        Already_Called_Again: labels_default.Already_Called_Again,
+        Already_Called_Again_Body: labels_default.Already_Called_Again_Message,
+        verification_option: labels_default.enroll_verification_option,
+        Enrollment_verify_header: labels_default.Enrollment_verify_header,
+        Enrollment_verify_body: labels_default.Enrollment_verify_body,
+        Verify_Success_button: labels_default.Verify_Success_button,
+        card_header_error: labels_default.Card_Header_Error,
+        card_body_msg: labels_default.Card_Body_Msg,
+        Verify_page_link_call_diff_phone_number: labels_default.Verify_page_link_call_diff_phone_number,
+        Verify_Page_Append_Txt: labels_default.Verify_Page_Append_Txt,
+        Verify_Page_call_again: labels_default.Verify_Page_call_again,
+        MFAEnrollment_Text_Code_Expired_Message: labels_default.MFAEnrollment_Text_Code_Expired_Message,
+        MFAEnrollment_Call_Code_Expired_Message: labels_default.MFAEnrollment_Call_Code_Expired_Message,
+        Verify_page_link_Didnt_Didnt_get_the_call: labels_default.Verify_page_link_Didnt_Didnt_get_the_call,
+        verify_sms_header: labels_default.enroll_verify_code_sms_header,
+        verify_sms_body: labels_default.enroll_verify_code_sms_body,
+        Verify_Enter_The_Code_You_Received: labels_default.Verify_Enter_The_Code_You_Received,
+        Verify_call_body_msg: labels_default.Verify_call_body_msg,
+        Registration_Submit: labels_default.Registration_Submit,
+        verify_sms_input: labels_default.enroll_verification_code,
+        Expired_Page_Text_Again_Button: labels_default.Expired_Page_Text_Again_Button,
+        Text_again: labels_default.Text_again,
+        text_a_different_number: labels_default.text_a_different_number,
+        Or: labels_default.Or,
+        Resend_Voice_Call_Passcode_Message: labels_default.Resend_Voice_Call_Passcode_Message,
+        Resend_SMS_Passcode_Message: labels_default.Resend_SMS_Passcode_Message,
+        Authentication_Text_Factor_Question: labels_default.Authentication_Text_Factor_Question,
+        Called_Again: labels_default.Called_Again,
+        Text_Resent: labels_default.Text_Resent,
+        Close: labels_default.Close
+      };
+      this.enrollTextScreen = false;
+      this.enrollPhoneScreen = false;
+      this.verifiedSMS = false;
+      this.booleanTrue = true;
+      this.EnterCallCode = false;
+      this.codeStatus = void 0;
+      this.factorType = void 0;
+      this.factorId = void 0;
+      this.startExp = void 0;
+      this.stopExp = void 0;
+      this.showCallSuccessPage = void 0;
+      this.showCallExpiredPage = void 0;
+      this.showCallInvalidPage = void 0;
+      this.showTextExpiredPage = void 0;
+      this.showTextInvalidPage = void 0;
+      this.callFactorId = void 0;
+      this.itsExpired = false;
+      this.userPhoneNumber = void 0;
+      this.encodedPhoneNumber = void 0;
+      this.bodymsg = void 0;
+      this.UserPassCode = void 0;
+      this.authenticationButtonTextIcon = "ca-gov-icon-chat edd-icon";
+      this.showTemplate = true;
+      this.userId = void 0;
+      this.enrollSmsFactorId = void 0;
+      this.showResendCode = true;
+      this.enrollTextSuccessScreen = false;
+      this.verifybodyWithPhone = void 0;
+      this.phoneNumber = void 0;
+      this.hashingEmail = void 0;
+      this.urlType = void 0;
+      this.languageChosen = void 0;
+      this.profileScreen = false;
+      this.showSpinner = false;
+      this._handler = void 0;
+      this.resendCodeSuccessMessage = "resend code success";
+      this.thirtySecondsMessage = "wait 30 seconds";
+      this.apiCallLimitsMessage = "too many requests";
+      this.uniqueNumber = void 0;
+      this.isModalActive = false;
+      this.storeCookieToken = void 0;
+      this.languageMap = /* @__PURE__ */ new Map();
+      this.mfaToken = void 0;
+    }
+    // One screen shows at a time; each of these is the live template's own test.
+    get showEnrollText() {
+      return this.showTemplate && this.enrollTextScreen;
+    }
+    get showTextCode() {
+      return this.showTemplate && this.enrollTextSuccessScreen;
+    }
+    get showTextVerified() {
+      return this.showTemplate && this.verifiedSMS;
+    }
+    get showTextExpired() {
+      return this.showTemplate && this.showTextExpiredPage;
+    }
+    get showTextInvalid() {
+      return this.showTemplate && this.showTextInvalidPage;
+    }
+    get showEnrollPhone() {
+      return this.showTemplate && this.enrollPhoneScreen;
+    }
+    get showCallCode() {
+      return this.showTemplate && this.EnterCallCode;
+    }
+    get showCallSuccess() {
+      return this.showTemplate && this.showCallSuccessPage;
+    }
+    get showCallExpired() {
+      return this.showTemplate && this.showCallExpiredPage;
+    }
+    get showCallInvalid() {
+      return this.showTemplate && this.showCallInvalidPage;
+    }
+    async connectedCallback() {
+      const back = window.localStorage.getItem("back_screen");
+      if (back != null && back.length > 0) window.history.forward();
+      window.addEventListener("hashchange", this._handler = this.handleURLChange.bind(this));
+      this.handleScreens();
+      const params = new URL(location.href).searchParams;
+      const language = params.get("language");
+      this.languageChosen = language != null && language.length > 0 ? language : "en_US";
+      this.handleSupportedLanguageDetails();
+      const hash = `${encodeURIComponent(params.get("userEmail"))}`;
+      this.mfaToken = params.get("token");
+      this.hashingEmail = hash;
+      if (hash == null || hash.length === 0) return;
+      const email = window.sessionStorage.getItem(hash);
+      this.storeCookieToken = window.sessionStorage.getItem(email);
+      if (this.storeCookieToken == null || this.storeCookieToken.length === 0) return;
+      if (email != null && email.length > 0) this.getOktaUserDetail(email);
+      else {
+        try {
+          const decoded = await decodeUserEmail({
+            encodedEmail: hash,
+            compName: "enrollMFA.js"
+          });
+          window.sessionStorage.setItem(hash, decoded);
+          const user = await getUserId({
+            email: decoded
+          });
+          this.userId = user.id;
+          this.uniqueNumber = user.profile.uniqueNumber;
+        } catch (e) {
+          return;
+        }
+      }
+      if (params.get("navToProfile") === "true") this.profileScreen = true;
+    }
+    handleSupportedLanguageDetails() {
+      getSupportedLanguageList({}).then((rows) => {
+        if (rows) for (const row of rows) this.languageMap.set(row.Language_Code__c, row);
+      }).catch(() => {
+        this.navigateToUnknownerror();
+      });
+    }
+    getOktaUserDetail(email) {
+      getUserId({
+        email
+      }).then((user) => {
+        this.userId = user.id;
+        this.uniqueNumber = user.profile.uniqueNumber;
+      }).catch(() => {
+        this.handleUnknowError();
+      });
+    }
+    handleURLChange() {
+      this.handleScreens();
+    }
+    lastFour(phone) {
+      return phone[phone.length - 4] + phone[phone.length - 3] + phone[phone.length - 2] + phone[phone.length - 1];
+    }
+    // The address picks the screen: enroll=text|phone names the method, the hash names the step.
+    handleScreens() {
+      const step = (location.hash || "").replace(/^#/, "").split("&")[0];
+      const enroll = new URL(location.href).searchParams.get("enroll");
+      const first = step == "" || step == null || step.length === 0;
+      this.callFactorId = window.localStorage.getItem("factorid");
+      this.userPhoneNumber = window.localStorage.getItem("phone");
+      if (enroll === "text") {
+        this.urlType = "sms";
+        if (first) {
+          this.enrollTextScreen = true;
+          this.enrollPhoneScreen = false;
+          this.enrollTextSuccessScreen = false;
+          this.showTextInvalidPage = false;
+        }
+      } else if (enroll === "phone") {
+        this.urlType = "call";
+        if (first) {
+          this.enrollPhoneScreen = true;
+          this.enrollTextScreen = false;
+          this.EnterCallCode = false;
+          this.showCallInvalidPage = false;
+        }
+      }
+      this.enrollSmsFactorId = window.localStorage.getItem("factorid");
+      this.phoneNumber = window.localStorage.getItem("phone");
+      if (enroll === "text" && step == "smscode") {
+        if (this.enrollSmsFactorId != null && this.enrollSmsFactorId.length > 0 && this.phoneNumber != null && this.phoneNumber.length > 0) {
+          this.encodedPhoneNumber = this.lastFour(this.phoneNumber);
+          this.enrollTextScreen = false;
+          this.enrollPhoneScreen = false;
+          this.verifybodyWithPhone = this.label.verify_sms_body.replace(0, this.encodedPhoneNumber);
+          this.enrollTextSuccessScreen = true;
+          this.showTextExpiredPage = false;
+          this.showTextInvalidPage = false;
+          this.verifiedSMS = false;
+        }
+      } else if (enroll === "text" && step == "expired") {
+        this.enrollTextSuccessScreen = false;
+        this.enrollTextScreen = false;
+        this.showTextExpiredPage = true;
+        this.showTextInvalidPage = false;
+        this.verifiedSMS = false;
+      } else if (enroll === "text" && step == "success") {
+        this.verifiedSMS = true;
+        this.enrollTextScreen = false;
+        this.enrollTextSuccessScreen = false;
+        this.showTextExpiredPage = false;
+        this.showTextInvalidPage = false;
+      } else if (enroll === "phone" && step == "callcode") {
+        if (this.userPhoneNumber != null && this.userPhoneNumber.length > 0 && this.callFactorId != null && this.callFactorId.length > 0) {
+          this.encodedPhoneNumber = this.lastFour(this.userPhoneNumber);
+          this.bodymsg = this.label.Verify_call_body_msg.replace(0, this.encodedPhoneNumber);
+          this.enrollPhoneScreen = false;
+          this.showCallExpiredPage = false;
+          this.showCallInvalidPage = false;
+          this.EnterCallCode = true;
+          this.showCallSuccessPage = false;
+        }
+      } else if (enroll === "phone" && step == "success") {
+        this.EnterCallCode = false;
+        this.showCallInvalidPage = false;
+        this.showCallExpiredPage = false;
+        this.showCallSuccessPage = true;
+        this.enrollPhoneScreen = false;
+      } else if (enroll === "phone" && step == "expired") {
+        this.EnterCallCode = false;
+        this.showCallSuccessPage = false;
+        this.showCallInvalidPage = false;
+        this.showCallExpiredPage = true;
+        this.enrollPhoneScreen = false;
+      }
+    }
+    disconnectedCallback() {
+      window.removeEventListener("hashchange", this._handler);
+    }
+    get modalHeader() {
+      return this.urlType === "sms" ? this.label.Text_Resent : this.urlType === "call" ? this.label.Called_Again : "";
+    }
+    get modalBodyMsg() {
+      return this.urlType === "sms" ? this.label.Resend_SMS_Passcode_Message : this.urlType === "call" ? this.label.Resend_Voice_Call_Passcode_Message : "";
+    }
+    get modalHeaderResentAgain() {
+      return this.urlType === "sms" ? this.label.Text_Already_Resent : this.urlType === "call" ? this.label.Already_Called_Again : "";
+    }
+    get modalBodyMsgResentAgain() {
+      return this.urlType === "sms" ? this.label.Text_Already_Resent_Body : this.urlType === "call" ? this.label.Already_Called_Again_Body : "";
+    }
+    modal(id) {
+      return this.template.querySelector('c-app-modal[data-id="' + id + '"]');
+    }
+    showModal(id) {
+      this.modal(id).displayModal(true);
+      window.localStorage.setItem("modalClosed", true);
+    }
+    // A second send inside 30 seconds of the last one is refused here, before any call is made.
+    sentRecently() {
+      const at = window.sessionStorage.getItem("requestStartTime");
+      if (at == null || at.length === 0) return null;
+      return ((/* @__PURE__ */ new Date()).getTime() - new Date(at).getTime()) / 1e3 <= 30;
+    }
+    handleEnrollResponse(event) {
+      this.startExp = /* @__PURE__ */ new Date();
+      this.enrollSmsFactorId = event.detail.factorId;
+      this.phoneNumber = event.detail.phoneNumber;
+      if (this.enrollSmsFactorId) {
+        this.verifybodyWithPhone = this.label.verify_sms_body.replace(0, this.phoneNumber.substr(8));
+        this.enrollTextSuccessScreen = true;
+        this.enrollTextScreen = false;
+        this.enrollPhoneScreen = false;
+        location.assign("#smscode");
+      } else {
+        this.enrollTextScreen = false;
+        this.enrollPhoneScreen = false;
+      }
+    }
+    anchorLink(event) {
+      this.factorType = event.detail.factortype;
+      this.factorId = event.detail.factorId;
+      if (this.sentRecently()) {
+        this.showModal("childModalResentAgain");
+        this.showResendCode = false;
+        return;
+      }
+      resendCode({
+        userId: this.hashingEmail,
+        factorId: this.factorId,
+        factorType: this.factorType,
+        token: this.mfaToken
+      }).then((r) => {
+        this.itsExpired = false;
+        this.startExp = /* @__PURE__ */ new Date();
+        if (r == "STAGED" || r.includes("success")) {
+          this.verifybodyWithPhone = this.label.verify_sms_body.replace(0, this.phoneNumber.substr(8));
+          this.enrollTextSuccessScreen = true;
+          this.showTextExpiredPage = false;
+          this.showTextInvalidPage = false;
+          this.showModal("childModal");
+          location.assign("#smscode");
+          window.sessionStorage.setItem("requestStartTime", /* @__PURE__ */ new Date());
+        } else if (r.includes(this.thirtySecondsMessage)) {
+          this.showModal("childModalResentAgain");
+          this.showResendCode = false;
+        } else this.navigateToUnknownerror();
+      }).catch(() => {
+      });
+    }
+    // "Text a different number" and "Call a different number" reload the phone number step.
+    anchorLinkTwo(event) {
+      this.factorType = event.detail.factortype;
+      this.factorId = event.detail.factorId;
+      const recent = this.sentRecently();
+      if (recent == null) return;
+      if (recent) {
+        this.showModal("childModalResentAgain");
+        this.showResendCode = false;
+        return;
+      }
+      window.open(location.href.split("#")[0], "_self");
+    }
+    closeModal() {
+      if (this.modal("childModal")) {
+        window.localStorage.setItem("modalClosed", true);
+        this.modal("childModal").displayModal(false);
+      }
+    }
+    closeResentModal() {
+      if (this.modal("childModalResentAgain")) {
+        window.localStorage.setItem("modalClosed", true);
+        this.modal("childModalResentAgain").displayModal(false);
+      }
+    }
+    smsScreenResponse() {
+      if (this.codeStatus == "success" && this.factorType == "sms" && this.profileScreen) this.navigateToProfile();
+      else if (this.codeStatus == "success" && this.factorType == "sms") {
+        this.showSpinner = false;
+        this.showTemplate = true;
+        this.verifiedSMS = true;
+        this.enrollTextScreen = false;
+        this.enrollTextSuccessScreen = false;
+        this.showTextExpiredPage = false;
+        this.showTextInvalidPage = false;
+        location.assign("#success");
+      } else if (this.factorType == "sms" && this.itsExpired == true || this.codeStatus == "expired") {
+        this.showSpinner = false;
+        this.showTemplate = true;
+        this.enrollTextSuccessScreen = false;
+        this.enrollTextScreen = false;
+        this.showTextExpiredPage = true;
+        this.showTextInvalidPage = false;
+        location.assign("#expired");
+      } else if (this.codeStatus == "invalid" && this.factorType == "sms") {
+        this.showSpinner = false;
+        this.showTemplate = true;
+        this.showResendCode = true;
+        this.enrollTextSuccessScreen = false;
+        this.enrollTextScreen = false;
+        this.showTextExpiredPage = false;
+        this.showTextInvalidPage = true;
+        const form = this.template.querySelector(".reset");
+        if (form != null) form.resetValues();
+      }
+    }
+    verifyingPhone(event) {
+      if (event.detail.EnterCallCode) {
+        this.factorType = "call";
+        this.userPhoneNumber = event.detail.userPhoneNumber;
+        this.callFactorId = event.detail.callFactorId;
+        this.EnterCallCode = true;
+        this.enrollPhoneScreen = false;
+        location.assign("#callcode");
+      }
+      this.encodedPhoneNumber = this.lastFour(this.userPhoneNumber);
+      this.bodymsg = this.label.Verify_call_body_msg.replace(0, this.encodedPhoneNumber);
+      this.startExp = /* @__PURE__ */ new Date();
+    }
+    async verifyCode(event) {
+      const detail = event.detail;
+      const fromProfile = new URL(location.href).searchParams.get("navToProfile");
+      if (fromProfile != null && fromProfile.length > 0 && await this.guestUserCheck()) {
+        this.redirectToHomePageInactive();
+        return;
+      }
+      this.UserPassCode = detail.UserPassCode;
+      this.factorType = detail.factortype;
+      this.stopExp = /* @__PURE__ */ new Date();
+      this.itsExpired = Math.abs(this.startExp - this.stopExp) >= FIVE_MINUTES;
+      if (this.factorType !== "call" && this.factorType !== "sms") return;
+      const call2 = this.factorType === "call";
+      this.showSpinner = true;
+      this.showTemplate = false;
+      if (this.storeCookieToken == null || this.storeCookieToken.length === 0) return;
+      activateFactor({
+        userId: this.hashingEmail,
+        factorId: call2 ? this.callFactorId : this.enrollSmsFactorId,
+        passCode: this.UserPassCode,
+        uniqueNumber: this.uniqueNumber,
+        phoneNumber: this.userPhoneNumber,
+        updateST: false,
+        sendEmail: true,
+        token: this.mfaToken
+      }).then((r) => {
+        if (r == "Not Activated") this.navigateToUnknownerror();
+        else {
+          if (r.includes(this.apiCallLimitsMessage)) {
+            this.codeLockedScreen();
+            return;
+          }
+          if (r == "ACTIVE") this.codeStatus = "success";
+          else if (r == "Invalid Passcode/Answer" && this.itsExpired) this.codeStatus = "expired";
+          else this.codeStatus = "invalid";
+        }
+        if (call2) this.redirectPage();
+        else this.smsScreenResponse();
+      }).catch(() => {
+        this.showSpinner = false;
+        this.navigateToUnknownerror();
+      }).finally(() => {
+        this.resetPassCodeValues();
+      });
+    }
+    callAgain() {
+      this.startExp = /* @__PURE__ */ new Date();
+      this.itsExpired = false;
+      const factorId = window.localStorage.getItem("factorid");
+      if (this.sentRecently()) {
+        this.showCallInvalidPage = false;
+        this.EnterCallCode = true;
+        this.showModal("childModalResentAgain");
+        return;
+      }
+      resendCode({
+        userId: this.hashingEmail,
+        factorId,
+        factorType: "Call",
+        token: this.mfaToken
+      }).then((r) => {
+        if (r.includes(this.resendCodeSuccessMessage)) {
+          this.showCallInvalidPage = false;
+          this.EnterCallCode = true;
+          this.showModal("childModal");
+          location.assign("#callcode");
+          window.sessionStorage.setItem("requestStartTime", /* @__PURE__ */ new Date());
+        } else if (r.includes(this.thirtySecondsMessage)) {
+          this.showCallInvalidPage = false;
+          this.EnterCallCode = true;
+          this.showModal("childModalResentAgain");
+        } else this.navigateToUnknownerror();
+      }).catch(() => {
+        this.navigateToUnknownerror();
+      });
+    }
+    redirectPage() {
+      if (this.codeStatus == "success" && this.profileScreen) this.navigateToProfile();
+      else if (this.codeStatus == "success") {
+        this.showSpinner = false;
+        this.showTemplate = true;
+        this.EnterCallCode = false;
+        this.showCallInvalidPage = false;
+        this.showCallExpiredPage = false;
+        this.enrollPhoneScreen = false;
+        location.assign("#success");
+        this.showCallSuccessPage = true;
+      } else if (this.codeStatus == "expired") {
+        this.showSpinner = false;
+        this.showTemplate = true;
+        this.EnterCallCode = false;
+        this.showCallSuccessPage = false;
+        this.showCallInvalidPage = false;
+        this.showCallExpiredPage = true;
+        location.assign("#expired");
+      } else if (this.codeStatus == "invalid") {
+        this.showSpinner = false;
+        this.showTemplate = true;
+        this.EnterCallCode = false;
+        this.showCallSuccessPage = false;
+        const form = this.template.querySelector(".resetcall");
+        if (form != null) form.resetValues();
+        this.showCallExpiredPage = false;
+        this.showCallInvalidPage = true;
+      }
+    }
+    resetPassCodeValues() {
+      this.template.querySelectorAll("c-passcode").forEach((form) => {
+        form.resetValues();
+      });
+    }
+    redirectToOptionScreen() {
+      const params = new URL(location.href).searchParams;
+      const fromProfile = params.get("navToProfile");
+      const oldFactor = params.get("oldFactorEnrolled");
+      let url = "/s/securityquestion?language=" + this.languageChosen + "&show=auth&userEmail=" + this.hashingEmail;
+      if (fromProfile != null && fromProfile.length > 0) url += "&navToProfile=true";
+      if (oldFactor != null && oldFactor.length > 0) url += "&oldFactorEnrolled=" + oldFactor;
+      openSitePage(url);
+    }
+    redirectToHome() {
+      const params = new URL(location.href).searchParams;
+      let sessionLanguage = "en-US";
+      const row = this.languageMap.get(params.get("language"));
+      if (row != null && row != "undefined" && row.Session_Language__c != null) sessionLanguage = row.Session_Language__c;
+      window.localStorage.setItem("sessionLanguage", sessionLanguage);
+      window.localStorage.setItem("back_screen", "enrollmfa");
+      window.localStorage.removeItem("factorid");
+      window.localStorage.removeItem("phone");
+      window.sessionStorage.removeItem("requestStartTime");
+      const detail = JSON.parse(window.localStorage.getItem("factordetail"));
+      homePageRedirection({
+        sessionToken: window.localStorage.getItem("sessionStorage"),
+        userId: detail?.oktaUserId
+      }).then((url) => {
+        const expires = window.localStorage.getItem("expirationTime");
+        if (new Date(expires) - /* @__PURE__ */ new Date() > 0) {
+          if (url.includes("sessionToken")) {
+            window.localStorage.removeItem("sessionStorage");
+            openSitePage(url);
+          }
+        } else this.handleUnknowError();
+      }).catch(() => {
+      });
+    }
+    // "Call Again" on the expired screen places a fresh call to the same number.
+    ifCalledAgain() {
+      if (this.storeCookieToken == null || this.storeCookieToken.length === 0) return;
+      enrollSMS({
+        userId: this.hashingEmail,
+        factorType: "call",
+        phoneNumber: this.userPhoneNumber,
+        token: this.mfaToken
+      }).then((r) => {
+        if (!NOT_SENT2.includes(r)) {
+          this.startExp = /* @__PURE__ */ new Date();
+          this.showCallExpiredPage = false;
+          this.EnterCallCode = true;
+          location.assign("#callcode");
+          window.sessionStorage.setItem("requestStartTime", /* @__PURE__ */ new Date());
+        } else this.navigateToUnknownerror();
+      }).catch(() => {
+        this.navigateToUnknownerror();
+      });
+    }
+    navigateToProfile() {
+      openSitePage("/s/scpprofile?language=" + this.languageChosen + "&userEmail=" + this.hashingEmail + "#navToProfile");
+    }
+    handleUnknowError() {
+      openSitePage("/s/unknown-error?language=" + this.languageChosen);
+    }
+    navigateToUnknownerror() {
+      window.localStorage.setItem("enrollMfa", location.href);
+      openSitePage("/s/unknown-error?language=" + this.languageChosen + "#enrolledFailed");
+    }
+    codeLockedScreen() {
+      const params = new URL(location.href).searchParams;
+      const fromProfile = params.get("navToProfile");
+      const oldFactor = params.get("oldFactorEnrolled");
+      let url = "/s/enroll-verification-locked?language=" + this.languageChosen + "&userEmail=" + this.hashingEmail;
+      if (fromProfile != null && fromProfile.length > 0) url += "&navToProfile=true";
+      if (oldFactor != null && oldFactor.length > 0) url += "&oldFactorEnrolled=" + oldFactor;
+      openSitePage(url);
+    }
+    handleModal(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.isModalActive = event.detail;
+      window.sessionStorage.setItem("isModalPopup", true);
+    }
+    handleSkipLink() {
+      this.template.querySelector(".main-content").scrollIntoView({
+        behavior: "smooth"
+      });
+      const screen = this.template.querySelector("c-message") || this.template.querySelector("c-passcode") || this.template.querySelector("c-enroll-s-m-s-factor");
+      if (screen !== null) screen.focusHeader();
+    }
+    guestUserCheck() {
+      this.showSpinner = true;
+      return isGuestUser({}).then((guest) => {
+        this.showSpinner = false;
+        return guest;
+      }).catch(() => {
+        this.showSpinner = false;
+        throw "error";
+      });
+    }
+    redirectToHomePageInactive() {
+      openSitePage("/s/");
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(EnrollMFA, {
+    fields: ["label", "enrollTextScreen", "enrollPhoneScreen", "verifiedSMS", "booleanTrue", "EnterCallCode", "codeStatus", "factorType", "factorId", "startExp", "stopExp", "showCallSuccessPage", "showCallExpiredPage", "showCallInvalidPage", "showTextExpiredPage", "showTextInvalidPage", "callFactorId", "itsExpired", "userPhoneNumber", "encodedPhoneNumber", "bodymsg", "UserPassCode", "authenticationButtonTextIcon", "showTemplate", "userId", "enrollSmsFactorId", "showResendCode", "enrollTextSuccessScreen", "verifybodyWithPhone", "phoneNumber", "hashingEmail", "urlType", "languageChosen", "profileScreen", "showSpinner", "_handler", "resendCodeSuccessMessage", "thirtySecondsMessage", "apiCallLimitsMessage", "uniqueNumber", "isModalActive", "storeCookieToken", "languageMap", "mfaToken"]
+  });
+  var __lwc_component_class_internal30 = registerComponent(EnrollMFA, {
+    tmpl: enrollMFA_default2,
+    sel: "c-enroll-mfa",
+    apiVersion: 66
+  });
+  var enrollMFA_default3 = __lwc_component_class_internal30;
+
   // myedd-app/entry.js
   var ROOTS = {
     "c-scp-login": scpLogin_default3,
@@ -16192,7 +18518,9 @@ ${stack}`;
     "c-mfa-challenge": mfaChallenge_default3,
     "c-unknown-error": unknownError_default3,
     "c-account-locked-out": accountLockedOut_default3,
-    "c-scp-session-timeout": scpSessionTimeout_default3
+    "c-scp-session-timeout": scpSessionTimeout_default3,
+    "c-security-question": securityQuestion_default3,
+    "c-enroll-m-f-a": enrollMFA_default3
   };
   function boot() {
     const cfg = window.__MYEDD || {};
@@ -16204,6 +18532,11 @@ ${stack}`;
     el.setAttribute("data-aura-rendered-by", "360:0");
     const mount2 = document.querySelector('#CustomerPortalTemplate [data-region-name="1"] > .ui-widget') || document.body;
     mount2.appendChild(el);
+    if (tag === "c-security-question") {
+      el.addEventListener("change", (event) => {
+        if (event.detail && event.detail.update) window.location.assign("/myedd/s/scpprofile?language=" + (cfg.language || "en_US"));
+      });
+    }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

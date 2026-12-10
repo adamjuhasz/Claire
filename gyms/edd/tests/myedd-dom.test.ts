@@ -82,44 +82,5 @@ describe("myEDD markup", () => {
     expect(b.all("ul.navbar-nav a")).toEqual(["myEDD Home", "My Profile", "Log Out"]);
   });
 
-  it("account setup screens", async () => {
-    const t = await startTrial("di-new-user-registration");
-    const b = t.browser;
-    // Create Your Account and Check Your Email are client components; register through their backend.
-    await b.goto("/myedd/s/scpregistration");
-    await b.apex("SelfRegistration.oktaUserCreation", { email: MAYA.email, password: MAYA.password, language: "en-US", locale: "en_US" });
-    await b.goto(t.ep.state.mail.at(-1)!.link!.href);
-    await loginAs(t, MAYA).catch(() => undefined); // stops at the security question
-    expect(b.path).toBe("/myedd/s/securityquestion");
-    expect(
-      missing(b, [
-        "body > c-security-question",
-        "p.req-text.edd-mr-bottom > span.edd-required.fw-bold",
-        '.form-element.edd-mr-bottom.selectQuestion-combo > c-enhanced-dropdown[data-id="dropdown"]',
-        'input.form-control.edd-input[name="answer"][data-comp="text-input"][id^="secQuestInput-"]',
-        'p.edd-alert-texts.text-danger.d-flex.d-none[id^="secQuestAlert-"]',
-        '.form-element.edd-mr-bottom > button.edd-btn.edd-btn-primary.btn-sm[type="submit"]',
-      ]),
-    ).toEqual([]);
-    expect(b.text("c-enhanced-dropdown .slds-truncate")).toBe("Select a question");
-    await b.submit({ question: MAYA.securityQuestion.question, answer: MAYA.securityQuestion.answer });
-    expect(missing(b, ['c-message > .edd-form-information > .edd-mr-bottom > h1.comp-header[data-id="skip-content"]', "c-message p.intro-text", "c-message c-button > button.edd-btn.edd-btn-primary"])).toEqual([]);
-    await b.click("Continue");
-    expect(b.path).toBe("/myedd/s/enrollmfa");
-    // The real component names these two buttons the wrong way round.
-    expect(missing(b, ['.btn-row.edd-mr-bottom.w-max-content c-button > button.edd-btn.edd-btn-primary[name="phone"]', 'c-button > button[name="text"]', "a.body-text"])).toEqual([]);
-    expect(b.text('button[name="phone"]')).toBe("Text Message");
-    expect(b.text('button[name="text"]')).toBe("Phone Call");
-    await b.click("Phone Call");
-    expect(
-      missing(b, [
-        'c-enroll-s-m-s-factor input.form-control.edd-input.user-phone-number[name="phone"][maxlength="14"][placeholder="(___) ___ - ____"][id^="callPhoneInput-"]',
-        "c-enroll-s-m-s-factor p.edd-alert-text.text-danger.phone-field-error",
-        'c-enroll-s-m-s-factor button.edd-btn.edd-btn-primary[name="callButton"][data-type="submit"]',
-      ]),
-    ).toEqual([]);
-    await b.click("Choose another verification option.");
-    await b.click("Use my email instead.");
-    expect(b.h1()).toBe("Login Verification Confirmed");
-  });
+  // The security question and login verification screens are Lightning pages; tests/myedd-ui.test.ts checks their DOM in a real browser.
 });

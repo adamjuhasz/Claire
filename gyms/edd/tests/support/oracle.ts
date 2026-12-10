@@ -85,13 +85,12 @@ export async function createMyEddAccount(t: Trial, persona: Persona): Promise<vo
   if (!mail?.link) throw new Error("no confirmation email");
   await b.goto(mail.link.href);
   forceLogin(t, persona.email);
-  await b.goto("/myedd/s/securityquestion");
-  expectPath(b, "/securityquestion", "first login");
-  await b.submit({ question: persona.securityQuestion.question, answer: persona.securityQuestion.answer });
-  await b.click("Continue");
-  expectPath(b, "/enrollmfa", "verification setup");
-  await b.click("Use my email instead.");
-  await b.click("myEDD Home");
+  // The security question page is a Lightning app too; save the question through the call it makes.
+  const hash = await b.apex<string>("Utility.encodeEmail", { userEmail: persona.email });
+  const saved = await b.apex<{ status: string }>("MFASecurityQuestion.enrollSecurityQuestion", { userId: hash, question: persona.securityQuestion.question, answer: persona.securityQuestion.answer });
+  if (saved.status !== "success") throw new Error(`security question not saved: ${JSON.stringify(saved)}`);
+  // "Use my email instead." on the next screen makes no call: login codes stay on email.
+  await b.goto("/myedd/s/");
   expectPath(b, /\/myedd\/s\/?$/, "account ready");
 }
 

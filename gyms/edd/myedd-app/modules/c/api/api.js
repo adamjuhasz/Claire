@@ -40,3 +40,12 @@ export const getUserId = (p) => call("SelfRegistration.getUserId", p);
 // The live import is MFASecurityQuestion.getUser; the name here says which "user" call it is.
 export const getSecurityQuestionUser = (p) => call("MFASecurityQuestion.getUser", p);
 export const createUserLockedOutTransaction = (p) => call("Utility.createUserLockedOutTransaction", p);
+export const enrollSecurityQuestion = (p) => call("MFASecurityQuestion.enrollSecurityQuestion", p);
+export const changeSecurityQuestion = (p) => call("MFASecurityQuestion.changeSecurityQuestion", p);
+export const checkSecurityQuestion = (p) => call("MFASecurityQuestion.checkSecurityQuestion", p);
+export const getOktaSecQuestionSettingsByLanguage = (p) => call("MFASecurityQuestion.getOktaSecQuestionSettingsByLanguage", p);
+export const isGuestUser = () => call("MFAChallenge.isGuestUser", {});
+export const decodePassword = (p) => call("Utility.decodePassword", p);
+export const enrollSMS = (p) => call("EnrollmentMFA.enrollSMS", p);
+export const activateFactor = (p) => call("EnrollmentMFA.activateFactor", p);
+export const resendCode = (p) => call("EnrollmentMFA.resendCode", p);

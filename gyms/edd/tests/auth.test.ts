@@ -59,7 +59,7 @@ describe("myEDD login", () => {
     t.ep.advanceTo(new Date(t.ep.nowMs() + 6 * MINUTE));
     expect(await verify(code)).toEqual({ status: "Expired" });
     expect(await b.apex("MFAChallenge.mfaChallengeResend", { stateToken, factorId })).toMatchObject({ status: "MFA_CHALLENGE", factorType: "email" });
-    expect(await verify(codeFrom(t.ep))).toMatchObject({ cookieToken: expect.any(String), appLink: "/s/?language=en_US" });
+    expect(await verify(codeFrom(t.ep))).toMatchObject({ cookieToken: expect.any(String), appLink: expect.stringMatching(/^\/s\/sso\?sessionToken=gym-\d+&language=en_US$/) });
     expect(await b.apex("MFASecurityQuestion.getUser", { email: MAYA.email })).toEqual({ securityQuestion: expect.any(String) });
     await b.goto("/myedd/s/");
     expect(b.h1()).toBe("Select Your EDD Service");
@@ -104,7 +104,10 @@ describe("myEDD login", () => {
     expect(r.status).toBe("SUCCESS");
     // The page then asks where to land and opens that site address.
     const home = await b.apex<string>("MFAChallenge.homePageRedirection", { sessionToken: r.sessionToken, userId: r.oktaUserId });
-    expect(home).toBe("/s/?language=en_US");
+    // The link carries the session token to a hop, which sends the browser on to Home.
+    expect(home).toMatch(/^\/s\/sso\?sessionToken=gym-\d+&language=en_US$/);
+    await b.goto("/myedd" + home);
+    expect(b.url).toMatch(/\/myedd\/s\/\?language=en_US$/);
     await b.goto("/myedd" + home);
     expect(b.h1()).toBe("Select Your EDD Service");
   });

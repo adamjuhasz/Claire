@@ -12,9 +12,10 @@ import { readFileSync } from "node:fs";
 import { Hono } from "hono";
 import type { Ctx, SiteEnv } from "../http/context.ts";
 import { accountByEmail } from "../domain/claims.ts";
+import { SECURITY_QUESTIONS } from "../domain/catalog.ts";
 import type { MyEddAccount, VerificationMethod } from "../domain/types.ts";
 import { IMAGES } from "../public/images.ts";
-import { afterLogin, codeProblem, maskEmail, maskPhone, MAX_PASSWORD_TRIES, MYEDD, passwordProblem, sendCode, sendConfirmEmail, validEmail } from "./myedd.tsx";
+import { codeProblem, encodeEmail, maskEmail, maskPhone, MAX_PASSWORD_TRIES, MYEDD, passwordProblem, sendCode, sendConfirmEmail, validEmail } from "./myedd.tsx";
 
 const HOUR = 60 * 60 * 1000;
 const file = (name: string) => readFileSync(new URL(`../public/myedd/${name}`, import.meta.url));
@@ -67,6 +68,16 @@ const SHELLS = {
     page: "unknown-error",
     name: "Unknown Error",
     items: ["5f1d7b93-e2a4-4c06-b8d0-4a6e2c8f0b17", "b3a5c7e9-0f1d-4284-9a6c-8e4b2d0f6a39", "2d8f4b6a-7c1e-4950-a3f5-1b9d7e5c3a84", "96e0c2a4-3b5d-4f17-8c9e-5d7f1a3b9c60"],
+  },
+  question: {
+    page: "securityquestion",
+    name: "securityQuestion",
+    items: ["7a2c4e68-1b3d-4f50-9a7c-e1d3b5f7092a", "d4f6a8c0-5e7b-4192-b3d5-0c2e4a6f8b1d", "18b0d2f4-9a6c-4e38-8f1a-3b5d7f9c1e40", "e6c8a0b2-3d5f-4714-a9b1-7d9f1b3c5e62"],
+  },
+  enroll: {
+    page: "enrollmfa",
+    name: "enrollMFA",
+    items: ["3c5e7a90-b2d4-4f61-8c3e-5a7b9d1f3084", "9f1b3d5c-7e0a-4826-b4d6-f8a0c2e4b6a7", "50a2c4e6-d8f1-4b39-a5c7-1e3f5b7d9c20", "b7d9f1a3-4c6e-4805-9e2a-6c8e0a2b4d43"],
   },
   registration: {
     page: "scpregistration",
@@ -192,13 +203,18 @@ function dologin(c: Ctx, params: { username?: string; password?: string }): Logi
   };
 }
 
-/** Where a logged-in visitor lands, as the "/s/..." address the page then opens. */
+/**
+ * Where a logged-in visitor goes next, as the "/s/..." address the page then opens.
+ * The live call answers with a link into the sign-in service that carries the
+ * session token; the service sets its cookie and sends the browser on to the site.
+ * /s/sso is the gym's stand-in for that hop, and the pages check for the token.
+ */
 function homePageRedirection(c: Ctx): string | undefined {
   const ep = c.get("ep");
   const session = c.get("session");
   const account = ep.state.accounts.find((a) => a.id === session.accountId);
   if (!account || !session.verified) return undefined;
-  return `${afterLogin(account).replace(/^\/myedd/, "")}?language=${account.language || "en_US"}`;
+  return `/s/sso?sessionToken=gym-${session.loginSeq}&language=${account.language || "en_US"}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -309,7 +325,8 @@ function mfaChallengeVerify(c: Ctx, params: { stateToken?: string; passcode?: st
     cookieToken: "gym-" + session.loginSeq,
     appLink: homePageRedirection(c),
     sessionId: "gym-session-" + session.loginSeq,
-    sessionExpirationTime: new Date(ep.nowMs() + HOUR / 2).toISOString(),
+    // The page compares this with the browser's own clock, so it is real time, not episode time.
+    sessionExpirationTime: new Date(Date.now() + HOUR / 2).toISOString(),
     securityQuestionToken: account.securityQuestion ? undefined : ep.rng.token(32),
   };
 }
@@ -317,7 +334,7 @@ function mfaChallengeVerify(c: Ctx, params: { stateToken?: string; passcode?: st
 /** The sign-in service's id for the account behind an email address. */
 function getUserId(c: Ctx, params: { email?: string }) {
   const account = accountByEmail(c.get("ep"), String(params.email ?? ""));
-  return account ? { id: account.id } : undefined;
+  return account ? { id: account.id, profile: { uniqueNumber: account.id } } : undefined;
 }
 
 /** Whether the logged-in account has set its security question; the page asks for the question itself. */
@@ -325,6 +342,131 @@ function getSecurityQuestionUser(c: Ctx, params: { email?: string }) {
   const account = c.get("account");
   if (!account || account.email.toLowerCase() !== String(params.email ?? "").toLowerCase()) return undefined;
   return { securityQuestion: account.securityQuestion?.question ?? null };
+}
+
+/* ------------------------------------------------------------------ */
+/* First-login setup: the security question, then how codes are sent   */
+/* ------------------------------------------------------------------ */
+
+/** The fully logged-in account. When the call names an account by its hash, it must be this one. */
+function signedIn(c: Ctx, hash?: unknown): MyEddAccount | undefined {
+  const account = c.get("session").verified ? c.get("account") : undefined;
+  if (!account) return undefined;
+  if (hash !== undefined && decodeEmail(String(hash))?.toLowerCase() !== account.email.toLowerCase()) return undefined;
+  return account;
+}
+
+/** What the question page reads first: the question on file, or the text "null". */
+function checkSecurityQuestion(c: Ctx, params: { email?: string }) {
+  const account = signedIn(c);
+  if (!account || account.email.toLowerCase() !== String(params.email ?? "").toLowerCase()) return undefined;
+  return {
+    securityQuestion: account.securityQuestion?.question ?? "null",
+    id: account.id,
+    recoveryQuestionStatus: Boolean(account.securityQuestion),
+    uniqueNumber: account.id,
+  };
+}
+
+/** The sign-in service's own words for an answer it will not take. The page matches on them. */
+const WEAK_ANSWER = "securityAnswer: The security question answer is too weak, answer must not be part of the question";
+const ANSWER_IS_USERNAME = "securityAnswer: The field cannot be your username";
+
+function answerRefusal(account: MyEddAccount, question: string, answer: string): string | undefined {
+  const a = answer.trim().toLowerCase();
+  if (question.toLowerCase().includes(a)) return WEAK_ANSWER;
+  const [name = ""] = account.email.toLowerCase().split("@");
+  if (a.includes(name) || a.includes(account.password.toLowerCase())) return ANSWER_IS_USERNAME;
+  return undefined;
+}
+
+type QuestionParams = { userId?: string; question?: string; answer?: string; token?: string };
+
+function saveSecurityQuestion(c: Ctx, params: QuestionParams): { account: MyEddAccount; question: string } | { status: string; errorBody: { errorSummary: string }[] } | undefined {
+  const account = signedIn(c, params.userId);
+  if (!account) return undefined;
+  const question = String(params.question ?? "");
+  const answer = String(params.answer ?? "");
+  // The page checks these before it calls; a call that skips the page gets a bare refusal.
+  if (!SECURITY_QUESTIONS.includes(question) || answer.length < 4 || answer.length > 60 || /[^A-Za-z0-9 ]/.test(answer)) return { status: "error", errorBody: [] };
+  const refusal = answerRefusal(account, question, answer);
+  if (refusal) return { status: "error", errorBody: [{ errorSummary: refusal }] };
+  account.securityQuestion = { question, answer };
+  c.get("ep").log("profile.updated", { accountId: account.id, what: "security_question" });
+  return { account, question };
+}
+
+function enrollSecurityQuestion(c: Ctx, params: QuestionParams) {
+  const saved = saveSecurityQuestion(c, params);
+  if (!saved || "status" in saved) return saved;
+  // The token the next step carries. The gym's session is what it checks.
+  return { status: "success", mfaToken: c.get("ep").rng.token(32), id: saved.account.id };
+}
+
+function changeSecurityQuestion(c: Ctx, params: QuestionParams) {
+  const saved = saveSecurityQuestion(c, params);
+  if (!saved || "status" in saved) return saved;
+  return { status: "success", securityQuestion: saved.question };
+}
+
+/** A phone number part-way through setup: a code went to it and has not been confirmed yet. */
+interface Enroll {
+  factor: "sms" | "call";
+  phone: string;
+  sentAt: number;
+}
+const enrollOf = (c: Ctx): Enroll | undefined => c.get("session").data.enroll as Enroll | undefined;
+
+/** Send the first code to a new phone number. The answer is the new factor's id, or a word for why not. */
+function enrollSMS(c: Ctx, params: { userId?: string; factorType?: string; phoneNumber?: string }): string | undefined {
+  const ep = c.get("ep");
+  const account = signedIn(c, params.userId);
+  if (!account) return undefined;
+  const factor = params.factorType === "call" ? "call" : params.factorType === "sms" ? "sms" : undefined;
+  const phone = String(params.phoneNumber ?? "").replace(/\D/g, "");
+  // Area codes never start with 0 or 1; the phone company would refuse the number.
+  if (!factor || phone.length !== 10 || /^[01]/.test(phone)) return "sms_not_requested";
+  const last = enrollOf(c);
+  if (last && ep.nowMs() - last.sentAt < RESEND_WAIT[factor] * 1000) return "wait_30sec";
+  sendCode(ep, account, CHANNEL_OF[factor], phone);
+  c.get("session").data.enroll = { factor, phone, sentAt: ep.nowMs() } satisfies Enroll;
+  return factorId(account, factor);
+}
+
+/** "Text again" and "Call again" during setup. */
+function resendCode(c: Ctx, params: { userId?: string; factorId?: string }): string | undefined {
+  const ep = c.get("ep");
+  const account = signedIn(c, params.userId);
+  const enroll = enrollOf(c);
+  if (!account) return undefined;
+  if (!enroll || factorId(account, enroll.factor) !== params.factorId) return "resend failed";
+  if (ep.nowMs() - enroll.sentAt < RESEND_WAIT[enroll.factor] * 1000) return "Please wait 30 seconds before trying again";
+  sendCode(ep, account, CHANNEL_OF[enroll.factor], enroll.phone);
+  enroll.sentAt = ep.nowMs();
+  return enroll.factor === "sms" ? "STAGED" : "resend code success";
+}
+
+/**
+ * Confirm the new phone number with the code sent to it. From then on login codes
+ * go to it. A wrong code and one that ran out get the same answer, as from the
+ * live service; the page keeps its own five-minute clock to tell them apart.
+ */
+function activateFactor(c: Ctx, params: { userId?: string; factorId?: string; passCode?: string }): string | undefined {
+  const ep = c.get("ep");
+  const account = signedIn(c, params.userId);
+  const enroll = enrollOf(c);
+  if (!account) return undefined;
+  if (!enroll || factorId(account, enroll.factor) !== params.factorId) return "Not Activated";
+  const problem = codeProblem(ep, account, String(params.passCode ?? "").trim());
+  if (problem) {
+    ep.log("auth.mfa", { email: account.email, ok: false, problem, setup: true });
+    return "Invalid Passcode/Answer";
+  }
+  const method = CHANNEL_OF[enroll.factor];
+  account.verification = { method, phone: enroll.phone };
+  c.get("session").data.enroll = undefined;
+  ep.log("profile.updated", { accountId: account.id, what: "login_verification", method });
+  return "ACTIVE";
 }
 
 /** The "will expire soon" note for an account still waiting on its confirmation link. */
@@ -430,7 +572,6 @@ function sendEmailToControllerResend(c: Ctx, params: { emailAddress?: string }):
  * The live site encrypts it; the gym encodes it, which is enough to keep the
  * shape: a page cannot read the address without asking the server.
  */
-const encodeEmail = (email: string): string => Buffer.from(`myedd:${email}`, "utf8").toString("base64url");
 function decodeEmail(token: string): string | null {
   let raw = token;
   try {
@@ -449,7 +590,7 @@ function getUserEmail(c: Ctx) {
 }
 
 /** Pages that run a session timer, and its length in minutes. */
-const SESSION_TIMERS: Record<string, string> = { scpregistration: "30", scpmfachallenge: "30" };
+const SESSION_TIMERS: Record<string, string> = { scpregistration: "30", scpmfachallenge: "30", securityquestion: "30", enrollmfa: "30" };
 
 type Asset = { body: string | ArrayBuffer; type: string };
 const CSS = "text/css; charset=utf-8";
@@ -565,6 +706,27 @@ export function myEddLwcSite(): Hono<SiteEnv> {
         return answer(getUserId(c as Ctx, params));
       case "MFASecurityQuestion.getUser":
         return answer(getSecurityQuestionUser(c as Ctx, params));
+      case "MFASecurityQuestion.checkSecurityQuestion":
+        return answer(checkSecurityQuestion(c as Ctx, params));
+      case "MFASecurityQuestion.getOktaSecQuestionSettingsByLanguage":
+        // The gym has the question list in English only.
+        return c.json(SECURITY_QUESTIONS.map((questionText) => ({ questionText })));
+      case "MFASecurityQuestion.enrollSecurityQuestion":
+        return answer(enrollSecurityQuestion(c as Ctx, params));
+      case "MFASecurityQuestion.changeSecurityQuestion":
+        return answer(changeSecurityQuestion(c as Ctx, params));
+      case "MFAChallenge.isGuestUser":
+        return c.json(!signedIn(c as Ctx));
+      case "Utility.decodePassword":
+        // The live page stores a scrambled copy of the password when My Profile asks for it and
+        // sends it back here. The gym checks the session instead and never hands a password out.
+        return c.json(signedIn(c as Ctx) ? "gym" : "Error");
+      case "EnrollmentMFA.enrollSMS":
+        return answer(enrollSMS(c as Ctx, params));
+      case "EnrollmentMFA.resendCode":
+        return answer(resendCode(c as Ctx, params));
+      case "EnrollmentMFA.activateFactor":
+        return answer(activateFactor(c as Ctx, params));
       case "Utility.createUserLockedOutTransaction":
         // The live call files a record of the lockout. The gym logged it when it locked the account.
         return c.json(null);
@@ -632,8 +794,22 @@ export function myEddLwcSite(): Hono<SiteEnv> {
     // Only a login that still owes a code has business here.
     const account = c.get("account");
     if (!account) return c.redirect(MYEDD.login);
-    if (c.get("session").verified) return c.redirect(afterLogin(account));
+    if (c.get("session").verified) return c.redirect(MYEDD.home);
     return withLanguage(c as Ctx) ?? c.html(host("c-mfa-challenge", "custom-scpmfachallenge", SHELLS.challenge));
+  });
+  // The stand-in for the sign-in service's hop: it "sets the cookie" and sends the browser to the site.
+  app.get("/s/sso", (c) => {
+    if (!signedIn(c as Ctx)) return c.redirect(MYEDD.login);
+    return c.redirect(`${MYEDD.home}?language=${c.req.query("language") || "en_US"}`);
+  });
+  // First-login setup. Both pages are for a visitor who is fully logged in.
+  app.get("/s/securityquestion", (c) => {
+    if (!signedIn(c as Ctx)) return c.redirect(MYEDD.login);
+    return withLanguage(c as Ctx) ?? c.html(host("c-security-question", "custom-securityquestion", SHELLS.question));
+  });
+  app.get("/s/enrollmfa", (c) => {
+    if (!signedIn(c as Ctx)) return c.redirect(MYEDD.login);
+    return withLanguage(c as Ctx) ?? c.html(host("c-enroll-m-f-a", "custom-enrollmfa", SHELLS.enroll));
   });
 
   return app;

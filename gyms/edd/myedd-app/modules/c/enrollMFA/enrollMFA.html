@@ -1,0 +1,71 @@
+<template>
+  <a href="javascript:void(0)" class="skip-link" onclick={handleSkipLink}>Skip to Main Content</a>
+  <c-global-header page-name="enrollmfa" ontrackmodal={handleModal}></c-global-header>
+  <div class="container-fluid main-content">
+    <div class="row justify-content-md-center edd-body">
+      <div class="col col-lg-6 left-div">
+        <div class="left-div-form">
+          <template if:true={showSpinner}>
+            <div class="container">
+              <lightning-spinner class="absolute-full" variant="brand" alternative-text="Loading..." size="medium"></lightning-spinner>
+            </div>
+          </template>
+          <template if:true={showTemplate}>
+            <div class="edd-form-information"></div>
+          </template>
+          <template if:true={showEnrollText}>
+            <c-enroll-s-m-s-factor is-sms-factor={enrollTextScreen} hash-email={hashingEmail} user-id={userId} language-chosen={languageChosen} is-modal-active={isModalActive} onpendingresponse={handleEnrollResponse}></c-enroll-s-m-s-factor>
+          </template>
+          <template if:true={showTextCode}>
+            <c-passcode title={label.verify_sms_header} body-msg={verifybodyWithPhone} label={label.verify_sms_input} btn-name="Submit" btn-type="primary" btn-label={label.Registration_Submit} factor-type="sms" factor-id={enrollSmsFactorId} anchor-content={label.Text_again} anchor-content-two={label.text_a_different_number} appendtxt={label.Or} anchor-label={label.Authentication_Text_Factor_Question} is-modal-active={isModalActive} onsubmitcode={verifyCode} onresendnewcode={anchorLink} onredirecttoprevious={anchorLinkTwo}></c-passcode>
+          </template>
+          <template if:true={showTextVerified}>
+            <c-message header={label.Enrollment_verify_header} body={label.Enrollment_Verified_Text} type="primary" label={label.Verify_Success_button} name={label.Verify_Success_button} onsubmit={redirectToHome}></c-message>
+          </template>
+          <template if:true={showTextExpired}>
+            <c-message header={label.Enroll_verify_identity_header} body={label.MFAEnrollment_Text_Code_Expired_Message} type="primary" label={label.Expired_Page_Text_Again_Button} name="Text Again" show-link={booleanTrue} icon={authenticationButtonTextIcon} anchor-label={label.verification_option} factor-type="sms" factor-id={enrollSmsFactorId} onredirecttooptionscreen={redirectToOptionScreen} onresendnewcode={anchorLink}></c-message>
+          </template>
+          <template if:true={showTextInvalid}>
+            <c-passcode class="reset" title={label.Verify_Enter_The_Code_You_Received} body-msg={verifybodyWithPhone} label={label.verify_sms_input} btn-name="Submit" btn-type="primary" btn-label={label.Registration_Submit} factor-type="sms" show-card={showResendCode} card-type="error" failed-header={label.card_header_error} failed-msg={label.card_body_msg} factor-id={enrollSmsFactorId} anchor-content={label.Text_again} anchor-content-two={label.text_a_different_number} appendtxt={label.Or} anchor-label={label.Authentication_Text_Factor_Question} is-modal-active={isModalActive} onsubmitcode={verifyCode} onresendnewcode={anchorLink} onredirecttoprevious={anchorLinkTwo}></c-passcode>
+          </template>
+          <template if:true={showEnrollPhone}>
+            <c-enroll-s-m-s-factor language-chosen={languageChosen} is-call-factor={booleanTrue} hash-email={hashingEmail} user-id={userId} is-modal-active={isModalActive} onvalid={verifyingPhone}></c-enroll-s-m-s-factor>
+          </template>
+          <template if:true={showCallCode}>
+            <c-passcode title={label.Verify_Enter_The_Code_You_Received} anchor-label={label.Verify_page_link_Didnt_Didnt_get_the_call} anchor-content={label.Verify_Page_call_again} anchor-content-two={label.Verify_page_link_call_diff_phone_number} appendtxt={label.Verify_Page_Append_Txt} body-msg={bodymsg} label={label.verify_sms_input} decoded-phone-number={userPhoneNumber} btn-name="Submit" required="true" btn-type="primary" btn-label={label.Registration_Submit} factor-type="call" user-id={userId} factor-id={callFactorId} is-modal-active={isModalActive} onsubmitcode={verifyCode} oncallagain={callAgain} oncallwithanothernumber={anchorLinkTwo}></c-passcode>
+          </template>
+          <template if:true={showCallSuccess}>
+            <c-message header={label.Enrollment_verify_header} body={label.Enrollment_verify_body} type="primary" label={label.Verify_Success_button} name={label.Verify_Success_button} onsubmit={redirectToHome}></c-message>
+          </template>
+          <template if:true={showCallExpired}>
+            <div class="edd-form-information">
+              <div class="edd-mr-bottom">
+                <c-message header={label.Enroll_verify_identity_header} body={label.MFAEnrollment_Call_Code_Expired_Message} type="primary" label={label.Verify_Page_call_again} name="Call Again" icon="ca-gov-icon-phone edd-icon" show-link={booleanTrue} factor-id={callFactorId} factor-type="call" anchor-label={label.verification_option} onresendnewcode={callAgain} onsubmit={ifCalledAgain} onredirecttooptionscreen={redirectToOptionScreen}></c-message>
+              </div>
+            </div>
+          </template>
+          <template if:true={showCallInvalid}>
+            <c-passcode class="resetcall" title={label.Verify_Enter_The_Code_You_Received} anchor-label={label.Verify_page_link_Didnt_Didnt_get_the_call} anchor-content={label.Verify_Page_call_again} anchor-content-two={label.Verify_page_link_call_diff_phone_number} appendtxt={label.Verify_Page_Append_Txt} body-msg={bodymsg} label={label.verify_sms_input} decoded-phone-number={userPhoneNumber} btn-name="Submit" required="true" btn-type="primary" btn-label={label.Registration_Submit} factor-type="call" user-id={userId} factor-id={callFactorId} show-card={booleanTrue} card-type="error" failed-header={label.card_header_error} failed-msg={label.card_body_msg} is-modal-active={isModalActive} onsubmitcode={verifyCode} oncallagain={callAgain} oncallwithanothernumber={anchorLinkTwo}></c-passcode>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+  <c-app-modal data-id="childModal" header-name={modalHeader} modal-size="small">
+    <div slot="content">
+      <div class="slds-modal__content slds-p-around_small" id="modal-content-id-1"><div class="body-text">{modalBodyMsg}</div></div>
+    </div>
+    <div slot="footer">
+      <div class="slds-text-align--right"><button data-id="closeButton" class="edd-btn edd-btn-primary slds-p-around_xx-small" onclick={closeModal}>{label.Close}</button></div>
+    </div>
+  </c-app-modal>
+  <c-app-modal data-id="childModalResentAgain" header-name={modalHeaderResentAgain} modal-size="small">
+    <div slot="content">
+      <div class="slds-modal__content slds-p-around_small" id="modal-content-id-2"><div class="body-text">{modalBodyMsgResentAgain}</div></div>
+    </div>
+    <div slot="footer">
+      <div class="slds-text-align--right"><button data-id="closeButton" class="edd-btn edd-btn-primary slds-p-around_xx-small" onclick={closeResentModal}>{label.Close}</button></div>
+    </div>
+  </c-app-modal>
+  <c-global-footer ontrackmodal={handleModal}></c-global-footer>
+</template>

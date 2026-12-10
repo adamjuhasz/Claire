@@ -9,6 +9,8 @@ import MfaChallenge from "c/mfaChallenge";
 import UnknownError from "c/unknownError";
 import AccountLockedOut from "c/accountLockedOut";
 import ScpSessionTimeout from "c/scpSessionTimeout";
+import SecurityQuestion from "c/securityQuestion";
+import EnrollMFA from "c/enrollMFA";
 
 const ROOTS = {
   "c-scp-login": ScpLogin,
@@ -17,6 +19,8 @@ const ROOTS = {
   "c-unknown-error": UnknownError,
   "c-account-locked-out": AccountLockedOut,
   "c-scp-session-timeout": ScpSessionTimeout,
+  "c-security-question": SecurityQuestion,
+  "c-enroll-m-f-a": EnrollMFA,
 };
 
 function boot() {
@@ -31,6 +35,14 @@ function boot() {
   // The Experience Cloud shell holds the root in its inner content widget.
   const mount = document.querySelector('#CustomerPortalTemplate [data-region-name="1"] > .ui-widget') || document.body;
   mount.appendChild(el);
+  // On the live site My Profile holds the "Change Security Question" form and takes
+  // the visitor back when it saves. Until My Profile is a Lightning page here, the
+  // form stands alone, and this does the going back.
+  if (tag === "c-security-question") {
+    el.addEventListener("change", (event) => {
+      if (event.detail && event.detail.update) window.location.assign("/myedd/s/scpprofile?language=" + (cfg.language || "en_US"));
+    });
+  }
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

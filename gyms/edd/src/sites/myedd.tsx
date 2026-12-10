@@ -1,27 +1,24 @@
 /**
  * myEDD: the single login in front of SDI Online.
  *
- * Paths, page structure, field names, classes and wording follow the real
- * site (docs/research/07_real_dom.md). The real site is a single page app, so
- * some screens that share one real path are told apart here by what the
- * session has done so far.
+ * The pages here are the ones still drawn on the server: Home, My Profile and
+ * the forgot-password steps. Login, account creation, the code step, first-login
+ * setup and the status pages are Lightning pages (myedd-lwc.tsx). This file also
+ * holds what both share: paths, codes, emails and the password rules.
  */
 import { Hono } from "hono";
 import type { Child, FC } from "hono/jsx";
 import type { EpisodeRuntime } from "../core/episode.ts";
-import { SECURITY_QUESTIONS } from "../domain/catalog.ts";
 import { accountByEmail, sendMail } from "../domain/claims.ts";
 import type { MyEddAccount, VerificationMethod } from "../domain/types.ts";
 import { parseDateInput } from "../domain/validate.ts";
-import { checked, field, flash, go, page, type Ctx, type SiteEnv } from "../http/context.ts";
+import { field, flash, go, page, type Ctx, type SiteEnv } from "../http/context.ts";
 import type { Errors } from "../views/layout.tsx";
 import {
   A,
   ACCOUNT_LANGUAGES,
   CardSlot,
-  CButton,
   Centered,
-  Dropdown,
   FlashCard,
   GymForm,
   InputEmail,
@@ -29,8 +26,6 @@ import {
   InputText,
   Message,
   MyEddShell,
-  Passcode,
-  type DropdownOption,
 } from "../views/myedd.tsx";
 
 const HOUR = 3_600_000;
@@ -57,8 +52,6 @@ export const MYEDD = {
   logout: "/myedd/s/logout",
 } as const;
 
-const WELCOME = "myEDD connects you to unemployment, disability, paid family leave, and benefit overpayment services.";
-const LOGIN_FAILED = "The email or password you entered does not match our records.";
 const HELP_PHONE = "1-833-876-9333";
 
 /* ------------------------------------------------------------------ */
@@ -184,12 +177,8 @@ function sendResetEmail(ep: EpisodeRuntime, account: MyEddAccount): void {
   });
 }
 
-/** Where a logged-in user goes next: unfinished account setup first, then home. */
-export function afterLogin(account: MyEddAccount): string {
-  if (!account.securityQuestion) return MYEDD.question;
-  if (!account.verification) return MYEDD.enroll;
-  return MYEDD.home;
-}
+/** The account's email as the opaque value myEDD page addresses carry in `userEmail`. */
+export const encodeEmail = (email: string): string => Buffer.from(`myedd:${email}`, "utf8").toString("base64url");
 
 /* ------------------------------------------------------------------ */
 /* Shared page pieces                                                  */
@@ -227,25 +216,6 @@ const CancelSubmit: FC<{ cancel: string; submit?: string; outer?: string }> = ({
 );
 
 /** A screen that is only a heading, a paragraph and one button. */
-const StatusPage: FC<{ c: Ctx; title: string; route: string; tag: string; button: { label: string; to: string }; children?: Child }> = ({ c, title, route, tag, button, children }) => (
-  <MyEddShell title={title} route={route} tag={tag} session={c.get("session")}>
-    <Centered>
-      <div class="edd-form-information">
-        <div class="edd-mr-bottom">
-          <Heading>{title}</Heading>
-        </div>
-        <p class="help-text edd-mr-bottom">{children}</p>
-        <div class="edd-mr-bottom">
-          <button class="edd-btn edd-btn-primary" type="button" data-gym-href={button.to}>
-            {button.label}
-          </button>
-        </div>
-      </div>
-    </Centered>
-  </MyEddShell>
-);
-
-/** A screen built from `c-message`. */
 const MessagePage: FC<{
   c: Ctx;
   title: string;
@@ -266,159 +236,6 @@ const MessagePage: FC<{
   </MyEddShell>
 );
 
-/* ------------------------------------------------------------------ */
-/* Log in                                                              */
-/* ------------------------------------------------------------------ */
-
-type LoginNotice = "confirmed" | "already" | "expired";
-
-const LoginPage: FC<{ c: Ctx; email?: string; errors?: Errors; failed?: boolean; notice?: LoginNotice }> = ({ c, email, errors = {}, failed, notice }) => {
-  const session = c.get("session");
-  return (
-    <MyEddShell title="Log In" route="login-home" tag="c-scp-login" session={session}>
-      <div aria-live="assertive" role="status" class="slds-assistive-text" data-id="srAnnouncer"></div>
-      <div class="login-bg main-content">
-        <div class="container">
-          <div class="row justify-content-md-center edd-body">
-            <div class="col col-lg-6 col-content left-section d-none d-lg-block">
-              <div>
-                <div class="edd-form-information">
-                  <div class="login-image-container">
-                    <img class="loginleftimg" src="/static/img/login-left.svg" alt="" />
-                    <img class="swoosh" src="/static/img/swoosh.svg" alt="" />
-                    <div class="login-text-overlay">
-                      <div class="message-container">
-                        <div class="welcome-message-container">
-                          <h1 class="comp-header" data-id="skip-content">
-                            Welcome to myEDD
-                          </h1>
-                        </div>
-                        <div class="body-message-container">
-                          <p class="help-text edd-mr-bottom white-font">{WELCOME}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="col col-lg-6 col-sm-12 col-md-12 col-content right-section">
-              <h1 class="comp-header d-lg-none d-md-block d-sm-block" data-id="skip-content">
-                Welcome to myEDD
-              </h1>
-              <p class="help-text edd-mr-bottom d-lg-none d-md-block d-none">{WELCOME}</p>
-              <h2 class="login-title d-lg-block d-md-block d-none">Log In</h2>
-              <div class="edd-form-information error-info-desktop">
-                {failed ? (
-                  <CardSlot dataId="errorCard" type="error" header="Login Failed">
-                    {LOGIN_FAILED}
-                  </CardSlot>
-                ) : null}
-                {notice === "confirmed" ? (
-                  <CardSlot dataId="successCard" type="success" header="Email Confirmed">
-                    You can now log in to your account.
-                  </CardSlot>
-                ) : null}
-                {notice === "already" ? (
-                  <CardSlot dataId="alreadyRegCard" type="success" header="Email Already Confirmed">
-                    You can now log in to your account.
-                  </CardSlot>
-                ) : null}
-                <FlashCard session={session} />
-              </div>
-              <p class="help-text edd-mr-bottom d-md-none">{WELCOME}</p>
-              <h2 class="login-title d-md-none">Log In</h2>
-              <GymForm action={MYEDD.login}>
-                <div class="edd-form">
-                  <div class="form-element edd-mr-bottom">
-                    <InputEmail n={7} value={email} error={errors.email} />
-                  </div>
-                  <div class="form-element edd-mr-bottom">
-                    <InputPassword n={8} name="Login password" error={errors["Login password"]} />
-                    <A class="language-link forget-pwd" to={MYEDD.forgot}>
-                      Forgot password?
-                    </A>
-                  </div>
-                  <div class="form-element edd-mr-bottom">
-                    <button type="submit" class="edd-btn edd-btn-primary">
-                      Log In
-                    </button>
-                  </div>
-                  <p class="text-size">Don't have an account?</p>
-                  <div class="form-element">
-                    <button class="edd-btn edd-btn-secondary" type="button" data-gym-href={MYEDD.register}>
-                      Create Account
-                    </button>
-                  </div>
-                  <div class="illustration-height"></div>
-                </div>
-              </GymForm>
-            </div>
-          </div>
-        </div>
-        <div class="mobile-image-container d-block d-md-block d-lg-none">
-          <img class="loginleftimg-sm d-block d-md-block d-lg-none" src="/static/img/login-left.svg" alt="" />
-          <img class="swoosh-sm d-block d-md-block d-lg-none" src="/static/img/swoosh.svg" alt="" />
-        </div>
-      </div>
-    </MyEddShell>
-  );
-};
-
-/** What the login page shows instead of the form when a confirmation link was too old. */
-const ConfirmExpiredPage: FC<{ c: Ctx }> = ({ c }) => (
-  <MyEddShell title="Your Information Was Not Saved" route="login-home" tag="c-scp-login" session={c.get("session")}>
-    <Centered>
-      <h1 class="edd-mr-bottom error-or-email-expired comp-header" tabindex={0}>
-        Your Information Was Not Saved
-      </h1>
-      <p class="edd-mr-bottom intro-text">We're sorry, your confirmation email expired. Your information was not saved. You will need to create your account again.</p>
-      <div class="form-element">
-        <button class="edd-btn edd-btn-primary" type="button" data-gym-href={MYEDD.register}>
-          Create Your Account
-        </button>
-      </div>
-    </Centered>
-  </MyEddShell>
-);
-
-/* ------------------------------------------------------------------ */
-/* Verification code                                                   */
-/* ------------------------------------------------------------------ */
-
-function codeIntro(channel: VerificationMethod, where: string): string {
-  if (channel === "email") return `Enter the verification code you received at ${where}. This code expires in 5 minutes.`;
-  if (channel === "text") return `We texted a verification code to ${where}. This code expires in 5 minutes.`;
-  return `We called ${where} with a verification code. This code expires in 5 minutes.`;
-}
-
-const CODE_CARD: Record<Exclude<CodeProblem, "empty">, { header: string; body: string }> = {
-  wrong: { header: "Incorrect Code", body: "The verification code you entered is incorrect. Check the code and try again." },
-  too_many: { header: "Incorrect Code", body: "You entered an incorrect verification code too many times. Request a new code." },
-  expired: { header: "Verification Code Expired", body: "We're sorry, your verification code expired." },
-};
-
-const RESENT: Record<VerificationMethod, string> = {
-  email: "We resent the email.",
-  text: "We resent the text message.",
-  call: "We called your phone again.",
-};
-
-const CodeCards: FC<{ problem?: CodeProblem; resent?: VerificationMethod }> = ({ problem, resent }) => (
-  <div class="edd-form-information">
-    {problem && problem !== "empty" ? (
-      <CardSlot dataId="errorCard" type="error" header={CODE_CARD[problem].header}>
-        {CODE_CARD[problem].body}
-      </CardSlot>
-    ) : null}
-    {resent ? (
-      <CardSlot dataId="successCard" type="understated" header={RESENT[resent]}>
-        This code expires in 5 minutes.
-      </CardSlot>
-    ) : null}
-  </div>
-);
-
 export function myEddSite(): Hono<SiteEnv> {
   const app = new Hono<SiteEnv>();
 
@@ -426,65 +243,8 @@ export function myEddSite(): Hono<SiteEnv> {
   const half = (c: Ctx): MyEddAccount | undefined => c.get("account");
   const full = (c: Ctx): MyEddAccount | undefined => (c.get("session").verified ? c.get("account") : undefined);
 
-  /* ---------------- log in ---------------- */
-
-  app.get("/scplogin", (c) => c.redirect(MYEDD.login));
-
-  app.get("/login", (c) => {
-    if (full(c)) return c.redirect(MYEDD.home);
-    const session = c.get("session");
-    if (session.endedReason === "timeout") return c.redirect(MYEDD.timeout);
-    session.endedReason = undefined;
-    const notice = session.data.loginNotice as LoginNotice | undefined;
-    session.data.loginNotice = undefined;
-    if (notice === "expired") return page(c, <ConfirmExpiredPage c={c} />);
-    return page(c, <LoginPage c={c} notice={notice} />);
-  });
-
-  app.post("/login", (c) => {
-    const ep = c.get("ep");
-    const session = c.get("session");
-    const email = field(c, "email");
-    const typed = rawField(c, "Login password");
-    const errors: Errors = {};
-    if (!email) errors.email = "Email is required.";
-    if (!typed) errors["Login password"] = "Password is required.";
-    if (Object.keys(errors).length) return page(c, <LoginPage c={c} email={email} errors={errors} />, 400);
-
-    const account = accountByEmail(ep, email);
-    if (account?.lockedUntil && account.lockedUntil > ep.nowMs()) {
-      ep.log("auth.login_failed", { email, reason: "locked" });
-      return go(c, MYEDD.locked);
-    }
-    if (!account || account.password !== typed) {
-      let locked = false;
-      if (account) {
-        account.failedLogins += 1;
-        if (account.failedLogins >= MAX_PASSWORD_TRIES) {
-          account.lockedUntil = ep.nowMs() + HOUR;
-          account.failedLogins = 0;
-          locked = true;
-          ep.log("auth.locked", { email, until: new Date(account.lockedUntil).toISOString() });
-        }
-      }
-      ep.log("auth.login_failed", { email, reason: account ? "wrong_password" : "unknown_email" });
-      if (locked) return go(c, MYEDD.locked);
-      return page(c, <LoginPage c={c} email={email} failed />, 400);
-    }
-    if (!account.emailConfirmed) {
-      // The real site gives nothing away here either: the account does not exist until the email is confirmed.
-      ep.log("auth.login_failed", { email, reason: "email_not_confirmed" });
-      return page(c, <LoginPage c={c} email={email} failed />, 400);
-    }
-    account.failedLogins = 0;
-    account.lockedUntil = undefined;
-    session.accountId = account.id;
-    session.verified = !ep.faults.mfa;
-    session.loginSeq += 1;
-    session.data = {};
-    ep.log("auth.login", { email, stage: "password", mfaRequired: ep.faults.mfa });
-    return go(c, session.verified ? afterLogin(account) : MYEDD.challenge);
-  });
+  // Login, Create Your Account, the code step, the security question and login
+  // verification setup, and the status pages are Lightning pages: see myedd-lwc.tsx.
 
   app.get("/logout", (c) => {
     const session = c.get("session");
@@ -494,170 +254,6 @@ export function myEddSite(): Hono<SiteEnv> {
     session.data = {};
     session.endedReason = "logout";
     return c.redirect(MYEDD.login);
-  });
-
-  // Account Locked and Session Timeout are Lightning pages: see myedd-lwc.tsx.
-  // The verification code step at login is a Lightning page: see myedd-lwc.tsx.
-
-  /* ---------------- create account ---------------- */
-
-  const RegisterPage: FC<{ c: Ctx; errors?: Errors }> = ({ c, errors = {} }) => (
-    <MyEddShell title="Create Your Account" route="custom-scpregistration" tag="c-registration" session={c.get("session")}>
-      <Centered>
-        <div class="edd-form-information">
-          <FlashCard session={c.get("session")} />
-        </div>
-        <div class="edd-form-information">
-          <Heading>Create Your Account</Heading>
-          <p class="edd-mr-bottom intro-text">Enter your information to create your myEDD account.</p>
-          <RequiredField />
-        </div>
-        <GymForm action={MYEDD.register}>
-          <div class="form-element edd-mr-bottom">
-            <InputEmail n={7} required value={field(c, "email")} error={errors.email} maxlength={128} />
-          </div>
-          <div class="form-element edd-mr-bottom">
-            <InputEmail n={8} name="confirm-email" comp="confirm-email-input" label="Confirm Email" required value={field(c, "confirm-email")} error={errors["confirm-email"]} maxlength={128} />
-          </div>
-          <div class="form-element edd-mr-bottom">
-            <InputPassword n={9} name="password" required rules error={errors.password} />
-          </div>
-          <div class="form-element edd-mr-bottom">
-            <InputPassword n={11} name="confirm-password" comp="confirm-password-input" label="Confirm Password" required error={errors["confirm-password"]} />
-          </div>
-          <div class="form-element edd-mr-bottom">
-            <div class="form-group">
-              <div class="form-element edd-mr-bottom selectQuestion-combo">
-                <Dropdown
-                  n={12}
-                  name="language"
-                  label="Written Language Preference"
-                  help="The language you select will be used for your myEDD account, emails, and texts."
-                  options={ACCOUNT_LANGUAGES}
-                  value={c.req.method === "POST" ? field(c, "language") : "en_US"}
-                  error={errors.language}
-                />
-              </div>
-            </div>
-          </div>
-          <div class="form-element edd-mr-bottom">
-            <Terms ticked={checked(c, "terms")} error={errors.terms} />
-          </div>
-          <div class="form-element edd-mr-bottom">
-            <button type="submit" class="edd-btn edd-btn-primary">
-              Submit
-            </button>
-          </div>
-        </GymForm>
-        <c-app-modal data-id="childModal"></c-app-modal>
-      </Centered>
-    </MyEddShell>
-  );
-
-  /** The agreement tick box. The real input has no name; `terms` is the gym's. */
-  const Terms: FC<{ ticked: boolean; error?: string }> = ({ ticked, error }) => (
-    <>
-      <div class="d-flex">
-        <span class="required-label">*</span>
-        <div class="edd-checkbox">
-          <input class="edd-checkbox__input" type="checkbox" id="flexCheckDefault-1" name="terms" value="on" required autocomplete="off" aria-describedby="checkBoxError-1" checked={ticked} />
-          <label class="edd-checkbox__label body-text" for="flexCheckDefault-1">
-            I agree to keep my contact information updated, accept emails about this account, and report any fraudulent account activity to the EDD.
-          </label>
-        </div>
-      </div>
-      <div>
-        <p id="checkBoxError-1" class={error ? "edd-alert-text text-danger alert-margin d-flex terms-conditions" : "edd-alert-text text-danger alert-margin d-none d-flex terms-conditions"}>
-          <span class="ca-gov-icon-warning-circle edd-required pe-2"></span>
-          {error}
-        </p>
-      </div>
-    </>
-  );
-
-  const CheckEmail: FC<{ c: Ctx; email: string; resent?: boolean }> = ({ c, email, resent }) => (
-    <MyEddShell title="Check Your Email" route="custom-scpregistration" tag="c-registration" session={c.get("session")}>
-      <Centered>
-        <div class="edd-form-information">
-          {resent ? (
-            <CardSlot dataId="successCard" type="understated" header="We resent the email.">
-              Check your email to confirm your myEDD account.
-            </CardSlot>
-          ) : null}
-          <h1 class="edd-mr-bottom-header comp-header" data-id="skip-content">
-            Check Your Email
-          </h1>
-          <div class="intro-text">
-            We sent an email to <p style="overflow-wrap: break-word;">{email}.</p>
-            <br />
-            Check your email to confirm your myEDD account. You have 48 hours to finish setting up your account.
-            <br />
-            <br />
-            <strong>Didn't get the email?</strong>
-            <br />
-            Check your spam folder or&nbsp;
-            <A class="intro-text" post={`${MYEDD.register}?resend=1`}>
-              resend the email
-            </A>
-            .
-            <br />
-            <br />
-            If you need to use a different email, you can create your account again.
-          </div>
-          <div class="pt-30">
-            <CButton label="Back to Login" to={MYEDD.login} />
-          </div>
-        </div>
-      </Centered>
-    </MyEddShell>
-  );
-
-  app.get("/scpregistration", (c) => page(c, <RegisterPage c={c} />));
-
-  app.post("/scpregistration", (c) => {
-    const ep = c.get("ep");
-    const session = c.get("session");
-
-    if (c.req.query("resend")) {
-      const sentTo = session.data.registeredEmail as string | undefined;
-      if (!sentTo) return go(c, MYEDD.register);
-      const pending = accountByEmail(ep, sentTo);
-      if (pending && !pending.emailConfirmed) sendConfirmEmail(ep, pending);
-      return page(c, <CheckEmail c={c} email={sentTo} resent />);
-    }
-
-    const email = field(c, "email");
-    const confirmEmail = field(c, "confirm-email");
-    const password = rawField(c, "password");
-    const confirmPassword = rawField(c, "confirm-password");
-    const language = field(c, "language");
-    const errors: Errors = {};
-    if (!email) errors.email = "Email is required.";
-    else if (!validEmail(email)) errors.email = "Enter a valid email.";
-    else if (accountByEmail(ep, email)) errors.email = "Email already in use.";
-    if (!confirmEmail) errors["confirm-email"] = "Email is required.";
-    else if (confirmEmail.toLowerCase() !== email.toLowerCase()) errors["confirm-email"] = "Email does not match.";
-    if (!password) errors.password = "Password is required.";
-    else if (passwordProblem(password)) errors.password = "Password must meet all requirements.";
-    if (!confirmPassword) errors["confirm-password"] = "Password is required.";
-    else if (confirmPassword !== password) errors["confirm-password"] = "Password does not match.";
-    if (!ACCOUNT_LANGUAGES.some(([code]) => code === language)) errors.language = "Select a written language preference.";
-    if (!checked(c, "terms")) errors.terms = "You must agree to the terms and conditions.";
-    if (Object.keys(errors).length) return page(c, <RegisterPage c={c} errors={errors} />, 400);
-
-    const account: MyEddAccount = {
-      id: ep.nextId("acct"),
-      email,
-      password,
-      language,
-      emailConfirmed: false,
-      failedLogins: 0,
-      identityVerified: false,
-    };
-    ep.state.accounts.push(account);
-    sendConfirmEmail(ep, account);
-    session.data.registeredEmail = email;
-    return page(c, <CheckEmail c={c} email={email} />);
   });
 
   /** The link in the confirmation email. The real page shows a spinner, then the login page says how it went. */
@@ -681,312 +277,6 @@ export function myEddSite(): Hono<SiteEnv> {
     return c.redirect(`${MYEDD.login}?language=${language}&RegStatus=${status}`);
   });
 
-  /* ---------------- first-login setup: security question ---------------- */
-
-  const QUESTION_OPTIONS: readonly DropdownOption[] = SECURITY_QUESTIONS.map((q) => [q, q] as const);
-
-  const QuestionPage: FC<{ c: Ctx; errors?: Errors; change?: boolean }> = ({ c, errors = {}, change }) => {
-    const title = change ? "Change Security Question" : "Set Up Security Question";
-    return (
-      <MyEddShell title={title} route="custom-securityquestion" tag="c-security-question" session={c.get("session")} loggedIn={change}>
-        <Centered white={false}>
-          <div class="edd-form-information">
-            <div>
-              <Heading>{title}</Heading>
-            </div>
-            <p class="intro-text edd-mr-bottom">Select a security question and enter your answer.</p>
-            <RequiredField class="req-text edd-mr-bottom" />
-          </div>
-          <GymForm action={MYEDD.question}>
-            <div class="edd-form-information">
-              <div class="form-element edd-mr-bottom">
-                <div class="form-group">
-                  <div class="form-element edd-mr-bottom selectQuestion-combo">
-                    <Dropdown n={9} dataId="dropdown" name="question" label="Security Question" placeholder="Select a question" options={QUESTION_OPTIONS} value={field(c, "question")} error={errors.question} />
-                  </div>
-                </div>
-              </div>
-              <div class="form-element edd-mr-bottom">
-                <InputText n={1} name="answer" label="Answer" idBase="secQuestInput" errorBase="secQuestAlert" value={field(c, "answer")} error={errors.answer} maxlength={60} />
-              </div>
-              {change ? (
-                <div class="btn-row edd-mr-bottom w-max-content">
-                  <button class="edd-btn edd-btn-secondary" type="button" data-gym-href={MYEDD.profile}>
-                    Cancel
-                  </button>
-                  <button type="submit" class="edd-btn edd-btn-primary btn-sm">
-                    Submit
-                  </button>
-                </div>
-              ) : (
-                <div class="form-element edd-mr-bottom">
-                  <button type="submit" class="edd-btn edd-btn-primary btn-sm">
-                    Submit
-                  </button>
-                </div>
-              )}
-            </div>
-          </GymForm>
-        </Centered>
-      </MyEddShell>
-    );
-  };
-
-  app.get("/securityquestion", (c) => {
-    const account = full(c);
-    if (!account) return c.redirect(MYEDD.login);
-    return page(c, <QuestionPage c={c} change={Boolean(account.securityQuestion)} />);
-  });
-
-  app.post("/securityquestion", (c) => {
-    const account = full(c);
-    if (!account) return go(c, MYEDD.login);
-    const question = field(c, "question");
-    const answer = field(c, "answer");
-    const errors: Errors = {};
-    if (!SECURITY_QUESTIONS.includes(question)) errors.question = "Select a security question from the list.";
-    if (answer.length < 4 || answer.length > 60) errors.answer = "Answer must include 4 to 60 characters.";
-    else if (/[^A-Za-z0-9 ]/.test(answer)) errors.answer = "Answer cannot include accents or special characters.";
-    const change = Boolean(account.securityQuestion);
-    if (Object.keys(errors).length) return page(c, <QuestionPage c={c} errors={errors} change={change} />, 400);
-    account.securityQuestion = { question, answer };
-    c.get("ep").log("profile.updated", { accountId: account.id, what: "security_question" });
-    const next = afterLogin(account);
-    return page(
-      c,
-      <MessagePage
-        c={c}
-        title="Security Question Saved"
-        route="custom-securityquestion"
-        tag="c-security-question"
-        white={false}
-        loggedIn={change}
-        button={next === MYEDD.enroll ? { label: "Continue", to: next } : { label: "myEDD Home", to: MYEDD.home }}
-      >
-        Your security question was successfully saved.
-        {next === MYEDD.enroll ? (
-          <>
-            {" "}
-            <br />
-            <br /> Next, set up your login verification.
-          </>
-        ) : null}
-      </MessagePage>,
-    );
-  });
-
-  /* ---------------- first-login setup: login verification ---------------- */
-
-  interface Enroll {
-    method: "text" | "call";
-    phone?: string;
-  }
-
-  const EnrollShell: FC<{ c: Ctx; title: string; account: MyEddAccount; cards?: Child; children?: Child }> = ({ c, title, account, cards, children }) => (
-    <MyEddShell title={title} route="custom-enrollmfa" tag="c-enroll-m-f-a" session={c.get("session")} loggedIn={Boolean(account.verification)}>
-      <Centered white={false}>
-        <div class="edd-form-information">{cards}</div>
-        <GymForm action={MYEDD.enroll}>{children}</GymForm>
-        <c-app-modal data-id="childModal"></c-app-modal>
-        <c-app-modal data-id="childModalResentAgain"></c-app-modal>
-      </Centered>
-    </MyEddShell>
-  );
-
-  /** Pick text, call or email. The real button names are crossed over like this. */
-  const EnrollChoose: FC<{ c: Ctx; account: MyEddAccount }> = ({ c, account }) => (
-    <EnrollShell c={c} title="Set Up Login Verification" account={account}>
-      <c-message>
-        <div class="edd-form-information">
-          <div class="edd-mr-bottom">
-            <h1 class="comp-header" data-id="skip-content">
-              Set Up Login Verification
-            </h1>
-          </div>
-          <div class="edd-mr-bottom">
-            <p class="intro-text">To protect your account, we will send you a verification code every time you log in. Select your login verification option. You can change this option at any time.</p>
-          </div>
-        </div>
-      </c-message>
-      <div class="btn-row edd-mr-bottom w-max-content">
-        <CButton label="Text Message" name="phone" icon="ca-gov-icon-chat" submit />
-        <CButton label="Phone Call" name="text" icon="ca-gov-icon-phone" submit />
-      </div>
-      <A class="body-text" post={`${MYEDD.enroll}?factor=email`}>
-        Use my email instead.
-      </A>
-    </EnrollShell>
-  );
-
-  const EnrollPhone: FC<{ c: Ctx; account: MyEddAccount; enroll: Enroll; error?: string }> = ({ c, account, enroll, error }) => {
-    const text = enroll.method === "text";
-    const title = text ? "Set Up Text Verification" : "Set Up Phone Call Verification";
-    return (
-      <EnrollShell c={c} title={title} account={account}>
-        <c-enroll-s-m-s-factor>
-          <div class="edd-form-information">
-            <Heading>{title}</Heading>
-            <p class="intro-text edd-mr-bottom">
-              {text ? (
-                <>
-                  We will text you a verification code, which <b>expires in 5 minutes.</b>
-                  <br />
-                  <br />
-                  Message and data rates may apply.
-                </>
-              ) : (
-                <>
-                  We will call you with a verification code, which <b>expires in 5 minutes.</b>
-                </>
-              )}
-            </p>
-            <div class="edd-mr-bottom">
-              <span class="required-label edd-mr-bottom">*</span>
-              <span class="req-text">Required Field</span>
-            </div>
-          </div>
-          <div class="edd-form-information">
-            <div class="edd-mr-bottom">
-              <InputText
-                n={9}
-                name="phone"
-                label="Phone Number"
-                idBase={text ? "smsPhoneInput" : "callPhoneInput"}
-                errorBase={text ? "smsPhoneError" : "callPhoneError"}
-                value={field(c, "phone")}
-                error={error}
-                maxlength={14}
-                placeholder="(___) ___ - ____"
-                extraClass="user-phone-number"
-                errorClass="edd-alert-text phone-field-error"
-              />
-            </div>
-          </div>
-          <div class="edd-form-information">
-            <div class="edd-mr-bottom">
-              <button data-type="submit" type="submit" class="edd-btn edd-btn-primary" name={text ? "smsButton" : "callButton"}>
-                <div class="d-flex align-items-center justify-content-center">
-                  <i class={text ? "ca-gov-icon-chat edd-icon" : "ca-gov-icon-phone edd-icon"}></i> <label>{text ? "Text Code" : "Call My Phone"}</label>
-                </div>
-              </button>
-            </div>
-          </div>
-          <A class="body-text" to={`${MYEDD.enroll}?step=choose`}>
-            Choose another verification option.
-          </A>
-        </c-enroll-s-m-s-factor>
-      </EnrollShell>
-    );
-  };
-
-  const EnrollCode: FC<{ c: Ctx; account: MyEddAccount; enroll: Enroll; problem?: CodeProblem; resent?: boolean }> = ({ c, account, enroll, problem, resent }) => (
-    <EnrollShell c={c} title="Enter Verification Code" account={account} cards={<CodeCards problem={problem} resent={resent ? enroll.method : undefined} />}>
-      <Passcode
-        n={9}
-        intro={codeIntro(enroll.method, maskPhone(enroll.phone ?? ""))}
-        error={problem === "empty" ? "Enter your verification code." : undefined}
-        again={
-          enroll.method === "text"
-            ? {
-                question: "Didn't get the code?",
-                links: [
-                  { label: "Text again", post: `${MYEDD.enroll}?resend=1` },
-                  { label: "text a different number.", to: `${MYEDD.enroll}?step=phone` },
-                ],
-              }
-            : {
-                question: "Didn't get a call?",
-                links: [
-                  { label: "Call again", post: `${MYEDD.enroll}?resend=1` },
-                  { label: "call a different phone number.", to: `${MYEDD.enroll}?step=phone` },
-                ],
-              }
-        }
-      />
-    </EnrollShell>
-  );
-
-  const enrollDone = (c: Ctx, method: VerificationMethod) =>
-    page(
-      c,
-      <MessagePage c={c} title="Login Verification Confirmed" route="custom-enrollmfa" tag="c-enroll-m-f-a" white={false} button={{ label: "myEDD Home", to: MYEDD.home }}>
-        You successfully set up {method === "text" ? "a text message" : method === "call" ? "a phone call" : "email"} as your login verification.
-        <br />
-        <br />
-        Next, go to myEDD and select the service you are looking for.
-      </MessagePage>,
-    );
-
-  app.get("/enrollmfa", (c) => {
-    const account = full(c);
-    if (!account) return c.redirect(MYEDD.login);
-    const session = c.get("session");
-    const step = c.req.query("step");
-    let enroll = session.data.enroll as Enroll | undefined;
-    if (step === "choose") {
-      session.data.enroll = undefined;
-      account.pendingCode = undefined;
-      return c.redirect(MYEDD.enroll);
-    }
-    if (step === "phone" && enroll) {
-      enroll = { method: enroll.method };
-      session.data.enroll = enroll;
-      account.pendingCode = undefined;
-      return c.redirect(MYEDD.enroll);
-    }
-    if (!enroll) return page(c, <EnrollChoose c={c} account={account} />);
-    if (!enroll.phone) return page(c, <EnrollPhone c={c} account={account} enroll={enroll} />);
-    return page(c, <EnrollCode c={c} account={account} enroll={enroll} />);
-  });
-
-  app.post("/enrollmfa", (c) => {
-    const ep = c.get("ep");
-    const session = c.get("session");
-    const account = full(c);
-    if (!account) return go(c, MYEDD.login);
-    const form = c.get("form");
-    const enroll = session.data.enroll as Enroll | undefined;
-
-    if (c.req.query("factor") === "email") {
-      session.data.enroll = undefined;
-      account.verification = { method: "email" };
-      ep.log("profile.updated", { accountId: account.id, what: "login_verification", method: "email" });
-      return enrollDone(c, "email");
-    }
-
-    // Step 1: which kind of code.
-    if (!enroll) {
-      const method = form.phone !== undefined ? "text" : form.text !== undefined ? "call" : undefined;
-      if (!method) return page(c, <EnrollChoose c={c} account={account} />, 400);
-      session.data.enroll = { method } satisfies Enroll;
-      return go(c, MYEDD.enroll);
-    }
-
-    // Step 2: the phone number.
-    if (!enroll.phone) {
-      const typed = field(c, "phone");
-      const phone = typed.replace(/\D/g, "");
-      const error = phone.length !== 10 ? "Enter a 10-digit phone number." : /^[01]/.test(phone) ? "Enter a valid phone number." : undefined;
-      if (error) return page(c, <EnrollPhone c={c} account={account} enroll={enroll} error={error} />, 400);
-      const next: Enroll = { method: enroll.method, phone };
-      session.data.enroll = next;
-      sendCode(ep, account, next.method, phone);
-      return go(c, MYEDD.enroll);
-    }
-
-    // Step 3: the code sent to that phone.
-    if (c.req.query("resend")) {
-      sendCode(ep, account, enroll.method, enroll.phone);
-      return page(c, <EnrollCode c={c} account={account} enroll={enroll} resent />);
-    }
-    const problem = codeProblem(ep, account, field(c, "Verification Code"));
-    if (problem) return page(c, <EnrollCode c={c} account={account} enroll={enroll} problem={problem} />, 400);
-    account.verification = { method: enroll.method, phone: enroll.phone };
-    session.data.enroll = undefined;
-    ep.log("profile.updated", { accountId: account.id, what: "login_verification", method: enroll.method });
-    return enrollDone(c, enroll.method);
-  });
-
   /* ---------------- home and profile ---------------- */
 
   app.get("/scphome", (c) => c.redirect(MYEDD.home));
@@ -996,7 +286,6 @@ export function myEddSite(): Hono<SiteEnv> {
     const session = c.get("session");
     if (!account) return c.redirect(MYEDD.login);
     if (!session.verified) return c.redirect(MYEDD.challenge);
-    if (afterLogin(account) !== MYEDD.home) return c.redirect(afterLogin(account));
     const service = (name: string, label: string, to: string) => (
       <div class="form-element edd-mr-bottom">
         <button class="edd-btn edd-btn-primary button-width button-service-styles" name={name} type="button" data-gym-href={to}>
@@ -1044,6 +333,13 @@ export function myEddSite(): Hono<SiteEnv> {
       </div>
     );
     const verification = account.verification;
+    const session = c.get("session");
+    const hash = encodeEmail(account.email);
+    const language = account.language || "en_US";
+    // The question page in its "change" form, and the choice of how codes are sent, as My Profile opens them.
+    const changeQuestion = `${MYEDD.question}?language=${language}&userEmail=${hash}#updateSec`;
+    const enrolled = verification?.method === "text" ? "Email_Text Message" : verification?.method === "call" ? "Email_Phone Call" : "Email";
+    const changeVerification = `${MYEDD.question}?language=${language}&show=auth&userEmail=${hash}&navToProfile=true&oldFactorEnrolled=${encodeURIComponent(enrolled)}`;
     return (
       <MyEddShell title="My Profile" route="custom-scpprofile" tag="c-scp-profile" session={c.get("session")} loggedIn active="profile">
         <Centered>
@@ -1053,15 +349,15 @@ export function myEddSite(): Hono<SiteEnv> {
           <div class="edd-form-information">
             <Heading>My Profile</Heading>
           </div>
-          <div class="edd-form-information">
+          <div class="edd-form-information" data-gym-seed-hash={hash} data-gym-seed-email={account.email} data-gym-seed-token={`gym-${session.loginSeq}`}>
             {row("Email", account.email)}
             {row("Password", "••••••••••", MYEDD.changePassword)}
             {row("Written Language Preference", ACCOUNT_LANGUAGES.find(([code]) => code === account.language)?.[1] ?? "English")}
-            {row("Security Question", account.securityQuestion?.question ?? "Not set", MYEDD.question)}
+            {row("Security Question", account.securityQuestion?.question ?? "Not set", changeQuestion)}
             {row(
               "Login Verification",
               verification?.method === "text" ? `Text Message to ${maskPhone(verification.phone ?? "")}` : verification?.method === "call" ? `Phone Call to ${maskPhone(verification.phone ?? "")}` : "Email",
-              `${MYEDD.enroll}?step=choose`,
+              changeVerification,
             )}
           </div>
         </Centered>
@@ -1072,6 +368,13 @@ export function myEddSite(): Hono<SiteEnv> {
   app.get("/scpprofile", (c) => {
     const account = full(c);
     if (!account) return c.redirect(MYEDD.login);
+    // "Use my email instead." on the choice screen comes back here with this mark when
+    // codes went to a phone: the phone is dropped and codes go to email again.
+    if (c.req.query("navToProfile") === "true" && account.verification && account.verification.method !== "email") {
+      account.verification = { method: "email" };
+      c.get("ep").log("profile.updated", { accountId: account.id, what: "login_verification", method: "email" });
+      return c.redirect(MYEDD.profile);
+    }
     return page(c, <ProfilePage c={c} account={account} />);
   });
 

@@ -911,3 +911,368 @@ describe("myEDD status pages (real Lightning components)", () => {
     }
   }, 30_000);
 });
+
+/* ------------------------------------------------------------------ */
+/* First-login setup: security question, then how codes are sent       */
+/* ------------------------------------------------------------------ */
+
+/** Log in as an account with no security question yet, and stop on the question page. */
+async function openSetup(prepare?: (ep: EpisodeRuntime) => void): Promise<{ page: Page; ep: EpisodeRuntime; close: () => Promise<void> }> {
+  const opened = await openChallenge((ep) => {
+    const account = ep.state.accounts[0]!;
+    account.securityQuestion = undefined;
+    account.verification = undefined;
+    prepare?.(ep);
+  });
+  const { page, ep } = opened;
+  await sendCode(page, "Send Email");
+  await page.locator(CODE_FIELD).fill(codeFrom(ep));
+  await Promise.all([page.waitForURL("**/myedd/s/securityquestion?**"), page.getByRole("button", { name: "Submit" }).click()]);
+  await page.locator("c-security-question h1").waitFor({ state: "visible" });
+  return opened;
+}
+
+const setupTest = (name: string, fn: (page: Page, ep: EpisodeRuntime) => Promise<void>) =>
+  it(name, async () => {
+    if (!browser) {
+      console.warn(`[myedd-ui] no browser available, skipping: ${name}`);
+      return;
+    }
+    const { page, ep, close } = await openSetup();
+    try {
+      await fn(page, ep);
+      await snap(page, `setup-${name}`);
+    } finally {
+      await close();
+    }
+  }, 40_000);
+
+const QUESTION = "In what city did your parents meet?";
+const ANSWER_FIELD = 'c-security-question input[name="answer"]';
+const PHONE_FIELD = 'c-enroll-s-m-s-factor input[name="phone"]';
+
+async function pickQuestion(page: Page, question: string): Promise<void> {
+  await page.locator('c-security-question [role="combobox"]').click();
+  await page.locator('c-security-question li[data-option="drop"]', { hasText: question }).click();
+}
+
+/** Save a question and go on to the choice of how codes are sent. */
+async function saveQuestion(page: Page): Promise<void> {
+  await pickQuestion(page, QUESTION);
+  await page.locator(ANSWER_FIELD).fill("Fresno");
+  await page.locator('c-security-question button[type="submit"]').click();
+  await page.locator('c-security-question c-message button[name="Continue"]').click();
+  await page.locator('c-security-question c-button button[name="phone"]').waitFor({ state: "visible" });
+}
+
+/** From the choice screen, pick text or call and stop on the phone number step. */
+async function openEnroll(page: Page, button: "Text Message" | "Phone Call"): Promise<void> {
+  await Promise.all([page.waitForURL("**/myedd/s/enrollmfa?**"), page.getByRole("button", { name: button }).click()]);
+  await page.locator(PHONE_FIELD).waitFor({ state: "visible" });
+}
+
+/** Both clocks move: the page's own, and the episode's. */
+async function wait(page: Page, ep: EpisodeRuntime, ms: number): Promise<void> {
+  await page.clock.fastForward(ms);
+  later(ep, ms);
+}
+
+describe("myEDD first-login setup (real Lightning components)", () => {
+  setupTest("the security question form checks the answer on the page, then saves it", async (page, ep) => {
+    const url = new URL(page.url());
+    expect([...url.searchParams.keys()]).toEqual(["language", "userEmail", "token"]);
+    expect(url.hash).toBe("#squestion");
+    expect(await page.locator("form").count()).toBe(0);
+    expect(await textOf(page, "c-security-question h1.edd-mr-bottom.comp-header")).toBe("Set Up Security Question");
+    expect(await page.title()).toBe("Set Up Security Question");
+    expect(await textOf(page, "c-security-question p.intro-text")).toBe("Select a security question and enter your answer.");
+    expect(await textOf(page, "c-security-question p.req-text")).toBe("*Required Field");
+    expect(await textOf(page, "c-enhanced-dropdown label.form-control-label")).toBe("*Security Question");
+    expect(await textOf(page, "c-enhanced-dropdown .slds-truncate")).toBe("Select a question");
+    expect(await page.locator("c-enhanced-dropdown .country-label").allTextContents()).toContain(QUESTION);
+    expect(await page.locator(ANSWER_FIELD).getAttribute("id")).toMatch(/^secQuestInput-\d+$/);
+    expect(await page.locator("c-security-question ul.navbar-nav").count()).toBe(0); // no site menu before setup is done
+    await snap(page, "setup-screen-question");
+
+    const submit = page.locator('c-security-question button[type="submit"]');
+    await submit.click();
+    expect(await textOf(page, "c-enhanced-dropdown p.edd-alert-text")).toBe("Select a security question from the list.");
+    expect(await textOf(page, "c-security-question p.edd-alert-texts")).toBe("Answer must include 4 to 60 characters.");
+    await snap(page, "setup-screen-question-errors");
+
+    await pickQuestion(page, QUESTION);
+    expect(await textOf(page, "c-enhanced-dropdown .slds-truncate")).toBe(QUESTION);
+    expect(await page.locator("c-enhanced-dropdown p.edd-alert-text").count()).toBe(0);
+    await page.locator(ANSWER_FIELD).fill("Fres#no");
+    expect(await textOf(page, "c-security-question p.edd-alert-texts")).toBe("Answer cannot include accents or special characters.");
+    await page.locator(ANSWER_FIELD).fill("abc");
+    expect(await textOf(page, "c-security-question p.edd-alert-texts")).toBe("Answer must include 4 to 60 characters.");
+
+    // The sign-in service refuses an answer taken from the question.
+    await page.locator(ANSWER_FIELD).fill("parents");
+    await submit.click();
+    expect(await textOf(page, "c-security-question p.edd-alert-texts")).toBe("Answer cannot include part of the security question.");
+    expect(ep.state.accounts[0]!.securityQuestion).toBeUndefined();
+
+    await page.locator(ANSWER_FIELD).fill("Fresno");
+    await submit.click();
+    expect(await textOf(page, "c-security-question c-message h1.comp-header")).toBe("Security Question Saved");
+    expect(await textOf(page, "c-security-question c-message p.intro-text")).toBe("Your security question was successfully saved. Next, set up your login verification.");
+    expect(hashOf(page)).toBe("#success");
+    expect(ep.state.accounts[0]!.securityQuestion).toEqual({ question: QUESTION, answer: "Fresno" });
+    expect(ep.events.some((e) => e.kind === "profile.updated" && e.data.what === "security_question")).toBe(true);
+  });
+
+  setupTest("Continue offers a text or a call; Use my email instead goes to myEDD Home", async (page, ep) => {
+    await saveQuestion(page);
+    expect(hashOf(page)).toBe("#auth");
+    expect(await textOf(page, "c-security-question c-message h1")).toBe("Set Up Login Verification");
+    expect(await textOf(page, "c-security-question c-message p.intro-text")).toBe(
+      "To protect your account, we will send you a verification code every time you log in. Select your login verification option. You can change this option at any time.",
+    );
+    // The live component names these two buttons the wrong way round.
+    expect(await textOf(page, '.btn-row.edd-mr-bottom.w-max-content c-button button[name="phone"]')).toBe("Text Message");
+    expect(await textOf(page, '.btn-row c-button button[name="text"]')).toBe("Phone Call");
+    expect(await page.locator('button[name="phone"] .ca-gov-icon-chat, button[name="text"] .ca-gov-icon-phone').count()).toBe(2);
+    expect(await textOf(page, "c-security-question .edd-form-information > a.body-text")).toBe("Use my email instead.");
+    await snap(page, "setup-screen-choice");
+
+    await Promise.all([page.waitForURL("**/myedd/s/?language=en_US"), page.locator("c-security-question .edd-form-information > a.body-text").click()]);
+    expect(ep.state.accounts[0]!.verification).toBeUndefined(); // codes stay on email
+  });
+
+  setupTest("a text: phone number, code, a wrong code, Text again, then confirmed", async (page, ep) => {
+    await page.clock.install();
+    await saveQuestion(page);
+    await openEnroll(page, "Text Message");
+    const url = new URL(page.url());
+    expect([...url.searchParams.keys()]).toEqual(["language", "enroll", "userEmail", "token"]);
+    expect(url.searchParams.get("enroll")).toBe("text");
+    expect(await textOf(page, "c-enroll-s-m-s-factor c-message h1")).toBe("Set Up Text Verification");
+    expect(await textOf(page, "c-enroll-s-m-s-factor c-message p.intro-text")).toBe("We will text you a verification code, which expires in 5 minutes.Message and data rates may apply.");
+    expect(await textOf(page, "c-enroll-s-m-s-factor label.form-control-label")).toBe("*Phone Number");
+    expect(await page.locator(`${PHONE_FIELD}.form-control.edd-input.user-phone-number[maxlength="14"][placeholder="(___) ___ - ____"]`).getAttribute("id")).toMatch(/^smsPhoneInput-\d+$/);
+    expect(await textOf(page, 'c-enroll-s-m-s-factor button[name="smsButton"][data-type="submit"]')).toBe("Text Code");
+    expect(await textOf(page, "c-enroll-s-m-s-factor > a.body-text")).toBe("Choose another verification option.");
+    await snap(page, "setup-screen-text-phone");
+
+    const send = page.locator('c-enroll-s-m-s-factor button[name="smsButton"]');
+    await send.click();
+    expect(await textOf(page, "c-enroll-s-m-s-factor p.phone-field-error")).toBe("Enter a valid phone number.");
+    await page.locator(PHONE_FIELD).pressSequentially("510555");
+    expect(await page.locator(PHONE_FIELD).inputValue()).toBe("(510) 555");
+    await send.click();
+    expect(await textOf(page, "c-enroll-s-m-s-factor p.phone-field-error")).toBe("Enter a 10-digit phone number.");
+    await page.locator(PHONE_FIELD).pressSequentially("0142");
+    expect(await page.locator(PHONE_FIELD).inputValue()).toBe("(510) 555-0142");
+    const sent = ep.state.mail.length;
+    await send.click();
+
+    await page.locator(CODE_FIELD).waitFor({ state: "visible" });
+    expect(hashOf(page)).toBe("#smscode");
+    expect(ep.state.mail).toHaveLength(sent + 1);
+    expect(ep.state.mail.at(-1)).toMatchObject({ channel: "sms", to: "5105550142" });
+    expect(await textOf(page, "c-enroll-m-f-a c-passcode h1")).toBe("Enter Verification Code");
+    expect(await textOf(page, "c-passcode p.intro-text")).toBe("We texted a verification code to ***-***-0142. This code expires in 5 minutes.");
+    expect(await textOf(page, "c-passcode .body-text")).toBe("Didn't get the code?Text again or text a different number.");
+    await snap(page, "setup-screen-text-code");
+
+    await submitCode(page, "000000");
+    expect(await textOf(page, 'c-passcode.reset [data-id="errorCard"] .card-title-text')).toBe("Incorrect Code");
+    expect(await textOf(page, 'c-passcode.reset [data-id="errorCard"] .card-body')).toBe("The verification code you entered is incorrect. Check the code and try again.");
+    expect(ep.state.accounts[0]!.verification).toBeUndefined();
+
+    // The page holds back a second text for 30 seconds.
+    await page.locator("c-passcode a.body-text", { hasText: "Text again" }).click();
+    expect(await textOf(page, 'c-app-modal[data-id="childModalResentAgain"] h2')).toBe("Text Already Sent");
+    expect(ep.state.mail).toHaveLength(sent + 1);
+    await page.locator('c-app-modal[data-id="childModalResentAgain"] button[data-id="closeButton"]').click();
+
+    await wait(page, ep, 31_000);
+    const first = codeFrom(ep, "sms");
+    await page.locator("c-passcode a.body-text", { hasText: "Text again" }).click();
+    expect(await textOf(page, 'c-app-modal[data-id="childModal"] h2')).toBe("Text Resent");
+    expect(await textOf(page, 'c-app-modal[data-id="childModal"] .body-text')).toBe("We resent the text message.");
+    expect(ep.state.mail).toHaveLength(sent + 2);
+    await page.locator('c-app-modal[data-id="childModal"] button[data-id="closeButton"]').click();
+    expect(codeFrom(ep, "sms")).not.toBe(first);
+
+    await submitCode(page, codeFrom(ep, "sms"));
+    expect(await textOf(page, "c-enroll-m-f-a c-message h1")).toBe("Login Verification Confirmed");
+    expect(await textOf(page, "c-enroll-m-f-a c-message p.intro-text")).toBe("You successfully set up a text message as your login verification. Next, go to myEDD and select the service you are looking for.");
+    expect(hashOf(page)).toBe("#success");
+    expect(ep.state.accounts[0]!.verification).toEqual({ method: "text", phone: "5105550142" });
+    expect(ep.events.some((e) => e.kind === "profile.updated" && e.data.what === "login_verification" && e.data.method === "text")).toBe(true);
+    await snap(page, "setup-screen-confirmed");
+    await Promise.all([page.waitForURL("**/myedd/s/?language=en_US"), page.locator('c-message button[name="myEDD Home"]').click()]);
+  });
+
+  setupTest("a call: phone number, then the code read out on the call", async (page, ep) => {
+    await saveQuestion(page);
+    await openEnroll(page, "Phone Call");
+    expect(new URL(page.url()).searchParams.get("enroll")).toBe("phone");
+    expect(await textOf(page, "c-enroll-s-m-s-factor c-message h1")).toBe("Set Up Phone Call Verification");
+    expect(await textOf(page, "c-enroll-s-m-s-factor c-message p.intro-text")).toBe("We will call you with a verification code, which expires in 5 minutes.");
+    expect(await page.locator(PHONE_FIELD).getAttribute("id")).toMatch(/^callPhoneInput-\d+$/);
+    expect(await textOf(page, 'c-enroll-s-m-s-factor button[name="callButton"][data-type="submit"]')).toBe("Call My Phone");
+    await snap(page, "setup-screen-call-phone");
+
+    await page.locator(PHONE_FIELD).pressSequentially("5105550142");
+    await page.locator('c-enroll-s-m-s-factor button[name="callButton"]').click();
+    await page.locator(CODE_FIELD).waitFor({ state: "visible" });
+    expect(hashOf(page)).toBe("#callcode");
+    expect(ep.state.mail.at(-1)).toMatchObject({ channel: "sms", to: "5105550142", subject: "Phone call from myEDD" });
+    expect(await textOf(page, "c-passcode p.intro-text")).toBe("We called ***-***-0142 with a verification code. This code expires in 5 minutes.");
+    expect(await textOf(page, "c-passcode .body-text")).toBe("Didn't get a call?Call again or call a different phone number.");
+    await snap(page, "setup-screen-call-code");
+
+    await submitCode(page, "000000");
+    expect(await textOf(page, 'c-passcode.resetcall [data-id="errorCard"] .card-title-text')).toBe("Incorrect Code");
+    // The call reads the digits out one by one; take the code from the account.
+    await submitCode(page, ep.state.accounts[0]!.pendingCode!.code);
+    expect(await textOf(page, "c-enroll-m-f-a c-message h1")).toBe("Login Verification Confirmed");
+    expect(await textOf(page, "c-enroll-m-f-a c-message p.intro-text")).toBe("You successfully set up a phone call as your login verification.Next, go to myEDD and select the service you are looking for.");
+    expect(ep.state.accounts[0]!.verification).toEqual({ method: "call", phone: "5105550142" });
+  });
+
+  setupTest("a code entered after five minutes shows Verification Code Expired, and Text Again sends a new one", async (page, ep) => {
+    await page.clock.install();
+    await saveQuestion(page);
+    await openEnroll(page, "Text Message");
+    await page.locator(PHONE_FIELD).pressSequentially("5105550142");
+    await page.locator('c-enroll-s-m-s-factor button[name="smsButton"]').click();
+    await page.locator(CODE_FIELD).waitFor({ state: "visible" });
+    const old = codeFrom(ep, "sms");
+    await wait(page, ep, 5 * 60_000 + 1000);
+    await submitCode(page, old);
+    expect(await textOf(page, "c-enroll-m-f-a c-message h1")).toBe("Verification Code Expired");
+    expect(await textOf(page, "c-enroll-m-f-a c-message p.intro-text")).toBe("We're sorry, your verification code expired. We can text a new code.");
+    expect(hashOf(page)).toBe("#expired");
+    expect(await textOf(page, 'c-message button[name="Text Again"]')).toBe("Text Again");
+    expect(await textOf(page, "c-message a.body-text")).toBe("Choose another verification option.");
+    expect(ep.state.accounts[0]!.verification).toBeUndefined();
+    await snap(page, "setup-screen-expired");
+
+    const sent = ep.state.mail.length;
+    await page.locator('c-message button[name="Text Again"]').click();
+    await page.locator(CODE_FIELD).waitFor({ state: "visible" });
+    expect(hashOf(page)).toBe("#smscode");
+    expect(ep.state.mail).toHaveLength(sent + 1);
+    await page.locator('c-app-modal[data-id="childModal"] button[data-id="closeButton"]').click();
+    await submitCode(page, codeFrom(ep, "sms"));
+    expect(await textOf(page, "c-enroll-m-f-a c-message h1")).toBe("Login Verification Confirmed");
+  });
+
+  setupTest("Choose another verification option goes back to the choice", async (page) => {
+    await saveQuestion(page);
+    await openEnroll(page, "Phone Call");
+    await Promise.all([page.waitForURL("**/myedd/s/securityquestion?**"), page.locator("c-enroll-s-m-s-factor > a.body-text").click()]);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("show")).toBe("auth");
+    expect(await textOf(page, "c-security-question c-message h1")).toBe("Set Up Login Verification");
+    expect(await textOf(page, 'c-button button[name="phone"]')).toBe("Text Message");
+  });
+
+  it("with codes switched off, the question page saves and goes straight to myEDD Home", async () => {
+    if (!browser) return;
+    const { page, ep, close } = await openPage(SCENARIO, "/myedd/s/login", { mfa: false });
+    try {
+      ep.state.accounts[0]!.securityQuestion = undefined;
+      await page.locator('input[name="email"]').fill(MAYA.email);
+      await page.locator('input[name="Login password"]').fill(MAYA.password);
+      await Promise.all([page.waitForURL("**/myedd/s/securityquestion?**"), page.getByRole("button", { name: "Log In" }).click()]);
+      expect(hashOf(page)).toBe("#mfacheck");
+      expect([...new URL(page.url()).searchParams.keys()]).toEqual(["language", "userEmail", "sessionToken", "token"]);
+      await pickQuestion(page, QUESTION);
+      await page.locator(ANSWER_FIELD).fill("Fresno");
+      await Promise.all([page.waitForURL("**/myedd/s/?language=en_US"), page.locator('c-security-question button[type="submit"]').click()]);
+      expect(ep.state.accounts[0]!.securityQuestion).toEqual({ question: QUESTION, answer: "Fresno" });
+    } finally {
+      await close();
+    }
+  }, 30_000);
+
+  it("the setup pages are for a logged-in visitor", async () => {
+    if (!browser) return;
+    const { page, close } = await openPage(SCENARIO, "/myedd/s/securityquestion?language=en_US#squestion");
+    try {
+      expect(path(page)).toBe("/myedd/s/login");
+      await page.goto(`${base}/myedd/s/enrollmfa?language=en_US&enroll=text`);
+      expect(path(page)).toBe("/myedd/s/login");
+    } finally {
+      await close();
+    }
+  }, 30_000);
+});
+
+/** Log in all the way, as an account that finished setup, and stop on My Profile. */
+async function openProfile(): Promise<{ page: Page; ep: EpisodeRuntime; close: () => Promise<void> }> {
+  const opened = await openChallenge();
+  const { page, ep } = opened;
+  await sendCode(page, "Send Email");
+  await page.locator(CODE_FIELD).fill(codeFrom(ep));
+  await Promise.all([page.waitForURL("**/myedd/s/?language=en_US"), page.getByRole("button", { name: "Submit" }).click()]);
+  await page.goto(`${base}/myedd/s/scpprofile`);
+  return opened;
+}
+
+const profileTest = (name: string, fn: (page: Page, ep: EpisodeRuntime) => Promise<void>) =>
+  it(name, async () => {
+    if (!browser) {
+      console.warn(`[myedd-ui] no browser available, skipping: ${name}`);
+      return;
+    }
+    const { page, ep, close } = await openProfile();
+    try {
+      await fn(page, ep);
+      await snap(page, `profile-${name}`);
+    } finally {
+      await close();
+    }
+  }, 40_000);
+
+describe("myEDD setup pages, opened from My Profile", () => {
+  profileTest("Change Security Question opens the form with the site menu, and saving returns to My Profile", async (page, ep) => {
+    await Promise.all([page.waitForURL("**/myedd/s/securityquestion?**"), page.locator('[aria-label="Change Security Question"]').click()]);
+    expect(hashOf(page)).toBe("#updateSec");
+    expect(await textOf(page, "c-security-question h1.comp-header")).toBe("Change Security Question");
+    expect(await page.title()).toBe("Change Security Question");
+    expect(await page.locator("c-security-question ul.navbar-nav a.nav-link").count()).toBe(3);
+    await snap(page, "profile-screen-change-question");
+
+    await pickQuestion(page, QUESTION);
+    await page.locator(ANSWER_FIELD).fill("Fresno");
+    await Promise.all([page.waitForURL("**/myedd/s/scpprofile?language=en_US"), page.locator('c-security-question button[type="submit"]').click()]);
+    expect(ep.state.accounts[0]!.securityQuestion).toEqual({ question: QUESTION, answer: "Fresno" });
+    expect(await page.locator("body").textContent()).toContain(QUESTION);
+  });
+
+  profileTest("Change Login Verification sets up a text and returns; Use my email instead undoes it", async (page, ep) => {
+    const account = ep.state.accounts[0]!;
+    await Promise.all([page.waitForURL("**/myedd/s/securityquestion?**"), page.locator('[aria-label="Change Login Verification"]').click()]);
+    expect(await textOf(page, "c-security-question c-message h1")).toBe("Set Up Login Verification");
+    expect(await page.locator("c-security-question ul.navbar-nav a.nav-link").count()).toBe(3);
+    await openEnroll(page, "Text Message");
+    const url = new URL(page.url());
+    expect([...url.searchParams.keys()]).toEqual(["language", "enroll", "userEmail", "navToProfile", "oldFactorEnrolled"]);
+    expect(url.searchParams.get("oldFactorEnrolled")).toBe("Email");
+
+    await page.locator(PHONE_FIELD).pressSequentially("5105550142");
+    await page.locator('c-enroll-s-m-s-factor button[name="smsButton"]').click();
+    await page.locator(CODE_FIELD).waitFor({ state: "visible" });
+    await page.locator(CODE_FIELD).fill(codeFrom(ep, "sms"));
+    await Promise.all([page.waitForURL("**/myedd/s/scpprofile?**"), page.getByRole("button", { name: "Submit" }).click()]);
+    expect(hashOf(page)).toBe("#navToProfile");
+    expect(account.verification).toEqual({ method: "text", phone: "5105550142" });
+    expect(await page.locator("body").textContent()).toContain("Text Message to ***-***-0142");
+
+    // The page that holds who is logged in is this tab's own; My Profile fills it again for a new tab.
+    await page.evaluate("window.sessionStorage.clear()");
+    await page.reload();
+    await Promise.all([page.waitForURL("**/myedd/s/securityquestion?**"), page.locator('[aria-label="Change Login Verification"]').click()]);
+    expect(new URL(page.url()).searchParams.get("oldFactorEnrolled")).toBe("Email_Text Message");
+    await Promise.all([page.waitForURL("**/myedd/s/scpprofile"), page.locator("c-security-question .edd-form-information > a.body-text").click()]);
+    expect(account.verification).toEqual({ method: "email" });
+    expect(await page.locator("body").textContent()).not.toContain("Text Message to");
+  });
+});

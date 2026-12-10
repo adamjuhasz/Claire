@@ -35,7 +35,9 @@ describe("every link a claimant can reach", () => {
       await b.goto(path);
       if (b.status !== 200) problems.push(`${b.status} ${path}`);
       if (!b.html.includes('data-gym="simulation-banner"') && b.status === 200 && b.html.includes("<html")) problems.push(`no banner: ${path}`);
-      if (b.html.includes("<html") && !b.h1()) problems.push(`no h1: ${path}`);
+      // A Lightning page draws its heading in the browser; the Playwright suite covers those.
+      const lightning = b.html.includes("window.__MYEDD=");
+      if (b.html.includes("<html") && !lightning && !b.h1()) problems.push(`no h1: ${path}`);
       // myEDD links have no href; the gym names their target in data-gym-href.
       for (const a of b.doc.querySelectorAll("a[href], [data-gym-href]")) {
         const href = (a.getAttribute("href") ?? a.getAttribute("data-gym-href"))!;
