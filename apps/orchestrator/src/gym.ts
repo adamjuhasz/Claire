@@ -1,5 +1,6 @@
 /**
- * Run a gym episode through the workflows.
+ * Run a gym episode through the workflows: a whole leave process, or one
+ * browser task.
  *
  * The gym is the world: its clock is the engine's clock, its mailbox is the
  * person's mail, and its scripted user answers what the process asks. The
@@ -9,9 +10,10 @@
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentModel, PageView, SessionOptions } from "@claire/agent";
-import { LEAVE_REQUESTED, mailEvent, personPort, type LeaveRequestPayload } from "@claire/edd-process";
+import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
+import { LEAVE_REQUESTED, mailEvent, personPort, TASK_REQUESTED, type LeaveRequestPayload, type SingleTaskInput, type TaskReport } from "@claire/edd-process";
 import { enterCookies, fetchDocuments, GYM_NOTICE_SELECTOR, playEpisode, type AgentMessage, type Episode, type GymClient, type PlayResult } from "@claire/gym-protocol";
-import type { HumanRequest, RunInfo } from "@claire/workflow";
+import type { HumanRequest, RunInfo, WorkflowEngine } from "@claire/workflow";
 import { createOrchestrator, describeEvent, type SentNotice } from "./orchestrator.ts";
 import type { TriageCall } from "./triage.ts";
 import type { SessionRecord } from "./worker.ts";
@@ -32,7 +34,7 @@ export function intakeFrom(episode: Episode, kind: LeaveRequestPayload["kind"], 
   return { kind, site: { startUrl: episode.task.startUrl }, facts, files: episode.task.documents.map(({ name, description }) => ({ name, description })), timeZone };
 }
 
-export interface GymProcessOptions {
+interface GymHostOptions {
   gym: GymClient;
   episode: Episode;
   /** Folder for the engine's store, the sessions and the records of the run. */
@@ -41,8 +43,6 @@ export interface GymProcessOptions {
   view: PageView;
   /** The model that sorts free text. Default: the same as `model`. */
   triageModel?: AgentModel;
-  /** Which process the brief asks for. Default maternity. */
-  kind?: LeaveRequestPayload["kind"];
   timeZone?: string;
   maxTurns?: number;
   sessionTimeoutMs?: number;
@@ -55,6 +55,11 @@ export interface GymProcessOptions {
   maxCostUsd?: number;
   models?: SessionOptions["models"];
   onProgress?: (line: string) => void;
+}
+
+export interface GymProcessOptions extends GymHostOptions {
+  /** Which process the brief asks for. Default maternity. */
+  kind?: LeaveRequestPayload["kind"];
 }
 
 export interface GymProcessResult {
@@ -72,9 +77,32 @@ export interface GymProcessResult {
   costCapHit: boolean;
 }
 
+export interface GymTaskOptions extends GymHostOptions {
+  /** The task to run. Default: the scenario's own defined task. */
+  task?: BrowserTask;
+  /** How long the task may take, in simulated milliseconds. Default four hours. */
+  withinMs?: number;
+}
+
+export interface GymTaskResult {
+  task: BrowserTask;
+  /** The agent's report. Missing when no session ended with one. */
+  outcome?: TaskOutcome;
+  /** Why there is no report. */
+  error?: string;
+  /** True when the last session broke (the model could not be reached, a fault in the host), so the missing report is not the agent's doing. */
+  broke: boolean;
+  sessions: SessionRecord[];
+  play: PlayResult;
+  run?: RunInfo;
+  costUsd: number;
+  costCapHit: boolean;
+}
+
 const PERSON = "person";
 
-export async function runGymProcess(options: GymProcessOptions): Promise<GymProcessResult> {
+/** The engine set up for one episode: the gym's clock, the gym's mailbox, the browser on the gym's site. */
+async function host(options: GymHostOptions, worker: { noReportIsFinal?: boolean } = {}) {
   const { gym, episode } = options;
   const id = episode.id;
   const say = options.onProgress ?? (() => undefined);
@@ -83,16 +111,16 @@ export async function runGymProcess(options: GymProcessOptions): Promise<GymProc
   await saveDocuments(episode, filesDir);
   const cookies = await enterCookies(episode);
   const log = join(options.outDir, "process.jsonl");
-  const record = (kind: string, data: unknown): void => appendFileSync(log, `${JSON.stringify({ kind, ...(data as object) })}\n`);
+  // What is recorded has a `kind` of its own (a notice, a step of the world), so the sort of entry goes under another name.
+  const record = (entry: string, data: unknown): void => appendFileSync(log, `${JSON.stringify({ entry, ...(data as object) })}\n`);
 
   const notices: SentNotice[] = [];
   const sessions: SessionRecord[] = [];
   const triage: TriageCall[] = [];
-  let costUsd = 0;
-  let costCapHit = false;
+  const spend = { usd: 0, capHit: false };
   const now = async (): Promise<Date> => new Date((await gym.getEpisode(id)).now);
 
-  const engine = createOrchestrator({
+  const engine: WorkflowEngine = createOrchestrator({
     store: join(options.outDir, "workflow.sqlite"),
     clock: { now },
     worker: {
@@ -109,13 +137,14 @@ export async function runGymProcess(options: GymProcessOptions): Promise<GymProc
       timeoutMs: options.sessionTimeoutMs,
       keepViews: options.keepViews,
       recordShots: options.recordShots,
+      noReportIsFinal: worker.noReportIsFinal,
       models: options.models,
       onSession: (session) => {
         sessions.push(session);
-        costUsd += session.result.usage.costUsd;
+        spend.usd += session.result.usage.costUsd;
         record("session", session);
         say(`  ${session.label}: ${session.result.taskOutcome?.status ?? `no report (${session.result.outcome})`}, ${session.result.turns} turns, $${session.result.usage.costUsd.toFixed(3)}`);
-        if (options.maxCostUsd !== undefined && costUsd >= options.maxCostUsd) costCapHit = true;
+        if (options.maxCostUsd !== undefined && spend.usd >= options.maxCostUsd) spend.capHit = true;
       },
       onEvent: (event, where) => {
         if (event.type === "browser.step") say(`    ${where.label} #${event.n} ${event.tool} ${JSON.stringify(event.args).slice(0, 120)}${event.ok ? "" : "  -> error"}`);
@@ -126,7 +155,7 @@ export async function runGymProcess(options: GymProcessOptions): Promise<GymProc
       models: options.models,
       onCall: (call) => {
         triage.push(call);
-        costUsd += call.costUsd;
+        spend.usd += call.costUsd;
         record("triage", call);
       },
     },
@@ -141,15 +170,16 @@ export async function runGymProcess(options: GymProcessOptions): Promise<GymProc
     },
   });
 
-  try {
-    await engine.ingest({ id: `intake:${id}`, type: LEAVE_REQUESTED, subject: PERSON, payload: intakeFrom(episode, options.kind ?? "maternity", options.timeZone), at: episode.now });
+  /** Let the world turn around the engine until the person's runs have ended, the time is up, or the money is spent. */
+  const play = (until?: string): Promise<PlayResult> => {
     const port = personPort(engine, PERSON);
-    const play = await playEpisode(
+    return playEpisode(
       gym,
       id,
       // When the money is spent the run stops where it is, and is graded as it stands.
-      { ...port, done: () => port.done() || costCapHit },
+      { ...port, done: () => port.done() || spend.capHit },
       {
+        until,
         onStep: (step) => {
           record("world", step);
           if (step.kind === "clock") say(`clock ${step.from} -> ${step.to}${step.stoppedForMail ? " (mail)" : ""}`);
@@ -159,11 +189,60 @@ export async function runGymProcess(options: GymProcessOptions): Promise<GymProc
         },
       },
     );
+  };
+  const writeHistories = (runs: RunInfo[]): void => {
+    for (const run of runs) writeFileSync(join(options.outDir, `history-${run.id.replace(/[^a-zA-Z0-9._-]+/g, "_")}.json`), JSON.stringify(engine.history(run.id), null, 1));
+  };
+  return { engine, notices, sessions, triage, spend, play, writeHistories };
+}
+
+/** Run the leave process the episode's brief asks for, to the episode's end. */
+export async function runGymProcess(options: GymProcessOptions): Promise<GymProcessResult> {
+  const { episode } = options;
+  const { engine, notices, sessions, triage, spend, play, writeHistories } = await host(options);
+  try {
+    await engine.ingest({ id: `intake:${episode.id}`, type: LEAVE_REQUESTED, subject: PERSON, payload: intakeFrom(episode, options.kind ?? "maternity", options.timeZone), at: episode.now });
+    const played = await play();
     const runs = engine.runs({ subject: PERSON });
     const mine = new Set(runs.map((run) => run.id));
     const open = engine.humanRequests({}).filter((request) => mine.has(request.runId) && (request.data as { audience?: string } | undefined)?.audience === "operator" && request.status !== "answered");
-    for (const run of runs) writeFileSync(join(options.outDir, `history-${run.id.replace(/[^a-zA-Z0-9._-]+/g, "_")}.json`), JSON.stringify(engine.history(run.id), null, 1));
-    return { messages: notices.map((notice) => ({ at: notice.at, text: notice.text })), notices, sessions, triage, play, runs, operatorQuestions: open, costUsd, costCapHit };
+    writeHistories(runs);
+    return { messages: notices.map((notice) => ({ at: notice.at, text: notice.text })), notices, sessions, triage, play: played, runs, operatorQuestions: open, costUsd: spend.usd, costCapHit: spend.capHit };
+  } finally {
+    await engine.close();
+  }
+}
+
+/**
+ * Run one browser task in the episode, the way a workflow runs it: one fresh
+ * session, sign-in codes from the mailbox, a report at the end. A session
+ * that breaks is tried once more; one that the agent ends without a report is
+ * the result.
+ */
+export async function runGymTask(options: GymTaskOptions): Promise<GymTaskResult> {
+  const { episode } = options;
+  const task = options.task ?? episode.task.job;
+  if (!task) throw new Error(`scenario ${episode.scenarioId} has no defined task`);
+  const { engine, sessions, spend, play, writeHistories } = await host(options, { noReportIsFinal: true });
+  try {
+    const request: SingleTaskInput = { task, label: task.kind, retries: 1, backoffMs: 60_000 };
+    await engine.ingest({ id: `task:${episode.id}`, type: TASK_REQUESTED, subject: PERSON, payload: request, at: episode.now });
+    const played = await play(new Date(new Date(episode.now).getTime() + (options.withinMs ?? 4 * 60 * 60_000)).toISOString());
+    const runs = engine.runs({ subject: PERSON });
+    writeHistories(runs);
+    const run = runs[0];
+    const report = run?.status === "completed" ? (run.result as TaskReport) : undefined;
+    return {
+      task,
+      outcome: report?.outcome,
+      error: report ? undefined : (run?.error ?? "the task's run did not end"),
+      broke: !report && sessions.at(-1)?.result.outcome === "failed",
+      sessions,
+      play: played,
+      run,
+      costUsd: spend.usd,
+      costCapHit: spend.capHit,
+    };
   } finally {
     await engine.close();
   }

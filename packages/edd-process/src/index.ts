@@ -21,6 +21,7 @@ export { personPort, type PersonPort } from "./port.ts";
 export { DI_FILING_DEADLINE_DAYS, maternityLeave, type MaternityInput, type MaternityResult } from "./maternity.ts";
 export { messages } from "./messages.ts";
 export { classifyNotice, programOf, type InboxMessage, type NoticeKind } from "./notices.ts";
+export { singleTask, TASK_REQUESTED, type SingleTaskInput } from "./single.ts";
 export { ask, doTask, tell, type Audience } from "./steps.ts";
 export {
   answerInformationRequest,
@@ -44,6 +45,7 @@ export { addDaysTo, atLocal, dateFrom, DAY_MS, daysFrom, dollars, HOUR_MS, isIso
 
 import { bondingLeave } from "./bonding.ts";
 import { maternityLeave } from "./maternity.ts";
+import { singleTask } from "./single.ts";
 
 /** Every workflow of the EDD process, for an engine to register. */
-export const EDD_WORKFLOWS = [maternityLeave, bondingLeave];
+export const EDD_WORKFLOWS = [maternityLeave, bondingLeave, singleTask];

@@ -10,6 +10,7 @@ function trial(over: Partial<TrialResult>): TrialResult {
     scenarioId: "s1",
     model: "openrouter/a/one",
     view: "dom",
+    mode: "task",
     seed: 1,
     status: "graded",
     passed: true,
@@ -68,6 +69,30 @@ describe("the report", () => {
     expect(low).toBeGreaterThan(0.82);
     expect(high).toBeLessThan(0.95);
     expect(wilson(0, 0)).toEqual([0, 1]);
+  });
+
+  it("keeps task trials, whole processes and free requests apart, and counts old results as requests", () => {
+    const old = trial({ passed: false, score: 0.2 }) as Partial<TrialResult>;
+    delete old.mode;
+    const summary = summarize([trial({}), trial({ mode: "process", scenarioId: "journey", passed: false, score: 0.6 }), old as TrialResult]);
+    expect(summary.byMode.map((c) => [c.mode, c.n, c.passed])).toEqual([
+      ["process", 1, 0],
+      ["request", 1, 0],
+      ["task", 1, 1],
+    ]);
+    // One model, three rows: its task score is not watered down by the other two.
+    expect(summary.byModel.map((c) => [c.mode, c.passRate])).toEqual([
+      ["process", 0],
+      ["request", 0],
+      ["task", 1],
+    ]);
+    const text = renderMarkdown(summary);
+    expect(text).toContain("## By way of running");
+    expect(text).toContain("| mode | scenario | model | view |");
+    // With one way of running only, the table has no mode column and the note says what a trial was.
+    const tasks = renderMarkdown(summarize([trial({}), trial({ scenarioId: "s2" })]));
+    expect(tasks).not.toContain("| mode |");
+    expect(tasks).toContain("Each trial is one defined browser task");
   });
 
   it("counts trials that could not be run apart from the pass rate", () => {
