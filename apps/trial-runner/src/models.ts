@@ -17,10 +17,8 @@ export const MODEL_SETS: Record<string, string[]> = {
   ],
   /** One strong model from each vendor. */
   top: ["openrouter/anthropic/claude-fable-5.2", "openrouter/openai/gpt-6.2-sol", "openrouter/google/gemini-4-carbon"],
-  /** Ten models from seven vendors, strong and cheap ones mixed. */
+  /** Eight models from six vendors, strong and cheap ones mixed. */
   wide: [
-    "openrouter/anthropic/claude-opus-5.5",
-    "openrouter/anthropic/claude-sonnet-5.5",
     "openrouter/openai/gpt-6.2-sol",
     "openrouter/openai/gpt-6-luna",
     "openrouter/deepseek/deepseek-v4.1-flash-1017",
