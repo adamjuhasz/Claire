@@ -2,34 +2,61 @@
 
 A browser agent that helps people file California State Disability Insurance (SDI) claims for pregnancy leave and Paid Family Leave (PFL) bonding claims.
 
-This repo is a pnpm workspace. The first piece built is the **EDD gym**: a local simulation of the myEDD login and SDI Online, for running agent trials without touching the real site.
+This repo is a pnpm workspace with three layers of the product and a test world for them:
+
+- A **workflow engine** and the **EDD process** written for it. The process knows what a pregnancy leave takes over its months: what to file, when, what each notice from EDD means, what to tell the person. It is code, run deterministically and replayed after a restart.
+- A **browser agent** that does one defined task on the website at a time (file this claim, read the Inbox, report the delivery) and reports a defined outcome. It decides nothing about the process.
+- An **orchestrator** that runs the workflows, starts a browser session for each task, reads sign-in codes from the person's mail, and asks a person when a rule does not cover something.
+- The **EDD gym**: a local simulation of the myEDD login and SDI Online, for running all of it without touching the real site, and a **trial runner** that scores models on it.
 
 ## Layout
 
 ```
 packages/         Shared code. Depends on nothing outside packages/.
+  workflow/       The workflow engine: code with replay, events, timers, signals, questions for people.
+  browser-task/   The format of one task for the browser agent, and of its report.
+  edd-process/    EDD's leave process as workflows: maternity, bonding, one task alone.
   gym-protocol/   Types and a typed client for a gym's control API. No gym-specific code.
   edd-rules/      SDI rules as pure functions: base period, benefit amounts, filing windows.
 gyms/             One folder per simulated site.
   edd/            The simulated EDD sites, back office, scenarios and graders.
 apps/             The agent and what runs it.
   agent/          One session of the browser agent, on Pi Durable, with a browser tool plugin.
-  trial-runner/   Runs the agent through scenarios: trials, evals over models and page views, reports.
+  orchestrator/   Runs the workflows: browser sessions for tasks, triage, messages, an HTTP API.
+  trial-runner/   Scores models on the gym: task trials, whole processes, reports.
 scripts/          Repo tooling: the boundary check.
 ```
 
 How the pieces depend on each other:
 
 ```
-apps/agent ----------> gym-protocol, edd-rules
-apps/trial-runner ---> agent, gym-protocol, edd-gym (only to start it)
-gyms/edd ------------> gym-protocol, edd-rules
-packages/* ----------> nothing
+apps/agent ----------> browser-task, gym-protocol
+apps/orchestrator ---> agent, workflow, edd-process, browser-task, gym-protocol
+apps/trial-runner ---> orchestrator, agent, gym-protocol, edd-gym (only to start it)
+gyms/edd ------------> gym-protocol, edd-rules, browser-task, edd-process (for its task definitions)
+packages/edd-process -> workflow, browser-task
+packages/gym-protocol -> browser-task
+packages/workflow, browser-task, edd-rules -> nothing
 ```
+
+How a leave runs:
+
+```
+intake, mail, a message from the person, a timer
+        |
+        v
+  workflow (edd-process on the engine): rules decide the next step
+        |                         |                      |
+        v                         v                      v
+  browser task -> report     message to the person   a question for a person
+  (one agent session)                                 (when no rule covers it)
+```
+
+- `workflow` knows nothing of EDD or browsers. `edd-process` knows EDD's process and nothing of how a task gets done.
 
 - `gym-protocol` depends on nothing. An agent or trial runner imports it to talk to any gym.
 - `edd-rules` depends on nothing. The gym uses it to decide claims. The agent can use it too, for example to tell a user what to expect.
-- `gyms/edd` depends on both, and on nothing in `apps/`.
+- `gyms/edd` depends on packages only, and on nothing in `apps/`. It takes its task definitions from `edd-process`, so an eval runs the same task the product runs.
 - The agent talks to the gym over HTTP only and never imports it, so it cannot see scenario answers or grader code. A trial runner may import `startGym` from `@claire/edd-gym` to bring a gym up in its own process; after that it too uses HTTP.
 
 `pnpm check:boundaries` enforces the layering: `packages/*` may use only `packages/*`, `gyms/*` may use only `packages/*`, `apps/*` may use both and each other, except that the agent may use only `packages/*`, and code names another package by its package name, never by a relative path or a path inside it.
@@ -57,6 +84,18 @@ pnpm --filter @claire/edd-gym episode grade <episodeId> "the agent's final messa
 ```
 
 See [gyms/edd/README.md](gyms/edd/README.md) for scenarios, the control API, fault settings and grading.
+
+To score a model on the gym:
+
+```sh
+cd apps/trial-runner
+pnpm list                                                        # scenarios and how each is run
+pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5      # one defined task
+pnpm trial --scenario journey-pregnancy-leave --model openrouter/anthropic/claude-haiku-5.5    # 80 days, driven by the workflow
+pnpm eval  --scenarios tasks --models default --runs 3
+```
+
+To run the workflows as a service, see [apps/orchestrator/README.md](apps/orchestrator/README.md).
 
 ## Checks
 

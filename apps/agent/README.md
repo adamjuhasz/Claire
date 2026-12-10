@@ -2,7 +2,29 @@
 
 The execution layer: one session of the agent, working in a browser, on [Pi Durable](https://www.npmjs.com/package/@earendil-works/pi-durable).
 
-A session gets an input (the user's request, or the reason it was started again), drives a browser through tools until nothing more can be done now, and ends by calling `end_session` with a message for the user. It does not decide when it runs next. That belongs to whatever calls it: a workflow engine in the product, the [trial runner](../trial-runner) in an eval.
+A session is one of two kinds.
+
+- **A task session**: the session gets one [task](../../packages/browser-task) (a goal, rules, the facts, the outcomes it may report), does it in the browser, and ends by calling `report_outcome` with a status and its fields. This is how the [orchestrator](../orchestrator) uses the agent: the workflow has already decided what should happen.
+- **A request session**: the session gets the user's request in their own words (or the reason it was started again), works until nothing more can be done now, and ends by calling `end_session` with a message for the user. The agent decides what to do; whatever calls it decides when it runs next.
+
+```ts
+import { runSession, taskMessage } from "@claire/agent";
+
+const result = await runSession({
+  stateDir: "state/maya/file-disability-claim/try-1",   // one folder per try of a task
+  sessionId: "task",
+  task,                                                  // a BrowserTask
+  input: taskMessage({ task, now: new Date(), timeZone: "America/Los_Angeles" }),
+  verification: async ({ kind, about }) => ({ value: "483920" }),   // the sign-in code the site sent
+  model: { provider: "openrouter", modelId: "anthropic/claude-sonnet-5.5" },
+  view: "dom",
+});
+// result.taskOutcome: { status: "filed", receiptNumber: "…", notes: "…" }, or undefined when it ended without a report
+```
+
+A task session has no user to ask. A fact the site wants and the task lacks is a report (`missing_information`), and the workflow asks the person. A sign-in code is fetched by the host through `verification`. A report that does not fit the task's format (an unknown status, a missing field) is sent back to the model with the problems listed.
+
+The request kind, as the older evals use it:
 
 ```ts
 import { firstMessage, runSession } from "@claire/agent";
@@ -45,9 +67,11 @@ Old page views are cut from the model's context: the newest four to seven stay w
 
 ## Tools
 
-`browser_open` (with `new_tab`), `browser_look`, `browser_click`, `browser_type`, `browser_select`, `browser_press`, `browser_scroll`, `browser_back`, `browser_upload`, `browser_wait`, `browser_tabs` (list, switch, close), `list_user_files`, `ask_user`, `current_time`, `end_session`.
+Both kinds: `browser_open` (with `new_tab`), `browser_look`, `browser_click`, `browser_type`, `browser_select`, `browser_press`, `browser_scroll`, `browser_back`, `browser_upload`, `browser_wait`, `browser_tabs` (list, switch, close), `list_user_files`, `current_time`.
 
-The prompt names no website and lists no steps (`src/prompt.ts`). The model reads the pages and decides.
+A request session adds `ask_user` and `end_session`. A task session adds `get_verification` and `report_outcome` instead.
+
+The prompt names no website and lists no steps (`src/prompt.ts`). The model reads the pages and decides. In a task session the task's own rules say which form or request the process calls for, never which buttons to press.
 
 A model often sends several actions in one turn. When the first one makes the page load again, the others name things from the old view. Those do nothing and say so; the first of them returns the page as it is now, so the model can go on without a wasted turn.
 
@@ -65,12 +89,13 @@ In `stateDir`:
 
 ```
 src/session.ts            runSession: Pi Durable harness, extensions, result
-src/prompt.ts             the role text, the per-view note, first and wake messages
+src/prompt.ts             the two role texts, the per-view note, task, first and wake messages
 src/browser/driver.ts     the browser: actions and the five views
 src/browser/outline.ts    DOM snapshot -> outline
 src/browser/accessibility.ts   accessibility tree -> text
 src/browser/tools.ts      the browser tools as a Pi extension
-src/tools/control.ts      ask_user, current_time, end_session
+src/tools/control.ts      ask_user, current_time, end_session, get_verification, report_outcome
+src/model.ts              model names: provider/model[@thinking]
 ```
 
 Models come from `pi-ai`. `openrouter/...` needs `OPENROUTER_API_KEY`; `anthropic/...`, `openai/...` and `google/...` need the vendor's own key.

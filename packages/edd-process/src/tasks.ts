@@ -132,7 +132,9 @@ export function readInbox(input: TaskBase): BrowserTask {
     rules: [
       ...SIGN_IN_RULES,
       "The Inbox list shows for each message whether it was viewed. Open each one that was not, oldest first, and read all of it.",
-      "Only read. Do not open a form from a message, do not answer a message, do not file or change anything.",
+      "A message that carries a notice (a Notice of Computation, a notice of determination) is only its cover: open the notice from the message and read it too. The amounts and dates are in the notice.",
+      "A message that carries a form to fill in is different: say that it offers the form, and leave the form alone.",
+      "Only read. Do not answer a message, do not fill in or send a form, do not file or change anything.",
       "Report amounts and dates exactly as the message states them. Leave a field out when the message does not state it.",
     ],
     context: pick(input.facts, ["login"]),

@@ -19,7 +19,6 @@
     "@claire/agent": "workspace:*",
     "@claire/browser-task": "workspace:*",
     "@claire/edd-gym": "workspace:*",
-    "@claire/edd-process": "workspace:*",
     "@claire/gym-protocol": "workspace:*",
     "@claire/orchestrator": "workspace:*"
   },

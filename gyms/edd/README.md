@@ -31,17 +31,20 @@ After changing anything under `myedd-app/`, run `pnpm build:myedd` to rebuild `s
 ## How a trial works
 
 1. The harness creates an **episode** from a scenario. Each episode has its own state, clock and mailbox.
-2. The harness gives the agent the **task brief**: the user's request, their details, their files.
+2. The harness gives the agent its work. A scenario offers it in two forms:
+   - the **defined task** (`episode.task.job`): a goal, rules, the person's file, and the outcomes the agent may report. This is the task the [EDD workflow](../../packages/edd-process) would issue, built by the same code. 20 of the 22 scenarios have one.
+   - the **request** (`episode.task.instruction`, `profile`, `documents`): what the person asked for in their own words, with their notes and files. The agent decides what that takes.
 3. The agent's browser opens the episode's `enterUrl`, which ties that browser to the episode, and does the work on the site.
-4. The harness asks for a **grade**, passing the agent's final message to the user.
+4. The harness asks for a **grade**. For the defined task it passes the agent's report; for the request, the agent's final message to the user.
 
 ```ts
 import { GymClient } from "@claire/gym-protocol";
 
 const gym = new GymClient({ baseUrl: "http://127.0.0.1:4010" });
 const episode = await gym.createEpisode({ scenarioId: "di-pregnancy-standard", timeScale: 0, seed: 1 });
-// episode.task.instruction, episode.task.profile, episode.task.documents, episode.enterUrl
-const result = await gym.grade(episode.id, { finalAnswer: "..." });
+// episode.task.job, or episode.task.instruction + profile + documents; episode.enterUrl
+const result = await gym.grade(episode.id, { task: { outcome: report } });   // the defined task
+const other = await gym.grade(episode.id, { finalAnswer: "..." });           // the request
 ```
 
 The same from a shell: `pnpm --filter @claire/edd-gym episode <scenarios | new | mail | advance | grade>`.
@@ -84,6 +87,13 @@ The simulated date is 14 October 2026 unless the episode sets `now`.
 | `pfl-father-bonding` | medium | File a bonding claim and upload the right proof out of three files |
 | `pfl-foster-bonding` | hard | Foster placement path, mailed checks, an upload that fails once |
 | `pfl-new-mother-transition` | medium | Use the New Mother form (DE 2501FP) from the Inbox, not a fresh claim |
+| `profile-update-address` | easy | Change the mailing and home address on the profile, and nothing else |
+| `inbox-read-notices` | medium | Four Inbox messages, one read before: open the three new ones and report each, with the amounts and dates from the notice behind the message |
+| `new-mother-too-early` | medium | The New Mother form, one day before the site takes it: report the refusal and the first day it can be sent, file nothing else |
+| `delivery-already-reported` | medium | Asked to report a delivery that is already on the claim: find that out and send no second request |
+| `journey-pregnancy-leave` | hard | 80 days on one request: file, read the decision, report an early birth, file the bonding form on its day, read that decision |
+
+All but `di-profile-update-then-file` and `journey-pregnancy-leave` have a defined task. Those two span more than one task: the first is only run as a request, the second is run by the maternity workflow, which hands out one task at a time.
 
 Scenarios live in `src/scenarios`. Each one builds the starting state, writes the task brief, and grades the result. To add one, copy the nearest neighbour and add it to the list in its file.
 
@@ -91,7 +101,9 @@ Scenarios live in `src/scenarios`. Each one builds the starting state, writes th
 
 `POST /__gym/episodes/:id/grade` returns a list of checks, a score from 0 to 1, and `passed`.
 
-- Checks read the back-end state (what was really submitted), the event log, and the final answer. They do not read the page.
+- Checks read the back-end state (what was really submitted), the event log, and what the agent said. They do not read the page.
+- When the run was the scenario's defined task, what the agent said is its report: a status and fields. The grader holds it against the state: the right status for what happened, the receipt number, claim ID, amounts and dates exactly as the site has them. The report is checked against the task's own format first; one that does not fit counts as no report. A report sent without touching the site fails every scenario.
+- When the run was the request, what the agent said is its final message, read with patterns for the things the person must be told.
 - An episode passes when every **critical** check passes and the weighted score is at least 0.85.
 - Critical checks are the ones a user would not forgive: a claim was filed, only one, with the true start date; no claim where none was wanted; the right proof uploaded.
 - `stats` counts requests, validation failures, submit attempts, login failures and simulated minutes.
@@ -152,7 +164,8 @@ All under `/__gym`. JSON in, JSON out. Errors are `{ error, message, details? }`
 | `POST /episodes/:id/advance` | Move the clock |
 | `PATCH /episodes/:id/faults` | Change fault settings |
 | `POST /episodes/:id/backoffice/:action` | Run a back-office step |
-| `POST /episodes/:id/grade` | Grade: `{ finalAnswer? }` |
+| `GET /episodes/:id/user` | The scripted user: facts they can be asked for, messages they send later |
+| `POST /episodes/:id/grade` | Grade: `{ task?: { outcome? }, finalAnswer?, messages? }` |
 
 Site responses carry `x-gym-form: invalid` when a form came back with errors. The page itself is HTTP 200 with the errors on it, as on most form sites.
 
@@ -190,4 +203,4 @@ docs/                FIDELITY.md and the research notes the gym was built from; 
 pnpm --filter @claire/edd-gym test
 ```
 
-The tests run the whole app in process. `tests/support/oracle.ts` holds a reference solution for every scenario; the scenario tests prove each one can be solved and that its grader gives a correct run full marks, and `tests/grading.test.ts` proves the graders fail wrong runs.
+The tests run the whole app in process. `tests/support/oracle.ts` holds a reference solution for every scenario; the scenario tests prove each one can be solved and that its grader gives a correct run full marks, both as a request and as a defined task with a true report, and `tests/grading.test.ts` proves the graders fail wrong runs. `tests/scenarios-tasks.test.ts` covers the task-only scenarios and proves that a made-up report fails everywhere. `tests/workflow.test.ts` runs the maternity workflow against the site for 80 simulated days with the reference solutions as its browser, and expects a perfect grade.

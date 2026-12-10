@@ -100,9 +100,6 @@ importers:
       '@claire/edd-gym':
         specifier: workspace:*
         version: link:../../gyms/edd
-      '@claire/edd-process':
-        specifier: workspace:*
-        version: link:../../packages/edd-process
       '@claire/gym-protocol':
         specifier: workspace:*
         version: link:../../packages/gym-protocol
