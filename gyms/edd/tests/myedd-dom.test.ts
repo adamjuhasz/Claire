@@ -63,27 +63,9 @@ describe("myEDD markup", () => {
     await b.apex("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
     await b.goto("/myedd/s/scpmfachallenge");
     expect(b.doc.querySelector("body")!.getAttribute("class")).toBe("null comm-page-custom-scpmfachallenge");
-    expect(
-      missing(b, [
-        "body > c-mfa-challenge",
-        ".container-fluid.main-content .left-div-form",
-        'c-mfa-challenge-factor-type h1.edd-mr-bottom.comp-header[data-id="skip-content"]',
-        "c-mfa-challenge-factor-type p.intro-text.edd-mr-bottom",
-        "c-mfa-challenge-factor-type button.edd-btn.edd-mr-bottom.edd-btn-primary > .d-flex.align-items-center.justify-content-center > i.ca-gov-icon-email.edd-icon",
-      ]),
-    ).toEqual([]);
-    await b.submit({});
-    expect(
-      missing(b, [
-        'c-mfa-factor-challenge > c-passcode > h1.edd-mr-bottom.comp-header[data-id="skip-content"]',
-        "c-passcode > p.intro-text.edd-mr-bottom > b",
-        "c-passcode > .req-text.edd-mr-bottom > span.required-label.edd-mr-bottom",
-        'c-passcode > .form-group.edd-mr-bottom > input.form-control.edd-input.validate[name="Verification Code"][id^="passcodeInput-"]',
-        'c-passcode p.edd-alert-text.text-danger.d-none.d-flex.verificationcode-error[id^="passcodeError-"]',
-        'c-passcode button.edd-btn.edd-btn-primary[data-type="submit"]',
-        "c-passcode span > a.body-text",
-      ]),
-    ).toEqual([]);
+    // The page itself is a client component; its markup is checked in a real
+    // browser in tests/myedd-ui.test.ts. Here: the shell names the route.
+    expect(b.doc.querySelector(".siteforceContentArea .ui-widget")).not.toBeNull();
     await loginAs(t, MAYA);
     expect(
       missing(b, [

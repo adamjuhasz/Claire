@@ -60,9 +60,10 @@ describe("control API", () => {
     const b = new TestBrowser(app);
     await b.goto(`/__gym/enter/${episode.id}`);
     const first = await client.events(episode.id);
-    await b.apex("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
-    await b.goto("/myedd/s/scpmfachallenge");
-    await b.click("Send Email");
+    const { stateToken, hashEmail } = await b.apex<{ stateToken: string; hashEmail: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    // What the verification page does when "Send Email" is pressed.
+    const { defaultFactorId } = await b.apex<{ defaultFactorId: string }>("MFAChallenge.findFactor", { userId: hashEmail });
+    await b.apex("MFAChallenge.mfaChallenge", { stateToken, factorId: defaultFactorId });
     const later = await client.events(episode.id, first.at(-1)!.seq);
     expect(later.every((e) => e.seq > first.at(-1)!.seq)).toBe(true);
     expect(later.map((e) => e.kind)).toEqual(expect.arrayContaining(["auth.login", "mail.sent"]));

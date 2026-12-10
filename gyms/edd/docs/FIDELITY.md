@@ -67,7 +67,7 @@ The real myEDD is a script-driven app: Lightning Web Components inside a Salesfo
 
 ### Pages that run as real Lightning components
 
-**Log In** (`/myedd/s/login`) and **Create Your Account / Check Your Email** (`/myedd/s/scpregistration`).
+**Log In** (`/myedd/s/login`), **Create Your Account / Check Your Email** (`/myedd/s/scpregistration`) and the **verification code step** (`/myedd/s/scpmfachallenge`: Protect Your Account, Enter Verification Code, Verification Code Expired).
 
 - The page is the Experience Cloud shell with one root component mounted in it. The components are compiled with Salesforce's open-source LWC compiler from source in `myedd-app/modules/`, written to give the live components' markup, public methods, events, messages and flow.
 - There is no `<form>`, links have no real `href`, and nothing is marked `data-gym` except the simulation banner. Script reads the fields and calls the backend at `/myedd/apex/<Class.method>`, with the live method names and answer shapes.
@@ -80,14 +80,24 @@ How these were checked:
 | --- | --- | --- |
 | `tests/myedd-ui.test.ts`, DOM outline | Every element, class and attribute under the root component against a saved live page (`tests/fixtures/myedd/*.outline.txt`) | Create Your Account and Check Your Email match element for element |
 | `scripts/layout-diff.ts` | Each element's box and 24 computed styles against the saved live page, rendered with none of its scripts | No difference on either screen (229 and 116 elements, 1280 px wide) |
-| `tests/myedd-ui.test.ts`, behaviour | Validation messages, the password checklist, account creation, resend, duplicate and Gmail rules, language switch, login outcomes | Follows the archived component code |
+| `tests/myedd-ui.test.ts`, behaviour | Validation messages, the password checklist, account creation, resend, duplicate and Gmail rules, language switch, login outcomes, sending, resending and checking a code | Follows the archived component code |
 
-The Log In page has no saved live copy. Its template, stylesheet and logic come from the archived component, so its outline and layout are not yet checked against the live page.
+The Log In page and the verification step have no saved live copy. Their templates, stylesheets and logic come from the archived components, so their outline and layout are not yet checked against the live page.
+
+The verification step, as the live components run it:
+
+- One address, two screens. "Protect Your Account" names the way the code goes out (email, or the text or call the account set up, with "Send code by email." as the other way). Sending a code moves to `#code`; an expired code moves to `#expired`, which offers only "Back to Login".
+- The code field drops anything that is not a digit. An empty field shows "Enter your verification code." without asking the server.
+- A wrong code redraws the form under an "Incorrect Code" card. Resend opens a dialog ("Email Resent", or "Email Already Sent" when asked too soon).
+- The page keeps the sent factor in `localStorage`, so a reload on `#code` stays on the code screen.
 
 Known stand-ins on these pages:
 
 - Logos, the favicon, the login illustration and three small icons are shapes drawn for the gym. The header mark keeps the live image's 150 by 85 frame so it takes the same room.
-- The four `data-item-id` values in the Log In page shell, and the address stamp of the login image folder. The registration shell uses the live values.
+- The four `data-item-id` values in the Log In and verification page shells, and the address stamp of the login image folder. The registration shell uses the live values.
+- Factor ids, state tokens and session tokens are the gym's own. The wait before another code can be sent (5 seconds by email, 30 by text or call) follows the messages the live page looks for.
+- Three wrong codes lock the account for an hour. The live page has a "User Locked" outcome; how many tries it takes is not published.
+- The verification page's session timer is set to 30 minutes, the registration page's value. The live setting for this page is not known.
 - The list of blocked email domains (the live list is not public).
 - The token that stands for an email in an address (`userEmail=`) is the gym's own encoding.
 - Text is English only. The language menu reloads the page with the chosen code, as the live one does.
@@ -96,7 +106,7 @@ Known stand-ins on these pages:
 
 ### Pages still rendered on the server
 
-Verification code, security question, verification setup, forgot and reset password, account locked, session timeout, Home and My Profile. They use the real paths, component tags, classes, field names, `data-id` hooks and error wording, as set out with evidence grades in [research/07_real_dom.md](research/07_real_dom.md). `tests/myedd-dom.test.ts` pins the selectors that were seen on the live pages.
+Security question, verification setup, forgot and reset password, account locked, session timeout, Home and My Profile. They use the real paths, component tags, classes, field names, `data-id` hooks and error wording, as set out with evidence grades in [research/07_real_dom.md](research/07_real_dom.md). `tests/myedd-dom.test.ts` pins the selectors that were seen on the live pages.
 
 Because these render on the server, they add a few things the real pages do not have. Each one is marked with a `data-gym` attribute, so an agent that relies on one can be caught:
 

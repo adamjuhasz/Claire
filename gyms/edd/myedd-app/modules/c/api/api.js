@@ -32,3 +32,10 @@ export const homePageRedirection = (p) => call("MFAChallenge.homePageRedirection
 export const closeSessionWithId = (p) => call("MFAChallenge.closeSessionWithId", p);
 export const encodePassword = (p) => call("Utility.encodePassword", p);
 export const getSocureStatus = () => call("IDP_CreateContactProfile.getSocureStatus", {});
+export const findFactor = (p) => call("MFAChallenge.findFactor", p);
+export const mfaChallenge = (p) => call("MFAChallenge.mfaChallenge", p);
+export const mfaChallengeVerify = (p) => call("MFAChallenge.mfaChallengeVerify", p);
+export const mfaChallengeResend = (p) => call("MFAChallenge.mfaChallengeResend", p);
+export const getUserId = (p) => call("SelfRegistration.getUserId", p);
+// The live import is MFASecurityQuestion.getUser; the name here says which "user" call it is.
+export const getSecurityQuestionUser = (p) => call("MFASecurityQuestion.getUser", p);

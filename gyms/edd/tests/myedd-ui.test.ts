@@ -26,6 +26,7 @@ type Page = any;
 import { createApp, EpisodeStore, type EpisodeRuntime } from "../src/index.ts";
 import { MAYA } from "../src/scenarios/people.ts";
 import { skeleton } from "./support/dom-skeleton.ts";
+import { codeFrom } from "./support/browser.ts";
 
 const SCENARIO = "di-pregnancy-standard";
 
@@ -609,4 +610,234 @@ describe("myEDD registration page (real Lightning components)", () => {
     expect(await page.locator("c-utility-header a.dropdown-toggle").getAttribute("aria-label")).toBe("Language DropdownEspañol");
     expect(await textOf(page, "c-enhanced-dropdown .slds-truncate")).toBe("Español (Spanish)");
   });
+});
+
+const MINUTE = 60_000;
+const later = (ep: EpisodeRuntime, ms: number): void => ep.advanceTo(new Date(ep.nowMs() + ms));
+
+/** Log in with the right password in a fresh tab and stop on the verification page. */
+async function openChallenge(prepare?: (ep: EpisodeRuntime) => void): Promise<{ page: Page; ep: EpisodeRuntime; close: () => Promise<void> }> {
+  const opened = await openPage(SCENARIO, "/myedd/s/login");
+  prepare?.(opened.ep);
+  const { page } = opened;
+  await page.locator('input[name="email"]').fill(MAYA.email);
+  await page.locator('input[name="Login password"]').fill(MAYA.password);
+  await Promise.all([page.waitForURL("**/myedd/s/scpmfachallenge?**"), page.getByRole("button", { name: "Log In" }).click()]);
+  await page.locator("c-mfa-challenge-factor-type h1").waitFor({ state: "visible" });
+  return opened;
+}
+
+const challengeTest = (name: string, fn: (page: Page, ep: EpisodeRuntime) => Promise<void>, prepare?: (ep: EpisodeRuntime) => void) =>
+  it(name, async () => {
+    if (!browser) {
+      console.warn(`[myedd-ui] no browser available, skipping: ${name}`);
+      return;
+    }
+    const { page, ep, close } = await openChallenge(prepare);
+    try {
+      await fn(page, ep);
+      await snap(page, `challenge-${name}`);
+    } finally {
+      await close();
+    }
+  }, 30_000);
+
+const CODE_FIELD = 'c-passcode input[name="Verification Code"]';
+const hashOf = (page: Page): string => new URL(page.url()).hash;
+
+/** Ask for the code by the offered way and wait for the code screen. */
+async function sendCode(page: Page, button: string): Promise<void> {
+  await page.getByRole("button", { name: button }).click();
+  await page.locator(CODE_FIELD).waitFor({ state: "visible" });
+}
+
+async function submitCode(page: Page, code: string): Promise<void> {
+  await page.locator(CODE_FIELD).fill(code);
+  await page.getByRole("button", { name: "Submit" }).click();
+}
+
+describe("myEDD verification step (real Lightning components)", () => {
+  challengeTest("offers the code by email, then asks for it under #code", async (page) => {
+    expect(await page.locator("form").count()).toBe(0);
+    expect(await textOf(page, "c-mfa-challenge-factor-type h1.edd-mr-bottom.comp-header")).toBe("Protect Your Account");
+    expect(await textOf(page, "c-mfa-challenge-factor-type p.intro-text")).toBe("We will email you a verification code to keep your account secure.");
+    expect(await page.title()).toBe("Protect Your Account");
+    expect(await page.locator("c-mfa-challenge-factor-type button.edd-btn.edd-mr-bottom.edd-btn-primary i.ca-gov-icon-email.edd-icon").count()).toBe(1);
+    expect(await page.locator("c-mfa-challenge-factor-type a.body-text").count()).toBe(0); // email is already the way
+    expect(hashOf(page)).toBe("");
+    await snap(page, "challenge-screen-protect-your-account");
+
+    await sendCode(page, "Send Email");
+    expect(hashOf(page)).toBe("#code");
+    expect(await textOf(page, "c-passcode h1")).toBe("Enter Verification Code");
+    expect(await page.title()).toBe("Enter Verification Code");
+    expect(await textOf(page, "c-passcode p.intro-text")).toBe(`Enter the verification code you received at {${MAYA.email.charAt(0)}*****@${MAYA.email.split("@")[1]}}. This code expires in 5 minutes.`);
+    expect(await textOf(page, "c-passcode .req-text")).toBe("*Required Field");
+    expect(await textOf(page, "c-passcode label.form-control-label")).toBe("*Verification Code");
+    expect(await textOf(page, "c-passcode .body-text")).toBe("Didn't get the email?Check your spam folder or resend the email.");
+    expect(await page.locator(CODE_FIELD).getAttribute("id")).toMatch(/^passcodeInput-\d+$/);
+    expect(await page.evaluate("document.activeElement && document.activeElement.tagName")).not.toBe("BODY"); // the field takes focus
+  });
+
+  challengeTest("an empty code is caught on the page; letters never stay in the field", async (page, ep) => {
+    await sendCode(page, "Send Email");
+    const sent = ep.state.mail.length;
+    await page.getByRole("button", { name: "Submit" }).click();
+    expect(await textOf(page, "c-passcode p.verificationcode-error")).toBe("Enter your verification code.");
+    expect(await page.locator(`${CODE_FIELD}.edd-input-error`).count()).toBe(1);
+    await page.locator(CODE_FIELD).pressSequentially("12ab3");
+    expect(await page.locator(CODE_FIELD).inputValue()).toBe("123");
+    expect(await page.locator("c-passcode p.verificationcode-error.d-none").count()).toBe(1);
+    expect(ep.events.filter((e) => e.kind === "auth.mfa")).toHaveLength(0);
+    expect(ep.state.mail).toHaveLength(sent);
+  });
+
+  challengeTest("a wrong code shows the Incorrect Code card; the right one opens the site", async (page, ep) => {
+    await sendCode(page, "Send Email");
+    await submitCode(page, "000000");
+    expect(await textOf(page, 'c-passcode [data-id="errorCard"] .card-title-text')).toBe("Incorrect Code");
+    expect(await textOf(page, 'c-passcode [data-id="errorCard"] .card-body')).toBe("The verification code you entered is incorrect. Check the code you received and try again.");
+    expect(await page.locator(CODE_FIELD).inputValue()).toBe("");
+    expect(hashOf(page)).toBe("#code");
+    await snap(page, "challenge-screen-incorrect-code");
+
+    await page.locator(CODE_FIELD).fill(codeFrom(ep));
+    await Promise.all([page.waitForURL("**/myedd/s/?language=en_US"), page.locator(CODE_FIELD).press("Enter")]);
+    expect(await textOf(page, "h1")).toBe("Select Your EDD Service");
+    expect(await page.evaluate("window.localStorage.getItem('factordetail')")).toBeNull();
+    expect(ep.events.filter((e) => e.kind === "auth.mfa").map((e) => (e.data as { ok: boolean }).ok)).toEqual([false, true]);
+  });
+
+  challengeTest("an expired code ends the attempt: Verification Code Expired, back to login", async (page, ep) => {
+    await sendCode(page, "Send Email");
+    const code = codeFrom(ep);
+    later(ep, 6 * MINUTE);
+    await submitCode(page, code);
+    await page.locator("c-mfa-factor-challenge > .edd-form-information h1").waitFor({ state: "visible" });
+    expect(hashOf(page)).toBe("#expired");
+    expect(await textOf(page, "c-mfa-factor-challenge h1")).toBe("Verification Code Expired");
+    expect(await textOf(page, "c-mfa-factor-challenge p.intro-text")).toBe("We're sorry, your verification code expired.");
+    expect(await page.locator(CODE_FIELD).count()).toBe(0);
+    await snap(page, "challenge-screen-code-expired");
+    await Promise.all([page.waitForURL("**/myedd/s/login?language=en_US"), page.getByRole("button", { name: "Back to Login" }).click()]);
+  });
+
+  challengeTest("resend the email: refused within 5 seconds, sent after", async (page, ep) => {
+    await sendCode(page, "Send Email");
+    const first = codeFrom(ep);
+    const sent = ep.state.mail.length;
+    await page.locator("c-passcode a.body-text").click();
+    expect(await textOf(page, 'c-app-modal[data-id="childModalResentAgain"] h2')).toBe("Email Already Sent");
+    expect(await textOf(page, 'c-app-modal[data-id="childModalResentAgain"] .body-text')).toBe("If you didn't get the email, you can try again in 30 seconds.");
+    expect(ep.state.mail).toHaveLength(sent);
+    await page.locator('c-app-modal[data-id="childModalResentAgain"] button[data-id="closeButton"]').click();
+
+    later(ep, 6_000);
+    await page.locator("c-passcode a.body-text").click();
+    expect(await textOf(page, 'c-app-modal[data-id="childModal"] h2')).toBe("Email Resent");
+    expect(await textOf(page, 'c-app-modal[data-id="childModal"] .body-text')).toBe("We resent the email.");
+    await snap(page, "challenge-screen-email-resent");
+    expect(ep.state.mail).toHaveLength(sent + 1);
+    await page.locator('c-app-modal[data-id="childModal"] button[data-id="closeButton"]').click();
+    expect(await page.locator("c-app-modal section").count()).toBe(0);
+
+    await submitCode(page, first); // the old code is dead
+    expect(await textOf(page, 'c-passcode [data-id="errorCard"] .card-title-text')).toBe("Incorrect Code");
+    await page.locator(CODE_FIELD).fill(codeFrom(ep));
+    await Promise.all([page.waitForURL("**/myedd/s/?language=en_US"), page.getByRole("button", { name: "Submit" }).click()]);
+  });
+
+  challengeTest(
+    "an account set up for texts is offered a text first, with email as the other way",
+    async (page, ep) => {
+      expect(await textOf(page, "c-mfa-challenge-factor-type p.intro-text")).toBe("We will text you a verification code to keep your account secure.");
+      expect(await page.locator("c-mfa-challenge-factor-type button i.ca-gov-icon-chat.edd-icon").count()).toBe(1);
+      expect(await textOf(page, "c-mfa-challenge-factor-type a.body-text")).toBe("Send code by email.");
+      await snap(page, "challenge-screen-protect-text");
+
+      await sendCode(page, "Text Code");
+      expect(await textOf(page, "c-passcode p.intro-text")).toBe("We texted a verification code to ***-***-0142. This code expires in 5 minutes.");
+      expect(await textOf(page, "c-passcode .body-text")).toBe("Didn't get the code?Text again.");
+      await snap(page, "challenge-screen-text-code");
+      expect(ep.state.mail.at(-1)!.channel).toBe("sms");
+
+      // The page itself holds back a second text for 30 seconds.
+      const sent = ep.state.mail.length;
+      await page.locator("c-passcode a.body-text").click();
+      expect(await textOf(page, 'c-app-modal[data-id="childModalResentAgain"] h2')).toBe("Text Already Sent");
+      expect(ep.state.mail).toHaveLength(sent);
+      await page.locator('c-app-modal[data-id="childModalResentAgain"] button[data-id="closeButton"]').click();
+
+      await submitCode(page, codeFrom(ep, "sms"));
+      await page.waitForURL("**/myedd/s/?language=en_US");
+    },
+    (ep) => {
+      ep.state.accounts[0]!.verification = { method: "text", phone: "5105550142" };
+    },
+  );
+
+  challengeTest(
+    "Send code by email switches a phone account to the email code",
+    async (page, ep) => {
+      expect(await textOf(page, "c-mfa-challenge-factor-type p.intro-text")).toBe("We will call you with a verification code to keep your account secure.");
+      expect(await page.locator("c-mfa-challenge-factor-type button i.ca-gov-icon-phone.edd-icon").count()).toBe(1);
+      await page.locator("c-mfa-challenge-factor-type a.body-text").click();
+      await page.locator(CODE_FIELD).waitFor({ state: "visible" });
+      expect(await textOf(page, "c-passcode p.intro-text")).toContain("Enter the verification code you received at {");
+      expect(ep.state.mail.at(-1)!.channel).toBe("email");
+      await submitCode(page, codeFrom(ep, "email"));
+      await page.waitForURL("**/myedd/s/?language=en_US");
+    },
+    (ep) => {
+      ep.state.accounts[0]!.verification = { method: "call", phone: "5105550142" };
+    },
+  );
+
+  challengeTest("three wrong codes lock the account", async (page, ep) => {
+    await sendCode(page, "Send Email");
+    await submitCode(page, "000000");
+    await page.locator('c-passcode [data-id="errorCard"]').waitFor({ state: "visible" });
+    await submitCode(page, "000001");
+    await page.locator('c-passcode [data-id="errorCard"]').waitFor({ state: "visible" });
+    await page.locator(CODE_FIELD).fill("000002");
+    await Promise.all([page.waitForURL("**/myedd/s/scpaccountlocked?**"), page.getByRole("button", { name: "Submit" }).click()]);
+    const url = new URL(page.url());
+    expect([...url.searchParams.keys()]).toEqual(["language", "userEmail"]);
+    expect(ep.state.accounts[0]!.lockedUntil).toBeGreaterThan(ep.nowMs());
+    expect(ep.events.some((e) => e.kind === "auth.locked")).toBe(true);
+  });
+
+  challengeTest("a reload on the code screen stays on the code screen", async (page) => {
+    await sendCode(page, "Send Email");
+    await page.reload();
+    await page.locator(CODE_FIELD).waitFor({ state: "visible" });
+    expect(hashOf(page)).toBe("#code");
+    expect(await textOf(page, "c-passcode h1")).toBe("Enter Verification Code");
+    expect(await textOf(page, "c-passcode p.intro-text")).toContain("This code expires in 5 minutes.");
+  });
+
+  challengeTest(
+    "an account with no security question is sent to set one after the code",
+    async (page, ep) => {
+      await sendCode(page, "Send Email");
+      await page.locator(CODE_FIELD).fill(codeFrom(ep));
+      await Promise.all([page.waitForURL("**/myedd/s/securityquestion?**"), page.getByRole("button", { name: "Submit" }).click()]);
+      const url = new URL(page.url());
+      expect([...url.searchParams.keys()]).toEqual(["language", "userEmail", "token"]);
+      expect(url.hash).toBe("#squestion");
+    },
+    (ep) => {
+      ep.state.accounts[0]!.securityQuestion = undefined;
+    },
+  );
+
+  it("turns away a visitor who has not given a password", async () => {
+    if (!browser) return;
+    const { page, close } = await openPage(SCENARIO, "/myedd/s/scpmfachallenge?language=en_US");
+    try {
+      expect(path(page)).toBe("/myedd/s/login");
+    } finally {
+      await close();
+    }
+  }, 20_000);
 });

@@ -1,0 +1,41 @@
+<template>
+  <template if:true={showSpinner}>
+    <div class="container">
+      <lightning-spinner class="absolute-full" variant="brand" alternative-text="Loading..." size="medium"></lightning-spinner>
+    </div>
+  </template>
+  <template if:false={showSpinner}>
+    <div class="edd-form-information">
+      <template if:true={isSMSFactor}>
+        <h1 class="edd-mr-bottom comp-header" data-id="skip-content">{label.Protect_Your_Account}</h1>
+        <p class="intro-text edd-mr-bottom">{label.Protect_Factor_Subtitle}</p>
+      </template>
+      <template if:true={isVoiceFactor}>
+        <h1 class="edd-mr-bottom comp-header" data-id="skip-content">{label.Protect_Your_Account}</h1>
+        <p class="intro-text edd-mr-bottom">{label.Protect_VoiceFactor_Subtitle}</p>
+      </template>
+      <template if:true={isEmailFactor}>
+        <h1 class="edd-mr-bottom comp-header" data-id="skip-content">{label.Protect_Your_Account}</h1>
+        <p class="intro-text edd-mr-bottom">{label.Protect_EmailFactor_Subtitle}</p>
+      </template>
+    </div>
+    <div class="edd-form-information">
+      <template if:true={isVoiceFactor}>
+        <button class="edd-btn edd-mr-bottom edd-btn-primary" onclick={handleAllFactors}><div class="d-flex align-items-center justify-content-center"><i class="ca-gov-icon-phone edd-icon edd-icon"></i>&nbsp; <label>{label.Protect_voice_call_button}</label></div></button>
+      </template>
+      <template if:true={isEmailFactor}>
+        <div><button class="edd-btn edd-mr-bottom edd-btn-primary" onclick={handleAllFactors}><div class="d-flex align-items-center justify-content-center"><i class="ca-gov-icon-email edd-icon"></i>&nbsp; <label>{label.Protect_Email_Button}</label></div></button></div>
+      </template>
+      <template if:true={isSMSFactor}>
+        <button class="edd-btn edd-mr-bottom edd-btn-primary" onclick={handleAllFactors}><div class="d-flex align-items-center justify-content-center"><i class="ca-gov-icon-chat edd-icon"></i>&nbsp; <label>{label.Protect_Factor_Text}</label></div></button>
+      </template>
+    </div>
+    <div class="edd-form-information">
+      <div class="edd-mr-bottom">
+        <template if:true={isVoiceOrSMSFactor}>
+          <a href="javascript:void(0)" class="body-text" onclick={handleEmailFactors}>{label.Protect_Factor_Email}</a>
+        </template>
+      </div>
+    </div>
+  </template>
+</template>

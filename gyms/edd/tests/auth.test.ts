@@ -38,24 +38,52 @@ describe("myEDD login", () => {
   it("refuses a wrong code and an expired code, and takes a fresh one", async () => {
     const t = await startTrial("di-pregnancy-standard");
     const b = t.browser;
-    await b.apex("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    const { stateToken, hashEmail } = await b.apex<{ stateToken: string; hashEmail: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
     await b.goto("/sdio/home");
     expect(b.path).toBe("/myedd/s/scpmfachallenge"); // a password alone does not open the site
-    expect(b.h1()).toBe("Protect Your Account");
-    await b.click("Send Email");
-    expect(b.h1()).toBe("Enter Verification Code");
-    await b.submit({ "Verification Code": "" });
-    expect(b.fieldErrors()).toEqual({ "Verification Code": "Enter your verification code." });
-    await b.submit({ "Verification Code": "000000" });
-    expect(b.card("errorCard")?.header).toBe("Incorrect Code");
+
+    // The verification page is a client component; these are the calls it makes.
+    const factor = await b.apex<{ defaultFactorId: string; defaultFactorType: string; enrolledFactorId?: string }>("MFAChallenge.findFactor", { userId: hashEmail });
+    expect(factor).toEqual({ defaultFactorId: expect.stringMatching(/^emf/), defaultFactorType: "email" });
+    const factorId = factor.defaultFactorId;
+    expect(await b.apex("MFAChallenge.mfaChallenge", { stateToken: "not-the-token", factorId })).toEqual({ status: "Invalid token provided" });
+    expect(await b.apex("MFAChallenge.mfaChallenge", { stateToken, factorId })).toEqual({
+      status: "MFA_CHALLENGE",
+      factorType: "email",
+      factorId,
+      stateToken,
+      factorProfileEmail: `{${MAYA.email.charAt(0)}*****@${MAYA.email.split("@")[1]}}`,
+    });
+    // A second code the same way is refused for a few seconds.
+    expect(await b.apex("MFAChallenge.mfaChallenge", { stateToken, factorId })).toEqual({ status: "Please wait 5 seconds before trying again" });
+    expect(await b.apex("MFAChallenge.mfaChallengeResend", { stateToken, factorId })).toEqual({ calloutResponse: "ERROR", errorSummary: "Please wait 5 seconds before trying again" });
+
+    const verify = (passcode: string) => b.apex<Record<string, unknown>>("MFAChallenge.mfaChallengeVerify", { stateToken, passcode, factorId, hashEmail });
+    expect(await verify("000000")).toEqual({ status: "FORBIDDEN", errorSummary: "Invalid Passcode/Answer" });
     const code = codeFrom(t.ep);
     t.ep.advanceTo(new Date(t.ep.nowMs() + 6 * MINUTE));
-    await b.submit({ "Verification Code": code });
-    expect(b.card("errorCard")?.header).toBe("Verification Code Expired");
-    await b.click("resend the email.");
-    expect(b.text()).toContain("We resent the email.");
-    await b.submit({ "Verification Code": codeFrom(t.ep) });
+    expect(await verify(code)).toEqual({ status: "Expired" });
+    expect(await b.apex("MFAChallenge.mfaChallengeResend", { stateToken, factorId })).toMatchObject({ status: "MFA_CHALLENGE", factorType: "email" });
+    expect(await verify(codeFrom(t.ep))).toMatchObject({ cookieToken: expect.any(String), appLink: "/s/?language=en_US" });
+    expect(await b.apex("MFASecurityQuestion.getUser", { email: MAYA.email })).toEqual({ securityQuestion: expect.any(String) });
+    await b.goto("/myedd/s/");
     expect(b.h1()).toBe("Select Your EDD Service");
+    // The state token is spent once the login is whole.
+    expect(await verify("000000")).toEqual({ status: "FORBIDDEN", errorSummary: "Invalid token provided" });
+  });
+
+  it("locks the account after three wrong codes", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    const b = t.browser;
+    const { stateToken, hashEmail } = await b.apex<{ stateToken: string; hashEmail: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    const { defaultFactorId: factorId } = await b.apex<{ defaultFactorId: string }>("MFAChallenge.findFactor", { userId: hashEmail });
+    await b.apex("MFAChallenge.mfaChallenge", { stateToken, factorId });
+    const verify = (passcode: string) => b.apex<Record<string, unknown>>("MFAChallenge.mfaChallengeVerify", { stateToken, passcode, factorId, hashEmail });
+    expect(await verify("000000")).toMatchObject({ errorSummary: "Invalid Passcode/Answer" });
+    expect(await verify("000001")).toMatchObject({ errorSummary: "Invalid Passcode/Answer" });
+    expect(await verify("000002")).toEqual({ status: "FORBIDDEN", errorSummary: "User Locked" });
+    expect(await b.apex("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password })).toMatchObject({ status: "LOCKED_OUT" });
+    expect(t.ep.events.some((e) => e.kind === "auth.locked")).toBe(true);
   });
 
   it("ends the session after 30 idle minutes", async () => {

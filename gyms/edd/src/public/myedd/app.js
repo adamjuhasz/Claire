@@ -3474,11 +3474,11 @@
   }
   function flattenStylesheets(stylesheets) {
     const list = [];
-    for (const stylesheet16 of stylesheets) {
-      if (!isArray$1(stylesheet16)) {
-        list.push(stylesheet16);
+    for (const stylesheet20 of stylesheets) {
+      if (!isArray$1(stylesheet20)) {
+        list.push(stylesheet20);
       } else {
-        list.push(...flattenStylesheets(stylesheet16));
+        list.push(...flattenStylesheets(stylesheet20));
       }
     }
     return list;
@@ -5292,16 +5292,16 @@ ${stack}`;
     const content = [];
     let root;
     for (let i2 = 0; i2 < stylesheets.length; i2++) {
-      let stylesheet16 = stylesheets[i2];
-      if (isArray$1(stylesheet16)) {
-        ArrayPush$1.apply(content, evaluateStylesheetsContent(stylesheet16, stylesheetToken, vm));
+      let stylesheet20 = stylesheets[i2];
+      if (isArray$1(stylesheet20)) {
+        ArrayPush$1.apply(content, evaluateStylesheetsContent(stylesheet20, stylesheetToken, vm));
       } else {
         if (false) {
-          checkVersionMismatch(stylesheet16, "stylesheet");
-          stylesheet16 = getStyleOrSwappedStyle(stylesheet16);
+          checkVersionMismatch(stylesheet20, "stylesheet");
+          stylesheet20 = getStyleOrSwappedStyle(stylesheet20);
         }
-        const isScopedCss = isTrue(stylesheet16[KEY__SCOPED_CSS]);
-        const isNativeOnlyCss = isTrue(stylesheet16[KEY__NATIVE_ONLY_CSS]);
+        const isScopedCss = isTrue(stylesheet20[KEY__SCOPED_CSS]);
+        const isNativeOnlyCss = isTrue(stylesheet20[KEY__NATIVE_ONLY_CSS]);
         const { renderMode, shadowMode } = vm;
         if (lwcRuntimeFlags.DISABLE_LIGHT_DOM_UNSCOPED_CSS && !isScopedCss && renderMode === 0) {
           logError("Unscoped CSS is not supported in Light DOM in this environment. Please use scoped CSS (*.scoped.css) instead of unscoped CSS (*.css). See also: https://sfdc.co/scoped-styles-light-dom");
@@ -5322,10 +5322,10 @@ ${stack}`;
         if (isNativeOnlyCss && renderMode === 1 && shadowMode === 1) {
           cssContent = "/* ignored native-only CSS */";
         } else {
-          cssContent = stylesheet16(scopeToken, useActualHostSelector, useNativeDirPseudoclass);
+          cssContent = stylesheet20(scopeToken, useActualHostSelector, useNativeDirPseudoclass);
         }
         if (false) {
-          linkStylesheetToCssContentInDevMode(stylesheet16, cssContent);
+          linkStylesheetToCssContentInDevMode(stylesheet20, cssContent);
         }
         ArrayPush$1.call(content, cssContent);
       }
@@ -5377,8 +5377,8 @@ ${stack}`;
     const { renderMode, shadowMode, renderer: { insertStylesheet: insertStylesheet2 } } = vm;
     if (renderMode === 1 && shadowMode === 1) {
       for (let i2 = 0; i2 < stylesheets.length; i2++) {
-        const stylesheet16 = stylesheets[i2];
-        insertStylesheet2(stylesheet16, void 0, getOrCreateAbortSignal(stylesheet16));
+        const stylesheet20 = stylesheets[i2];
+        insertStylesheet2(stylesheet20, void 0, getOrCreateAbortSignal(stylesheet20));
       }
     } else if (vm.hydrated) {
       return ArrayMap.call(stylesheets, createInlineStyleVNode);
@@ -5386,8 +5386,8 @@ ${stack}`;
       const root = getNearestNativeShadowComponent(vm);
       const target = isNull(root) ? void 0 : root.shadowRoot;
       for (let i2 = 0; i2 < stylesheets.length; i2++) {
-        const stylesheet16 = stylesheets[i2];
-        insertStylesheet2(stylesheet16, target, getOrCreateAbortSignal(stylesheet16));
+        const stylesheet20 = stylesheets[i2];
+        insertStylesheet2(stylesheet20, target, getOrCreateAbortSignal(stylesheet20));
       }
     }
     return null;
@@ -8383,10 +8383,10 @@ ${stack}`;
       };
     }
   }
-  function warnOnStylesheetFunctionMutation(stylesheet16) {
+  function warnOnStylesheetFunctionMutation(stylesheet20) {
     for (const prop of STYLESHEET_PROPS) {
-      let value = stylesheet16[prop];
-      defineProperty(stylesheet16, prop, {
+      let value = stylesheet20[prop];
+      defineProperty(stylesheet20, prop, {
         enumerable: true,
         configurable: true,
         get() {
@@ -8416,21 +8416,21 @@ ${stack}`;
   function traverseStylesheets(stylesheets, callback) {
     callback(stylesheets);
     for (let i2 = 0; i2 < stylesheets.length; i2++) {
-      const stylesheet16 = stylesheets[i2];
-      if (isArray$1(stylesheet16)) {
-        traverseStylesheets(stylesheet16, callback);
+      const stylesheet20 = stylesheets[i2];
+      if (isArray$1(stylesheet20)) {
+        traverseStylesheets(stylesheet20, callback);
       } else {
-        callback(stylesheet16);
+        callback(stylesheet20);
       }
     }
   }
-  function trackMutations(tmpl19) {
-    if (!isUndefined$1(tmpl19.stylesheets)) {
-      trackStylesheetsMutation(tmpl19.stylesheets);
+  function trackMutations(tmpl24) {
+    if (!isUndefined$1(tmpl24.stylesheets)) {
+      trackStylesheetsMutation(tmpl24.stylesheets);
     }
     for (const prop of TEMPLATE_PROPS) {
-      let value = tmpl19[prop];
-      defineProperty(tmpl19, prop, {
+      let value = tmpl24[prop];
+      defineProperty(tmpl24, prop, {
         enumerable: true,
         configurable: true,
         get() {
@@ -8444,8 +8444,8 @@ ${stack}`;
         }
       });
     }
-    const originalDescriptor = getOwnPropertyDescriptor$1(tmpl19, "stylesheetTokens");
-    defineProperty(tmpl19, "stylesheetTokens", {
+    const originalDescriptor = getOwnPropertyDescriptor$1(tmpl24, "stylesheetTokens");
+    defineProperty(tmpl24, "stylesheetTokens", {
       enumerable: true,
       configurable: true,
       get: originalDescriptor.get,
@@ -8457,8 +8457,8 @@ ${stack}`;
       }
     });
   }
-  function addLegacyStylesheetTokensShim(tmpl19) {
-    defineProperty(tmpl19, "stylesheetTokens", {
+  function addLegacyStylesheetTokensShim(tmpl24) {
+    defineProperty(tmpl24, "stylesheetTokens", {
       enumerable: true,
       configurable: true,
       get() {
@@ -8476,19 +8476,19 @@ ${stack}`;
       }
     });
   }
-  function freezeTemplate(tmpl19) {
+  function freezeTemplate(tmpl24) {
     if (lwcRuntimeFlags.ENABLE_FROZEN_TEMPLATE) {
-      freeze(tmpl19);
-      if (!isUndefined$1(tmpl19.stylesheets)) {
-        deepFreeze(tmpl19.stylesheets);
+      freeze(tmpl24);
+      if (!isUndefined$1(tmpl24.stylesheets)) {
+        deepFreeze(tmpl24.stylesheets);
       }
     } else {
-      addLegacyStylesheetTokensShim(tmpl19);
+      addLegacyStylesheetTokensShim(tmpl24);
       if (false) {
-        trackMutations(tmpl19);
+        trackMutations(tmpl24);
       } else {
         onReportingEnabled(() => {
-          trackMutations(tmpl19);
+          trackMutations(tmpl24);
         });
       }
     }
@@ -8519,20 +8519,20 @@ ${stack}`;
     return element;
   }
   function createConstructableStylesheet(content) {
-    const stylesheet16 = new CSSStyleSheet();
-    stylesheet16.replaceSync(content);
-    return stylesheet16;
+    const stylesheet20 = new CSSStyleSheet();
+    stylesheet20.replaceSync(content);
+    return stylesheet20;
   }
   function insertConstructableStylesheet(content, target, cacheData, signal) {
     const { adoptedStyleSheets } = target;
-    const { stylesheet: stylesheet16 } = cacheData;
-    adoptedStyleSheets.push(stylesheet16);
+    const { stylesheet: stylesheet20 } = cacheData;
+    adoptedStyleSheets.push(stylesheet20);
     if (false) {
       if (isUndefined$1(signal)) {
         throw new Error("Expected AbortSignal to be defined in dev mode");
       }
       signal.addEventListener("abort", () => {
-        adoptedStyleSheets.splice(adoptedStyleSheets.indexOf(stylesheet16), 1);
+        adoptedStyleSheets.splice(adoptedStyleSheets.indexOf(stylesheet20), 1);
         stylesheetCache.delete(content);
       });
     }
@@ -9840,6 +9840,12 @@ ${stack}`;
   var closeSessionWithId = (p) => call("MFAChallenge.closeSessionWithId", p);
   var encodePassword = (p) => call("Utility.encodePassword", p);
   var getSocureStatus = () => call("IDP_CreateContactProfile.getSocureStatus", {});
+  var findFactor = (p) => call("MFAChallenge.findFactor", p);
+  var mfaChallenge = (p) => call("MFAChallenge.mfaChallenge", p);
+  var mfaChallengeVerify = (p) => call("MFAChallenge.mfaChallengeVerify", p);
+  var mfaChallengeResend = (p) => call("MFAChallenge.mfaChallengeResend", p);
+  var getUserId = (p) => call("SelfRegistration.getUserId", p);
+  var getSecurityQuestionUser = (p) => call("MFASecurityQuestion.getUser", p);
 
   // myedd-app/modules/c/nav/nav.js
   var SITE_BASE = "/myedd";
@@ -10129,7 +10135,50 @@ ${stack}`;
     Registration_Registered: "You can now log in to your account.",
     Security_Question_Error_Message_Header: "System Error",
     Exp_Email_Confirmation_Email_Expired: "Confirmation Email Expired",
-    Homepage_Warning_Header: "Verify Your Identity"
+    Homepage_Warning_Header: "Verify Your Identity",
+    Protect_Your_Account: "Protect Your Account",
+    Protect_Factor_Subtitle: "We will text you a verification code to keep your account secure.",
+    Protect_Factor_Email: "Send code by email.",
+    Protect_VoiceFactor_Subtitle: "We will call you with a verification code to keep your account secure.",
+    Protect_EmailFactor_Subtitle: "We will email you a verification code to keep your account secure.",
+    Protect_voice_call_button: "Call My Phone",
+    Protect_Email_Button: "Send Email",
+    Protect_Factor_Text: "Text Code",
+    Authentication_Factor_Resend_Code_Email_Text: "Check your spam folder or&nbsp;",
+    Authentication_Factor_Resend_Code_Email: "resend the email.",
+    Authentication_Email_Factor_Question: "<strong>Didn't get the email?</strong>",
+    Authentication_Text_Factor_Question: "<strong>Didn't get the code?</strong>",
+    SessionTimeOut: "Invalid token provided",
+    Verification_Code: "Verification Code",
+    Verification_Code_Expired_Header: "Verification Code Expired",
+    Verification_Code_Expired_Error_Message: "We're sorry, your verification code expired.",
+    Verify_your_Identity_Error_Note: "The verification code you entered is incorrect. Check the code and try again.",
+    One_time_passcode_to_email: "Enter the verification code you received at {0}. This code expires in 5 minutes.",
+    Resend_a_new_code_message: "Text again.",
+    One_time_passcode_to_voice_call: "We called {0} with a verification code. This code expires in 5 minutes.",
+    Card_Header_Error: "Incorrect Code",
+    One_time_passcode_to_mobile_text: "We texted a verification code to {0}. This code expires in 5 minutes.",
+    Enter_code_received_note: "Enter Verification Code",
+    Send_another_voice_call_link_note: "Call again.",
+    Resend_Voice_Call_Passcode_Message: "We called your phone again.",
+    Resend_SMS_Passcode_Message: "We resent the text message.",
+    Resend_Email_Passcode_Message: "We resent the email.",
+    Called_Again: "Called Again",
+    Text_Resent: "Text Resent",
+    Email_Already_Resent: "Email Already Sent",
+    Text_Already_Resent: "Text Already Sent",
+    Already_Called_Again: "Already Called",
+    Email_Already_Resent_Message: "If you didn't get the email, you can try again in 30 seconds.",
+    Text_Already_Resent_Message: "If you didn't get the text, you can try again in 30 seconds.",
+    Already_Called_Again_Message: "If you didn't get the call, you can try again in 30 seconds.",
+    Resent_Error_Message: "Please wait 30 seconds",
+    Verify_your_Identity_Error_Note_Email: "The verification code you entered is incorrect. Check the code you received and try again.",
+    Resent_Email_Error_Message: "Please wait 5 seconds",
+    Verify_page_link_Didnt_Didnt_get_the_call: "<strong>Didn't get a call?</strong>",
+    InvalidPasscodeAnswer: "Invalid Passcode/Answer",
+    Enter_Your_Verification_Code: "Enter your verification code.",
+    Verify_Page_call_again: "Call again",
+    Verify_page_link_call_diff_phone_number: "call a different phone number."
   };
 
   // myedd-app/modules/c/navigation/navigation.js
@@ -13677,10 +13726,1814 @@ ${stack}`;
   });
   var registration_default3 = __lwc_component_class_internal18;
 
+  // myedd-app/modules/c/mfaChallenge/mfaChallenge.css
+  function stylesheet16(token, useActualHostSelector, useNativeDirPseudoclass) {
+    var shadowSelector = token ? "[" + token + "]" : "";
+    var hostSelector = token ? "[" + token + "-host]" : "";
+    var suffixToken = token ? "-" + token : "";
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}", useActualHostSelector ? ":host {" : hostSelector + " {", "display: grid;grid-template-rows: auto 1fr auto;grid-template-columns: 100%;min-height: 100vh;min-height: 100svh;}.button-width", shadowSelector, " {width: 100% !important;}@media only screen and (min-width : 1200px) {.button-width", shadowSelector, " {width: 30% !important;}}"].join("");
+  }
+  var mfaChallenge_default = [stylesheet16];
+
+  // myedd-app/modules/c/mfaChallengeFactorType/mfaChallengeFactorType.css
+  function stylesheet17(token, useActualHostSelector, useNativeDirPseudoclass) {
+    var shadowSelector = token ? "[" + token + "]" : "";
+    var hostSelector = token ? "[" + token + "-host]" : "";
+    var suffixToken = token ? "-" + token : "";
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}.button-width", shadowSelector, " {width: 100% !important;}@media only screen and (min-width : 1200px) {.button-width", shadowSelector, " {width: 30% !important;}}.absolute-full", shadowSelector, " {position: absolute;width: 100%;}"].join("");
+  }
+  var mfaChallengeFactorType_default = [stylesheet17];
+
+  // myedd-app/modules/lightning/spinner/spinner.css
+  var spinner_default = void 0;
+
+  // myedd-app/modules/lightning/spinner/spinner.html
+  var $fragment116 = parseFragment`<span class="slds-assistive-text${0}"${2}>${"t1"}</span>`;
+  var $fragment212 = parseFragment`<div class="slds-spinner__dot-a${0}"${2}></div>`;
+  var $fragment38 = parseFragment`<div class="slds-spinner__dot-b${0}"${2}></div>`;
+  var stc015 = {
+    "role": "status"
+  };
+  function tmpl19($api, $cmp, $slotset, $ctx) {
+    const { ncls: api_normalize_class_name, d: api_dynamic_text, sp: api_static_part, st: api_static_fragment, h: api_element } = $api;
+    return [api_element("div", {
+      className: api_normalize_class_name($cmp.computedClass),
+      attrs: stc015,
+      key: 0
+    }, [$cmp.validAlternativeText ? api_static_fragment($fragment116, 2, [api_static_part(1, null, api_dynamic_text($cmp.alternativeText))]) : null, api_static_fragment($fragment212, 4), api_static_fragment($fragment38, 6)])];
+  }
+  var spinner_default2 = registerTemplate(tmpl19);
+  tmpl19.stylesheets = [];
+  tmpl19.stylesheetToken = "lwc-47dd688sbro";
+  if (spinner_default) {
+    tmpl19.stylesheets.push.apply(tmpl19.stylesheets, spinner_default);
+  }
+  if (empty_scoped_default) {
+    tmpl19.stylesheets.push.apply(tmpl19.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl19);
+
+  // myedd-app/modules/lightning/spinner/spinner.js
+  var SIZES = ["xx-small", "x-small", "small", "medium", "large"];
+  var VARIANTS = ["base", "brand", "inverse"];
+  var pick = (value, allowed, fallback) => allowed.includes(value) ? value : fallback;
+  var Spinner = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this.alternativeText = void 0;
+      this.size = "medium";
+      this.variant = void 0;
+    }
+    connectedCallback() {
+      this.classList.add("slds-spinner_container");
+      this.template.addEventListener("mousewheel", this.stopScrolling);
+      this.template.addEventListener("touchmove", this.stopScrolling);
+    }
+    get computedClass() {
+      const variant = pick(this.variant, VARIANTS, "base");
+      const classes = ["slds-spinner"];
+      if (variant !== "base") classes.push("slds-spinner_" + variant);
+      classes.push("slds-spinner_" + pick(this.size, SIZES, "medium"));
+      return classes.join(" ");
+    }
+    get validAlternativeText() {
+      return typeof this.alternativeText === "string" && this.alternativeText.trim().length > 0;
+    }
+    stopScrolling(event) {
+      event.preventDefault();
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(Spinner, {
+    publicProps: {
+      alternativeText: {
+        config: 0
+      },
+      size: {
+        config: 0
+      },
+      variant: {
+        config: 0
+      }
+    }
+  });
+  var __lwc_component_class_internal19 = registerComponent(Spinner, {
+    tmpl: spinner_default2,
+    sel: "lightning-spinner",
+    apiVersion: 66
+  });
+  var spinner_default3 = __lwc_component_class_internal19;
+
+  // myedd-app/modules/c/mfaChallengeFactorType/mfaChallengeFactorType.html
+  var $fragment117 = parseFragment`<h1 class="edd-mr-bottom comp-header${0}" data-id="skip-content"${2}>${"t1"}</h1>`;
+  var $fragment213 = parseFragment`<p class="intro-text edd-mr-bottom${0}"${2}>${"t1"}</p>`;
+  var $fragment39 = parseFragment`<h1 class="edd-mr-bottom comp-header${0}" data-id="skip-content"${2}>${"t1"}</h1>`;
+  var $fragment46 = parseFragment`<p class="intro-text edd-mr-bottom${0}"${2}>${"t1"}</p>`;
+  var $fragment56 = parseFragment`<h1 class="edd-mr-bottom comp-header${0}" data-id="skip-content"${2}>${"t1"}</h1>`;
+  var $fragment66 = parseFragment`<p class="intro-text edd-mr-bottom${0}"${2}>${"t1"}</p>`;
+  var $fragment75 = parseFragment`<button class="edd-btn edd-mr-bottom edd-btn-primary${0}"${2}><div class="d-flex align-items-center justify-content-center${0}"${2}><i class="ca-gov-icon-phone edd-icon edd-icon${0}"${2}></i>  <label${3}>${"t5"}</label></div></button>`;
+  var $fragment84 = parseFragment`<div${3}><button class="edd-btn edd-mr-bottom edd-btn-primary${0}"${2}><div class="d-flex align-items-center justify-content-center${0}"${2}><i class="ca-gov-icon-email edd-icon${0}"${2}></i>  <label${3}>${"t6"}</label></div></button></div>`;
+  var $fragment93 = parseFragment`<button class="edd-btn edd-mr-bottom edd-btn-primary${0}"${2}><div class="d-flex align-items-center justify-content-center${0}"${2}><i class="ca-gov-icon-chat edd-icon${0}"${2}></i>  <label${3}>${"t5"}</label></div></button>`;
+  var $fragment103 = parseFragment`<a href="javascript:void(0)" class="body-text${0}"${2}>${"t1"}</a>`;
+  var stc016 = {
+    classMap: {
+      "container": true
+    },
+    key: 0
+  };
+  var stc114 = {
+    classMap: {
+      "absolute-full": true
+    },
+    props: {
+      "variant": "brand",
+      "alternativeText": "Loading...",
+      "size": "medium"
+    },
+    key: 1
+  };
+  var stc28 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 2
+  };
+  var stc38 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 15
+  };
+  var stc48 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 22
+  };
+  var stc57 = {
+    classMap: {
+      "edd-mr-bottom": true
+    },
+    key: 23
+  };
+  function tmpl20($api, $cmp, $slotset, $ctx) {
+    const { c: api_custom_element, h: api_element, d: api_dynamic_text, sp: api_static_part, st: api_static_fragment, b: api_bind } = $api;
+    const { _m0, _m1, _m2, _m3, _m4, _m5, _m6 } = $ctx;
+    return [$cmp.showSpinner ? api_element("div", stc016, [api_custom_element("lightning-spinner", spinner_default3, stc114)]) : null, !$cmp.showSpinner ? api_element("div", stc28, [$cmp.isSMSFactor ? api_static_fragment($fragment117, 4, [api_static_part(1, null, api_dynamic_text($cmp.label.Protect_Your_Account))]) : null, $cmp.isSMSFactor ? api_static_fragment($fragment213, 6, [api_static_part(1, null, api_dynamic_text($cmp.label.Protect_Factor_Subtitle))]) : null, $cmp.isVoiceFactor ? api_static_fragment($fragment39, 8, [api_static_part(1, null, api_dynamic_text($cmp.label.Protect_Your_Account))]) : null, $cmp.isVoiceFactor ? api_static_fragment($fragment46, 10, [api_static_part(1, null, api_dynamic_text($cmp.label.Protect_VoiceFactor_Subtitle))]) : null, $cmp.isEmailFactor ? api_static_fragment($fragment56, 12, [api_static_part(1, null, api_dynamic_text($cmp.label.Protect_Your_Account))]) : null, $cmp.isEmailFactor ? api_static_fragment($fragment66, 14, [api_static_part(1, null, api_dynamic_text($cmp.label.Protect_EmailFactor_Subtitle))]) : null]) : null, !$cmp.showSpinner ? api_element("div", stc38, [$cmp.isVoiceFactor ? api_static_fragment($fragment75, 17, [api_static_part(0, {
+      on: _m1 || ($ctx._m1 = {
+        "click": api_bind($cmp.handleAllFactors)
+      })
+    }, null), api_static_part(5, null, api_dynamic_text($cmp.label.Protect_voice_call_button))]) : null, $cmp.isEmailFactor ? api_static_fragment($fragment84, 19, [api_static_part(1, {
+      on: _m2 || ($ctx._m2 = {
+        "click": api_bind($cmp.handleAllFactors)
+      })
+    }, null), api_static_part(6, null, api_dynamic_text($cmp.label.Protect_Email_Button))]) : null, $cmp.isSMSFactor ? api_static_fragment($fragment93, 21, [api_static_part(0, {
+      on: _m4 || ($ctx._m4 = {
+        "click": api_bind($cmp.handleAllFactors)
+      })
+    }, null), api_static_part(5, null, api_dynamic_text($cmp.label.Protect_Factor_Text))]) : null]) : null, !$cmp.showSpinner ? api_element("div", stc48, [api_element("div", stc57, [$cmp.isVoiceOrSMSFactor ? api_static_fragment($fragment103, 25, [api_static_part(0, {
+      on: _m6 || ($ctx._m6 = {
+        "click": api_bind($cmp.handleEmailFactors)
+      })
+    }, null), api_static_part(1, null, api_dynamic_text($cmp.label.Protect_Factor_Email))]) : null])]) : null];
+  }
+  var mfaChallengeFactorType_default2 = registerTemplate(tmpl20);
+  tmpl20.stylesheets = [];
+  tmpl20.stylesheetToken = "lwc-2o1l4ajec6p";
+  if (mfaChallengeFactorType_default) {
+    tmpl20.stylesheets.push.apply(tmpl20.stylesheets, mfaChallengeFactorType_default);
+  }
+  if (empty_scoped_default) {
+    tmpl20.stylesheets.push.apply(tmpl20.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl20);
+
+  // myedd-app/modules/c/mfaChallengeFactorType/mfaChallengeFactorType.js
+  var MfaChallengeFactorType = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this.userId = void 0;
+      this.decodedEmail = void 0;
+      this.showSpinner = false;
+      this.factor = void 0;
+      this.activationToken = void 0;
+      this.factorIdVerify = void 0;
+      this.stateToken = void 0;
+      this.factorType = void 0;
+      this.factorId = void 0;
+      this.cardType = void 0;
+      this.factorChallengeDetail = {};
+      this.languageChosen = void 0;
+      this.label = {
+        Protect_voice_call_button: labels_default.Protect_voice_call_button,
+        Protect_Email_Button: labels_default.Protect_Email_Button,
+        Protect_Factor_Text: labels_default.Protect_Factor_Text,
+        Protect_EmailFactor_Subtitle: labels_default.Protect_EmailFactor_Subtitle,
+        Protect_VoiceFactor_Subtitle: labels_default.Protect_VoiceFactor_Subtitle,
+        Protect_Factor_Email: labels_default.Protect_Factor_Email,
+        Protect_Factor_Subtitle: labels_default.Protect_Factor_Subtitle,
+        Protect_Your_Account: labels_default.Protect_Your_Account,
+        SessionTimeOutCheck: labels_default.SessionTimeOut
+      };
+      this.thirtySecondsErrorMessageFromOKTA = "Please wait 30 seconds before trying again";
+      this.fiveSecondsErrorMessageFromOKTA = "Please wait 5 seconds before trying again";
+    }
+    get isEmailFactor() {
+      return this.factor && this.factor === "email";
+    }
+    get isSMSFactor() {
+      return this.factor && this.factor === "sms";
+    }
+    get isVoiceFactor() {
+      return this.factor && this.factor === "call";
+    }
+    get isVoiceOrSMSFactor() {
+      return this.factor && this.factor === "sms" || this.factor && this.factor === "call";
+    }
+    connectedCallback() {
+      const params = new URL(location.href).searchParams;
+      this.currentRecordId = params.get("userEmail");
+      this.stateToken = params.get("stateToken");
+      this.encodedEmailId = `${encodeURIComponent(this.currentRecordId)}`;
+      window.localStorage.setItem("hashEmail", this.encodedEmailId);
+      const language = params.get("language");
+      this.languageChosen = language != null && language.length > 0 ? language : "en_US";
+      if (this.encodedEmailId != null && this.encodedEmailId.length > 0) {
+        this.showSpinner = true;
+        findFactor({
+          userId: this.encodedEmailId
+        }).then((r) => {
+          if (r) {
+            if (r.enrolledFactorId && r.enrolledFactorId.length > 0) {
+              this.factorId = r.enrolledFactorId;
+              this.factor = r.enrolledFactorType;
+              window.localStorage.setItem("enrolledFactor", r.enrolledFactorId);
+            } else if (r.defaultFactorId && r.defaultFactorId.length > 0) {
+              this.factorId = r.defaultFactorId;
+              this.factor = r.defaultFactorType;
+            }
+          }
+          this.showSpinner = false;
+        }).catch(() => {
+          this.cardType = "error";
+          this.handleUnknowError();
+          this.showSpinner = false;
+        });
+      }
+    }
+    renderedCallback() {
+      const header = this.template.querySelector(".comp-header");
+      if (header != null) document.title = header.innerHTML;
+    }
+    announce(detail) {
+      this.dispatchEvent(new CustomEvent("factortype", {
+        detail: {
+          factor: detail.factorType,
+          id: detail.factorId,
+          factorChallenge: detail
+        }
+      }));
+    }
+    handleAllFactors() {
+      window.localStorage.setItem("factorid", this.factorId);
+      this.showSpinner = true;
+      mfaChallenge({
+        stateToken: this.stateToken,
+        factorId: this.factorId
+      }).then((r) => {
+        if (r.status == "MFA_CHALLENGE") {
+          this.factor = r.factorType;
+          this.factorChallengeDetail = {
+            ...r
+          };
+          window.localStorage.setItem("factor", this.factor);
+          window.localStorage.setItem("factordetail", JSON.stringify(this.factorChallengeDetail));
+          this.announce(this.factorChallengeDetail);
+          window.sessionStorage.setItem("requestStartTime", /* @__PURE__ */ new Date());
+        } else if (r.status.includes(this.label.SessionTimeOutCheck)) this.navigateToSessionTimeout();
+        else if (r.status.includes(this.thirtySecondsErrorMessageFromOKTA) || r.status.includes(this.fiveSecondsErrorMessageFromOKTA)) {
+          this.factorId = window.localStorage.getItem("factorid");
+          this.factor = window.localStorage.getItem("factor");
+          this.factorChallengeDetail = JSON.parse(window.localStorage.getItem("factordetail"));
+          this.announce(this.factorChallengeDetail);
+        } else this.handleUnknowError();
+      }).catch(() => {
+        this.cardType = "error";
+        this.handleUnknowError();
+        this.showSpinner = false;
+      });
+    }
+    handleEmailFactors() {
+      this.showSpinner = true;
+      findFactor({
+        userId: this.encodedEmailId
+      }).then((found) => {
+        if (found && found.defaultFactorId && found.defaultFactorId.length > 0) {
+          this.factorId = found.defaultFactorId;
+          this.factor = found.defaultFactorType;
+          this.factorIdVerify = found.defaultFactorId;
+        }
+        window.localStorage.setItem("factorid", this.factorIdVerify);
+        mfaChallenge({
+          stateToken: this.stateToken,
+          factorId: this.factorIdVerify
+        }).then((r) => {
+          if (r.status.includes(this.label.SessionTimeOutCheck)) this.navigateToSessionTimeout();
+          else {
+            this.factor = r.factorType;
+            this.factorChallengeDetail = {
+              ...r
+            };
+            window.localStorage.setItem("factor", this.factor);
+            window.localStorage.setItem("factordetail", JSON.stringify(this.factorChallengeDetail));
+            this.announce(this.factorChallengeDetail);
+          }
+        }).catch(() => {
+          this.cardType = "error";
+          this.showSpinner = false;
+          this.handleUnknowError();
+        });
+      }).catch(() => {
+        this.cardType = "error";
+        this.handleUnknowError();
+        this.showSpinner = false;
+      });
+    }
+    handleUnknowError() {
+      openSitePage("/s/unknown-error?language=" + this.languageChosen);
+    }
+    navigateToSessionTimeout() {
+      openSitePage("/s/scpsessiontimeout?language=" + this.languageChosen);
+    }
+    focusHeader() {
+      const header = this.template.querySelector('h1[data-id="skip-content"]');
+      if (header !== null) header.focus();
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(MfaChallengeFactorType, {
+    publicProps: {
+      userId: {
+        config: 0
+      },
+      decodedEmail: {
+        config: 0
+      },
+      showSpinner: {
+        config: 0
+      }
+    },
+    publicMethods: ["focusHeader"],
+    fields: ["factor", "activationToken", "factorIdVerify", "stateToken", "factorType", "factorId", "cardType", "factorChallengeDetail", "languageChosen", "label", "thirtySecondsErrorMessageFromOKTA", "fiveSecondsErrorMessageFromOKTA"]
+  });
+  var __lwc_component_class_internal20 = registerComponent(MfaChallengeFactorType, {
+    tmpl: mfaChallengeFactorType_default2,
+    sel: "c-mfa-challenge-factor-type",
+    apiVersion: 66
+  });
+  var mfaChallengeFactorType_default3 = __lwc_component_class_internal20;
+
+  // myedd-app/modules/c/mfaFactorChallenge/mfaFactorChallenge.css
+  function stylesheet18(token, useActualHostSelector, useNativeDirPseudoclass) {
+    var shadowSelector = token ? "[" + token + "]" : "";
+    var hostSelector = token ? "[" + token + "-host]" : "";
+    var suffixToken = token ? "-" + token : "";
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}.button-width", shadowSelector, " {width: 100% !important;}@media only screen and (min-width : 1200px) {.button-width", shadowSelector, " {width: 30% !important;}}@media only screen and (min-width: 768px) {.edd-btn", shadowSelector, " {min-width: 159px !important;}}.container", shadowSelector, " {justify-content: center;text-align: center;}.absolute-full", shadowSelector, " {position: absolute;width: 100%;}"].join("");
+  }
+  var mfaFactorChallenge_default = [stylesheet18];
+
+  // myedd-app/modules/c/passcode/passcode.css
+  function stylesheet19(token, useActualHostSelector, useNativeDirPseudoclass) {
+    var shadowSelector = token ? "[" + token + "]" : "";
+    var hostSelector = token ? "[" + token + "-host]" : "";
+    var suffixToken = token ? "-" + token : "";
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}.pe-2", shadowSelector, " {padding-right: 0.5rem;}@media only screen and (min-width : 1200px) {.pe-2", shadowSelector, " {padding-right: 0.5rem;}}"].join("");
+  }
+  var passcode_default = [stylesheet19];
+
+  // myedd-app/modules/c/passcode/passcode.html
+  var $fragment118 = parseFragment`<h1 class="edd-mr-bottom comp-header${0}" data-id="skip-content"${2}>${"t1"}</h1>`;
+  var $fragment214 = parseFragment`<p class="intro-text edd-mr-bottom${0}"${2}><b${3}>${"t2"}</b></p>`;
+  var $fragment310 = parseFragment`<div class="req-text edd-mr-bottom${0}"${2}><span class="required-label edd-mr-bottom${0}"${2}>*</span>${"t3"}</div>`;
+  var $fragment47 = parseFragment`<div class="form-group edd-mr-bottom${0}"${2}><label${"a1:for"} class="form-control-label${0}"${2}><span class="required-label${0}"${2}>*</span>${"t4"}</label><input${"a5:id"}${"a5:aria-describedby"} class="form-control edd-input validate${0}"${"a5:name"}${2}><p${"a6:id"} class="edd-alert-text text-danger d-none d-flex verificationcode-error${0}"${2}><span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span>${"t8"}</p></div>`;
+  var $fragment57 = parseFragment`<div class="edd-mr-bottom${0}"${2}><button data-type="submit" class="edd-btn edd-btn-primary${0}"${"a1:name"}${2}>${"t2"}</button></div>`;
+  var $fragment67 = parseFragment`<span${3}><a href="javascript:void(0)" class="body-text${0}"${2}>${"t2"}</a></span>`;
+  var $fragment76 = parseFragment`<span${3}><a href="javascript:void(0)" class="body-text${0}"${2}>${"t2"}</a></span>`;
+  var stc017 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 0
+  };
+  var stc115 = {
+    key: 3
+  };
+  var stc29 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 4
+  };
+  var stc39 = {
+    classMap: {
+      "edd-mr-bottom": true
+    },
+    key: 5
+  };
+  var stc49 = {
+    classMap: {
+      "edd-mr-bottom": true,
+      "intro-text": true
+    },
+    key: 7
+  };
+  var stc58 = {
+    classMap: {
+      "edd-mr-bottom": true,
+      "body-text": true
+    },
+    key: 17
+  };
+  var stc66 = {
+    key: 18
+  };
+  var stc75 = {
+    key: 20
+  };
+  var stc85 = {
+    key: 23
+  };
+  function tmpl21($api, $cmp, $slotset, $ctx) {
+    const { d: api_dynamic_text, sp: api_static_part, st: api_static_fragment, c: api_custom_element, h: api_element, t: api_text, gid: api_scoped_id, b: api_bind } = $api;
+    const { _m0, _m1, _m2, _m3 } = $ctx;
+    return [api_element("div", stc017, [api_static_fragment($fragment118, 2, [api_static_part(1, null, api_dynamic_text($cmp.title))]), $cmp.showCard ? api_element("div", stc115, [api_element("div", stc29, [api_element("div", stc39, [api_custom_element("c-card", card_default3, {
+      props: {
+        "type": $cmp.cardType,
+        "header": $cmp.failedHeader,
+        "body": $cmp.failedMsg,
+        "enableAutoScroll": $cmp.booleanTrue
+      },
+      key: 6
+    })])])]) : null, api_element("p", stc49, [$cmp.showPlainBodyMsg ? api_text(api_dynamic_text($cmp.bodyMsg)) : null, !$cmp.showPlainBodyMsg ? api_custom_element("lightning-formatted-rich-text", formattedRichText_default3, {
+      props: {
+        "value": $cmp.bodyMsg
+      },
+      key: 8
+    }) : null]), $cmp.subBodyMsg ? api_static_fragment($fragment214, 10, [api_static_part(2, null, api_dynamic_text($cmp.subBodyMsg))]) : null, api_static_fragment($fragment310, 12, [api_static_part(3, null, api_dynamic_text($cmp.fieldRequired))]), api_static_fragment($fragment47, 14, [api_static_part(1, {
+      attrs: {
+        "for": api_scoped_id("passcodeInput")
+      }
+    }, null), api_static_part(4, null, api_dynamic_text($cmp.label)), api_static_part(5, {
+      on: _m0 || ($ctx._m0 = {
+        "keyup": api_bind($cmp.preventAlphabets),
+        "input": api_bind($cmp.handleChange)
+      }),
+      attrs: {
+        "id": api_scoped_id("passcodeInput"),
+        "aria-describedby": api_scoped_id("passcodeError"),
+        "name": $cmp.label
+      }
+    }, null), api_static_part(6, {
+      attrs: {
+        "id": api_scoped_id("passcodeError")
+      }
+    }, null), api_static_part(8, null, api_dynamic_text($cmp.alertText))]), api_static_fragment($fragment57, 16, [api_static_part(1, {
+      on: _m1 || ($ctx._m1 = {
+        "click": api_bind($cmp.handleSubmit)
+      }),
+      attrs: {
+        "name": $cmp.btnName
+      }
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.btnLabel))]), api_element("div", stc58, [$cmp.anchorLabel ? api_element("div", stc66, [api_custom_element("lightning-formatted-rich-text", formattedRichText_default3, {
+      props: {
+        "value": $cmp.anchorLabel
+      },
+      key: 19
+    })]) : null, api_element("div", stc75, [$cmp.anchorContent ? api_static_fragment($fragment67, 22, [api_static_part(1, {
+      on: _m2 || ($ctx._m2 = {
+        "click": api_bind($cmp.ifAnchorClicked)
+      })
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.anchorContent))]) : null, $cmp.appendtxt ? api_element("span", stc85, [api_custom_element("lightning-formatted-rich-text", formattedRichText_default3, {
+      props: {
+        "value": $cmp.appendtxt
+      },
+      key: 24
+    })]) : null, $cmp.anchorContentTwo ? api_static_fragment($fragment76, 26, [api_static_part(1, {
+      on: _m3 || ($ctx._m3 = {
+        "click": api_bind($cmp.ifAnchortwoClicked)
+      })
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.anchorContentTwo))]) : null])])])];
+  }
+  var passcode_default2 = registerTemplate(tmpl21);
+  tmpl21.stylesheets = [];
+  tmpl21.stylesheetToken = "lwc-5jrr2ls2160";
+  if (passcode_default) {
+    tmpl21.stylesheets.push.apply(tmpl21.stylesheets, passcode_default);
+  }
+  if (empty_scoped_default) {
+    tmpl21.stylesheets.push.apply(tmpl21.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl21);
+
+  // myedd-app/modules/c/passcode/passcode.js
+  var Passcode = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this.factorId = void 0;
+      this.stateToken = void 0;
+      this.title = void 0;
+      this.bodyMsg = void 0;
+      this.subBodyMsg = void 0;
+      this.label = void 0;
+      this.name = void 0;
+      this.type = void 0;
+      this.required = void 0;
+      this.id = void 0;
+      this.btnName = void 0;
+      this.btnType = void 0;
+      this.btnLabel = void 0;
+      this.btnIcons = void 0;
+      this.factorType = void 0;
+      this.anchorContent = void 0;
+      this.anchorContentTwo = void 0;
+      this.anchorLabel = void 0;
+      this.failedHeader = void 0;
+      this.failedMsg = void 0;
+      this.cardType = void 0;
+      this.userId = void 0;
+      this.showCard = false;
+      this.appendtxt = void 0;
+      this.decodedPhoneNumber = void 0;
+      this.showPlainBodyMsg = false;
+      this.isModalActive = false;
+      this.alertText = void 0;
+      this.passcode = void 0;
+      this.fieldRequired = labels_default.Register_Reqiured;
+      this.labels = {
+        Enter_Your_Verification_Code: labels_default.Enter_Your_Verification_Code,
+        Register_Reqiured: labels_default.Register_Reqiured,
+        Authentication_Factor_Resend_Code_Email: labels_default.Authentication_Factor_Resend_Code_Email,
+        Verify_Page_call_again: labels_default.Verify_Page_call_again,
+        Verify_page_link_call_diff_phone_number: labels_default.Verify_page_link_call_diff_phone_number
+      };
+      this.runOnce = true;
+      this.btn = void 0;
+      this.enterKeyHandler = void 0;
+      this.skipLinkTriggered = void 0;
+      this.hasError = false;
+      this.booleanTrue = true;
+    }
+    resetValues() {
+      this.template.querySelector(".validate").value = "";
+      this.passcode = "";
+    }
+    handleChange(event) {
+      this.passcode = event.target.value;
+      this.hideError();
+    }
+    showError() {
+      this.template.querySelector(".edd-input").classList.add("edd-input-error");
+      this.template.querySelector(".verificationcode-error").classList.remove("d-none");
+      this.alertText = this.labels.Enter_Your_Verification_Code;
+      this.hasError = true;
+    }
+    hideError() {
+      this.template.querySelector(".edd-input").classList.remove("edd-input-error");
+      this.template.querySelector(".verificationcode-error").classList.add("d-none");
+      this.hasError = false;
+    }
+    isInputValid() {
+      let valid = true;
+      this.template.querySelectorAll(".validate").forEach((field) => {
+        if (!field.checkValidity()) {
+          field.reportValidity();
+          valid = false;
+        }
+      });
+      return valid;
+    }
+    ifAnchorClicked() {
+      this.skipLinkTriggered = true;
+      this.dispatchEvent(new CustomEvent("resendnewcode", {
+        detail: {
+          stateToken: this.stateToken,
+          factorId: this.factorId,
+          factortype: this.factorType
+        }
+      }));
+      if (this.anchorContent == this.labels.Verify_Page_call_again) {
+        this.dispatchEvent(new CustomEvent("callagain", {
+          detail: {
+            callagain: true,
+            userDecodedPhoneNumber: this.decodedPhoneNumber
+          }
+        }));
+      }
+    }
+    ifAnchortwoClicked() {
+      this.skipLinkTriggered = true;
+      if (this.anchorContentTwo == this.labels.Authentication_Factor_Resend_Code_Email) {
+        this.dispatchEvent(new CustomEvent("resendnewcode", {
+          detail: {
+            stateToken: this.stateToken,
+            factorId: this.factorId,
+            factortype: this.factorType
+          }
+        }));
+      }
+      if (this.anchorContentTwo == this.labels.Verify_page_link_call_diff_phone_number) {
+        this.dispatchEvent(new CustomEvent("callwithanothernumber", {
+          detail: {
+            callwithanothernumber: true
+          }
+        }));
+      }
+      if (this.factorType == "sms") {
+        this.dispatchEvent(new CustomEvent("redirecttoprevious", {
+          detail: {
+            factortype: this.factorType
+          }
+        }));
+      }
+    }
+    handleSubmit() {
+      const code = this.passcode;
+      if (code != null && code != "" && code.length !== 0 && Number.isInteger(Number.parseInt(code))) {
+        if (this.isInputValid()) {
+          const details = new CustomEvent("factordetails", {
+            detail: {
+              factorId: this.factorId,
+              passcode: this.passcode,
+              stateToken: this.stateToken,
+              factorType: this.factorType
+            }
+          });
+          if (this.passcode) this.eventDispatch();
+          this.dispatchEvent(details);
+        }
+      } else this.showError();
+      this.focusOnFirstInputError();
+    }
+    focusOnFirstInputError() {
+      const field = this.template.querySelector(".edd-input");
+      if (this.hasError && field) {
+        field.scrollIntoView({
+          behavior: "smooth",
+          block: "center"
+        });
+        field.focus();
+      }
+    }
+    // Letters never stay in the field: anything that is not a digit is dropped as it is typed.
+    preventAlphabets(event) {
+      event.target.value = event.target.value.replace(/\D/g, "");
+    }
+    eventDispatch() {
+      this.dispatchEvent(new CustomEvent("submitcode", {
+        detail: {
+          factortype: this.factorType,
+          UserPassCode: this.passcode
+        }
+      }));
+    }
+    renderedCallback() {
+      const header = this.template.querySelector(".comp-header");
+      if (header != null) document.title = header.innerHTML;
+      if (this.runOnce) {
+        this.runOnce = false;
+        this.btn = this.template.querySelector("button[data-type=submit]");
+        const field = this.template.querySelector("input");
+        if (field != null) field.focus();
+        this.enterKeyHandler = this.handleEnterKey.bind(this);
+        document.addEventListener("keyup", this.enterKeyHandler);
+      }
+    }
+    handleEnterKey(event) {
+      if ((event.keyCode === 13 || event.key === "Enter") && this.btn != null) {
+        if (window.sessionStorage.getItem("isModalPopup") === "true") {
+          window.sessionStorage.setItem("isModalPopup", false);
+          return;
+        }
+        if (this.skipLinkTriggered) this.skipLinkTriggered = false;
+        else this.btn.click();
+      }
+    }
+    disconnectedCallback() {
+      document.removeEventListener("keyup", this.enterKeyHandler);
+    }
+    focusHeader() {
+      const header = this.template.querySelector('h1[data-id="skip-content"]');
+      if (header !== null) {
+        header.focus();
+        this.skipLinkTriggered = true;
+      }
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(Passcode, {
+    publicProps: {
+      factorId: {
+        config: 0
+      },
+      stateToken: {
+        config: 0
+      },
+      title: {
+        config: 0
+      },
+      bodyMsg: {
+        config: 0
+      },
+      subBodyMsg: {
+        config: 0
+      },
+      label: {
+        config: 0
+      },
+      name: {
+        config: 0
+      },
+      type: {
+        config: 0
+      },
+      required: {
+        config: 0
+      },
+      id: {
+        config: 0
+      },
+      btnName: {
+        config: 0
+      },
+      btnType: {
+        config: 0
+      },
+      btnLabel: {
+        config: 0
+      },
+      btnIcons: {
+        config: 0
+      },
+      factorType: {
+        config: 0
+      },
+      anchorContent: {
+        config: 0
+      },
+      anchorContentTwo: {
+        config: 0
+      },
+      anchorLabel: {
+        config: 0
+      },
+      failedHeader: {
+        config: 0
+      },
+      failedMsg: {
+        config: 0
+      },
+      cardType: {
+        config: 0
+      },
+      userId: {
+        config: 0
+      },
+      showCard: {
+        config: 0
+      },
+      appendtxt: {
+        config: 0
+      },
+      decodedPhoneNumber: {
+        config: 0
+      },
+      showPlainBodyMsg: {
+        config: 0
+      },
+      isModalActive: {
+        config: 0
+      }
+    },
+    publicMethods: ["resetValues", "focusHeader"],
+    fields: ["alertText", "passcode", "fieldRequired", "labels", "runOnce", "btn", "enterKeyHandler", "skipLinkTriggered", "hasError", "booleanTrue"]
+  });
+  var __lwc_component_class_internal21 = registerComponent(Passcode, {
+    tmpl: passcode_default2,
+    sel: "c-passcode",
+    apiVersion: 66
+  });
+  var passcode_default3 = __lwc_component_class_internal21;
+
+  // myedd-app/modules/c/mfaFactorChallenge/mfaFactorChallenge.html
+  var $fragment119 = parseFragment`<div class="edd-form-information${0}"${2}><h1 class="edd-mr-bottom comp-header${0}" data-id="skip-content"${2}>${"t2"}</h1><p class="intro-text edd-mr-bottom${0}"${2}>${"t4"}</p></div>`;
+  var $fragment215 = parseFragment`<div class="edd-form-information${0}"${2}><div class="form-element${0}"${2}><button class="edd-btn edd-btn-primary${0}"${2}>${"t3"}</button></div></div>`;
+  var $fragment311 = parseFragment`<div class="slds-modal__content slds-p-around_small${0}"${"a0:id"}${2}><div class="body-text${0}"${2}>${"t2"}</div></div>`;
+  var $fragment48 = parseFragment`<div class="slds-text-align--right${0}"${2}><button data-id="closeButton" class="edd-btn edd-btn-primary slds-p-around_xx-small${0}"${2}>${"t2"}</button></div>`;
+  var $fragment58 = parseFragment`<div class="slds-modal__content slds-p-around_small${0}"${"a0:id"}${2}><div class="body-text${0}"${2}>${"t2"}</div></div>`;
+  var $fragment68 = parseFragment`<div class="slds-text-align--right${0}"${2}><button data-id="closeButton" class="edd-btn edd-btn-primary slds-p-around_xx-small${0}"${2}>${"t2"}</button></div>`;
+  var stc018 = {
+    classMap: {
+      "container": true
+    },
+    key: 0
+  };
+  var stc116 = {
+    classMap: {
+      "absolute-full": true
+    },
+    props: {
+      "variant": "brand",
+      "alternativeText": "Loading...",
+      "size": "medium"
+    },
+    key: 1
+  };
+  var stc210 = {
+    "data-id": "childModal"
+  };
+  var stc310 = {
+    slotAssignment: "content",
+    key: 13
+  };
+  var stc410 = {
+    slotAssignment: "footer",
+    key: 16
+  };
+  var stc59 = {
+    "data-id": "childModalResentAgain"
+  };
+  var stc67 = {
+    slotAssignment: "content",
+    key: 20
+  };
+  var stc76 = {
+    slotAssignment: "footer",
+    key: 23
+  };
+  function tmpl22($api, $cmp, $slotset, $ctx) {
+    const { c: api_custom_element, h: api_element, gid: api_scoped_id, b: api_bind, d: api_dynamic_text, sp: api_static_part, st: api_static_fragment } = $api;
+    const { _m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7, _m8 } = $ctx;
+    return [$cmp.isLoading ? api_element("div", stc018, [api_custom_element("lightning-spinner", spinner_default3, stc116)]) : null, !$cmp.isLoading ? $cmp.showVoicePassCode ? api_custom_element("c-passcode", passcode_default3, {
+      props: {
+        "stateToken": $cmp.statetoken,
+        "factorId": $cmp.factorid,
+        "factorType": $cmp.factor,
+        "title": $cmp.label.Enter_code_received_note,
+        "showPlainBodyMsg": $cmp.booleanTrue,
+        "bodyMsg": $cmp.factorPassCodeNote,
+        "label": $cmp.label.Verification_Code,
+        "id": api_scoped_id($cmp.factor),
+        "btnName": $cmp.buttonText,
+        "btnLabel": $cmp.buttonText,
+        "btnType": "primary",
+        "anchorLabel": $cmp.label.Verify_page_link_Didnt_Didnt_get_the_call,
+        "anchorContent": $cmp.label.Send_another_voice_call_link_note,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 2,
+      on: _m0 || ($ctx._m0 = {
+        "resendnewcode": api_bind($cmp.handleNewCodeFactor),
+        "factordetails": api_bind($cmp.handlefactorDetails)
+      })
+    }) : null : null, !$cmp.isLoading ? $cmp.showEmailPassCode ? api_custom_element("c-passcode", passcode_default3, {
+      props: {
+        "stateToken": $cmp.statetoken,
+        "factorId": $cmp.factorid,
+        "factorType": $cmp.factor,
+        "title": $cmp.label.Enter_code_received_note,
+        "showPlainBodyMsg": $cmp.booleanTrue,
+        "bodyMsg": $cmp.factorPassCodeNote,
+        "label": $cmp.label.Verification_Code,
+        "id": api_scoped_id($cmp.factor),
+        "btnName": $cmp.buttonText,
+        "btnLabel": $cmp.buttonText,
+        "btnType": "primary",
+        "anchorLabel": $cmp.label.Authentication_Email_Factor_Question,
+        "appendtxt": $cmp.label.Authentication_Factor_Resend_Code_Email_Text,
+        "anchorContentTwo": $cmp.label.Authentication_Factor_Resend_Code_Email,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 3,
+      on: _m1 || ($ctx._m1 = {
+        "resendnewcode": api_bind($cmp.handleNewCodeFactor),
+        "factordetails": api_bind($cmp.handlefactorDetails)
+      })
+    }) : null : null, !$cmp.isLoading ? $cmp.showSMSPassCode ? api_custom_element("c-passcode", passcode_default3, {
+      props: {
+        "stateToken": $cmp.statetoken,
+        "factorId": $cmp.factorid,
+        "factorType": $cmp.factor,
+        "title": $cmp.label.Enter_code_received_note,
+        "showPlainBodyMsg": $cmp.booleanTrue,
+        "bodyMsg": $cmp.factorPassCodeNote,
+        "label": $cmp.label.Verification_Code,
+        "id": api_scoped_id($cmp.factor),
+        "btnName": $cmp.buttonText,
+        "btnLabel": $cmp.buttonText,
+        "btnType": "primary",
+        "anchorLabel": $cmp.label.Authentication_Text_Factor_Question,
+        "anchorContent": $cmp.label.Resend_a_new_code_message,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 4,
+      on: _m2 || ($ctx._m2 = {
+        "resendnewcode": api_bind($cmp.handleNewCodeFactor),
+        "factordetails": api_bind($cmp.handlefactorDetails)
+      })
+    }) : null : null, !$cmp.isLoading ? $cmp.isVerificationExpired ? api_static_fragment($fragment119, 6, [api_static_part(2, null, api_dynamic_text($cmp.label.Verification_Code_Expired_Header)), api_static_part(4, null, api_dynamic_text($cmp.label.Verification_Code_Expired_Error_Message))]) : null : null, !$cmp.isLoading ? $cmp.isVerificationExpired ? api_static_fragment($fragment215, 8, [api_static_part(2, {
+      on: _m3 || ($ctx._m3 = {
+        "click": api_bind($cmp.returnToLogin)
+      })
+    }, null), api_static_part(3, null, api_dynamic_text($cmp.label.BackToLogin))]) : null : null, !$cmp.isLoading ? $cmp.showVoiceInvalid ? api_custom_element("c-passcode", passcode_default3, {
+      props: {
+        "stateToken": $cmp.statetoken,
+        "factorId": $cmp.factorid,
+        "factorType": $cmp.factor,
+        "title": $cmp.label.Enter_code_received_note,
+        "showPlainBodyMsg": $cmp.booleanTrue,
+        "bodyMsg": $cmp.factorPassCodeNote,
+        "label": $cmp.label.Verification_Code,
+        "id": api_scoped_id($cmp.factor),
+        "btnName": $cmp.buttonText,
+        "btnLabel": $cmp.buttonText,
+        "btnType": "primary",
+        "anchorLabel": $cmp.label.Verify_page_link_Didnt_Didnt_get_the_call,
+        "anchorContent": $cmp.label.Send_another_voice_call_link_note,
+        "showCard": $cmp.booleanTrue,
+        "cardType": "error",
+        "failedHeader": $cmp.label.Verify_your_Identity_Error_Header,
+        "failedMsg": $cmp.label.Verify_your_Identity_Error_Note,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 9,
+      on: _m4 || ($ctx._m4 = {
+        "resendnewcode": api_bind($cmp.handleNewCodeFactor),
+        "factordetails": api_bind($cmp.handlefactorDetails)
+      })
+    }) : null : null, !$cmp.isLoading ? $cmp.showEmailInvalid ? api_custom_element("c-passcode", passcode_default3, {
+      props: {
+        "stateToken": $cmp.statetoken,
+        "factorId": $cmp.factorid,
+        "factorType": $cmp.factor,
+        "title": $cmp.label.Enter_code_received_note,
+        "showPlainBodyMsg": $cmp.booleanTrue,
+        "bodyMsg": $cmp.factorPassCodeNote,
+        "label": $cmp.label.Verification_Code,
+        "id": api_scoped_id($cmp.factor),
+        "btnName": $cmp.buttonText,
+        "btnLabel": $cmp.buttonText,
+        "btnType": "primary",
+        "anchorLabel": $cmp.label.Authentication_Email_Factor_Question,
+        "appendtxt": $cmp.label.Authentication_Factor_Resend_Code_Email_Text,
+        "anchorContentTwo": $cmp.label.Authentication_Factor_Resend_Code_Email,
+        "showCard": $cmp.booleanTrue,
+        "cardType": "error",
+        "failedHeader": $cmp.label.Verify_your_Identity_Error_Header,
+        "failedMsg": $cmp.label.Verify_your_Identity_Error_Note_Email,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 10,
+      on: _m5 || ($ctx._m5 = {
+        "resendnewcode": api_bind($cmp.handleNewCodeFactor),
+        "factordetails": api_bind($cmp.handlefactorDetails)
+      })
+    }) : null : null, !$cmp.isLoading ? $cmp.showSMSInvalid ? api_custom_element("c-passcode", passcode_default3, {
+      props: {
+        "stateToken": $cmp.statetoken,
+        "factorId": $cmp.factorid,
+        "factorType": $cmp.factor,
+        "title": $cmp.label.Enter_code_received_note,
+        "showPlainBodyMsg": $cmp.booleanTrue,
+        "bodyMsg": $cmp.factorPassCodeNote,
+        "label": $cmp.label.Verification_Code,
+        "id": api_scoped_id($cmp.factor),
+        "btnName": $cmp.buttonText,
+        "btnLabel": $cmp.buttonText,
+        "btnType": "primary",
+        "anchorLabel": $cmp.label.Authentication_Text_Factor_Question,
+        "anchorContent": $cmp.label.Resend_a_new_code_message,
+        "showCard": $cmp.booleanTrue,
+        "cardType": "error",
+        "failedHeader": $cmp.label.Verify_your_Identity_Error_Header,
+        "failedMsg": $cmp.label.Verify_your_Identity_Error_Note,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 11,
+      on: _m6 || ($ctx._m6 = {
+        "resendnewcode": api_bind($cmp.handleNewCodeFactor),
+        "factordetails": api_bind($cmp.handlefactorDetails)
+      })
+    }) : null : null, api_custom_element("c-app-modal", appModal_default3, {
+      attrs: stc210,
+      props: {
+        "headerName": $cmp.modalHeader,
+        "modalSize": "small"
+      },
+      key: 12
+    }, [api_element("div", stc310, [api_static_fragment($fragment311, 15, [api_static_part(0, {
+      attrs: {
+        "id": api_scoped_id("modal-content-id-1")
+      }
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.modalBodyMsg))])]), api_element("div", stc410, [api_static_fragment($fragment48, 18, [api_static_part(1, {
+      on: _m7 || ($ctx._m7 = {
+        "click": api_bind($cmp.closeModal)
+      })
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.label.Close))])])]), api_custom_element("c-app-modal", appModal_default3, {
+      attrs: stc59,
+      props: {
+        "headerName": $cmp.modalHeaderResentAgain,
+        "modalSize": "small"
+      },
+      key: 19
+    }, [api_element("div", stc67, [api_static_fragment($fragment58, 22, [api_static_part(0, {
+      attrs: {
+        "id": api_scoped_id("modal-content-id-2")
+      }
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.modalBodyMsgResentAgain))])]), api_element("div", stc76, [api_static_fragment($fragment68, 25, [api_static_part(1, {
+      on: _m8 || ($ctx._m8 = {
+        "click": api_bind($cmp.closeResentModal)
+      })
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.label.Close))])])])];
+  }
+  var mfaFactorChallenge_default2 = registerTemplate(tmpl22);
+  tmpl22.stylesheets = [];
+  tmpl22.stylesheetToken = "lwc-gah8oofuo0";
+  if (mfaFactorChallenge_default) {
+    tmpl22.stylesheets.push.apply(tmpl22.stylesheets, mfaFactorChallenge_default);
+  }
+  if (empty_scoped_default) {
+    tmpl22.stylesheets.push.apply(tmpl22.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl22);
+
+  // myedd-app/modules/c/mfaFactorChallenge/mfaFactorChallenge.js
+  var MfaFactorChallenge = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this.passcodescreen = void 0;
+      this.invalid = void 0;
+      this.expire = void 0;
+      this.factor = void 0;
+      this.statetoken = void 0;
+      this.factorid = void 0;
+      this.factorChallengeDetail = {};
+      this.showSpinner = false;
+      this.hashEmail = void 0;
+      this.languageChosen = void 0;
+      this.decodedEmail = void 0;
+      this.isModalActive = false;
+      this.hashingEmail = void 0;
+      this.secQuestion = void 0;
+      this.uniqueId = void 0;
+      this.securityQuestionToken = void 0;
+      this.label = {
+        InvalidPasscodeAnswer: labels_default.InvalidPasscodeAnswer,
+        InvalidTokenProvided: labels_default.SessionTimeOut,
+        Close: labels_default.Close,
+        Email_Already_Resent_Message: labels_default.Email_Already_Resent_Message,
+        Resent_Error_Message: labels_default.Resent_Error_Message,
+        Text_Already_Resent_Message: labels_default.Text_Already_Resent_Message,
+        Already_Called_Again_Message: labels_default.Already_Called_Again_Message,
+        Email_Already_Resent: labels_default.Email_Already_Resent,
+        Text_Already_Resent: labels_default.Text_Already_Resent,
+        Already_Called_Again: labels_default.Already_Called_Again,
+        Text_Resent: labels_default.Text_Resent,
+        Email_Resent: labels_default.Email_Resent,
+        Called_Again: labels_default.Called_Again,
+        Verification_Code: labels_default.Verification_Code,
+        Verification_Code_Expired_Header: labels_default.Verification_Code_Expired_Header,
+        Verification_Code_Expired_Error_Message: labels_default.Verification_Code_Expired_Error_Message,
+        Verify_your_Identity_Error_Note: labels_default.Verify_your_Identity_Error_Note,
+        One_time_passcode_to_email: labels_default.One_time_passcode_to_email,
+        Authentication_Text_Factor_Question: labels_default.Authentication_Text_Factor_Question,
+        Resend_a_new_code_message: labels_default.Resend_a_new_code_message,
+        One_time_passcode_to_voice_call: labels_default.One_time_passcode_to_voice_call,
+        // The card over a wrong code is headed "Incorrect Code".
+        Verify_your_Identity_Error_Header: labels_default.Card_Header_Error,
+        One_time_passcode_to_mobile_text: labels_default.One_time_passcode_to_mobile_text,
+        Enter_code_received_note: labels_default.Enter_code_received_note,
+        Send_another_voice_call_link_note: labels_default.Send_another_voice_call_link_note,
+        Resend_Voice_Call_Passcode_Message: labels_default.Resend_Voice_Call_Passcode_Message,
+        Resend_SMS_Passcode_Message: labels_default.Resend_SMS_Passcode_Message,
+        Resend_Email_Passcode_Message: labels_default.Resend_Email_Passcode_Message,
+        Verify_your_Identity_Error_Note_Email: labels_default.Verify_your_Identity_Error_Note_Email,
+        Authentication_Factor_Resend_Code_Email: labels_default.Authentication_Factor_Resend_Code_Email,
+        Authentication_Factor_Resend_Code_Email_Text: labels_default.Authentication_Factor_Resend_Code_Email_Text,
+        Authentication_Email_Factor_Question: labels_default.Authentication_Email_Factor_Question,
+        Registration_Submit: labels_default.Registration_Submit,
+        Resent_Email_Error_Message: labels_default.Resent_Email_Error_Message,
+        BackToLogin: labels_default.Back_To_Login,
+        Verify_page_link_Didnt_Didnt_get_the_call: labels_default.Verify_page_link_Didnt_Didnt_get_the_call
+      };
+      this.isLoading = false;
+      this.isAlreadyCalled = false;
+      this.verifyEmail = false;
+      this.verificationEmailExpired = false;
+      this.invalidEmailCode = false;
+      this.verifySMSCode = false;
+      this.verificationSMSCodeExpired = false;
+      this.invalidTextCode = false;
+      this.verifyVoiceCode = false;
+      this.verificationVoiceCodeExpired = false;
+      this.invalidVoiceCode = false;
+      this.showError = false;
+      this.calloutErrorMsg = "";
+      this.updateEmail = false;
+      this.stateTokenValue = void 0;
+      this.userEmailId = void 0;
+      this.languageMap = /* @__PURE__ */ new Map();
+      this.booleanTrue = true;
+    }
+    get isPassCodeScreen() {
+      return this.verifyEmail || this.verifySMSCode || this.verifyVoiceCode;
+    }
+    get isVerificationExpired() {
+      return this.verificationEmailExpired || this.verificationSMSCodeExpired || this.verificationVoiceCodeExpired;
+    }
+    get invalidPassCode() {
+      return this.invalidVoiceCode || this.invalidTextCode || this.invalidEmailCode;
+    }
+    get isEmailFactor() {
+      return this.factor && this.factor === "email";
+    }
+    get isSMSFactor() {
+      return this.factor && this.factor === "sms";
+    }
+    get isVoiceFactor() {
+      return this.factor && this.factor === "call";
+    }
+    get showVoicePassCode() {
+      return this.isPassCodeScreen && this.isVoiceFactor;
+    }
+    get showEmailPassCode() {
+      return this.isPassCodeScreen && this.isEmailFactor;
+    }
+    get showSMSPassCode() {
+      return this.isPassCodeScreen && this.isSMSFactor;
+    }
+    get showVoiceInvalid() {
+      return this.invalidPassCode && this.isVoiceFactor;
+    }
+    get showEmailInvalid() {
+      return this.invalidPassCode && this.isEmailFactor;
+    }
+    get showSMSInvalid() {
+      return this.invalidPassCode && this.isSMSFactor;
+    }
+    get buttonText() {
+      return this.factor ? this.label.Registration_Submit : "";
+    }
+    get factorPassCodeNote() {
+      if (this.factor === "email") return this.label.One_time_passcode_to_email.replace("{0}", this.factorChallengeDetail.factorProfileEmail);
+      if (this.factor === "sms") return this.label.One_time_passcode_to_mobile_text.replace("{0}", this.factorChallengeDetail.factorProfilePhone);
+      if (this.factor === "call") return this.label.One_time_passcode_to_voice_call.replace("{0}", this.factorChallengeDetail.factorProfilePhone);
+      return "";
+    }
+    get modalHeader() {
+      return this.factor === "email" ? this.label.Email_Resent : this.factor === "sms" ? this.label.Text_Resent : this.factor === "call" ? this.label.Called_Again : "";
+    }
+    get modalBodyMsg() {
+      return this.factor === "email" ? this.label.Resend_Email_Passcode_Message : this.factor === "sms" ? this.label.Resend_SMS_Passcode_Message : this.factor === "call" ? this.label.Resend_Voice_Call_Passcode_Message : "";
+    }
+    get modalHeaderResentAgain() {
+      return this.factor === "email" ? this.label.Email_Already_Resent : this.factor === "sms" ? this.label.Text_Already_Resent : this.factor === "call" ? this.label.Already_Called_Again : "";
+    }
+    get modalBodyMsgResentAgain() {
+      return this.factor === "email" ? this.label.Email_Already_Resent_Message : this.factor === "sms" ? this.label.Text_Already_Resent_Message : this.factor === "call" ? this.label.Already_Called_Again_Message : "";
+    }
+    connectedCallback() {
+      this.handleInit();
+    }
+    renderedCallback() {
+      const header = this.template.querySelector(".comp-header");
+      if (header != null) document.title = header.innerHTML;
+    }
+    handleInit() {
+      const params = new URL(location.href).searchParams;
+      this.stateTokenValue = params.get("stateToken");
+      const hash = decodeURIComponent(window.localStorage.getItem("hashEmail"));
+      this.userEmailId = `${encodeURIComponent(hash)}`;
+      const language = params.get("language");
+      this.languageChosen = language != null && language.length > 0 ? language : "en_US";
+      this.handleSupportedLanguageDetails();
+      this.identity = this.passcodescreen;
+      const state = (location.hash || "").replace(/^#/, "").split("&")[0];
+      const factorId = window.localStorage.getItem("factorid");
+      const factor = window.localStorage.getItem("factor");
+      const detail = JSON.parse(window.localStorage.getItem("factordetail"));
+      if (typeof detail === "object" && detail !== null) this.factorChallengeDetail = detail;
+      if (params.get("email") == "change") this.updateEmail = true;
+      if (factorId != null && factorId.length > 0) {
+        this.factorid = factorId;
+        this.factor = factor;
+      }
+      if (state == "code") this.setValues(true, true, false, false, false);
+      else if (state == "expired") this.setValues(false, false, true, false, false);
+      this.setExpireAndInvalid(this.factor, this.identity, this.expire, this.invalid);
+    }
+    handleSupportedLanguageDetails() {
+      getSupportedLanguageList().then((rows) => {
+        if (rows) for (const row of rows) this.languageMap.set(row.Language_Code__c, row);
+      }).catch(() => {
+        this.handleUnknowError();
+      });
+    }
+    setValues(passcode, identity, expire, invalid, locked) {
+      this.passcode = passcode;
+      this.identity = identity;
+      this.expire = expire;
+      this.invalid = invalid;
+      this.userAccountLocked = locked;
+    }
+    setExpireAndInvalid(factor, identity, expire, invalid) {
+      if (factor === "sms") {
+        this.verifySMSCode = identity;
+        this.verificationSMSCodeExpired = expire;
+        this.invalidTextCode = invalid;
+      } else if (factor === "email") {
+        this.verifyEmail = identity;
+        this.verificationEmailExpired = expire;
+        this.invalidEmailCode = invalid;
+      } else if (factor === "call") {
+        this.verifyVoiceCode = identity;
+        this.verificationVoiceCodeExpired = expire;
+        this.invalidVoiceCode = invalid;
+      }
+    }
+    handlefactorDetails(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (this.isAlreadyCalled) return;
+      this.isAlreadyCalled = true;
+      this.stateToken = event.detail.stateToken;
+      this.passcode = event.detail.passcode;
+      this.factorid = event.detail.factorId || window.localStorage.getItem("factorid");
+      this.factorType = event.detail.factorType;
+      this.resetValues();
+      this.isLoading = true;
+      mfaChallengeVerify({
+        stateToken: this.stateToken,
+        passcode: this.passcode,
+        factorId: this.factorid,
+        hashEmail: this.userEmailId
+      }).then((r) => {
+        const hasQuestion = window.localStorage.getItem("securityQuestion");
+        if (r.cookieToken != null && r.cookieToken.length > 0 && this.updateEmail) {
+          this.resetLocalStorage();
+          window.localStorage.setItem("sessionStorage", r.cookieToken);
+          window.sessionStorage.setItem(this.decodedEmail, r.cookieToken);
+          this.navigateReturnToProfile();
+        } else if (r.cookieToken != null && r.cookieToken.length > 0 && r.appLink != null) {
+          this.securityQuestionToken = r.securityQuestionToken;
+          window.localStorage.setItem("sessionStorage", r.cookieToken);
+          window.localStorage.setItem("sessionId", r.sessionId);
+          window.localStorage.setItem("expirationTime", r.sessionExpirationTime);
+          window.sessionStorage.setItem(this.decodedEmail, r.cookieToken);
+          const appLink = r.appLink;
+          if (hasQuestion && hasQuestion != "false") this.navigateToAppLink(appLink);
+          else if (this.decodedEmail != null && this.decodedEmail.length > 0) {
+            getSecurityQuestionUser({
+              email: this.decodedEmail
+            }).then((user) => {
+              this.secQuestion = user.securityQuestion;
+              if (this.secQuestion != null && this.secQuestion != "" && this.secQuestion != "null") this.navigateToAppLink(appLink);
+              else this.navigateToMFASecurityQuestion();
+            }).catch(() => {
+              this.handleUnknowError();
+            });
+          }
+        } else if (r.status == "Expired") {
+          this.isLoading = false;
+          this.identity = false;
+          this.expire = true;
+          this.invalid = false;
+          this.setExpireAndInvalid(this.factorType, this.identity, this.expire, this.invalid);
+          location.assign("#expired");
+        } else if (r.status.toLowerCase() == "forbidden") {
+          if (r.errorSummary.toLowerCase() == "user locked") {
+            this.resetLocalStorage();
+            this.navigateToAccountLocked();
+            return;
+          }
+          if (r.errorSummary != this.label.InvalidPasscodeAnswer) {
+            this.handleUnknowError();
+            return;
+          }
+          this.invalid = true;
+          this.isLoading = false;
+          this.identity = false;
+          this.expire = false;
+          this.setExpireAndInvalid(this.factorType, this.identity, this.expire, this.invalid);
+        } else if (r.status == "PASSWORD_EXPIRED") {
+          this.securityQuestionToken = r.securityQuestionToken;
+          openSitePage("/s/scppasswordexpired?language=" + this.languageChosen + "&statetoken=" + this.stateTokenValue + "&userEmail=" + this.userEmailId + "&token=" + this.securityQuestionToken);
+        } else {
+          this.cardType = "error";
+          this.handleUnknowError();
+          this.isLoading = false;
+        }
+      }).catch(() => {
+        this.cardType = "error";
+        this.handleUnknowError();
+        this.isLoading = false;
+      }).finally(() => {
+        this.isAlreadyCalled = false;
+      });
+    }
+    resetLocalStorage() {
+      for (const key of ["factorid", "phone", "hashEmail", "factor", "factordetail", "updatePassword", "oldPassword", "securityQuestion", "updatepassword"]) {
+        window.localStorage.removeItem(key);
+      }
+      window.sessionStorage.removeItem("requestStartTime");
+    }
+    showCodeScreen() {
+      this.isLoading = false;
+      this.identity = true;
+      this.invalid = false;
+      this.expire = false;
+      this.setExpireAndInvalid(this.factorType, this.identity, this.expire, this.invalid);
+    }
+    showAlreadySent() {
+      this.showCodeScreen();
+      this.template.querySelector('c-app-modal[data-id="childModalResentAgain"]').displayModal(true);
+      window.localStorage.setItem("modalClosed", true);
+    }
+    handleNewCodeFactor(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.resetValues();
+      const stateToken = event.detail.stateToken;
+      const factorId = event.detail.factorId;
+      const factorType = event.detail.factortype;
+      const sentAt = window.sessionStorage.getItem("requestStartTime");
+      if (factorType != "email" && sentAt != null && sentAt.length > 0) {
+        if (((/* @__PURE__ */ new Date()).getTime() - new Date(sentAt).getTime()) / 1e3 <= 30) {
+          this.showAlreadySent();
+          return;
+        }
+      }
+      mfaChallengeResend({
+        stateToken,
+        factorId
+      }).then((r) => {
+        if (r.calloutResponse === "ERROR") {
+          this.calloutErrorMsg = r.errorSummary;
+          if (this.calloutErrorMsg.includes(this.label.Resent_Error_Message) || this.calloutErrorMsg.includes(this.label.Resent_Email_Error_Message)) this.showAlreadySent();
+          if (this.calloutErrorMsg.includes(this.label.InvalidTokenProvided)) this.navigateToSessionTimeout();
+          this.cardType = "error";
+          this.factorid = factorId;
+          this.statetoken = stateToken;
+        } else {
+          this.showCodeScreen();
+          this.template.querySelector('c-app-modal[data-id="childModal"]').displayModal(true);
+          window.localStorage.setItem("modalClosed", true);
+          this.factor = r.factorType;
+          this.factorChallengeDetail = {
+            ...r
+          };
+          window.localStorage.setItem("factorid", r.factorId);
+          window.localStorage.setItem("factor", r.factorType);
+          window.localStorage.setItem("factordetail", JSON.stringify(this.factorChallengeDetail));
+          this.dispatchEvent(new CustomEvent("factortype", {
+            detail: {
+              factor: r.factorType,
+              id: r.factorId,
+              factorChallenge: this.factorChallengeDetail
+            }
+          }));
+          window.sessionStorage.setItem("requestStartTime", /* @__PURE__ */ new Date());
+        }
+      }).catch(() => {
+        this.cardType = "error";
+        this.handleUnknowError();
+      });
+    }
+    closeModal() {
+      const modal = this.template.querySelector('c-app-modal[data-id="childModal"]');
+      if (modal) {
+        window.localStorage.setItem("modalClosed", true);
+        modal.displayModal(false);
+      }
+    }
+    closeResentModal() {
+      const modal = this.template.querySelector('c-app-modal[data-id="childModalResentAgain"]');
+      if (modal) {
+        window.localStorage.setItem("modalClosed", true);
+        modal.displayModal(false);
+      }
+    }
+    navigateToMFASecurityQuestion() {
+      openSitePage("/s/securityquestion?language=" + this.languageChosen + "&userEmail=" + this.hashEmail + "&token=" + this.securityQuestionToken + "#squestion");
+    }
+    resetValues() {
+      this.closeModal();
+      this.closeResentModal();
+      this.cardType = "error";
+      this.showError = false;
+    }
+    returnToLogin() {
+      openSitePage("/s/scplogin?language=" + this.languageChosen);
+    }
+    navigateToAccountLocked() {
+      openSitePage("/s/scpaccountlocked?language=" + this.languageChosen + "&userEmail=" + this.hashEmail);
+    }
+    navigateReturnToProfile() {
+      openSitePage("/s/scpprofile?language=" + this.languageChosen + "&userEmail=" + this.hashEmail + "&email=change");
+    }
+    handleUnknowError() {
+      openSitePage("/s/unknown-error?language=" + this.languageChosen);
+    }
+    navigateToSessionTimeout() {
+      openSitePage("/s/scpsessiontimeout?language=" + this.languageChosen);
+    }
+    makeUserSessionOut() {
+      closeSessionWithId({
+        uniqueNumber: this.uniqueId
+      }).then((r) => {
+        if (r && r.logoutViaSLO === true) window.open(r.logoutURL, "_self");
+        else this.resetLocalStorage();
+      }).catch(() => {
+        this.resetLocalStorage();
+      });
+    }
+    focusHeader() {
+      if (this.isPassCodeScreen || this.invalidPassCode) this.template.querySelector("c-passcode").focusHeader();
+      else if (this.isVerificationExpired) {
+        const header = this.template.querySelector('h1[data-id="skip-content"]');
+        if (header !== null) header.focus();
+      }
+    }
+    navigateToAppLink(appLink) {
+      this.resetLocalStorage();
+      const code = new URL(location.href).searchParams.get("language");
+      const row = this.languageMap.get(code);
+      const sessionLanguage = row && row !== "undefined" && row.Session_Language__c ? row.Session_Language__c : "en-US";
+      window.localStorage.setItem("sessionLanguage", sessionLanguage);
+      window.localStorage.setItem("back_screen", "mfachallenge");
+      openSitePage(appLink);
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(MfaFactorChallenge, {
+    publicProps: {
+      passcodescreen: {
+        config: 0
+      },
+      invalid: {
+        config: 0
+      },
+      expire: {
+        config: 0
+      },
+      factor: {
+        config: 0
+      },
+      statetoken: {
+        config: 0
+      },
+      factorid: {
+        config: 0
+      },
+      factorChallengeDetail: {
+        config: 0
+      },
+      showSpinner: {
+        config: 0
+      },
+      hashEmail: {
+        config: 0
+      },
+      languageChosen: {
+        config: 0
+      },
+      decodedEmail: {
+        config: 0
+      },
+      isModalActive: {
+        config: 0
+      }
+    },
+    publicMethods: ["handleInit", "focusHeader"],
+    fields: ["hashingEmail", "secQuestion", "uniqueId", "securityQuestionToken", "label", "isLoading", "isAlreadyCalled", "verifyEmail", "verificationEmailExpired", "invalidEmailCode", "verifySMSCode", "verificationSMSCodeExpired", "invalidTextCode", "verifyVoiceCode", "verificationVoiceCodeExpired", "invalidVoiceCode", "showError", "calloutErrorMsg", "updateEmail", "stateTokenValue", "userEmailId", "languageMap", "booleanTrue"]
+  });
+  var __lwc_component_class_internal22 = registerComponent(MfaFactorChallenge, {
+    tmpl: mfaFactorChallenge_default2,
+    sel: "c-mfa-factor-challenge",
+    apiVersion: 66
+  });
+  var mfaFactorChallenge_default3 = __lwc_component_class_internal22;
+
+  // myedd-app/modules/c/mfaChallenge/mfaChallenge.html
+  var $fragment120 = parseFragment`<a href="javascript:void(0)" class="skip-link${0}"${2}>Skip to Main Content</a>`;
+  var stc019 = {
+    "pageName": "scpmfachallenge"
+  };
+  var stc117 = {
+    classMap: {
+      "container-fluid": true,
+      "main-content": true
+    },
+    key: 3
+  };
+  var stc211 = {
+    classMap: {
+      "row": true,
+      "justify-content-md-center": true,
+      "edd-body": true
+    },
+    key: 4
+  };
+  var stc311 = {
+    classMap: {
+      "col": true,
+      "col-lg-6": true,
+      "center-div": true
+    },
+    key: 5
+  };
+  var stc411 = {
+    classMap: {
+      "left-div-form": true
+    },
+    key: 6
+  };
+  var stc510 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 7
+  };
+  function tmpl23($api, $cmp, $slotset, $ctx) {
+    const { b: api_bind, sp: api_static_part, st: api_static_fragment, c: api_custom_element, h: api_element } = $api;
+    const { _m0, _m1, _m2, _m3, _m4, _m5 } = $ctx;
+    return [!$cmp.showTemplate ? api_static_fragment($fragment120, 1, [api_static_part(0, {
+      on: _m1 || ($ctx._m1 = {
+        "click": api_bind($cmp.handleSkipLink)
+      })
+    }, null)]) : null, !$cmp.showTemplate ? api_custom_element("c-global-header", globalHeader_default3, {
+      props: stc019,
+      key: 2,
+      on: _m2 || ($ctx._m2 = {
+        "trackmodal": api_bind($cmp.handleModal)
+      })
+    }) : null, !$cmp.showTemplate ? api_element("div", stc117, [api_element("div", stc211, [api_element("div", stc311, [api_element("div", stc411, [api_element("div", stc510, [$cmp.screens.factorTypeScreen.isActive ? api_custom_element("c-mfa-challenge-factor-type", mfaChallengeFactorType_default3, {
+      props: {
+        "showSpinner": $cmp.showSpinner,
+        "decodedEmail": $cmp.decodedEmail,
+        "userId": $cmp.userId,
+        "languageChosen": $cmp.languageChosen
+      },
+      key: 8,
+      on: _m3 || ($ctx._m3 = {
+        "factortype": api_bind($cmp.handlefactorType)
+      })
+    }) : null, $cmp.screens.factorChallenge.isActive ? api_custom_element("c-mfa-factor-challenge", mfaFactorChallenge_default3, {
+      props: {
+        "statetoken": $cmp.stateToken,
+        "passcodescreen": $cmp.passcodescreen,
+        "factor": $cmp.factor,
+        "factorid": $cmp.factorid,
+        "expire": $cmp.expire,
+        "invalid": $cmp.invalid,
+        "decodedEmail": $cmp.decodedEmail,
+        "factorChallengeDetail": $cmp.factorChallengeDetail,
+        "hashEmail": $cmp.hashingEmail,
+        "isModalActive": $cmp.isModalActive
+      },
+      key: 9,
+      on: _m4 || ($ctx._m4 = {
+        "sendnewcode": api_bind($cmp.handleNewCode),
+        "trackmodal": api_bind($cmp.handleModal)
+      })
+    }) : null])])])])]) : null, !$cmp.showTemplate ? api_custom_element("c-global-footer", globalFooter_default3, {
+      key: 10,
+      on: _m5 || ($ctx._m5 = {
+        "trackmodal": api_bind($cmp.handleModal)
+      })
+    }) : null];
+  }
+  var mfaChallenge_default2 = registerTemplate(tmpl23);
+  tmpl23.stylesheets = [];
+  tmpl23.stylesheetToken = "lwc-14f3pqe3qkh";
+  if (mfaChallenge_default) {
+    tmpl23.stylesheets.push.apply(tmpl23.stylesheets, mfaChallenge_default);
+  }
+  if (empty_scoped_default) {
+    tmpl23.stylesheets.push.apply(tmpl23.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl23);
+
+  // myedd-app/modules/c/mfaChallenge/mfaChallenge.js
+  var MfaChallenge = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this.screens = {
+        factorTypeScreen: {
+          isActive: false
+        },
+        factorChallenge: {
+          isActive: false
+        }
+      };
+      this.factor = void 0;
+      this.factorid = void 0;
+      this.passcodescreen = void 0;
+      this.invalid = void 0;
+      this.expire = void 0;
+      this.hashingEmail = void 0;
+      this.userId = void 0;
+      this.decodedEmail = void 0;
+      this.showError = void 0;
+      this.cardType = void 0;
+      this._handler = void 0;
+      this.isModalActive = false;
+      this.showSpinner = false;
+      this.languageChosen = void 0;
+      this.factorChallengeDetail = {};
+      this.showTemplate = window.localStorage.getItem("redirectToProfile");
+    }
+    connectedCallback() {
+      this.invokeInit();
+    }
+    async invokeInit() {
+      const cameFrom = window.localStorage.getItem("back_screen");
+      if (cameFrom != null && cameFrom.length > 0) window.history.forward();
+      if (this.showTemplate) {
+        const profile = window.localStorage.getItem("profilePage");
+        window.localStorage.removeItem("redirectToProfile");
+        window.localStorage.removeItem("profilePage");
+        window.open(profile, "_self");
+      }
+      window.addEventListener("hashchange", this._handler = this.handleURLChange.bind(this));
+      const params = new URL(location.href).searchParams;
+      const hash = `${encodeURIComponent(params.get("userEmail"))}`;
+      this.hashingEmail = hash;
+      if (hash == null || hash.length === 0) return;
+      const language = params.get("language");
+      this.languageChosen = language != null && language.length > 0 ? language : "en_US";
+      const known = window.sessionStorage.getItem(hash);
+      if (known != null && known.length > 0) {
+        this.decodedEmail = known;
+        this.getOktaUserDetail(this.decodedEmail);
+      } else {
+        try {
+          const email = await decodeUserEmail({
+            encodedEmail: hash,
+            compName: "mfaChallenge.js"
+          });
+          const user = await getUserId({
+            email
+          });
+          this.decodedEmail = email;
+          window.sessionStorage.setItem(hash, email);
+          this.userId = user.id;
+          this.handleScreens();
+        } catch (e) {
+          this.handleUnknowError();
+        }
+      }
+    }
+    getOktaUserDetail(email) {
+      getUserId({
+        email
+      }).then((user) => {
+        this.userId = user.id;
+        this.handleScreens();
+      }).catch(() => {
+        this.cardType = "error";
+        this.handleUnknowError();
+      });
+    }
+    handleURLChange() {
+      this.handleScreens();
+      const codeScreen = this.template.querySelector("c-mfa-factor-challenge");
+      if (codeScreen) codeScreen.handleInit();
+    }
+    handleScreens() {
+      const factorId = window.localStorage.getItem("factorid");
+      const factor = window.localStorage.getItem("factor");
+      const detail = JSON.parse(window.localStorage.getItem("factordetail"));
+      if (factorId != null && factorId.length > 0) {
+        this.factorId = factorId;
+        this.factor = factor;
+        this.factorChallengeDetail = detail;
+        this.stateToken = this.factorChallengeDetail.stateToken;
+        const state = (location.hash || "").replace(/^#/, "").split("&")[0];
+        if (state == null || state.length === 0) this.handleScreenSelection("factorTypeScreen");
+        else {
+          this.handleScreenSelection("factorChallenge");
+          location.hash = encodeURIComponent(state);
+        }
+      } else this.handleScreenSelection("factorTypeScreen");
+    }
+    disconnectedCallback() {
+      window.removeEventListener("hashchange", this._handler);
+    }
+    showCodeScreen(detail) {
+      this.factorChallengeDetail = {
+        ...detail
+      };
+      this.passcodescreen = true;
+      this.invalid = false;
+      this.expire = false;
+      this.handleScreenSelection("factorChallenge");
+      location.assign("#code");
+    }
+    handlefactorType(event) {
+      this.factor = event.detail.factor;
+      this.factorid = event.detail.id;
+      this.stateToken = event.detail.factorChallenge.stateToken;
+      this.showCodeScreen(event.detail.factorChallenge);
+      this.showSpinner = false;
+    }
+    handleNewCode(event) {
+      this.factor = event.detail.factortype;
+      this.factorid = event.detail.factorId;
+      this.stateToken = event.detail.stateToken;
+      this.newChallengeFactor();
+    }
+    newChallengeFactor() {
+      mfaChallenge({
+        stateToken: this.stateToken,
+        factorId: this.factorid
+      }).then((r) => {
+        this.factor = r.factorType;
+        this.showCodeScreen(r);
+      }).catch(() => {
+        this.cardType = "error";
+        this.handleUnknowError();
+      });
+    }
+    newEmailChallengeFactor() {
+      let factorId;
+      findFactor({
+        userId: this.hashingEmail
+      }).then((found) => {
+        if (found && found.defaultFactorId && found.defaultFactorId.length > 0) {
+          this.factorid = found.defaultFactorId;
+          this.factor = found.defaultFactorType;
+          factorId = found.defaultFactorId;
+        }
+        mfaChallenge({
+          stateToken: this.stateToken,
+          factorId
+        }).then((r) => {
+          this.factor = r.factorType;
+          this.showCodeScreen(r);
+        }).catch(() => {
+          this.cardType = "error";
+          this.handleUnknowError();
+        });
+      });
+    }
+    handleScreenSelection(name) {
+      const next = {};
+      for (const key of Object.keys(this.screens)) next[key] = {
+        ...this.screens[key],
+        isActive: false
+      };
+      this.screens = next;
+      this.screens[name].isActive = true;
+    }
+    redirectToLogin() {
+      openSitePage("/s/scplogin?language=" + this.languageChosen);
+    }
+    handleUnknowError() {
+      openSitePage("/s/unknown-error?language=" + this.languageChosen);
+    }
+    handleModal(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.isModalActive = event.detail;
+      window.sessionStorage.setItem("isModalPopup", true);
+    }
+    handleSkipLink() {
+      this.template.querySelector(".main-content").scrollIntoView({
+        behavior: "smooth"
+      });
+      if (this.screens.factorTypeScreen.isActive) this.template.querySelector("c-mfa-challenge-factor-type").focusHeader();
+      else if (this.screens.factorChallenge.isActive) this.template.querySelector("c-mfa-factor-challenge").focusHeader();
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(MfaChallenge, {
+    track: {
+      screens: 1
+    },
+    fields: ["factor", "factorid", "passcodescreen", "invalid", "expire", "hashingEmail", "userId", "decodedEmail", "showError", "cardType", "_handler", "isModalActive", "showSpinner", "languageChosen", "factorChallengeDetail", "showTemplate"]
+  });
+  var __lwc_component_class_internal23 = registerComponent(MfaChallenge, {
+    tmpl: mfaChallenge_default2,
+    sel: "c-mfa-challenge",
+    apiVersion: 66
+  });
+  var mfaChallenge_default3 = __lwc_component_class_internal23;
+
   // myedd-app/entry.js
   var ROOTS = {
     "c-scp-login": scpLogin_default3,
-    "c-registration": registration_default3
+    "c-registration": registration_default3,
+    "c-mfa-challenge": mfaChallenge_default3
   };
   function boot() {
     const cfg = window.__MYEDD || {};

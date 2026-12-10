@@ -1,0 +1,9 @@
+<template>
+  <div role="status" class={computedClass}>
+    <template if:true={validAlternativeText}>
+      <span class="slds-assistive-text">{alternativeText}</span>
+    </template>
+    <div class="slds-spinner__dot-a"></div>
+    <div class="slds-spinner__dot-b"></div>
+  </div>
+</template>

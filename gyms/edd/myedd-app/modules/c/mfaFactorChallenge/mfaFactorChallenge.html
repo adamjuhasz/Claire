@@ -1,0 +1,47 @@
+<template>
+  <template if:true={isLoading}>
+    <div class="container">
+      <lightning-spinner class="absolute-full" variant="brand" alternative-text="Loading..." size="medium"></lightning-spinner>
+    </div>
+  </template>
+  <template if:false={isLoading}>
+    <template if:true={showVoicePassCode}>
+      <c-passcode state-token={statetoken} factor-id={factorid} factor-type={factor} title={label.Enter_code_received_note} show-plain-body-msg={booleanTrue} body-msg={factorPassCodeNote} label={label.Verification_Code} id={factor} btn-name={buttonText} btn-label={buttonText} btn-type="primary" anchor-label={label.Verify_page_link_Didnt_Didnt_get_the_call} anchor-content={label.Send_another_voice_call_link_note} is-modal-active={isModalActive} onresendnewcode={handleNewCodeFactor} onfactordetails={handlefactorDetails}></c-passcode>
+    </template>
+    <template if:true={showEmailPassCode}>
+      <c-passcode state-token={statetoken} factor-id={factorid} factor-type={factor} title={label.Enter_code_received_note} show-plain-body-msg={booleanTrue} body-msg={factorPassCodeNote} label={label.Verification_Code} id={factor} btn-name={buttonText} btn-label={buttonText} btn-type="primary" anchor-label={label.Authentication_Email_Factor_Question} appendtxt={label.Authentication_Factor_Resend_Code_Email_Text} anchor-content-two={label.Authentication_Factor_Resend_Code_Email} is-modal-active={isModalActive} onresendnewcode={handleNewCodeFactor} onfactordetails={handlefactorDetails}></c-passcode>
+    </template>
+    <template if:true={showSMSPassCode}>
+      <c-passcode state-token={statetoken} factor-id={factorid} factor-type={factor} title={label.Enter_code_received_note} show-plain-body-msg={booleanTrue} body-msg={factorPassCodeNote} label={label.Verification_Code} id={factor} btn-name={buttonText} btn-label={buttonText} btn-type="primary" anchor-label={label.Authentication_Text_Factor_Question} anchor-content={label.Resend_a_new_code_message} is-modal-active={isModalActive} onresendnewcode={handleNewCodeFactor} onfactordetails={handlefactorDetails}></c-passcode>
+    </template>
+    <template if:true={isVerificationExpired}>
+      <div class="edd-form-information"><h1 class="edd-mr-bottom comp-header" data-id="skip-content">{label.Verification_Code_Expired_Header}</h1><p class="intro-text edd-mr-bottom">{label.Verification_Code_Expired_Error_Message}</p></div>
+      <div class="edd-form-information"><div class="form-element"><button class="edd-btn edd-btn-primary" onclick={returnToLogin}>{label.BackToLogin}</button></div></div>
+    </template>
+    <template if:true={showVoiceInvalid}>
+      <c-passcode state-token={statetoken} factor-id={factorid} factor-type={factor} title={label.Enter_code_received_note} show-plain-body-msg={booleanTrue} body-msg={factorPassCodeNote} label={label.Verification_Code} id={factor} btn-name={buttonText} btn-label={buttonText} btn-type="primary" anchor-label={label.Verify_page_link_Didnt_Didnt_get_the_call} anchor-content={label.Send_another_voice_call_link_note} show-card={booleanTrue} card-type="error" failed-header={label.Verify_your_Identity_Error_Header} failed-msg={label.Verify_your_Identity_Error_Note} is-modal-active={isModalActive} onresendnewcode={handleNewCodeFactor} onfactordetails={handlefactorDetails}></c-passcode>
+    </template>
+    <template if:true={showEmailInvalid}>
+      <c-passcode state-token={statetoken} factor-id={factorid} factor-type={factor} title={label.Enter_code_received_note} show-plain-body-msg={booleanTrue} body-msg={factorPassCodeNote} label={label.Verification_Code} id={factor} btn-name={buttonText} btn-label={buttonText} btn-type="primary" anchor-label={label.Authentication_Email_Factor_Question} appendtxt={label.Authentication_Factor_Resend_Code_Email_Text} anchor-content-two={label.Authentication_Factor_Resend_Code_Email} show-card={booleanTrue} card-type="error" failed-header={label.Verify_your_Identity_Error_Header} failed-msg={label.Verify_your_Identity_Error_Note_Email} is-modal-active={isModalActive} onresendnewcode={handleNewCodeFactor} onfactordetails={handlefactorDetails}></c-passcode>
+    </template>
+    <template if:true={showSMSInvalid}>
+      <c-passcode state-token={statetoken} factor-id={factorid} factor-type={factor} title={label.Enter_code_received_note} show-plain-body-msg={booleanTrue} body-msg={factorPassCodeNote} label={label.Verification_Code} id={factor} btn-name={buttonText} btn-label={buttonText} btn-type="primary" anchor-label={label.Authentication_Text_Factor_Question} anchor-content={label.Resend_a_new_code_message} show-card={booleanTrue} card-type="error" failed-header={label.Verify_your_Identity_Error_Header} failed-msg={label.Verify_your_Identity_Error_Note} is-modal-active={isModalActive} onresendnewcode={handleNewCodeFactor} onfactordetails={handlefactorDetails}></c-passcode>
+    </template>
+  </template>
+  <c-app-modal data-id="childModal" header-name={modalHeader} modal-size="small">
+    <div slot="content">
+      <div class="slds-modal__content slds-p-around_small" id="modal-content-id-1"><div class="body-text">{modalBodyMsg}</div></div>
+    </div>
+    <div slot="footer">
+      <div class="slds-text-align--right"><button data-id="closeButton" class="edd-btn edd-btn-primary slds-p-around_xx-small" onclick={closeModal}>{label.Close}</button></div>
+    </div>
+  </c-app-modal>
+  <c-app-modal data-id="childModalResentAgain" header-name={modalHeaderResentAgain} modal-size="small">
+    <div slot="content">
+      <div class="slds-modal__content slds-p-around_small" id="modal-content-id-2"><div class="body-text">{modalBodyMsgResentAgain}</div></div>
+    </div>
+    <div slot="footer">
+      <div class="slds-text-align--right"><button data-id="closeButton" class="edd-btn edd-btn-primary slds-p-around_xx-small" onclick={closeResentModal}>{label.Close}</button></div>
+    </div>
+  </c-app-modal>
+</template>

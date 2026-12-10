@@ -1,0 +1,52 @@
+<template>
+  <div class="edd-form-information">
+    <h1 class="edd-mr-bottom comp-header" data-id="skip-content">{title}</h1>
+    <template if:true={showCard}>
+      <div>
+        <div class="edd-form-information">
+          <div class="edd-mr-bottom">
+            <c-card type={cardType} header={failedHeader} body={failedMsg} enable-auto-scroll={booleanTrue}></c-card>
+          </div>
+        </div>
+      </div>
+    </template>
+    <p class="edd-mr-bottom intro-text">
+      <template if:true={showPlainBodyMsg}>{bodyMsg}</template>
+      <template if:false={showPlainBodyMsg}>
+        <lightning-formatted-rich-text value={bodyMsg}></lightning-formatted-rich-text>
+      </template>
+    </p>
+    <template if:true={subBodyMsg}>
+      <p class="intro-text edd-mr-bottom"><b>{subBodyMsg}</b></p>
+    </template>
+    <div class="req-text edd-mr-bottom"><span class="required-label edd-mr-bottom">*</span>{fieldRequired}</div>
+    <div class="form-group edd-mr-bottom">
+      <label for="passcodeInput" class="form-control-label"><span class="required-label">*</span>{label}</label>
+      <input id="passcodeInput" aria-describedby="passcodeError" class="form-control edd-input validate" name={label} onkeyup={preventAlphabets} oninput={handleChange} />
+      <p id="passcodeError" class="edd-alert-text text-danger d-none d-flex verificationcode-error"><span class="ca-gov-icon-warning-circle edd-required pe-2"></span>{alertText}</p>
+    </div>
+    <div class="edd-mr-bottom">
+      <button data-type="submit" class="edd-btn edd-btn-primary" name={btnName} onclick={handleSubmit}>{btnLabel}</button>
+    </div>
+    <div class="edd-mr-bottom body-text">
+      <template if:true={anchorLabel}>
+        <div>
+          <lightning-formatted-rich-text value={anchorLabel}></lightning-formatted-rich-text>
+        </div>
+      </template>
+      <div>
+        <template if:true={anchorContent}>
+          <span><a href="javascript:void(0)" class="body-text" onclick={ifAnchorClicked}>{anchorContent}</a></span>
+        </template>
+        <template if:true={appendtxt}>
+          <span>
+            <lightning-formatted-rich-text value={appendtxt}></lightning-formatted-rich-text>
+          </span>
+        </template>
+        <template if:true={anchorContentTwo}>
+          <span><a href="javascript:void(0)" class="body-text" onclick={ifAnchortwoClicked}>{anchorContentTwo}</a></span>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>

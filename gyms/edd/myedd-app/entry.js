@@ -5,10 +5,12 @@ import "@lwc/synthetic-shadow";
 import { createElement } from "lwc";
 import ScpLogin from "c/scpLogin";
 import Registration from "c/registration";
+import MfaChallenge from "c/mfaChallenge";
 
 const ROOTS = {
   "c-scp-login": ScpLogin,
   "c-registration": Registration,
+  "c-mfa-challenge": MfaChallenge,
 };
 
 function boot() {
