@@ -155,4 +155,25 @@ describe("a task session", () => {
     expect(result.taskOutcome).toBeUndefined();
     expect(result.message).toBe("I could not get in.");
   });
+
+  it("counts a session as broken when the provider's error ended it, whatever the model said before", async () => {
+    const { models, model } = scripted([
+      fauxAssistantMessage("I will create the account and file the form."),
+      fauxAssistantMessage("", { stopReason: "error", errorMessage: "The request contains invalid encrypted reasoning." }),
+    ]);
+    const theTask = task();
+    const result = await runSession({
+      stateDir: mkdtempSync(join(tmpdir(), "claire-task-")),
+      sessionId: "t2",
+      input: taskMessage({ task: theTask, now: new Date(), timeZone: TZ }),
+      task: theTask,
+      model,
+      view: "dom",
+      models,
+      recordShots: false,
+    });
+    expect(result.outcome).toBe("failed");
+    expect(result.error).toBe("The request contains invalid encrypted reasoning.");
+    expect(result.taskOutcome).toBeUndefined();
+  });
 });

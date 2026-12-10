@@ -345,11 +345,14 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     let lastWords = "";
     let turns = 0;
     let modelError: string | undefined;
+    // The last thing the model's side sent was an error, so the session broke off; it did not choose to stop.
+    let endedOnError = false;
     for (const entry of entries) {
       for (const message of entry.model ?? []) {
         if (message.role !== "assistant") continue;
         turns += 1;
-        if (message.stopReason === "error" && message.errorMessage) modelError = message.errorMessage;
+        endedOnError = message.stopReason === "error";
+        if (endedOnError && message.errorMessage) modelError = message.errorMessage;
         const parts = Array.isArray(message.content) ? (message.content as Array<{ type?: string; text?: string; name?: string; arguments?: Record<string, unknown> }>) : [];
         const words = parts
           .filter((p) => p.type === "text" && p.text)
@@ -378,7 +381,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     if (options.task && report && ended) result = { outcome: "complete", message: report.notes, taskOutcome: report, ...base };
     else if (end && ended) result = { outcome: end.status, message: end.message, checkBackAt: end.status === "waiting" ? end.checkBackAt : undefined, ...base };
     else if (error && turns === 0) result = { outcome: "failed", message: "", error: modelError ?? error, ...base };
-    else if (modelError && !lastWords) result = { outcome: "failed", message: "", error: modelError, ...base };
+    else if (modelError && (endedOnError || !lastWords)) result = { outcome: "failed", message: "", error: modelError, ...base };
     else result = { outcome: "stopped", message: lastWords, error, ...base };
 
     writeFileSync(join(options.stateDir, "transcript.json"), JSON.stringify(slim(await entriesAfter(root, 0)), null, 1));
