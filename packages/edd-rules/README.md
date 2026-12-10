@@ -1,8 +1,8 @@
 # @claire/edd-rules
 
-California SDI rules as pure functions: dates, base period, benefit amounts, filing windows and identifier formats. No dependencies, no I/O, no clock. Every function takes the dates it needs.
+California SDI rules as pure functions: dates, the base period, benefit amounts, filing windows and identifier formats. No dependencies, no I/O, no clock. Every function takes the dates it needs.
 
-The gym uses these to decide claims. The agent can use the same functions to check a user's dates or tell them what to expect, so the two sides cannot drift apart on the rules.
+The gym uses these to decide claims, and the eval uses them to work out its answer keys. Anything else that needs a date or an amount can use them too, so no two parts drift apart on the rules.
 
 ```ts
 import { basePeriodFor, basePeriodWages, computeBenefit, diFilingWindow } from "@claire/edd-rules";
@@ -13,20 +13,6 @@ const benefit = computeBenefit("DI", "2026-11-02", wages);   // weekly, daily, m
 const window = diFilingWindow("2026-11-02", "2026-11-12");   // timing, earliest, latest, lateDays
 ```
 
-Dates are `CalDate` strings, `YYYY-MM-DD`, with no time zone. Quarter keys look like `2025Q3` and come from `quarterKey`.
+Dates are `YYYY-MM-DD` strings with no time zone. Quarter keys look like `2025Q3`.
 
-## What is in it
-
-| File | Holds |
-| --- | --- |
-| `src/dates.ts` | `CalDate`, parsing and printing US dates, date arithmetic, Pacific-time "today" |
-| `src/base-period.ts` | Which four quarters count for a claim start date, and wage sums over them |
-| `src/benefits.ts` | Benefit-year figures, weekly and daily amounts, maximum benefit |
-| `src/filing.ts` | Waiting period, earliest and latest filing days, bonding deadline, usual pregnancy disability period |
-| `src/identifiers.ts` | SSN, claim ID, receipt number, California ID and phone formats |
-
-Sources for the figures are in [gyms/edd/docs/research](../../gyms/edd/docs/research). When EDD publishes a new year's amounts, add a row to `BENEFIT_YEARS`.
-
-```sh
-pnpm --filter @claire/edd-rules test
-```
+Sources for the figures are in [gyms/edd/docs/research](../../gyms/edd/docs/research). When EDD publishes a new year's amounts, add a row to `BENEFIT_YEARS` in `src/benefits.ts`.
