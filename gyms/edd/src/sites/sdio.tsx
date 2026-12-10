@@ -31,6 +31,11 @@ import { newMotherFlow, pflExtras, pflFlow } from "./pfl.tsx";
 import { AddressQ, addressValues, readAddress, requireProfile, timeoutFor } from "./shared.tsx";
 import { userName, wizardSite } from "./wizard.tsx";
 
+/** The DI and PFL application pages. They live at the live site's addresses, outside `/sdio`. */
+const wizard = wizardSite([diFlow, pflFlow, newMotherFlow]);
+export const claimFormSite = wizard.site;
+export const hostedPaymentSite = wizard.hosted;
+
 const HOURS_RULE = "You can only make changes Monday-Saturday, 6 a.m. to 6 p.m. and Sunday, 6 a.m. to 5:30 p.m.";
 
 const PAYMENT_LABEL: Record<PaymentOption, string> = {
@@ -384,7 +389,7 @@ export function sdioSite(): Hono<SiteEnv> {
       const first = newMotherFlow.pages[0]!.key;
       const draft = createDraft(ep, account.id, newPflApplication(true, m.action.claimId), first);
       draft.work.login = c.get("session").loginSeq;
-      return go(c, `/sdio/application/${draft.id}/${first}`);
+      return wizard.openDraft(c, draft, first);
     }),
   );
 
@@ -502,7 +507,7 @@ export function sdioSite(): Hono<SiteEnv> {
       const first = diFlow.pages[0]!.key;
       const draft = createDraft(ep, account.id, newDiApplication(), first);
       draft.work.login = c.get("session").loginSeq;
-      return go(c, `/sdio/application/${draft.id}/${first}`);
+      return wizard.openDraft(c, draft, first);
     }),
   );
 
@@ -512,7 +517,7 @@ export function sdioSite(): Hono<SiteEnv> {
       const first = pflFlow.pages[0]!.key;
       const draft = createDraft(c.get("ep"), account.id, newPflApplication(false), first);
       draft.work.login = c.get("session").loginSeq;
-      return go(c, `/sdio/application/${draft.id}/${first}`);
+      return wizard.openDraft(c, draft, first);
     }),
   );
 
@@ -1207,7 +1212,14 @@ export function sdioSite(): Hono<SiteEnv> {
   }
 
   app.route("/", pflExtras());
-  app.route("/", wizardSite([diFlow, pflFlow, newMotherFlow]));
+  // Links on the Draft and Home pages name the draft. Opening one ties it to the session and moves to its page.
+  app.get(
+    "/application/:draftId",
+    authed((c, { account }) => {
+      const draft = c.get("ep").state.drafts.find((d) => d.id === c.req.param("draftId") && d.accountId === account.id);
+      return draft ? wizard.openDraft(c, draft) : c.redirect("/sdio/draft", 302);
+    }),
+  );
 
   return app;
 }

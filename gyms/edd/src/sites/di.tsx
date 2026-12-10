@@ -18,25 +18,43 @@ import type { Address, ClaimEmployer, DiApplication, OtherName, PaymentOption, S
 import { Checker, NAME_HINT, NAME_PATTERN, showDate, toDateInput } from "../domain/validate.ts";
 import { checked, field, fields, type Ctx } from "../http/context.ts";
 import {
+  Button,
+  ButtonBar,
+  ButtonRow,
+  CellRow,
   CheckGroup,
   CheckQ,
   DateQ,
+  DescribedRadioQ,
+  ExternalLink,
+  Grid,
+  GridCommand,
   Kv,
+  Label,
+  Panel,
+  PhoneExtQ,
   Question,
   RadioQ,
+  ReadOnlyQ,
   RequiredNote,
   SelectQ,
+  TextAreaQ,
+  TextCell,
   TextQ,
+  TextWithButtonQ,
   YesNoQ,
   lines,
   type Errors,
   type Values,
-} from "../views/layout.tsx";
-import { COUNTRIES, STATE_OPTIONS, addressValues, readAddress } from "./shared.tsx";
+} from "../views/webforms.tsx";
+import { COUNTRIES, addressValues, readAddress } from "./shared.tsx";
 import type { AfterPage, PageCtx, WizardFlow, WizardPage } from "./wizard.tsx";
+import { BankingForm } from "../views/money-network.tsx";
+
+/** The State list shows the two-letter codes only. */
+const STATE_CODES = US_STATES.map(([code]) => [code, code] as const);
 
 type X = PageCtx<DiApplication>;
-type V = X & { values: Values; errors: Errors };
 type Page = WizardPage<DiApplication>;
 
 const MAX_EMPLOYERS = 10;
@@ -48,11 +66,6 @@ const DIGITS = /^\d+$/;
 /* ------------------------------------------------------------------ */
 /* Small helpers                                                       */
 /* ------------------------------------------------------------------ */
-
-function str(values: Values, name: string): string {
-  const v = values[name];
-  return Array.isArray(v) ? (v[0] ?? "") : (v ?? "");
-}
 
 /**
  * Save-as-Draft rule: a blank field clears the stored value, a valid one
@@ -88,37 +101,13 @@ function reopen(x: X, key: string): void {
   x.draft.completed = x.draft.completed.filter((k) => k !== key);
 }
 
-const TextAreaQ: FC<{
-  name: string;
-  label: Child;
-  hint?: Child;
-  required?: boolean;
-  values: Values;
-  errors: Errors;
-  maxlength?: number;
-  when?: string;
-}> = (p) => (
-  <Question name={p.name} label={p.label} hint={p.hint} required={p.required} errors={p.errors} when={p.when}>
-    <textarea
-      id={p.name}
-      name={p.name}
-      rows={4}
-      maxlength={p.maxlength ?? FREE_TEXT_MAX}
-      aria-required={p.required ? "true" : undefined}
-      aria-invalid={p.errors[p.name] ? "true" : undefined}
-    >
-      {str(p.values, p.name)}
-    </textarea>
-  </Question>
-);
-
 /** Address fields that may be left blank as a whole; once any is filled in, the address must be complete. */
 const OptionalAddressQ: FC<{ prefix: string; values: Values; errors: Errors; required?: boolean }> = ({ prefix, values, errors, required }) => (
   <>
     <TextQ name={`${prefix}line1`} label="Address 1" required={required} values={values} errors={errors} maxlength={40} />
     <TextQ name={`${prefix}line2`} label="Address 2" values={values} errors={errors} maxlength={40} />
     <TextQ name={`${prefix}city`} label="City" required={required} values={values} errors={errors} maxlength={30} />
-    <SelectQ name={`${prefix}state`} label="State" required={required} options={STATE_OPTIONS} values={values} errors={errors} />
+    <SelectQ name={`${prefix}state`} label="State" required={required} options={STATE_CODES} values={values} errors={errors} />
     <TextQ name={`${prefix}zip`} label="ZIP Code" required={required} values={values} errors={errors} maxlength={10} size="short" />
   </>
 );
@@ -151,183 +140,123 @@ function needsAdditionalInfo(a: DiApplication): boolean {
   );
 }
 
+type Row = readonly [label: string, value: Child];
+
 const ApplicationSummary: FC<{ app: DiApplication; profile: SdioProfile }> = ({ app, profile }) => {
   const wc = app.workersCompDetails;
+  const otherNames =
+    app.otherNames.length === 0
+      ? "None"
+      : lines(
+          app.otherNames
+            .map((n) => [[n.firstName, n.middleInitial, n.lastName, n.suffix].filter(Boolean).join(" "), n.ssn ? maskSsn(n.ssn) : ""].filter(Boolean).join(", "))
+            .join("\n"),
+        );
+
+  const additional: Row[] = [];
+  if (app.stateGovWorker === "Y") additional.push(["Bargaining unit number", app.bargainingUnit ?? ""]);
+  if (app.workWhileDisabled === "Y") {
+    additional.push(["First day worked while on disability", showDate(app.workDetails?.firstDayWorked)]);
+    additional.push(["Work schedule", app.workDetails?.schedule ?? ""]);
+  }
+  if (app.payFromEmployer === "Y") {
+    additional.push(["Type of pay", (app.payTypes ?? []).map((t) => (t === "other" ? `${optText(PAY_TYPES, t)}: ${app.payOtherExplain ?? ""}` : optText(PAY_TYPES, t))).join(", ")]);
+  }
+  if (app.workersComp === "Y" && wc) {
+    additional.push(
+      ["Date(s) of injury", [wc.injuryDate, ...(wc.otherInjuryDates ?? [])].filter(Boolean).map((d) => showDate(d)).join(", ")],
+      ["Insurance company", [wc.insurerName, phoneText(wc.insurerPhone, wc.insurerPhoneExt)].filter(Boolean).join(", ")],
+      ["Claim number", wc.claimNumber ?? ""],
+      ["Adjuster", [wc.adjusterName, phoneText(wc.adjusterPhone, wc.adjusterPhoneExt)].filter(Boolean).join(", ")],
+      ["Employer on workers' compensation claim", [wc.employerName, phoneText(wc.employerPhone, wc.employerPhoneExt)].filter(Boolean).join(", ")],
+      ["Attorney", [wc.attorneyName, phoneText(wc.attorneyPhone, wc.attorneyPhoneExt)].filter(Boolean).join(", ")],
+      ["Appeals Board or ADJ case number", wc.appealsCaseNumber ?? ""],
+    );
+  }
+  if (app.recoveryHome === "Y") {
+    additional.push([
+      "Facility",
+      <>
+        {app.facility?.name ?? ""}
+        <br />
+        {addressBlock(app.facility?.address)}
+        {app.facility?.phone ? <br /> : null}
+        {phoneText(app.facility?.phone)}
+      </>,
+    ]);
+  }
+  if (app.custody === "Y") {
+    additional.push([
+      "Custody",
+      [app.custodyDetails?.facilityName, showDate(app.custodyDetails?.from), app.custodyDetails?.to ? `to ${showDate(app.custodyDetails.to)}` : ""].filter(Boolean).join(" "),
+    ]);
+  }
+  if (app.additionalComments) additional.push(["Additional comments", app.additionalComments]);
+
+  const final: Row[] = [["Payment option", PAYMENT_OPTIONS.find(([v]) => v === app.paymentOption)?.[1] ?? ""]];
+  if (app.paymentOption === "direct_deposit" && app.bank) {
+    final.push(["Bank account", `${app.bank.accountType ?? ""} ending in ${(app.bank.accountNumber ?? "").slice(-4)}`]);
+  }
+  final.push(["Licensed health professional's name", app.healthProfessionalName ?? ""], ["HIPAA Authorization", app.hipaaAgreed ? "Agreed" : "Not agreed"]);
+
   return (
-    <div class="review" id="application-summary">
-      <div class="panel">
-        <h2>Personal Information</h2>
-        <dl>
-          <dt>Legal Name:</dt>
-          <dd>{fullName(profile)}</dd>
-          <dt>Social Security Number:</dt>
-          <dd>{maskSsn(profile.ssn)}</dd>
-          <dt>Other Names and Social Security Numbers Used:</dt>
-          <dd>
-            {app.otherNames.length === 0
-              ? "None"
-              : lines(
-                  app.otherNames
-                    .map((n) => [[n.firstName, n.middleInitial, n.lastName, n.suffix].filter(Boolean).join(" "), n.ssn ? maskSsn(n.ssn) : ""].filter(Boolean).join(", "))
-                    .join("\n"),
-                )}
-          </dd>
-        </dl>
-      </div>
-      <div class="panel">
-        <h2>Eligibility</h2>
-        <dl>
-          <dt>Self employed:</dt>
-          <dd>{yesNoText(app.selfEmployed)}</dd>
-          <dt>State government worker:</dt>
-          <dd>{yesNoText(app.stateGovWorker)}</dd>
-          <dt>Job you normally do:</dt>
-          <dd>{app.occupation ?? ""}</dd>
-          <dt>Job description:</dt>
-          <dd>{optText(JOB_DESCRIPTIONS, app.jobDescription)}</dd>
-          <dt>Why you stopped working:</dt>
-          <dd>{app.whyStopped === "other" ? `${optText(WHY_STOPPED, app.whyStopped)}: ${app.whyStoppedOther ?? ""}` : optText(WHY_STOPPED, app.whyStopped)}</dd>
-          <dt>Disability start date:</dt>
-          <dd>{showDate(app.disabilityStart)}</dd>
-          <dt>Claim start date:</dt>
-          <dd>{app.differentStart === "Y" ? showDate(app.claimStart) : app.differentStart === "N" ? "Same as disability start date" : ""}</dd>
-          <dt>Last day worked:</dt>
-          <dd>{showDate(app.lastDayWorked)}</dd>
-          <dt>Recovered:</dt>
-          <dd>{app.recovered === "Y" ? `Yes, ${showDate(app.recoveredDate)}` : yesNoText(app.recovered)}</dd>
-          <dt>Returned to regular work:</dt>
-          <dd>{app.returnedToWork === "Y" ? `Yes, ${showDate(app.returnedDate)}` : yesNoText(app.returnedToWork)}</dd>
-          <dt>Work while on disability:</dt>
-          <dd>{yesNoText(app.workWhileDisabled)}</dd>
-          <dt>Pay from employer while on disability:</dt>
-          <dd>{yesNoText(app.payFromEmployer)}</dd>
-          <dt>Share benefit amount with employer:</dt>
-          <dd>{yesNoText(app.shareWithEmployer)}</dd>
-          <dt>Disability caused by job:</dt>
-          <dd>{yesNoText(app.causedByJob)}</dd>
-          <dt>Workers' Compensation:</dt>
-          <dd>{yesNoText(app.workersComp)}</dd>
-          <dt>Alcoholic recovery home or drug-free facility:</dt>
-          <dd>{yesNoText(app.recoveryHome)}</dd>
-          <dt>In custody of law enforcement:</dt>
-          <dd>{yesNoText(app.custody)}</dd>
-        </dl>
-      </div>
-      <div class="panel">
-        <h2>Employer Information</h2>
-        <table class="grid">
-          <thead>
-            <tr>
-              <th>Employer Name</th>
-              <th>Employer Address</th>
-              <th>Employer Phone</th>
-              <th>Last Day of Work</th>
-            </tr>
-          </thead>
-          <tbody>
-            {app.employers.map((e) => (
-              <tr>
-                <td>{e.name}</td>
-                <td>{addressBlock(e.address)}</td>
-                <td>{e.phoneInternational ? (e.phone ?? "") : phoneText(e.phone, e.phoneExt)}</td>
-                <td>{showDate(e.lastDayWorked)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+    <div id="main_pnlApplicationSummary">
+      <Panel id="pnlSummaryPersonal" heading="Personal Information">
+        <Kv
+          id="Personal"
+          single
+          rows={[
+            ["Legal Name", fullName(profile)],
+            ["Social Security Number", maskSsn(profile.ssn)],
+            ["Other Names and Social Security Numbers Used", otherNames],
+          ]}
+        />
+      </Panel>
+      <Panel id="pnlSummaryEligibility" heading="Eligibility">
+        <Kv
+          id="Eligibility"
+          single
+          rows={[
+            ["Self employed", yesNoText(app.selfEmployed)],
+            ["State government worker", yesNoText(app.stateGovWorker)],
+            ["Job you normally do", app.occupation ?? ""],
+            ["Job description", optText(JOB_DESCRIPTIONS, app.jobDescription)],
+            ["Why you stopped working", app.whyStopped === "other" ? `${optText(WHY_STOPPED, app.whyStopped)}: ${app.whyStoppedOther ?? ""}` : optText(WHY_STOPPED, app.whyStopped)],
+            ["Disability start date", showDate(app.disabilityStart)],
+            ["Claim start date", app.differentStart === "Y" ? showDate(app.claimStart) : app.differentStart === "N" ? "Same as disability start date" : ""],
+            ["Last day worked", showDate(app.lastDayWorked)],
+            ["Recovered", app.recovered === "Y" ? `Yes, ${showDate(app.recoveredDate)}` : yesNoText(app.recovered)],
+            ["Returned to regular work", app.returnedToWork === "Y" ? `Yes, ${showDate(app.returnedDate)}` : yesNoText(app.returnedToWork)],
+            ["Work while on disability", yesNoText(app.workWhileDisabled)],
+            ["Pay from employer while on disability", yesNoText(app.payFromEmployer)],
+            ["Share benefit amount with employer", yesNoText(app.shareWithEmployer)],
+            ["Disability caused by job", yesNoText(app.causedByJob)],
+            ["Workers' Compensation", yesNoText(app.workersComp)],
+            ["Alcoholic recovery home or drug-free facility", yesNoText(app.recoveryHome)],
+            ["In custody of law enforcement", yesNoText(app.custody)],
+          ]}
+        />
+      </Panel>
+      <Panel id="pnlSummaryEmployers" heading="Employer Information">
+        <Grid<ClaimEmployer>
+          id="gvSummaryEmployers"
+          rows={app.employers}
+          columns={[
+            { header: "Employer Name", cell: (e) => e.name },
+            { header: "Employer Address", cell: (e) => addressBlock(e.address) },
+            { header: "Employer Phone", cell: (e) => (e.phoneInternational ? (e.phone ?? "") : phoneText(e.phone, e.phoneExt)) },
+            { header: "Last Day of Work", cell: (e) => showDate(e.lastDayWorked) },
+          ]}
+        />
+      </Panel>
       {needsAdditionalInfo(app) || app.additionalComments ? (
-        <div class="panel">
-          <h2>Additional Information</h2>
-          <dl>
-            {app.stateGovWorker === "Y" ? (
-              <>
-                <dt>Bargaining unit number:</dt>
-                <dd>{app.bargainingUnit ?? ""}</dd>
-              </>
-            ) : null}
-            {app.workWhileDisabled === "Y" ? (
-              <>
-                <dt>First day worked while on disability:</dt>
-                <dd>{showDate(app.workDetails?.firstDayWorked)}</dd>
-                <dt>Work schedule:</dt>
-                <dd>{app.workDetails?.schedule ?? ""}</dd>
-              </>
-            ) : null}
-            {app.payFromEmployer === "Y" ? (
-              <>
-                <dt>Type of pay:</dt>
-                <dd>{(app.payTypes ?? []).map((t) => (t === "other" ? `${optText(PAY_TYPES, t)}: ${app.payOtherExplain ?? ""}` : optText(PAY_TYPES, t))).join(", ")}</dd>
-              </>
-            ) : null}
-            {app.workersComp === "Y" && wc ? (
-              <>
-                <dt>Date(s) of injury:</dt>
-                <dd>{[wc.injuryDate, ...(wc.otherInjuryDates ?? [])].filter(Boolean).map((d) => showDate(d)).join(", ")}</dd>
-                <dt>Insurance company:</dt>
-                <dd>{[wc.insurerName, phoneText(wc.insurerPhone, wc.insurerPhoneExt)].filter(Boolean).join(", ")}</dd>
-                <dt>Claim number:</dt>
-                <dd>{wc.claimNumber ?? ""}</dd>
-                <dt>Adjuster:</dt>
-                <dd>{[wc.adjusterName, phoneText(wc.adjusterPhone, wc.adjusterPhoneExt)].filter(Boolean).join(", ")}</dd>
-                <dt>Employer on workers' compensation claim:</dt>
-                <dd>{[wc.employerName, phoneText(wc.employerPhone, wc.employerPhoneExt)].filter(Boolean).join(", ")}</dd>
-                <dt>Attorney:</dt>
-                <dd>{[wc.attorneyName, phoneText(wc.attorneyPhone, wc.attorneyPhoneExt)].filter(Boolean).join(", ")}</dd>
-                <dt>Appeals Board or ADJ case number:</dt>
-                <dd>{wc.appealsCaseNumber ?? ""}</dd>
-              </>
-            ) : null}
-            {app.recoveryHome === "Y" ? (
-              <>
-                <dt>Facility:</dt>
-                <dd>
-                  {app.facility?.name ?? ""}
-                  <br />
-                  {addressBlock(app.facility?.address)}
-                  {app.facility?.phone ? <br /> : null}
-                  {phoneText(app.facility?.phone)}
-                </dd>
-              </>
-            ) : null}
-            {app.custody === "Y" ? (
-              <>
-                <dt>Custody:</dt>
-                <dd>
-                  {[app.custodyDetails?.facilityName, showDate(app.custodyDetails?.from), app.custodyDetails?.to ? `to ${showDate(app.custodyDetails.to)}` : ""]
-                    .filter(Boolean)
-                    .join(" ")}
-                </dd>
-              </>
-            ) : null}
-            {app.additionalComments ? (
-              <>
-                <dt>Additional comments:</dt>
-                <dd>{app.additionalComments}</dd>
-              </>
-            ) : null}
-          </dl>
-        </div>
+        <Panel id="pnlSummaryAdditional" heading="Additional Information">
+          <Kv id="Additional" single rows={additional} />
+        </Panel>
       ) : null}
-      <div class="panel">
-        <h2>Final Steps</h2>
-        <dl>
-          <dt>Payment option:</dt>
-          <dd>{PAYMENT_OPTIONS.find(([v]) => v === app.paymentOption)?.[1] ?? ""}</dd>
-          {app.paymentOption === "direct_deposit" && app.bank ? (
-            <>
-              <dt>Bank account:</dt>
-              <dd>
-                {app.bank.accountType ?? ""} ending in {(app.bank.accountNumber ?? "").slice(-4)}
-              </dd>
-            </>
-          ) : null}
-          <dt>Licensed health professional's name:</dt>
-          <dd>{app.healthProfessionalName ?? ""}</dd>
-          <dt>HIPAA Authorization:</dt>
-          <dd>{app.hipaaAgreed ? "Agreed" : "Not agreed"}</dd>
-        </dl>
-      </div>
+      <Panel id="pnlSummaryFinal" heading="Final Steps">
+        <Kv id="Final" single rows={final} />
+      </Panel>
     </div>
   );
 };
@@ -338,14 +267,15 @@ const ApplicationSummary: FC<{ app: DiApplication; profile: SdioProfile }> = ({ 
 
 const instructionsPage: Page = {
   key: "application-instructions",
+  aspx: "InformationBeforeStartAndAfterFile.aspx",
   title: "Application Instructions",
   step: 0,
   requiredNote: false,
-  buttons: { draft: false, cancel: false },
+  buttons: { draft: false, cancel: false, backCenter: true },
   // Back from the first page leaves the wizard for "Apply for Benefits".
   back: () => undefined,
   view: () => (
-    <>
+    <div id="main_pnlInstructions" class="instructions">
       <h2>Prepare to Apply</h2>
       <p>You must apply:</p>
       <ul>
@@ -367,7 +297,7 @@ const instructionsPage: Page = {
         After you submit your application, your licensed health professional must complete a medical certification. We cannot process your claim until we receive the
         medical certification.
       </p>
-    </>
+    </div>
   ),
 };
 
@@ -379,6 +309,7 @@ const OTHER_NAME_BLOCKS = [1, 2] as const;
 
 const personalPage: Page = {
   key: "personal-information",
+  aspx: "PersonalInformation.aspx",
   title: "Personal Information",
   step: 1,
   requiredNote: false,
@@ -400,9 +331,9 @@ const personalPage: Page = {
     const dob = showDate(profile.dob);
     return (
       <>
-        <div class="panel" id="section-1">
-          <h2>Section 1 - Personal Information</h2>
+        <Panel id="pnlSection1" heading="Section 1 - Personal Information">
           <Kv
+            id="Personal"
             rows={[
               ["Social Security Number", maskSsn(profile.ssn)],
               ["EDD Customer Account Number", profile.eddcan],
@@ -411,6 +342,7 @@ const personalPage: Page = {
               ["Date of Birth", dob ? `${dob.slice(0, 5)}-XXXX` : ""],
               ["Gender", profile.genderIdentity],
               ["Preferred Language", profile.spokenLanguage],
+              null,
               ["Mailing Address", lines(addressLines(profile.mailingAddress).join("\n"))],
               ["Residence Address", lines(addressLines(profile.residenceAddress).join("\n"))],
               ["Home Phone Number", home ? (home.international ? home.number : formatPhone(home.number)) : ""],
@@ -421,19 +353,25 @@ const personalPage: Page = {
             If your personal information has changed, select Save as Draft. To update your personal information before completing this form, select{" "}
             <a href="/sdio/profile">Profile</a>.
           </p>
-        </div>
+        </Panel>
         <h2>Section 2 - Other Names and Social Security Numbers Used</h2>
         <p>
           Please enter any other names or other Social Security Numbers under which you have worked. If you have never worked under another name or Social Security
           Number please leave this section blank.
         </p>
         {OTHER_NAME_BLOCKS.map((k) => (
-          <div class="sub" id={`other-name-${k}`}>
-            <TextQ name={`otherFirstName${k}`} label="First Name:" values={values} errors={errors} maxlength={30} />
-            <TextQ name={`otherMiddleInitial${k}`} label="Middle Initial:" values={values} errors={errors} maxlength={1} size="tiny" />
-            <TextQ name={`otherLastName${k}`} label="Last Name:" values={values} errors={errors} maxlength={30} />
-            <TextQ name={`otherSuffix${k}`} label="Suffix:" values={values} errors={errors} maxlength={4} size="tiny" />
-            <TextQ name={`otherSsn${k}`} label="Social Security Number:" values={values} errors={errors} maxlength={9} size="short" placeholder="(Do not enter dashes)" />
+          <div id={`main_pnlOtherName${k}`} class="form-block">
+            <CellRow>
+              <TextCell name={`otherFirstName${k}`} label="First Name:" values={values} errors={errors} maxlength={30} />
+              <TextCell name={`otherMiddleInitial${k}`} label="Middle Initial:" values={values} errors={errors} maxlength={1} size="tiny" />
+            </CellRow>
+            <CellRow>
+              <TextCell name={`otherLastName${k}`} label="Last Name:" values={values} errors={errors} maxlength={30} />
+              <TextCell name={`otherSuffix${k}`} label="Suffix:" values={values} errors={errors} maxlength={4} />
+            </CellRow>
+            <CellRow>
+              <TextCell name={`otherSsn${k}`} label="Social Security Number:" values={values} errors={errors} maxlength={9} size="short" />
+            </CellRow>
           </div>
         ))}
       </>
@@ -495,6 +433,7 @@ const TRIGGERS = ["stateGovWorker", "workWhileDisabled", "payFromEmployer", "wor
 
 const eligibilityPage: Page = {
   key: "eligibility",
+  aspx: "InitialQuestions.aspx",
   title: "Eligibility",
   step: 2,
   load: ({ app }) => {
@@ -552,6 +491,7 @@ const eligibilityPage: Page = {
         options={WHY_STOPPED}
         values={values}
         errors={errors}
+        postBack
       />
       <TextQ name="whyStoppedOther" label="Other Reason" required values={values} errors={errors} maxlength={FREE_TEXT_MAX} when="whyStopped=other" />
       <DateQ
@@ -562,7 +502,7 @@ const eligibilityPage: Page = {
         values={values}
         errors={errors}
       />
-      <YesNoQ name="differentStart" label="Do you want your claim to start on a different date?" required values={values} errors={errors} />
+      <YesNoQ name="differentStart" label="Do you want your claim to start on a different date?" required values={values} errors={errors} postBack />
       <DateQ name="claimStart" label="When do you want your claim to start?" required values={values} errors={errors} when="differentStart=Y" />
       <DateQ
         name="lastDayWorked"
@@ -572,9 +512,9 @@ const eligibilityPage: Page = {
         values={values}
         errors={errors}
       />
-      <YesNoQ name="recovered" label="Have you recovered from your disability?" required values={values} errors={errors} />
+      <YesNoQ name="recovered" label="Have you recovered from your disability?" required values={values} errors={errors} postBack />
       <DateQ name="recoveredDate" label="When did you recover?" required values={values} errors={errors} when="recovered=Y" />
-      <YesNoQ name="returnedToWork" label="Have you returned to your regular work?" required values={values} errors={errors} />
+      <YesNoQ name="returnedToWork" label="Have you returned to your regular work?" required values={values} errors={errors} postBack />
       <DateQ name="returnedDate" label="When did you return to your regular work?" required values={values} errors={errors} when="returnedToWork=Y" />
       <YesNoQ
         name="workWhileDisabled"
@@ -699,8 +639,6 @@ const eligibilityPage: Page = {
 
 /** The employer being added or edited, kept in `draft.work` between side pages. */
 interface EmployerWork {
-  /** Row being edited; absent when adding. */
-  index?: number;
   /** Set when picked from search results; the name then comes from the employer file. */
   employerId?: string;
   name?: string;
@@ -757,17 +695,6 @@ function addressFormValues(a: Address): Values {
   return { addressType: "International", country: a.country, line1: a.line1, line2: a.line2, city: a.city, province: a.state, postalCode: a.zip };
 }
 
-function employerFormValues(e: ClaimEmployer): Values {
-  return {
-    employerName: e.name,
-    ...addressFormValues(e.address),
-    phone: e.phone,
-    phoneExt: e.phoneExt,
-    phoneInternational: e.phoneInternational ? "on" : "",
-    lastDayWorked: toDateInput(e.lastDayWorked),
-  };
-}
-
 function startSearch(x: X): string {
   x.draft.work[W_EMPLOYER] = undefined;
   x.draft.work[W_SEARCH] = undefined;
@@ -778,8 +705,7 @@ function startSearch(x: X): string {
 function commitEmployer(x: X, w: EmployerWork): string {
   const employer = w.ready;
   if (!employer) return "employer-details";
-  if (w.index !== undefined && x.app.employers[w.index]) x.app.employers[w.index] = employer;
-  else x.app.employers.push(employer);
+  x.app.employers.push(employer);
   x.draft.work[W_EMPLOYER] = undefined;
   x.draft.work[W_SEARCH] = undefined;
   if (w.another === "Y" && x.app.employers.length < MAX_EMPLOYERS) return startSearch(x);
@@ -788,50 +714,36 @@ function commitEmployer(x: X, w: EmployerWork): string {
 
 const employersPage: Page = {
   key: "employer-information",
+  aspx: "EmploymentSummary.aspx",
   title: "Employer Information",
   step: 3,
   requiredNote: false,
-  view: ({ app, errors }) => (
+  view: ({ app }) => (
     <>
-      <p>Add all employers you are currently working for. If you are not employed, add your most recent employer.</p>
+      <p>
+        <Label id="lblInstructions">Add all employers you are currently working for. If you are not employed, add your most recent employer.</Label>
+      </p>
       <h2>Current Employers</h2>
-      <table class="grid" id="employers">
-        <thead>
-          <tr>
-            <th>Employer Name</th>
-            <th>Employer Address</th>
-            <th>Last Day of Work</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {app.employers.map((e, i) => (
-            <tr data-employer-row={String(i)}>
-              <td>{e.name}</td>
-              <td>{addressBlock(e.address)}</td>
-              <td>{showDate(e.lastDayWorked)}</td>
-              <td>
-                <button class="linkish" type="submit" name="action" value={`edit:${i}`} id={`edit-employer-${i}`} formnovalidate>
-                  Edit
-                </button>{" "}
-                <button class="linkish" type="submit" name="action" value={`delete:${i}`} id={`delete-employer-${i}`} formnovalidate>
-                  Delete
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {errors.employers ? (
-        <p class="field-error" id="employers-error">
-          {errors.employers}
-        </p>
-      ) : null}
-      <div class="btn-row center">
-        <button class="btn" type="submit" name="action" value="add" id="btn-add-employer" formnovalidate>
-          Add Employer
-        </button>
-      </div>
+      <Grid<ClaimEmployer>
+        id="gvEmployers"
+        rows={app.employers}
+        columns={[
+          { header: "Employer Name", cell: (e) => e.name },
+          { header: "Employer Address", cell: (e) => addressBlock(e.address) },
+          { header: "Last Day of Work", cell: (e) => showDate(e.lastDayWorked) },
+          {
+            header: "Action",
+            cell: (_e, i) => (
+              <GridCommand grid="gvEmployers" command="Delete" index={i}>
+                Delete
+              </GridCommand>
+            ),
+          },
+        ]}
+      />
+      <ButtonRow align="center">
+        <Button id="cmdAddEmployer" text="Add Employer" />
+      </ButtonRow>
     </>
   ),
   save: ({ app }, chk) => {
@@ -841,34 +753,22 @@ const employersPage: Page = {
     if (start) {
       for (const e of app.employers) {
         if (e.lastDayWorked > start) {
-          chk.add("employers", `Last Day of Work for ${e.name} cannot be after Disability Start Date (${showDate(start)}). Select Edit to correct it.`);
+          chk.add("employers", `Last Day of Work for ${e.name} cannot be after Disability Start Date (${showDate(start)}). Delete the employer and add it again with the correct date.`);
         }
       }
     }
   },
   action: (action, x, chk) => {
-    if (action === "add") {
+    if (action === "addEmployer") {
       if (x.app.employers.length >= MAX_EMPLOYERS) {
         chk.add("employers", `You can add up to ${MAX_EMPLOYERS} employers.`);
         return;
       }
       return startSearch(x);
     }
-    const m = /^(edit|delete):(\d+)$/.exec(action);
-    const index = m ? Number(m[2]) : -1;
-    const employer = x.app.employers[index];
-    if (!m || !employer) return;
-    if (m[1] === "delete") {
-      x.app.employers.splice(index, 1);
-      return;
-    }
-    x.draft.work[W_EMPLOYER] = {
-      index,
-      employerId: employer.employerId,
-      name: employer.employerId ? employer.name : undefined,
-      form: employerFormValues(employer),
-    } satisfies EmployerWork;
-    return "employer-details";
+    const row = /^delete:(\d+)$/.exec(action);
+    if (row && x.app.employers[Number(row[1])]) x.app.employers.splice(Number(row[1]), 1);
+    return;
   },
 };
 
@@ -884,6 +784,7 @@ function runSearch(x: X, chk: Checker): void {
 
 const employerSearchPage: Page = {
   key: "employer-search",
+  aspx: "EmployerSearch.aspx",
   title: "Employer Search",
   step: 3,
   sub: true,
@@ -895,7 +796,7 @@ const employerSearchPage: Page = {
     const results = (search?.results ?? []).map((id) => employerById(x.ep, id)).filter((e) => e !== undefined);
     return (
       <>
-        <Question
+        <TextWithButtonQ
           name="employerName"
           label="Employer Name"
           hint={
@@ -904,62 +805,32 @@ const employerSearchPage: Page = {
             </>
           }
           required
+          values={values}
           errors={errors}
-        >
-          <input
-            type="text"
-            id="employerName"
-            name="employerName"
-            value={str(values, "employerName")}
-            maxlength={60}
-            autocomplete="off"
-            aria-required="true"
-            aria-invalid={errors.employerName ? "true" : undefined}
-          />{" "}
-          <button class="btn small" type="submit" name="action" value="search" id="btn-search">
-            Search
-          </button>
-        </Question>
+          maxlength={60}
+          button={{ id: "cmdSearch", text: "Search" }}
+        />
         {search ? (
           <>
             <h2>Search Results</h2>
-            <table class="grid" id="search-results">
-              <thead>
-                <tr>
-                  <th>Employer Name</th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.length === 0 ? (
-                  <tr>
-                    <td class="empty">No Results Found</td>
-                  </tr>
-                ) : (
-                  results.map((e) => (
-                    <tr>
-                      <td>
-                        <button class="linkish" type="submit" name="action" value={`select:${e.id}`} formnovalidate data-employer-id={e.id}>
-                          {e.name}
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+            <Grid
+              id="gvSearchResults"
+              rows={results}
+              empty="No Results Found"
+              columns={[
+                {
+                  header: "Employer Name",
+                  cell: (e, i) => (
+                    <GridCommand grid="gvSearchResults" command="Select" index={i}>
+                      {e.name}
+                    </GridCommand>
+                  ),
+                },
+              ]}
+            />
           </>
         ) : null}
-        <div class="btn-row">
-          <button class="btn" type="submit" name="action" value="back" formnovalidate>
-            Back
-          </button>
-          <div class="mid">
-            <button class="btn" type="submit" name="action" value="notfound" id="btn-not-found" formnovalidate>
-              Employer Not Found
-            </button>
-          </div>
-          <span></span>
-        </div>
+        <ButtonBar left={<Button id="cmdBack" text="Back" />} center={<Button id="cmdEmployerNotFound" text="Employer Not Found" auto />} />
       </>
     );
   },
@@ -972,12 +843,14 @@ const employerSearchPage: Page = {
       runSearch(x, chk);
       return;
     }
-    if (action === "notfound") {
+    if (action === "employerNotFound") {
       x.draft.work[W_EMPLOYER] = { form: { addressType: "US", state: "CA" } } satisfies EmployerWork;
       return "employer-details";
     }
-    const id = /^select:(.+)$/.exec(action)?.[1];
-    const employer = employerById(x.ep, id);
+    // A results row: the grid posts the row number, counted over the employers that were drawn.
+    const row = /^select:(\d+)$/.exec(action)?.[1];
+    const drawn = (searchWork(x)?.results ?? []).map((id) => employerById(x.ep, id)).filter((e) => e !== undefined);
+    const employer = row === undefined ? undefined : drawn[Number(row)];
     if (!employer) return;
     x.draft.work[W_EMPLOYER] = {
       employerId: employer.id,
@@ -990,6 +863,7 @@ const employerSearchPage: Page = {
 
 const employerDetailsPage: Page = {
   key: "employer-details",
+  aspx: "AddNewEmployer.aspx",
   title: "Employer Details",
   step: 3,
   sub: true,
@@ -1000,7 +874,7 @@ const employerDetailsPage: Page = {
     const manual = !w?.employerId;
     return (
       <>
-        <p>
+        <p class="lead-in">
           You can use the information from your paystub or W-2.
           {manual ? (
             <>
@@ -1012,12 +886,9 @@ const employerDetailsPage: Page = {
         {manual ? (
           <TextQ name="employerName" label="Employer Name" required values={values} errors={errors} maxlength={60} />
         ) : (
-          <div class="q">
-            <div class="lab">Employer Name</div>
-            <div class="ctl" id="employerName">
-              {w?.name ?? ""}
-            </div>
-          </div>
+          <ReadOnlyQ name="employerName" label="Employer Name">
+            {w?.name ?? ""}
+          </ReadOnlyQ>
         )}
         <RadioQ
           name="addressType"
@@ -1029,25 +900,18 @@ const employerDetailsPage: Page = {
           ]}
           values={values}
           errors={errors}
+          postBack
+          below
         />
         <SelectQ name="country" label="Country" required={manual} options={INTL_COUNTRIES} values={values} errors={errors} when="addressType=International" />
         <TextQ name="line1" label="Address 1" required={manual} values={values} errors={errors} maxlength={40} />
         <TextQ name="line2" label="Address 2" values={values} errors={errors} maxlength={40} />
         <TextQ name="city" label="City" required={manual} values={values} errors={errors} maxlength={30} />
-        <SelectQ name="state" label="State" required={manual} options={STATE_OPTIONS} values={values} errors={errors} placeholder={null} when="addressType=US" />
+        <SelectQ name="state" label="State" required={manual} options={STATE_CODES} values={values} errors={errors} placeholder={null} size="tiny" when="addressType=US" />
         <TextQ name="province" label="State or Province" values={values} errors={errors} maxlength={30} when="addressType=International" />
-        <TextQ name="zip" label="ZIP Code" required={manual} values={values} errors={errors} maxlength={10} size="short" when="addressType=US" />
-        <TextQ name="postalCode" label="Postal Code" required={manual} values={values} errors={errors} maxlength={10} size="short" when="addressType=International" />
-        <TextQ name="phone" label="Employer Phone" values={values} errors={errors} placeholder="(No dashes or spaces)" maxlength={15} type="tel" />
-        <TextQ name="phoneExt" label="Extension" values={values} errors={errors} maxlength={6} size="tiny" />
-        <div class="q">
-          <div class="lab"></div>
-          <div class="ctl">
-            <CheckQ name="phoneInternational" values={values} errors={errors}>
-              This is an international number.
-            </CheckQ>
-          </div>
-        </div>
+        <TextQ name="zip" label="ZIP Code" required={manual} values={values} errors={errors} maxlength={10} when="addressType=US" />
+        <TextQ name="postalCode" label="Postal Code" required={manual} values={values} errors={errors} maxlength={10} when="addressType=International" />
+        <PhoneExtQ name="phone" ext="phoneExt" international="phoneInternational" label="Employer Phone" values={values} errors={errors} maxlength={15} />
         <DateQ
           name="lastDayWorked"
           label="Before your disability started, when was the last day you worked for this employer?"
@@ -1139,7 +1003,7 @@ const employerDetailsPage: Page = {
     }
     return commitEmployer(x, w);
   },
-  back: (x) => (employerWork(x)?.index !== undefined ? "employer-information" : "employer-search"),
+  back: () => "employer-search",
 };
 
 function uspsLines(a: Address): Child {
@@ -1147,10 +1011,24 @@ function uspsLines(a: Address): Child {
   return lines([a.line1, a.line2, `${a.city} ${a.state} ${zip}`].filter(Boolean).join("\n"));
 }
 
+/** The claimant took the USPS version of the address. */
+function acceptAddress(x: X): string {
+  const w = employerWork(x);
+  if (!w?.ready) return "employer-information";
+  if (w.suggested) {
+    w.ready.address = w.suggested;
+    w.ready.addressStandardized = true;
+    w.suggested = undefined;
+  }
+  return commitEmployer(x, w);
+}
+
 const addressValidationPage: Page = {
   key: "address-validation",
+  aspx: "EmployerAddressValidation.aspx",
   title: "Employment Details (Add Employer)",
-  step: 3,
+  // The tutorial shows this page with no step bar.
+  step: 0,
   sub: true,
   buttons: false,
   view: (x) => {
@@ -1158,47 +1036,39 @@ const addressValidationPage: Page = {
     if (!w?.ready || !w.suggested) {
       return (
         <>
-          <div class="notice">There is no employer address to verify.</div>
-          <div class="btn-row left">
-            <button class="btn" type="submit" name="action" value="back" formnovalidate>
-              Back
-            </button>
-          </div>
+          <p>
+            <Label id="lblNoAddress">There is no employer address to verify.</Label>
+          </p>
+          <ButtonRow>
+            <Button id="cmdBack" text="Back" />
+          </ButtonRow>
         </>
       );
     }
     return (
-      <>
+      <div id="main_pnlAddressValidation" class="address-validation">
         <h2>Address Validation</h2>
         <p>The address you have provided has been updated to meet USPS standards. Please verify the address is correct.</p>
         <h2>Entered Address</h2>
-        <p id="entered-address">{uspsLines(w.ready.address)}</p>
+        <p class="address-block">
+          <Label id="lblEnteredAddress">{uspsLines(w.ready.address)}</Label>
+        </p>
         <h2>Updated Address</h2>
-        <p id="updated-address">{uspsLines(w.suggested)}</p>
+        <p class="address-block">
+          <Label id="lblUpdatedAddress">{uspsLines(w.suggested)}</Label>
+        </p>
         <p>Would you like to proceed with the standardized address? Select 'Yes' to proceed or 'No' to return to correct the address.</p>
-        <div class="btn-row center">
-          <button class="btn" type="submit" name="action" value="no" id="btn-no" formnovalidate>
-            No
-          </button>
-          <button class="btn" type="submit" name="action" value="next" id="btn-yes">
-            Yes
-          </button>
-        </div>
-      </>
+        <ButtonRow align="center">
+          <Button id="cmdNo" text="No" />
+          <Button id="cmdYes" text="Yes" />
+        </ButtonRow>
+      </div>
     );
   },
-  next: (x) => {
-    const w = employerWork(x);
-    if (!w?.ready) return "employer-information";
-    if (w.suggested) {
-      w.ready.address = w.suggested;
-      w.ready.addressStandardized = true;
-      w.suggested = undefined;
-    }
-    return commitEmployer(x, w);
-  },
+  next: acceptAddress,
   back: () => "employer-details",
   action: (action, x) => {
+    if (action === "yes") return acceptAddress(x);
     const w = employerWork(x);
     if (action !== "no" || !w) return;
     // Keep the address as typed; if it comes back unchanged it is accepted as entered.
@@ -1220,15 +1090,9 @@ const WC_PHONES = [
   ["wcAttorneyPhone", "wcAttorneyPhoneExt", "attorneyPhone", "attorneyPhoneExt", "Attorney's Phone"],
 ] as const satisfies ReadonlyArray<readonly [string, string, keyof WorkersCompDetails, keyof WorkersCompDetails, string]>;
 
-const PhoneWithExtQ: FC<{ name: string; ext: string; label: string; values: Values; errors: Errors }> = ({ name, ext, label, values, errors }) => (
-  <>
-    <TextQ name={name} label={label} values={values} errors={errors} placeholder="(No dashes or spaces)" maxlength={10} type="tel" />
-    <TextQ name={ext} label="Extension" values={values} errors={errors} maxlength={6} size="tiny" />
-  </>
-);
-
 const additionalPage: Page = {
   key: "additional-information",
+  aspx: "AdditionalInformation.aspx",
   title: "Additional Information",
   step: 4,
   skip: ({ app }) => !needsAdditionalInfo(app),
@@ -1274,7 +1138,7 @@ const additionalPage: Page = {
     <>
       <p>Answer the following questions about the answers you gave on the Eligibility page.</p>
       {app.stateGovWorker === "Y" ? (
-        <section id="section-state-worker">
+        <div id="main_pnlStateWorker">
           <h2>State Government Worker</h2>
           <TextQ
             name="bargainingUnit"
@@ -1286,10 +1150,10 @@ const additionalPage: Page = {
             maxlength={2}
             size="tiny"
           />
-        </section>
+        </div>
       ) : null}
       {app.workWhileDisabled === "Y" ? (
-        <section id="section-work">
+        <div id="main_pnlWork">
           <h2>Work While on Disability</h2>
           <DateQ
             name="firstDayWorked"
@@ -1306,11 +1170,12 @@ const additionalPage: Page = {
             required
             values={values}
             errors={errors}
+            maxlength={FREE_TEXT_MAX}
           />
-        </section>
+        </div>
       ) : null}
       {app.payFromEmployer === "Y" ? (
-        <section id="section-pay">
+        <div id="main_pnlPay">
           <h2>Pay From Your Employer</h2>
           <Question
             name="payTypes"
@@ -1319,53 +1184,53 @@ const additionalPage: Page = {
             required
             errors={errors}
           >
-            <CheckGroup name="payTypes" options={PAY_TYPES} values={values} />
+            <CheckGroup name="payTypes" options={PAY_TYPES} values={values} postBack />
           </Question>
           <TextQ name="payOtherExplain" label="Other Type of Pay" required values={values} errors={errors} maxlength={FREE_TEXT_MAX} when="payTypes=other" />
-        </section>
+        </div>
       ) : null}
       {app.workersComp === "Y" ? (
-        <section id="section-workers-comp">
+        <div id="main_pnlWorkersComp">
           <h2>Workers' Compensation</h2>
           <DateQ name="wcInjuryDate" label="Date(s) of injury shown on your workers' compensation claim" required values={values} errors={errors} />
           <DateQ name="wcInjuryDate2" label="Other date of injury" values={values} errors={errors} />
           <DateQ name="wcInjuryDate3" label="Other date of injury" values={values} errors={errors} />
           <DateQ name="wcInjuryDate4" label="Other date of injury" values={values} errors={errors} />
           <TextQ name="wcInsurerName" label="Workers' compensation insurance company name" values={values} errors={errors} maxlength={60} />
-          <PhoneWithExtQ name="wcInsurerPhone" ext="wcInsurerPhoneExt" label="Insurance company phone number" values={values} errors={errors} />
+          <PhoneExtQ name="wcInsurerPhone" ext="wcInsurerPhoneExt" label="Insurance company phone number" values={values} errors={errors} />
           <h3>Insurance Company Address</h3>
           <OptionalAddressQ prefix="wcInsurer_" values={values} errors={errors} />
           <TextQ name="wcClaimNumber" label="Workers' Compensation Claim Number" values={values} errors={errors} maxlength={30} />
           <TextQ name="wcAdjusterName" label="Workers' Compensation Adjuster's Name" values={values} errors={errors} maxlength={60} />
-          <PhoneWithExtQ name="wcAdjusterPhone" ext="wcAdjusterPhoneExt" label="Adjuster's phone number" values={values} errors={errors} />
+          <PhoneExtQ name="wcAdjusterPhone" ext="wcAdjusterPhoneExt" label="Adjuster's phone number" values={values} errors={errors} />
           <TextQ name="wcEmployerName" label="Employer's name shown on your workers' compensation claim" required values={values} errors={errors} maxlength={60} />
-          <PhoneWithExtQ name="wcEmployerPhone" ext="wcEmployerPhoneExt" label="Employer's phone number" values={values} errors={errors} />
+          <PhoneExtQ name="wcEmployerPhone" ext="wcEmployerPhoneExt" label="Employer's phone number" values={values} errors={errors} />
           <TextQ name="wcAttorneyName" label="Your attorney's name (if any) for your workers' compensation case" values={values} errors={errors} maxlength={60} />
-          <PhoneWithExtQ name="wcAttorneyPhone" ext="wcAttorneyPhoneExt" label="Attorney's phone number" values={values} errors={errors} />
+          <PhoneExtQ name="wcAttorneyPhone" ext="wcAttorneyPhoneExt" label="Attorney's phone number" values={values} errors={errors} />
           <h3>Attorney's Address</h3>
           <OptionalAddressQ prefix="wcAttorney_" values={values} errors={errors} />
           <TextQ name="wcAppealsCaseNumber" label="Workers' Compensation Appeals Board or ADJ Case Number" values={values} errors={errors} maxlength={30} />
-        </section>
+        </div>
       ) : null}
       {app.recoveryHome === "Y" ? (
-        <section id="section-facility">
+        <div id="main_pnlFacility">
           <h2>Alcoholic Recovery Home or Drug-Free Facility</h2>
           <p>If you are a resident of an alcoholic recovery home or a drug-free residential facility, provide the following:</p>
           <TextQ name="facilityName" label="Name of facility" required values={values} errors={errors} maxlength={60} />
           <OptionalAddressQ prefix="facility_" values={values} errors={errors} required />
           <TextQ name="facilityPhone" label="Area Code and Phone Number" values={values} errors={errors} placeholder="(No dashes or spaces)" maxlength={10} type="tel" />
-        </section>
+        </div>
       ) : null}
       {app.custody === "Y" ? (
-        <section id="section-custody">
+        <div id="main_pnlCustody">
           <h2>Custody of Law Enforcement</h2>
           <TextQ name="custodyFacility" label="Name of the jail, prison, or other facility" required values={values} errors={errors} maxlength={60} />
           <DateQ name="custodyFrom" label="Date you entered custody" required values={values} errors={errors} />
           <DateQ name="custodyTo" label="Date you were released" hint="Leave blank if you are still in custody." values={values} errors={errors} />
-        </section>
+        </div>
       ) : null}
       <h2>Additional Comments</h2>
-      <TextAreaQ name="additionalComments" label="Additional Comments" hint="Tell us anything else we should know about your claim." values={values} errors={errors} />
+      <TextAreaQ name="additionalComments" label="Additional Comments" hint="Tell us anything else we should know about your claim." values={values} errors={errors} maxlength={FREE_TEXT_MAX} />
     </>
   ),
   save: ({ c, app }, chk) => {
@@ -1477,44 +1342,19 @@ const additionalPage: Page = {
 
 const paymentPage: Page = {
   key: "benefit-payment-options",
+  aspx: "BenefitPaymentOptions.aspx",
   title: "Benefit Payment Options",
   step: 5,
   load: ({ app }) => ({ paymentOption: app.paymentOption, debitDisclosure: app.debitDisclosure ? "on" : "" }),
-  view: ({ values, errors }) => {
-    const value = str(values, "paymentOption");
-    return (
-      <>
-        <p>If you're eligible for benefits, you have three options to receive your benefit payments.</p>
-        <div class={errors.paymentOption ? "q has-error" : "q"}>
-          <div class="lab" id="paymentOption-label">
-            <span class="req">*</span>Select your payment option.
-          </div>
-          <div class="ctl">
-            <div class="radios col" role="radiogroup" aria-labelledby="paymentOption-label" id="paymentOption">
-              {PAYMENT_OPTIONS.map(([v, label, description]) => (
-                <label>
-                  <input type="radio" name="paymentOption" value={v} id={`paymentOption-${v}`} checked={value === v} />{" "}
-                  <span>
-                    <strong>{label}</strong>
-                    <br />
-                    {description}
-                  </span>
-                </label>
-              ))}
-            </div>
-            {errors.paymentOption ? <span class="field-error">{errors.paymentOption}</span> : null}
-          </div>
-        </div>
-        <CheckQ name="debitDisclosure" values={values} errors={errors}>
-          I have reviewed the{" "}
-          <a href="/static/info/not-simulated" target="_blank" rel="noopener">
-            Debit Card Fees and Disclosures
-          </a>
-          .
-        </CheckQ>
-      </>
-    );
-  },
+  view: ({ values, errors }) => (
+    <>
+      <p>If you're eligible for benefits, you have three options to receive your benefit payments.</p>
+      <DescribedRadioQ name="paymentOption" label="Select your payment option." required options={PAYMENT_OPTIONS} values={values} errors={errors} />
+      <CheckQ name="debitDisclosure" values={values} errors={errors}>
+        I have reviewed the <ExternalLink url="https://edd.ca.gov/en/about_edd/the_edd_debit_card/">Debit Card Fees and Disclosures</ExternalLink>.
+      </CheckQ>
+    </>
+  ),
   save: (x, chk) => {
     const { c, app } = x;
     const raw = field(c, "paymentOption");
@@ -1536,11 +1376,14 @@ type BankDraft = Partial<NonNullable<DiApplication["bank"]>>;
 
 const bankingPage: Page = {
   key: "banking-information",
+  // Hosted by the payment processor, not by SDI Online: see views/money-network.tsx.
+  hosted: true,
+  aspx: "direct-deposit",
   title: "Enter Your Banking Information",
   step: 5,
   requiredNote: false,
   skip: ({ app }) => app.paymentOption !== "direct_deposit",
-  buttons: { next: "Submit", draft: false, cancel: false },
+  buttons: false,
   load: ({ app }) => ({
     routingNumber: app.bank?.routingNumber,
     accountNumber: app.bank?.accountNumber,
@@ -1548,78 +1391,7 @@ const bankingPage: Page = {
     accountType: app.bank?.accountType,
     termsAccepted: app.bank?.termsAccepted ? "on" : "",
   }),
-  view: ({ profile, values, errors }) => (
-    <>
-      <p class="req-note">
-        <span class="req">*</span>Required Field
-      </p>
-      <div class="q">
-        <div class="lab">First Name</div>
-        <div class="ctl" id="bankFirstName">
-          {profile.firstName.toUpperCase()}
-        </div>
-      </div>
-      <div class="q">
-        <div class="lab">Last Name</div>
-        <div class="ctl" id="bankLastName">
-          {profile.lastName.toUpperCase()}
-        </div>
-      </div>
-      <TextQ name="routingNumber" label="Routing Number" hint="Routing number must be 9 digits." required values={values} errors={errors} maxlength={9} />
-      <Question name="accountNumber" label="Account Number" hint="Account number must be 5-17 digits." required errors={errors}>
-        <input type="password" id="accountNumber" name="accountNumber" value={str(values, "accountNumber")} maxlength={17} autocomplete="off" aria-required="true" />{" "}
-        <button class="btn small" type="button" data-toggle-show="accountNumber" aria-pressed="false">
-          Show
-        </button>
-      </Question>
-      <Question name="confirmAccountNumber" label="Confirm Account Number" required errors={errors}>
-        <input
-          type="password"
-          id="confirmAccountNumber"
-          name="confirmAccountNumber"
-          value={str(values, "confirmAccountNumber")}
-          maxlength={17}
-          autocomplete="off"
-          aria-required="true"
-        />{" "}
-        <button class="btn small" type="button" data-toggle-show="confirmAccountNumber" aria-pressed="false">
-          Show
-        </button>
-      </Question>
-      <RadioQ
-        name="accountType"
-        label="Account Type"
-        required
-        inline
-        options={[
-          ["Checking", "Checking"],
-          ["Savings", "Savings"],
-        ]}
-        values={values}
-        errors={errors}
-      />
-      <h2>Before You Submit</h2>
-      <p>If your bank does not accept direct deposit, you will receive benefit payments on a prepaid debit card.</p>
-      <p>
-        <span class="req">*</span>You must read and agree to the following documents
-      </p>
-      <ul>
-        <li>
-          <a href="/static/info/not-simulated" target="_blank" rel="noopener">
-            Direct Deposit Terms of Use (PDF)
-          </a>
-        </li>
-        <li>
-          <a href="/static/info/not-simulated" target="_blank" rel="noopener">
-            Prepaid Debit Card Disclosures (PDF)
-          </a>
-        </li>
-      </ul>
-      <CheckQ name="termsAccepted" values={values} errors={errors}>
-        I have read and agree to the terms of use and disclosures.
-      </CheckQ>
-    </>
-  ),
+  view: ({ profile, values, errors }) => <BankingForm firstName={profile.firstName} lastName={profile.lastName} values={values} errors={errors} />,
   save: ({ c, app }, chk) => {
     const bank: BankDraft = { ...app.bank };
     const routingRaw = field(c, "routingNumber");
@@ -1659,6 +1431,7 @@ const bankingPage: Page = {
 
 const medicalPage: Page = {
   key: "medical-authorization",
+  aspx: "MedicalAuthorization.aspx",
   title: "Medical Authorization",
   step: 5,
   load: ({ app }) => ({ healthProfessionalName: app.healthProfessionalName, hipaaAgreed: app.hipaaAgreed ? "on" : "" }),
@@ -1668,7 +1441,7 @@ const medicalPage: Page = {
         The following Health Insurance Portability and Accountability Act (HIPAA) authorization allows the licensed health professional treating your disability to
         share health information with us. The EDD is unable to process your application without your HIPPA authorization.
       </p>
-      <TextQ name="healthProfessionalName" label="Licensed Health Professional's Name" values={values} errors={errors} maxlength={60} />
+      <TextQ name="healthProfessionalName" label="Licensed Health Professional's Name" values={values} errors={errors} maxlength={60} beside />
       <h2>HIPAA Authorization</h2>
       <p>
         I allow the health professional above to share my health information with the California Employment Development Department (EDD) to process my application
@@ -1687,10 +1460,10 @@ const medicalPage: Page = {
       <p>
         I understand that taking back this authorization may result in losing benefits. If I want to take back this authorization, I must send a written request to:
       </p>
-      <p>
+      <p class="indent">
         EDD, DI Branch MIC 29,
         <br />
-        PO Box 826880,
+        PO Box 826880
         <br />
         Sacramento, CA 94280
       </p>
@@ -1719,11 +1492,12 @@ const medicalPage: Page = {
 
 const declarationPage: Page = {
   key: "declaration",
+  aspx: "Declaration.aspx",
   title: "Declaration",
   step: 5,
   buttons: { next: "Submit" },
   load: ({ app }) => ({ declarationAgreed: app.declarationAgreed ? "on" : "" }),
-  view: ({ base, values, errors }) => (
+  view: ({ url, values, errors }) => (
     <>
       <p>
         The information I provided in my application is true and correct to the best of my knowledge or belief. I understand I may have to repay any benefits that the
@@ -1734,10 +1508,7 @@ const declarationPage: Page = {
         <li>The California Department of Industrial Relations and my employer to provide information related to my disability claim to the EDD.</li>
         <li>
           The release and use of information as stated in the EDD's{" "}
-          <a href="/static/info/privacy" target="_blank" rel="noopener">
-            Information Collection and Access (PDF)
-          </a>
-          .
+          <ExternalLink url="https://edd.ca.gov/en/about_edd/privacy_policy/" underlined>Information Collection and Access (PDF)</ExternalLink>.
         </li>
       </ul>
       <p>I understand that intentionally giving false information or withholding information to receive benefits is fraud and can result in:</p>
@@ -1751,8 +1522,9 @@ const declarationPage: Page = {
       </CheckQ>
       <h2>Review and Submit</h2>
       <p>
-        Make sure your information is correct before submitting your application.{" "}
-        <a href={`${base}/review-application`} id="review-application">
+        Make sure your information is correct before submitting your application.
+        <br />
+        <a id="main_lnkReviewApplication" href={url("review-application")}>
           Review Application
         </a>
       </p>
@@ -1766,6 +1538,7 @@ const declarationPage: Page = {
 
 const reviewPage: Page = {
   key: "review-application",
+  aspx: "ReviewApplication.aspx",
   title: "Review Application",
   step: 5,
   sub: true,
@@ -1775,11 +1548,9 @@ const reviewPage: Page = {
     <>
       <p>Review your application. To change an answer, select Back, then use Back on each page to return to the page you want to change.</p>
       <ApplicationSummary app={app} profile={profile} />
-      <div class="btn-row left">
-        <button class="btn" type="submit" name="action" value="back" formnovalidate>
-          Back
-        </button>
-      </div>
+      <ButtonRow>
+        <Button id="cmdBack" text="Back" />
+      </ButtonRow>
     </>
   ),
   next: () => "declaration",
@@ -1792,6 +1563,8 @@ const reviewPage: Page = {
 
 const surveyPage: AfterPage = {
   key: "survey",
+  aspx: "QuestionnairePage.aspx",
+  root: true,
   title: "Paid Family Leave (PFL) Survey Question",
   nextLabel: "Submit",
   view: ({ claim, values, errors }) => {
@@ -1804,7 +1577,7 @@ const surveyPage: AfterPage = {
         <p>
           Answer the following question. Then, select <strong>Submit</strong> to complete your claim and receive your receipt number.
         </p>
-        <Question name="survey" label="Which PFL services are you aware of? Check all that apply:" required errors={errors}>
+        <Question name="survey" label="Which PFL services are you aware of? Check all that apply:" required errors={errors} stacked>
           <CheckGroup name="survey" options={DI_SURVEY} values={vals} />
         </Question>
       </>
@@ -1821,21 +1594,20 @@ const surveyPage: AfterPage = {
 
 const submittedPage: AfterPage = {
   key: "application-submitted",
+  aspx: "Confirmation.aspx",
   title: "Application Submitted",
+  action: (action) => (action === "viewApplication" ? "view-application" : undefined),
   view: ({ claim }) => (
-    <>
-      <div class="btn-row left">
-        <a class="btn" href={`/sdio/claim/${claim.id}/done/view-application`} id="view-application">
-          View Application
-        </a>
-      </div>
+    <div id="main_pnlConfirmation" class="confirmation">
+      <ButtonRow>
+        <Button id="cmdViewApplication" text="View Application" />
+      </ButtonRow>
       <p>
-        You have submitted your part of the application. Your receipt number is <strong id="receipt-number">{claim.receiptNumber}</strong>.
+        You have submitted your part of the application. Your receipt number is <Label id="lblReceiptNumber">{claim.receiptNumber}</Label>.
       </p>
       <p>
         <strong>Important:</strong> Your licensed health professional must complete a medical certification before we can process your claim.
-      </p>
-      <p>
+        <br />
         It is your responsibility to make sure your health professional completes the medical certification. They can find your claim in SDI Online using your last
         name, date of birth, and one of the following:
       </p>
@@ -1844,11 +1616,7 @@ const submittedPage: AfterPage = {
         <li>Last 4 digits of your Social Security number</li>
       </ul>
       <p>
-        For more information, visit{" "}
-        <a href="/static/info/not-simulated" target="_blank" rel="noopener">
-          Disability Insurance Claim Process
-        </a>
-        .
+        For more information, visit <ExternalLink url="https://edd.ca.gov/en/disability/how_to_file_a_di_claim_in_sdi_online/">Disability Insurance Claim Process</ExternalLink>.
       </p>
       <h2>Determining Your Eligibility</h2>
       <p>After we receive your completed claim, including the medical certification, you'll receive documents in the mail in about two weeks.</p>
@@ -1865,21 +1633,19 @@ const submittedPage: AfterPage = {
       <p>
         <strong>If we can't determine your eligibility</strong>, we may need to contact you, your employer, or your health professional for more information.
       </p>
-      <div class="btn-row left">
-        <a class="btn" href="/sdio/home" id="to-sdio-home">
-          SDI Online Home
-        </a>
-      </div>
-    </>
+    </div>
   ),
 };
 
 const viewApplicationPage: AfterPage = {
   key: "view-application",
+  aspx: "ViewApplication.aspx",
   title: "View Application",
+  action: (action) => (action === "back" ? "application-submitted" : undefined),
   view: ({ claim, profile }) => (
     <>
       <Kv
+        id="Claim"
         rows={[
           ["Receipt Number", claim.receiptNumber],
           ["Claim ID", claim.id],
@@ -1887,14 +1653,9 @@ const viewApplicationPage: AfterPage = {
         ]}
       />
       <ApplicationSummary app={claim.application as DiApplication} profile={profile} />
-      <div class="btn-row left">
-        <a class="btn" href={`/sdio/claim/${claim.id}/done/application-submitted`}>
-          Back
-        </a>
-        <a class="btn" href="/sdio/home">
-          SDI Online Home
-        </a>
-      </div>
+      <ButtonRow>
+        <Button id="cmdBack" text="Back" />
+      </ButtonRow>
     </>
   ),
 };
@@ -1905,6 +1666,7 @@ const viewApplicationPage: AfterPage = {
 
 export const diFlow: WizardFlow<DiApplication> = {
   kind: "DI",
+  folder: "InitialClaim",
   owns: (app): app is DiApplication => app.kind === "DI",
   stepStyle: "count",
   steps: [

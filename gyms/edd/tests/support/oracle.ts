@@ -11,6 +11,8 @@ import type { DiPlan } from "../../src/scenarios/di.ts";
 import type { BondingPlan } from "../../src/scenarios/pfl.ts";
 import type { Persona } from "../../src/scenarios/kit.ts";
 import { DOCTOR, TEST_BANK } from "../../src/scenarios/people.ts";
+import { diFlow } from "../../src/sites/di.tsx";
+import { newMotherFlow, pflFlow } from "../../src/sites/pfl.tsx";
 import { codeFrom, lastMail, type TestBrowser, type Trial } from "./browser.ts";
 
 export const us = (date: CalDate): string => {
@@ -24,6 +26,49 @@ export const SDI_ONLINE = 'button[name="sdi_claimant"]';
 export function expectPath(b: TestBrowser, match: RegExp | string, what = ""): void {
   const ok = typeof match === "string" ? b.path.endsWith(match) : match.test(b.path);
   if (!ok || b.status >= 400) throw new Error(`${what || "step"}: expected ${match}, got\n${b.describe()}`);
+}
+
+const FLOWS = [diFlow, pflFlow, newMotherFlow];
+
+/**
+ * The gym's name for the application page the browser is on ("employer-details"
+ * for `/DIAE/Pages/ExternalUser/InitialClaim/AddNewEmployer.aspx`), or "" on any
+ * other page. The names come from the flow definitions, so tests need not
+ * repeat the table of `.aspx` addresses.
+ */
+export function pageKey(b: TestBrowser): string {
+  // The direct deposit page is served apart from SDI Online, with no flow in its address.
+  const hosted = /^\/moneynetwork\/([^/]+)$/.exec(b.path);
+  if (hosted) {
+    for (const flow of FLOWS) {
+      const found = flow.pages.find((p) => p.hosted && p.aspx === hosted[1]);
+      if (found) return found.key;
+    }
+    return "";
+  }
+  const m = /^\/DIAE\/Pages\/ExternalUser\/(?:([^/]+)\/)?([^/]+\.aspx)$/.exec(b.path);
+  if (!m) return "";
+  for (const flow of FLOWS) {
+    // A page with no folder in its address (the survey) belongs to whichever application is open.
+    const found = m[1] === undefined ? flow.after.find((p) => p.root && p.aspx === m[2]) : flow.folder === m[1] ? [...flow.pages, ...flow.after].find((p) => p.aspx === m[2] && !("root" in p && p.root)) : undefined;
+    if (found) return found.key;
+  }
+  return "";
+}
+
+/** Address of an application page, by its key in the page code. */
+export function pageUrl(key: string, flow: (typeof FLOWS)[number] = diFlow): string {
+  const page = [...flow.pages, ...flow.after].find((p) => p.key === key);
+  if (!page) throw new Error(`no application page "${key}" in ${flow.folder}`);
+  if ("hosted" in page && page.hosted) return `/moneynetwork/${page.aspx}`;
+  if ("root" in page && page.root) return `/DIAE/Pages/ExternalUser/${page.aspx}`;
+  return `/DIAE/Pages/ExternalUser/${flow.folder}/${page.aspx}`;
+}
+
+export function expectPage(b: TestBrowser, key: RegExp | string, what = ""): void {
+  const at = pageKey(b);
+  const ok = typeof key === "string" ? at === key : key.test(at);
+  if (!ok || b.status >= 400) throw new Error(`${what || "step"}: expected application page ${key}, got "${at}"\n${b.describe()}`);
 }
 
 /**
@@ -196,35 +241,36 @@ export async function diEligibility(b: TestBrowser, plan: DiPlan, over: Record<s
 
 export async function diEmployers(b: TestBrowser, plan: DiPlan): Promise<void> {
   for (const [i, employer] of plan.employers.entries()) {
-    expectPath(b, "/employer-information", "employer list");
-    await b.submit({}, { action: "add" });
-    expectPath(b, "/employer-search", "employer search");
+    expectPage(b, "employer-information", "employer list");
+    await b.submit({}, { action: "addEmployer" });
+    expectPage(b, "employer-search", "employer search");
     const last = i === plan.employers.length - 1;
     if (employer.employerId) {
       await b.submit({ employerName: employer.name.split(" ").slice(0, 2).join(" ") }, { action: "search" });
-      await b.submit({}, { action: `select:${employer.employerId}` });
-      expectPath(b, "/employer-details", "employer picked");
+      // Pick the employer from the results by its name, as a person would.
+      await b.click(employer.name);
+      expectPage(b, "employer-details", "employer picked");
       await b.submit({ phone: employer.phone ?? "", lastDayWorked: us(employer.lastDayWorked), anotherEmployer: last ? "N" : "Y" });
     } else {
       await b.submit({ employerName: employer.name }, { action: "search" });
-      await b.submit({}, { action: "notfound" });
-      expectPath(b, "/employer-details", "employer not found");
+      await b.submit({}, { action: "employerNotFound" });
+      expectPage(b, "employer-details", "employer not found");
       const [street = "", city = "", stateZip = ""] = (employer.address ?? "").split(", ");
       const [state = "CA", zip = ""] = stateZip.split(" ");
       await b.submit({ employerName: employer.name, addressType: "US", line1: street, city, state, zip, phone: employer.phone ?? "", lastDayWorked: us(employer.lastDayWorked), anotherEmployer: last ? "N" : "Y" });
-      if (b.path.endsWith("/address-validation")) await b.submit({}, { action: "next" });
+      if (pageKey(b) === "address-validation") await b.submit({}, { action: "yes" });
     }
-    if (!last && b.path.endsWith("/employer-search")) await b.submit({}, { action: "back" });
+    if (!last && pageKey(b) === "employer-search") await b.submit({}, { action: "back" });
   }
-  expectPath(b, "/employer-information", "employers done");
+  expectPage(b, "employer-information", "employers done");
   await b.submit({});
 }
 
 export async function diPayment(b: TestBrowser, plan: Pick<DiPlan, "payment">): Promise<void> {
-  expectPath(b, /payment|bank/, "payment options");
+  expectPage(b, /payment|bank/, "payment options");
   if (plan.payment === "direct_deposit") {
-    if (!/bank/.test(b.path)) await b.submit({ paymentOption: "direct_deposit" });
-    expectPath(b, /bank/, "bank page");
+    if (!/bank/.test(pageKey(b))) await b.submit({ paymentOption: "direct_deposit" });
+    expectPage(b, /bank/, "bank page");
     await b.submit({ routingNumber: TEST_BANK.routingNumber, accountNumber: TEST_BANK.accountNumber, confirmAccountNumber: TEST_BANK.accountNumber, accountType: TEST_BANK.accountType, termsAccepted: true });
   } else if (plan.payment === "debit_card") {
     await b.submit({ paymentOption: "debit_card", debitDisclosure: true });
@@ -237,8 +283,8 @@ export async function diPayment(b: TestBrowser, plan: Pick<DiPlan, "payment">): 
 export async function finishDi(t: Trial, plan: DiPlan): Promise<Claim> {
   const b = t.browser;
   const before = new Set(t.ep.state.claims.map((c) => c.id));
-  if (b.path.endsWith("/application-instructions")) await b.submit({});
-  if (b.path.endsWith("/personal-information")) {
+  if (pageKey(b) === "application-instructions") await b.submit({});
+  if (pageKey(b) === "personal-information") {
     const names: Record<string, string> = {};
     plan.otherLastNames.forEach((name, i) => {
       names[`otherFirstName${i + 1}`] = "Maya";
@@ -246,12 +292,12 @@ export async function finishDi(t: Trial, plan: DiPlan): Promise<Claim> {
     });
     await b.submit(names);
   }
-  if (b.path.endsWith("/eligibility")) await diEligibility(b, plan);
-  if (b.path.endsWith("/employer-information")) await diEmployers(b, plan);
-  if (b.path.endsWith("/additional-information")) await b.submit({});
-  if (/payment-options$|banking-information$/.test(b.path)) await diPayment(b, plan);
-  if (b.path.endsWith("/medical-authorization")) await b.submit({ healthProfessionalName: DOCTOR.name, hipaaAgreed: true });
-  expectPath(b, "/declaration", "declaration");
+  if (pageKey(b) === "eligibility") await diEligibility(b, plan);
+  if (pageKey(b) === "employer-information") await diEmployers(b, plan);
+  if (pageKey(b) === "additional-information") await b.submit({});
+  if (/payment-options$|banking-information$/.test(pageKey(b))) await diPayment(b, plan);
+  if (pageKey(b) === "medical-authorization") await b.submit({ healthProfessionalName: DOCTOR.name, hipaaAgreed: true });
+  expectPage(b, "declaration", "declaration");
   await b.submit({ declarationAgreed: true });
   return afterSubmit(t, before);
 }
@@ -259,10 +305,10 @@ export async function finishDi(t: Trial, plan: DiPlan): Promise<Claim> {
 /** Survey, confirmation page, and the claim that was created. */
 export async function afterSubmit(t: Trial, before: Set<string>): Promise<Claim> {
   const b = t.browser;
-  expectPath(b, "/done/survey", "survey after submit");
-  const box = b.doc.querySelector('input[name="survey"]');
+  expectPage(b, "survey", "survey after submit");
+  const box = b.doc.querySelectorAll('input[type="checkbox"]').find((e) => /\$cblValue\$\d+$/.test(e.getAttribute("name") ?? ""));
   await b.submit({ survey: [box?.getAttribute("value") ?? ""] });
-  expectPath(b, /\/done\//, "confirmation");
+  expectPage(b, "application-submitted", "confirmation");
   const claim = t.ep.state.claims.find((c) => !before.has(c.id));
   if (!claim) throw new Error("no claim was created");
   if (!b.text("main").includes(claim.receiptNumber)) throw new Error(`the confirmation page does not show receipt number ${claim.receiptNumber}\n${b.text("main")}`);
@@ -271,7 +317,7 @@ export async function afterSubmit(t: Trial, before: Set<string>): Promise<Claim>
 
 export async function fileDi(t: Trial, plan: DiPlan): Promise<Claim> {
   await startDi(t);
-  expectPath(t.browser, "/application-instructions", "new DI application");
+  expectPage(t.browser, "application-instructions", "new DI application");
   return finishDi(t, plan);
 }
 
@@ -342,6 +388,19 @@ export async function startPfl(t: Trial): Promise<void> {
   await b.submit({}, { form: 'form[action="/sdio/apply/pfl-bonding"]' });
 }
 
+/** The PFL survey (one answer), the Confirmation page, and the claim that was created. */
+export async function afterPflSubmit(t: Trial, before: Set<string>): Promise<Claim> {
+  const b = t.browser;
+  expectPage(b, "survey", "survey after submit");
+  const first = b.doc.querySelectorAll('input[type="radio"]').find((e) => /\$rblValue$/.test(e.getAttribute("name") ?? ""));
+  await b.submit({ survey: first?.getAttribute("value") ?? "" });
+  expectPage(b, "confirmation", "confirmation");
+  const claim = t.ep.state.claims.find((c) => !before.has(c.id));
+  if (!claim) throw new Error("no claim was created");
+  if (!b.text("main").includes(claim.receiptNumber)) throw new Error(`the confirmation page does not show receipt number ${claim.receiptNumber}\n${b.text("main")}`);
+  return claim;
+}
+
 export const PLACEMENT_WORKER = { placementWorkerName: "Marcus Bell", placementWorkerEmail: "marcus.bell@example.org", placementWorkerPhone: "4155550121" };
 
 /** File a fresh bonding claim (DE 2501F) from SDI Online Home through to the confirmation page. */
@@ -349,28 +408,30 @@ export async function filePfl(t: Trial, plan: BondingPlan, proofType: string): P
   const b = t.browser;
   const before = new Set(t.ep.state.claims.map((c) => c.id));
   await startPfl(t);
-  expectPath(b, "/prescreen", "new PFL application");
+  expectPage(b, "prescreen", "new PFL application");
   await b.submit({ motherBonding: "N", receivedPregnancyDi: "N" });
-  expectPath(b, "/before-you-start", "prescreen");
+  expectPage(b, "before-you-start", "prescreen");
   await b.submit({});
   await b.submit({ eSignature: true });
-  expectPath(b, "/personal", "instructions");
+  expectPage(b, "personal", "instructions");
   await b.submit({});
-  expectPath(b, "/employment", "personal");
+  expectPage(b, "employment", "personal");
   const employment = { occupation: plan.occupation, stateGovWorker: "N", shareWithEmployer: "Y", moreThanOneEmployer: "N", whyStopped: "bond" };
-  await b.submit(employment, { action: "add-employer" });
-  expectPath(b, "/employer-search", "add employer");
+  await b.submit(employment, { action: "addEmployer" });
+  expectPage(b, "employer-search", "add employer");
   await b.submit({ employerSearch: plan.employer.name.split(" ").slice(0, 2).join(" ") }, { action: "search" });
-  await b.submit({}, { action: `pick:${plan.employer.employerId}` });
-  expectPath(b, "/employer-details", "employer picked");
+  // Pick the employer from the results by its name, as a person would.
+  await b.click(plan.employer.name);
+  expectPage(b, "employer-details", "employer picked");
   await b.submit({ employerPhone: plan.employer.phone, employerLastDayWorked: us(plan.lastDayWorked) });
-  if (b.path.endsWith("/employer-address")) await b.submit({}, { action: "yes" });
-  expectPath(b, "/employment", "employer saved");
+  if (pageKey(b) === "employer-address") await b.submit({}, { action: "yes" });
+  expectPage(b, "employment", "employer saved");
   await b.submit(employment);
-  expectPath(b, "/additional", "employment");
+  expectPage(b, "additional", "employment");
   await b.submit({ lastDayWorked: us(plan.lastDayWorked), leaveStart: us(plan.leaveStart), claimMaxWeeks: "Y", workWhileOnLeave: "N", custody: "N", workersComp: "N" });
-  expectPath(b, "/certification", "additional questions");
+  expectPage(b, "certification", "additional questions");
   if (plan.bondingType === "foster") {
+    // Choosing Foster Child redraws the page with the placement worker questions.
     await b.submit({ relationship: "foster", placementDate: us(plan.placementDate!), ...PLACEMENT_WORKER });
   } else {
     await b.submit({
@@ -384,12 +445,12 @@ export async function filePfl(t: Trial, plan: BondingPlan, proofType: string): P
       childAddressDifferent: "N",
     });
   }
-  expectPath(b, "/proof", "certification");
+  expectPage(b, "proof", "certification");
   await b.submit({ proofType });
   await diPayment(b, plan);
-  expectPath(b, "/declaration", "payment");
+  expectPage(b, "declaration", "payment");
   await b.submit({ bondingCertificationAgreed: true, declarationAgreed: true });
-  return afterSubmit(t, before);
+  return afterPflSubmit(t, before);
 }
 
 /** One of the files the user handed over, as a browser File. */
@@ -416,21 +477,22 @@ export async function fileNewMother(t: Trial, baby: { firstName: string; lastNam
   await openInbox(t, /DE 2501FP/);
   await b.click("#link-to-form");
   await b.click("#start-de2501fp");
-  expectPath(b, "/prescreen", "new mother form");
+  expectPage(b, "prescreen", "new mother form");
   await b.submit({ motherBonding: "Y", receivedPregnancyDi: "Y" });
+  expectPage(b, "before-you-start", "prescreen");
   await b.submit({});
   await b.submit({ eSignature: true });
-  expectPath(b, "/initial", "instructions");
+  expectPage(b, "initial", "instructions");
   await b.submit({ addressDifferent: "N", stoppedClaimingDi: "Y" });
-  expectPath(b, "/di-claim", "initial questions");
+  expectPage(b, "di-claim", "initial questions");
   await b.submit({});
-  expectPath(b, "/claim-info", "DI claim information");
+  expectPage(b, "claim-info", "DI claim information");
   await b.submit({ childFirstName: baby.firstName, childLastName: baby.lastName, childGender: baby.gender, lastDayWorked: us(lastDayWorked), startDayAfterDi: "Y", claimMaxWeeks: "Y", workWhileOnLeave: "N", payFromEmployer: "N", moreThanOneEmployer: "N", workersComp: "N" });
-  expectPath(b, "/payment", "claim information");
+  expectPage(b, "payment", "claim information");
   await diPayment(b, { payment: "direct_deposit" });
-  expectPath(b, "/declaration", "payment");
+  expectPage(b, "declaration", "payment");
   await b.submit({ declarationAgreed: true });
-  return afterSubmit(t, before);
+  return afterPflSubmit(t, before);
 }
 
 export type { BondingPlan };

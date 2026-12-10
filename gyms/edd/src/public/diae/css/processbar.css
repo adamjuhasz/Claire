@@ -1,0 +1,134 @@
+/*
+ * Stand-in for EDD's own `processbar.css`: the row of numbered steps at the top
+ * of every application page.
+ *
+ * The live file is not public and no web archive holds a copy. Shape, sizes
+ * and colours were measured from EDD's November 2026 SDI Online tutorial
+ * screenshots (a 1280px wide page). The class names are the gym's.
+ */
+
+.processbar {
+  margin: 0 0 19px;
+}
+
+.processbar-steps {
+  background: #d4d4d4;
+  display: flex;
+  height: 69px;
+  list-style: none;
+  margin: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.processbar-step {
+  align-items: center;
+  background: #d4d4d4;
+  color: #555;
+  display: flex;
+  flex: 1 1 auto;
+  font-size: 16px;
+  line-height: 1.2;
+  margin: 0;
+  padding: 0 60px 0 30px;
+  position: relative;
+}
+
+.processbar-step:first-child {
+  padding-left: 22px;
+}
+
+.processbar-step:last-child {
+  padding-right: 40px;
+}
+
+/* The arrow head: a square turned on its corner and squeezed, with a white edge. */
+.processbar-step::after {
+  background: inherit;
+  border-right: 5px solid #fff;
+  border-top: 5px solid #fff;
+  content: "";
+  height: 49px;
+  position: absolute;
+  right: -25px;
+  top: 50%;
+  transform: translateY(-50%) scaleX(0.56) rotate(45deg);
+  width: 49px;
+  z-index: 1;
+}
+
+.processbar-step:last-child::after {
+  display: none;
+}
+
+.processbar-step.active {
+  background: #214d7c;
+  color: #fff;
+}
+
+.processbar-number {
+  background: #fff;
+  border-radius: 50%;
+  color: #555;
+  flex: 0 0 28px;
+  font-size: 14px;
+  height: 28px;
+  line-height: 28px;
+  margin-right: 10px;
+  position: relative;
+  text-align: center;
+  z-index: 2;
+}
+
+/* The tick of a finished step, drawn thick as in the tutorial pictures. */
+.processbar-step.completed .processbar-number .ca-gov-icon-check-mark {
+  border-bottom: 4px solid #097b19;
+  border-right: 4px solid #097b19;
+  display: block;
+  height: 14px;
+  left: 10px;
+  position: absolute;
+  top: 5px;
+  transform: rotate(40deg);
+  width: 8px;
+}
+
+.processbar-step.completed .processbar-number .ca-gov-icon-check-mark::before {
+  content: none;
+}
+
+.processbar-text {
+  position: relative;
+  z-index: 2;
+}
+
+.main-content p.processbar-status {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 0 0 12px;
+}
+
+/* A page with no "Indicates Required Field" line keeps the room that line would take. */
+.processbar-status + :not(.required-note) {
+  margin-top: 38px;
+}
+
+@media (max-width: 767px) {
+  .processbar-steps {
+    height: auto;
+  }
+
+  .processbar-step {
+    display: none;
+    padding: 14px 16px;
+  }
+
+  .processbar-step.active {
+    display: flex;
+  }
+
+  .processbar-step::after {
+    display: none;
+  }
+}

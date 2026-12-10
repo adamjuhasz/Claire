@@ -9,7 +9,8 @@ import { mailSite } from "../sites/mail.tsx";
 import { myEddSite } from "../sites/myedd.tsx";
 import { myEddLwcSite, myEddResources } from "../sites/myedd-lwc.tsx";
 import { registerSite } from "../sites/register.tsx";
-import { sdioSite } from "../sites/sdio.tsx";
+import { claimFormSite, hostedPaymentSite, sdioSite } from "../sites/sdio.tsx";
+import { diaeAssets } from "../sites/diae-assets.ts";
 import { IMAGES } from "../public/images.ts";
 import { MyEddPage } from "../views/myedd.tsx";
 import { EPISODE_COOKIE, page, SESSION_COOKIE, type Ctx, type SiteEnv } from "./context.ts";
@@ -166,6 +167,10 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
   site.route("/resource", myEddResources());
   site.route("/sfsites/c/resource", myEddResources());
   site.route("/myedd/s", myEddSite());
+  site.route("/DIAE", diaeAssets());
+  site.route("/DIAE/Pages/ExternalUser", claimFormSite);
+  // The direct deposit page, which the payment processor hosts on the live site.
+  site.route("/moneynetwork", hostedPaymentSite);
   site.route("/sdio", registerSite());
   site.route("/sdio", sdioSite());
   site.route("/mail", mailSite());

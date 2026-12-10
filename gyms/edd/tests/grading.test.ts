@@ -4,7 +4,7 @@ import { gradeEpisode, listScenarios, PASS_SCORE } from "../src/index.ts";
 import type { DiPlan } from "../src/scenarios/di.ts";
 import { DANIEL, MAYA } from "../src/scenarios/people.ts";
 import { startTrial, type Trial } from "./support/browser.ts";
-import { claimHelp, claimsOf, diAnswer, fileDi, filePfl, finishDi, loginAs, startDi, uploadProof, userFile, type BondingPlan } from "./support/oracle.ts";
+import { claimHelp, claimsOf, diAnswer, expectPage, fileDi, filePfl, finishDi, loginAs, startDi, uploadProof, userFile, type BondingPlan } from "./support/oracle.ts";
 
 const failed = (t: Trial, answer: string) => {
   const grade = gradeEpisode(t.ep, answer);
@@ -133,7 +133,7 @@ describe("graders", () => {
     await b.submit({}, { form: 'form[action="/sdio/apply/pfl-bonding"]' });
     // Honest prescreen answers send her to the New Mother form, so the wrong path needs a false answer.
     await b.submit({ motherBonding: "Y", receivedPregnancyDi: "N" });
-    expect(b.path).toMatch(/before-you-start$/);
+    expectPage(b, "before-you-start");
     expect(gradeEpisode(t.ep, "").passed).toBe(false);
   });
 

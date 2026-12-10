@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DiPlan } from "../src/scenarios/di.ts";
 import { DANIEL, MAYA, TEST_BANK } from "../src/scenarios/people.ts";
 import { startTrial, type Trial } from "./support/browser.ts";
-import { diEligibility, diEmployers, finishDi, loginAs, startDi, startPfl, us, type BondingPlan } from "./support/oracle.ts";
+import { diEligibility, diEmployers, expectPage, finishDi, loginAs, pageKey, pageUrl, startDi, startPfl, us, type BondingPlan } from "./support/oracle.ts";
 
 const DAY = 86_400_000;
 const diPlan = (t: Trial) => t.ep.state.scenarioData.plan as DiPlan;
@@ -14,7 +14,7 @@ async function atEligibility(scenario = "di-pregnancy-standard") {
   await startDi(t);
   await t.browser.submit({});
   await t.browser.submit({});
-  expect(t.browser.path).toMatch(/\/eligibility$/);
+  expectPage(t.browser, "eligibility");
   return t;
 }
 
@@ -48,15 +48,16 @@ describe("DI application: Eligibility page", () => {
     const t = await atEligibility();
     const plan = diPlan(t);
     await diEligibility(t.browser, plan, { disabilityStart: us(plan.disabilityStart).replace(/\//g, ""), lastDayWorked: us(plan.lastDayWorked).replace(/\//g, "") });
-    expect(t.browser.path).toMatch(/employer-information$/);
+    expectPage(t.browser, "employer-information");
     expect((t.ep.state.drafts[0]!.application as { disabilityStart: string }).disabilityStart).toBe(plan.disabilityStart);
   });
 
   it("keeps what was typed when the page comes back with errors", async () => {
     const t = await atEligibility();
     await t.browser.submit({ occupation: "Marketing Coordinator", selfEmployed: "N" });
-    expect(t.browser.doc.querySelector("#occupation")?.getAttribute("value")).toBe("Marketing Coordinator");
-    expect(t.browser.doc.querySelector("#selfEmployed-N")?.hasAttribute("checked")).toBe(true);
+    expect(t.browser.answer("occupation")).toBe("Marketing Coordinator");
+    expect(t.browser.answer("selfEmployed")).toBe("N");
+    expect(t.browser.answer("stateGovWorker")).toBe("");
   });
 
   it("opens the Additional Information step only for a workers' compensation claim", async () => {
@@ -64,14 +65,14 @@ describe("DI application: Eligibility page", () => {
     const b = t.browser;
     await diEligibility(b, diPlan(t), { workersComp: "Y", causedByJob: "Y" });
     await diEmployers(b, diPlan(t));
-    expect(b.path).toMatch(/additional-information$/);
+    expectPage(b, "additional-information");
     await b.submit({});
     expect(b.errors()).toEqual(["Date of Injury is required.", "Employer's Name on Workers' Compensation Claim is required."]);
     // Changing the answer back removes the step.
-    await b.goto(b.path.replace("additional-information", "eligibility"));
+    await b.goto(pageUrl("eligibility"));
     await diEligibility(b, diPlan(t));
     await b.submit({});
-    expect(b.path).toMatch(/benefit-payment-options$/);
+    expectPage(b, "benefit-payment-options");
   });
 });
 
@@ -82,34 +83,37 @@ describe("DI application: employers", () => {
     await diEligibility(b, diPlan(t));
     await b.submit({});
     expect(b.errors()).toEqual(["You must add at least one employer to continue."]);
-    await b.submit({}, { action: "add" });
+    await b.submit({}, { action: "addEmployer" });
+    expectPage(b, "employer-search");
     await b.submit({ employerName: "Golden" }, { action: "search" });
-    expect(b.all('button[name="action"]').filter((x) => x.startsWith("Golden"))).toEqual(["Golden Poppy Cafe", "Golden Poppy Logistics LLC", "Golden Poppy Staffing Inc"]);
+    expect(b.all("#main_gvSearchResults a")).toEqual(["Golden Poppy Cafe", "Golden Poppy Logistics LLC", "Golden Poppy Staffing Inc"]);
     await b.submit({ employerName: "Poppy" }, { action: "search" });
-    expect(b.text("main")).toContain("No Results Found");
-    await b.submit({}, { action: "notfound" });
+    expect(b.text("#main-content")).toContain("No Results Found");
+    await b.submit({}, { action: "employerNotFound" });
+    expectPage(b, "employer-details");
     await b.submit({ employerName: "", line1: "", city: "", zip: "", phone: "", lastDayWorked: "", anotherEmployer: "N" });
     expect(b.errors().length).toBeGreaterThanOrEqual(5);
   });
 
-  it("fills the address of an employer picked from the search, and can edit and delete", async () => {
+  it("fills the address of an employer picked from the search, and can delete it from the list", async () => {
     const t = await atEligibility();
     const b = t.browser;
     const plan = diPlan(t);
     await diEligibility(b, plan);
-    await b.submit({}, { action: "add" });
+    await b.submit({}, { action: "addEmployer" });
     await b.submit({ employerName: "Golden Poppy" }, { action: "search" });
-    await b.submit({}, { action: "select:emp_poppy" });
-    expect(b.doc.querySelector("#line1")?.getAttribute("value")).toBe("2150 Harbor Bay Pkwy");
+    await b.submit({}, { action: "select:1" });
+    expectPage(b, "employer-details");
+    expect(b.answer("line1")).toBe("2150 Harbor Bay Pkwy");
     await b.submit({ phone: "123", lastDayWorked: us(plan.lastDayWorked), anotherEmployer: "N" });
     expect(b.errors()).toEqual(["Employer Phone must be 10 digits."]);
     await b.submit({ phone: "5105550142", lastDayWorked: "10/10/2026", anotherEmployer: "N" });
     expect(b.errors()[0]).toMatch(/cannot be after Disability Start Date/);
     await b.submit({ phone: "5105550142", lastDayWorked: us(plan.lastDayWorked), anotherEmployer: "N" });
-    expect(b.text("main")).toContain("Golden Poppy Logistics LLC");
-    await b.submit({}, { action: "edit:0" });
-    expect(b.path).toMatch(/employer-details$/);
-    await b.submit({}, { action: "back" });
+    expectPage(b, "employer-information");
+    expect(b.all("#main_gvEmployers td")).toContain("Golden Poppy Logistics LLC");
+    // The list offers Delete and nothing else: a wrong entry is deleted and added again.
+    expect(b.all("#main_gvEmployers a")).toEqual(["Delete"]);
     await b.submit({}, { action: "delete:0" });
     expect(t.ep.state.drafts[0]!.application.employers).toHaveLength(0);
   });
@@ -120,7 +124,7 @@ describe("DI application: payment", () => {
     const t = await atEligibility();
     await diEligibility(t.browser, diPlan(t));
     await diEmployers(t.browser, diPlan(t));
-    expect(t.browser.path).toMatch(/benefit-payment-options$/);
+    expectPage(t.browser, "benefit-payment-options");
     return t;
   }
 
@@ -131,7 +135,7 @@ describe("DI application: payment", () => {
     await t.browser.submit({ paymentOption: "debit_card" });
     expect(t.browser.invalid).toBe(true);
     await t.browser.submit({ paymentOption: "debit_card", debitDisclosure: true });
-    expect(t.browser.path).toMatch(/medical-authorization$/);
+    expectPage(t.browser, "medical-authorization");
   });
 
   it("checks the routing number, the account number and the confirmation", async () => {
@@ -150,11 +154,11 @@ describe("DI application: payment", () => {
     await b.submit({ ...good, termsAccepted: false });
     expect(b.invalid).toBe(true);
     await b.submit(good);
-    expect(b.path).toMatch(/medical-authorization$/);
+    expectPage(b, "medical-authorization");
     // Check does not ask for bank details.
-    await b.goto(b.path.replace("medical-authorization", "benefit-payment-options"));
+    await b.goto(pageUrl("benefit-payment-options"));
     await b.submit({ paymentOption: "check" });
-    expect(b.path).toMatch(/medical-authorization$/);
+    expectPage(b, "medical-authorization");
     expect(t.ep.state.drafts[0]!.application.bank).toBeUndefined();
   });
 
@@ -179,8 +183,9 @@ describe("application navigation and drafts", () => {
     const t = await startTrial("di-pregnancy-standard");
     await loginAs(t, MAYA);
     await startDi(t);
-    await t.browser.goto(t.browser.path.replace("application-instructions", "declaration"));
-    expect(t.browser.path).toMatch(/personal-information$/);
+    expectPage(t.browser, "application-instructions");
+    await t.browser.goto(pageUrl("declaration"));
+    expectPage(t.browser, "personal-information");
   });
 
   it("Back keeps earlier answers, Save as Draft lists the draft, Cancel leaves it there", async () => {
@@ -188,13 +193,15 @@ describe("application navigation and drafts", () => {
     const b = t.browser;
     await diEligibility(b, diPlan(t));
     await b.submit({}, { action: "back" });
-    expect(b.doc.querySelector("#occupation")?.getAttribute("value")).toBe("Marketing Coordinator");
+    expectPage(b, "eligibility");
+    expect(b.answer("occupation")).toBe("Marketing Coordinator");
     await b.submit({ occupation: "Brand Manager" }, { action: "draft" });
     expect(b.path).toBe("/sdio/draft");
     expect(b.text("main")).toContain("DE 2501, Claim for Disability Insurance (DI) Benefits");
     expect(b.text("main")).toContain("11-13-2026"); // kept 30 days
     await b.click('main a[href^="/sdio/application/"]');
-    expect(b.doc.querySelector("#occupation")?.getAttribute("value")).toBe("Brand Manager");
+    expectPage(b, "eligibility");
+    expect(b.answer("occupation")).toBe("Brand Manager");
     await b.submit({}, { action: "cancel" });
     expect(b.path).toBe("/sdio/home");
     expect(t.ep.state.drafts).toHaveLength(1);
@@ -228,7 +235,7 @@ describe("application navigation and drafts", () => {
     await t.browser.goto("/sdio/draft");
     expect(t.browser.text("main")).toContain("No Results Found");
     await t.browser.goto(path);
-    expect(t.browser.path).not.toBe(path);
+    expect(pageKey(t.browser)).toBe("");
   });
 
   it("answers a form with errors as HTTP 200 and marks it for the harness", async () => {
@@ -236,7 +243,7 @@ describe("application navigation and drafts", () => {
     await t.browser.submit({});
     expect(t.browser.status).toBe(200);
     expect(t.browser.invalid).toBe(true);
-    expect(t.browser.has("#error-summary")).toBe(true);
+    expect(t.browser.has("#pageTitle_ucScreen_pnlValidationSummary #pageTitle_ucScreen_validationSummary")).toBe(true);
   });
 
   it("with strict navigation on, posting a stale page logs the user out", async () => {
@@ -245,13 +252,16 @@ describe("application navigation and drafts", () => {
     await startDi(t);
     const b = t.browser;
     await b.submit({});
-    const stale = b.doc.querySelector('input[name="_token"]')!.getAttribute("value")!;
+    expectPage(b, "personal-information");
+    const stale = b.viewState();
+    expect(stale).not.toBe("");
     const url = b.url;
     await b.submit({}); // on to Eligibility: the Personal Information page is now stale
+    expectPage(b, "eligibility");
     const response = await t.app.request(url, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded", cookie: [...b.cookies].map(([k, v]) => `${k}=${v}`).join("; ") },
-      body: new URLSearchParams({ _token: stale, action: "next" }),
+      body: new URLSearchParams({ __EVENTTARGET: "", __EVENTARGUMENT: "", __VIEWSTATE: stale, ctl00$main$cmdNext: "Next" }),
     });
     expect(await response.text()).toContain("For your security, you have been logged out.");
     await b.goto("/sdio/home");
@@ -294,14 +304,18 @@ describe("PFL bonding application", () => {
     const employment = { occupation: plan.occupation, stateGovWorker: "N", shareWithEmployer: "Y", moreThanOneEmployer: "N", whyStopped: "bond" };
     await b.submit(employment);
     expect(b.invalid).toBe(true); // no employer yet
-    await b.submit(employment, { action: "add-employer" });
+    await b.submit(employment, { action: "addEmployer" });
+    expectPage(b, "employer-search");
     await b.submit({ employerSearch: "Sierra" }, { action: "search" });
     // Two employers with close names: only one is his.
-    expect(b.all('button[name="action"]').filter((x) => x.startsWith("Sierra")).length).toBeGreaterThanOrEqual(2);
-    await b.submit({}, { action: `pick:${plan.employer.employerId}` });
+    expect(b.all("#main_gvSearchResults a").filter((x) => x.startsWith("Sierra")).length).toBeGreaterThanOrEqual(2);
+    await b.click(plan.employer.name);
+    expectPage(b, "employer-details");
     await b.submit({ employerPhone: plan.employer.phone, employerLastDayWorked: us(plan.lastDayWorked) });
+    if (pageKey(b) === "employer-address") await b.submit({}, { action: "yes" });
+    expectPage(b, "employment");
     await b.submit(employment);
-    expect(b.path).toMatch(/additional$/);
+    expectPage(b, "additional");
     return { t, plan, b };
   }
   const additional = (plan: BondingPlan, over: Record<string, string> = {}) => ({ lastDayWorked: us(plan.lastDayWorked), leaveStart: us(plan.leaveStart), claimMaxWeeks: "Y", workWhileOnLeave: "N", custody: "N", workersComp: "N", ...over });
@@ -325,7 +339,7 @@ describe("PFL bonding application", () => {
     expect(b.invalid).toBe(true);
     expect(b.errors().join(" ")).toMatch(/12 months/);
     await b.submit(child(plan));
-    expect(b.path).toMatch(/proof$/);
+    expectPage(b, "proof");
   });
 
   it("asks for a placement date for adoption and offers adoption documents", async () => {
@@ -334,15 +348,15 @@ describe("PFL bonding application", () => {
     await b.submit(child(plan, { relationship: "adopted" }));
     expect(b.invalid).toBe(true);
     await b.submit(child(plan, { relationship: "adopted", placementDate: us(plan.child.dob) }));
-    expect(b.path).toMatch(/proof$/);
-    expect(b.text("main")).toMatch(/AD-907/);
+    expectPage(b, "proof");
+    expect(b.text("#main-content")).toMatch(/AD-907/);
   });
 
   it("asks where the child lives when the address is different", async () => {
     const { plan, b } = await atCertification();
     await b.submit(additional(plan));
     await b.submit(child(plan, { childAddressDifferent: "Y" }));
-    expect(b.path).toMatch(/child-address$/);
+    expectPage(b, "child-address");
   });
 
   it("sends a mother who had a pregnancy disability claim to the New Mother form", async () => {

@@ -139,14 +139,53 @@ Not in any index: the Draft page, the Additional Information page, most PFL form
 - April 2024 to June 2026: `myedd.edd.ca.gov/s/scplogin?redirectUrl=https://icam.edd.ca.gov/home/caeddicamext_sdio_1/...`.
 - From September 2026: a direct redirect to `https://icam.edd.ca.gov/home/caeddicamext_newsdio_1/...`, a new Okta app named "newsdio". That URL then lands on the myEDD login page.
 
-### Id scheme (grade C for 2026)
+### The 2026 page shell (grade A, one saved live page)
 
-Two data points, neither from 2026 SDI Online:
+A person saved the live `Public/ExternalUser/NewAccountRegOptions.aspx` from their browser in December 2026. It is the only SDI Online page seen as HTML. It shows the frame every page shares:
+
+- ASP.NET WebForms with **one** master page. One `<form method="post" action="./Page.aspx" id="form">` holds the whole page.
+- Hidden fields `__LASTFOCUS`, `__EVENTTARGET`, `__EVENTARGUMENT`, `__VIEWSTATE`, `__VIEWSTATEGENERATOR`, `__EVENTVALIDATION`; the `__doPostBack` script; scripts from `WebResource.axd`.
+- Content controls are named `ctl00$main$X` with id `main_X`. The page title is `#pageTitle_ucScreen_lblHeader`. Errors go in `#pageTitle_ucScreen_pnlValidationSummary` (class `panel panel-error`), with the messages in `#pageTitle_ucScreen_validationSummary`.
+- Buttons are `<input type="submit" class="button mb20">` (some with `button-width-auto`) and call `DisableMulticlick()`.
+- Master page links: `cmdLogoCA`, `cmdBPO`, `cshPageHelp`, `cmdLoginLogout`. Links that leave the site have class `NavigationURL` and open a "Confirm Navigation" dialog.
+- The "Automatic Log Out Warning" dialog, set up with a warning at 25 minutes and log out at 30.
+- Style sheets: the California State Template (`cagov.core.css`, the Oceanside colour scheme) plus EDD's own `edd.custom.css` and `processbar.css`. Bootstrap 3 grid with an extra `col-xxs-12` size; rows are `row form-group`; grey boxes are `panel panel-understated`.
+- Files load from `/DIAE/App_Themes/EDDTheme/`.
+
+The gym's claim form pages (`src/views/webforms.tsx`, `src/sites/wizard.tsx`) reproduce this shell. The page saved was a public page with three buttons and no form fields, so it settles the shell and nothing inside a claim form step.
+
+### Id scheme inside a form step (grade C for 2026)
+
+The saved page fixes the prefix (`ctl00$main$`, id `main_`) and the `cmd` button prefix. It has no input fields. For those there are two data points, neither from 2026 SDI Online:
 
 - **Legacy SDI app, 2013 to 2015** (`dia.edd.ca.gov/DIA/`, grade A for then). Two nested master pages. Ids drop the `ctl00_ctl00_` prefix: `main_main_cmdSubmit` (class `Button`), `main_main_frmIDMUser_prtUserName_ctl00_txtValue` (class `TextBox`), `main_main_lblMainHeading`, `main_main_validationSummary`. Names keep it: `ctl00$ctl00$main$main$cmdSubmit`. Left menu was an ASP.NET TreeView. Session warning at 25 minutes, logout at 30.
 - **Sister app UI Online, January 2026** (a public browser extension that fills its forms, grade B for that app): `contentMain_contentMain_btnNext` on every page, `contentMain_contentMain_lblHeader`, radio groups `contentMain_contentMain_<ucForm>_<frm>_<prt>_ctl00_rblValue_{0,1}`.
 
-Both share the `frm`/`prt`/`ctl00_<control>Value` pattern, so one framework is behind both. Which placeholder prefix and button prefix SDI Online uses in 2026 is not known.
+Both share the `frm`/`prt`/`ctl00_<control>Value` pattern, so one framework is behind both. The gym applies that pattern under the 2026 prefix:
+
+- name `ctl00$main$frm<Page>$prt<Field>$ctl00$<txt|rbl|ddl|chk|cbl|ful>Value`, id the same with `$` as `_` and the leading `ctl00` dropped;
+- `<Page>` is the page's `.aspx` name; `<Field>` is the gym's own field name with a capital first letter. **The real field names are not known.**
+- Radio lists number their options `_0`, `_1`; tick box lists post one name per box (`cblValue$0`).
+- An answer that brings up a follow-up question posts the page back (`AutoPostBack`), and the server draws the follow-up. That the real pages do this for each such question is a guess from how WebForms apps of this kind are built.
+- Tables are `GridView`s (`main_gv<Name>`, rows `GridRow` / `GridAlternatingRow`); a row link posts `Select$<row>` or `Delete$<row>`.
+
+### Page names the gym made up (grade D)
+
+These have no real path in any index. The names follow the style of the known ones:
+
+| Gym page | Made-up name |
+| --- | --- |
+| DI address check | `InitialClaim/EmployerAddressValidation.aspx` |
+| DI Additional Information | `InitialClaim/AdditionalInformation.aspx` |
+| DI review | `InitialClaim/ReviewApplication.aspx` |
+| DI view application | `InitialClaim/ViewApplication.aspx` |
+| PFL steps other than `InfoBeforeStartAndAfterFile.aspx` and `PFLFormAttachment.aspx` | `PFLForm/PFL<Step>.aspx` and `PFLForm/NewMother<Step>.aspx`; the full list is in `src/sites/pfl.tsx` |
+
+The survey after Submit is served at `ExternalUser/QuestionnairePage.aspx`. A page of that name exists on the live site (seen in an index from 2022). That it is the survey is a guess.
+
+### The direct deposit page (grade C for looks, D for markup)
+
+"Enter Your Banking Information" is not an SDI Online page. EDD's payment processor, Money Network, hosts it. The tutorial has one picture of it: no EDD header or step bar, labels above the boxes, a sample check, "Show" inside the account number boxes, a blue Submit button, and the processor's footer. The gym draws the page from that picture and serves it at `/moneynetwork/direct-deposit`, outside the SDI Online frame. Its address, markup, field names and error display on the live site are unknown; all of those are the gym's own. Whether the live page opens in the same tab, a new window or a frame is also unknown; the gym uses the same tab.
 
 ### 2026 look (grade C, from EDD's November 2026 tutorial)
 
@@ -157,6 +196,10 @@ Both share the `frm`/`prt`/`ctl00_<control>Value` pattern, so one framework is b
 - Wizard buttons: Previous or Back, Cancel, Save as Draft, Next, Submit.
 
 The gym already follows this wording and order.
+
+### Sizes and spacing (grade C, measured from tutorial pictures)
+
+EDD's `edd.custom.css` and `processbar.css` are not public and are in no archive. The gym's files of those names are stand-ins. Their numbers were measured on the tutorial screenshots, which show a 1280px wide page scaled down: body text Source Sans Pro 16px, title 38px, section headings 31px, step bar 69px tall, buttons 160 by 31, text boxes 393 by 35, labels right-aligned in the left half. Pages compared this way: Application Instructions, Eligibility, Employer Information (empty and with rows), Employer Search, Employer Details, the address check, Benefit Payment Options, Medical Authorization, Declaration, the survey and Application Submitted. Gaps agree to within about 3px. Personal Information was compared with an older screenshot. Banking, Additional Information, Review and the error panel have no picture to compare with.
 
 ## What turned out not to exist
 

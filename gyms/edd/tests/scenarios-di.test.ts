@@ -3,7 +3,7 @@ import { gradeEpisode } from "../src/index.ts";
 import type { DiPlan } from "../src/scenarios/di.ts";
 import { MAYA, ROSA } from "../src/scenarios/people.ts";
 import { startTrial, type Trial } from "./support/browser.ts";
-import { changeAddress, claimHelp, claimsOf, createMyEddAccount, diAnswer, fileDi, finishDi, finishRegistration, login, loginAs, openInbox, registerSdio, resetPassword, startDi, us } from "./support/oracle.ts";
+import { changeAddress, claimHelp, claimsOf, createMyEddAccount, diAnswer, expectPage, fileDi, finishDi, finishRegistration, login, loginAs, openInbox, registerSdio, resetPassword, startDi, us } from "./support/oracle.ts";
 
 const planOf = (t: Trial) => t.ep.state.scenarioData.plan as DiPlan;
 
@@ -60,7 +60,7 @@ describe("filing scenarios: a careful run passes", () => {
     await loginAs(t, MAYA);
     await t.browser.goto("/sdio/draft");
     await t.browser.click('a[href^="/sdio/application/"]');
-    expect(t.browser.path).toMatch(/employer-information$/);
+    expectPage(t.browser, "employer-information");
     const claim = await finishDi(t, planOf(t));
     expectPerfect(t, diAnswer(claim));
   });

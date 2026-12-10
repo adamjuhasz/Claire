@@ -1,0 +1,759 @@
+/*
+ * Stand-in for EDD's own `edd.custom.css`.
+ *
+ * The live file is not public and no web archive holds a copy. This one was
+ * written for the gym. It sits on top of the California State Template
+ * (cagov.core.css) and makes the page match EDD's November 2026 SDI Online
+ * tutorial screenshots, which show a 1280px wide page: sizes and colours here
+ * were measured from those pictures. Class names that appear in the one saved
+ * live page (button, mb20, button-width-auto, col-xxs-12, panel-understated,
+ * panel-error, NavigationURL, utility-links) are the live site's. The rest are
+ * the gym's.
+ */
+
+/* ---------- the gym's notice that this is not the real site ---------- */
+
+.gym-sim-banner {
+  background: #fff3cd;
+  border-bottom: 1px solid #b38600;
+  color: #3d2e00;
+  font: 700 13px/1.4 "Source Sans Pro", sans-serif;
+  padding: 3px 12px;
+  text-align: center;
+}
+
+/* ---------- page frame ---------- */
+
+body {
+  color: #333;
+  font-size: 16px;
+}
+
+form#form {
+  margin: 0;
+}
+
+.aspNetHidden {
+  display: none;
+}
+
+.col-xxs-12 {
+  min-height: 1px;
+  padding-left: 15px;
+  padding-right: 15px;
+  position: relative;
+}
+
+@media (max-width: 479px) {
+  .col-xxs-12 {
+    float: left;
+    width: 100%;
+  }
+}
+
+.global-header .utility-header {
+  font-size: 13px;
+  font-weight: 700;
+  height: 36px;
+  min-height: 36px;
+  overflow: hidden;
+}
+
+.global-header .utility-header .utility-links > li {
+  line-height: 30px;
+  padding: 0 0 0 16px;
+}
+
+.global-header .utility-header .utility-links a,
+.global-header .utility-header .utility-links span {
+  color: #fff;
+  font-weight: 700;
+}
+
+.global-header .utility-header .header-cagov-logo img {
+  height: 30px;
+  margin-top: 3px;
+  width: auto;
+}
+
+.global-header .navigation-search {
+  border-bottom-width: 4px;
+}
+
+@media (min-width: 992px) {
+  .global-header .branding {
+    height: 90px !important;
+  }
+
+  .global-header .branding .header-organization-banner {
+    line-height: normal;
+    margin-top: 0;
+    padding-top: 18px;
+  }
+
+  .global-header .branding .header-organization-banner img {
+    height: 58px;
+    max-height: 58px;
+    max-width: none;
+    width: auto;
+  }
+
+  .global-header .main-navigation {
+    margin-top: -90px;
+    min-height: 90px;
+    top: 0;
+  }
+
+  .global-header .top-level-nav {
+    min-height: 90px;
+  }
+
+  .global-header .top-level-nav .nav-item {
+    margin-top: 0;
+  }
+
+  .global-header .top-level-nav .nav-item > a {
+    min-height: 85px;
+    padding-top: 51px;
+  }
+}
+
+.main-content > .container > .main-primary .section.section-auto {
+  padding: 0 0 1px;
+}
+
+.main-content {
+  padding-bottom: 5px;
+}
+
+.main-content h1 {
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 22px 0 19px;
+}
+
+.main-content h2 {
+  font-size: 31px;
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 24px 0 26px;
+}
+
+.main-content h3 {
+  font-size: 24px;
+  font-weight: 400;
+  margin: 20px 0 25px;
+}
+
+.main-content p,
+.main-content li {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.main-content p {
+  margin: 0 0 20px;
+}
+
+.main-content li {
+  margin-bottom: 3px;
+}
+
+.main-content ul {
+  margin-bottom: 35px;
+}
+
+/* Application Instructions: the first heading sits close under the title, and a list is followed at paragraph distance. */
+.main-content .instructions {
+  margin-bottom: -5px;
+  margin-top: -21px;
+}
+
+.main-content .instructions ul {
+  margin-bottom: 10px;
+}
+
+.main-content .instructions p + ul {
+  margin-top: -9px;
+}
+
+.main-content p + ul {
+  margin-top: -11px;
+}
+
+.main-content ul + .row.form-group {
+  margin-top: -12px;
+}
+
+.main-content p.indent {
+  margin-left: 50px;
+}
+
+.dont-break-out {
+  overflow-wrap: break-word;
+}
+
+/* The State Template draws a line under content links with a background image.
+   The tutorial pictures show plain links, so that line is taken off here. */
+#main-content a {
+  background-image: none;
+  color: #046b99;
+}
+
+#main-content a:hover,
+#main-content a:focus,
+#main-content a.underlined {
+  background-image: linear-gradient(currentColor, currentColor);
+}
+
+/* ---------- messages ---------- */
+
+.panel {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.panel.panel-understated {
+  background: #f2f2f2;
+  border: 0;
+  margin: 24px 0;
+}
+
+.panel.panel-understated > .panel-heading {
+  background: none;
+  border: 0;
+  padding: 14px 12px 0;
+}
+
+.panel.panel-understated > .panel-heading h2 {
+  font-size: 28px;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.panel.panel-understated > .panel-body {
+  background: none;
+  padding: 14px 12px;
+}
+
+.panel.panel-understated > .panel-body > p:last-child {
+  margin-bottom: 0;
+}
+
+.panel.panel-error {
+  border: 1px solid #cd2026;
+  margin: 0 0 20px;
+}
+
+.panel.panel-error > .panel-heading {
+  background: #cd2026;
+  border: 0;
+  color: #fff;
+  padding: 8px 14px;
+}
+
+.panel.panel-error > .panel-heading h2,
+.panel.panel-error > .panel-heading h3 {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.panel.panel-error > .panel-body {
+  color: #cd2026;
+  padding: 12px 14px;
+}
+
+.panel.panel-error ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.panel.panel-success,
+.panel.panel-info {
+  border: 1px solid #046b99;
+  margin: 0 0 20px;
+}
+
+.panel.panel-success {
+  border-color: #2e7d32;
+}
+
+.panel.panel-success > .panel-body,
+.panel.panel-info > .panel-body {
+  padding: 12px 14px;
+}
+
+.required-indicator {
+  color: #cd2026;
+}
+
+.main-content p.required-note {
+  font-size: 16px;
+  margin: 0 0 24px;
+}
+
+/* Margins add up when one is negative: this leaves 19px between the note and a heading. */
+.main-content .required-note + h2 {
+  margin-top: -5px;
+}
+
+/* A page with no step bar: the note sits closer to the title. */
+.main-content .section.section-auto + p.required-note {
+  margin-bottom: 52px;
+  margin-top: -8px;
+  position: relative;
+}
+
+/* Employer address check. Measured on the tutorial picture of this page. */
+.main-content .address-validation {
+  margin-top: -5px;
+}
+
+.main-content .address-validation > h2:first-child {
+  margin-top: 0;
+}
+
+.main-content p.address-block {
+  line-height: 24.5px;
+  margin-bottom: 14px;
+}
+
+.main-content p.address-block + h2 {
+  margin-top: 23px;
+}
+
+.main-content .address-validation .btn-group-center.m-t-16 {
+  margin-top: 29px;
+}
+
+.main-content .address-validation .button + .button {
+  margin-left: 13px;
+}
+
+/* Application Submitted. Paragraphs and the list sit closer here than on the form pages. */
+.main-content .confirmation > .btn-group-left.m-t-16 {
+  margin-bottom: 4px;
+  margin-top: 21px;
+}
+
+.main-content .confirmation p {
+  margin-bottom: 14.6px;
+}
+
+.main-content .confirmation > p:first-of-type {
+  margin-bottom: 10.8px;
+}
+
+.main-content .confirmation li {
+  margin-bottom: 5.5px;
+}
+
+.main-content .confirmation ul {
+  margin-bottom: 14px;
+}
+
+.main-content .confirmation p + ul {
+  margin-top: -6.5px;
+}
+
+.main-content .confirmation h2 {
+  margin-top: 22px;
+}
+
+.main-content p.lead-in {
+  margin-bottom: 8px;
+  margin-top: 37px;
+}
+
+/* A heading sits closer to a form row than to a table or a paragraph. */
+.main-content h2 + .row.form-group {
+  margin-top: -9px;
+}
+
+/* ---------- forms ---------- */
+
+.row.form-group {
+  margin-bottom: 13px;
+}
+
+.form-label {
+  line-height: 1.3;
+  padding-top: 4px;
+}
+
+/* A label above its control (Employer Search, payment options) starts at the top of the row. */
+.form-label.col-md-12 {
+  padding-top: 0;
+}
+
+.form-label.col-md-12 + .form-control-col > span > .form-control {
+  margin-top: 15px;
+}
+
+.form-label label,
+.form-label .label-text,
+.form-inline-row label,
+.form-inline-row .label-text,
+.inline-label {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.form-label .help-text {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.3;
+  margin: 1px 0 0;
+}
+
+@media (min-width: 992px) {
+  .text-right-md {
+    text-align: right;
+  }
+}
+
+.form-control-col .form-control,
+.form-inline-row .form-control {
+  border: 1px solid #b5b5b5;
+  border-radius: 0;
+  box-shadow: none;
+  color: #333;
+  display: inline-block;
+  font-size: 16px;
+  height: 35px;
+  max-width: 100%;
+  padding: 4px 10px;
+  width: 393px;
+}
+
+.form-control-col textarea.form-control {
+  height: auto;
+}
+
+.form-control-col .form-control.input-tiny {
+  width: 92px;
+}
+
+.form-control-col .form-control.input-short {
+  width: 196px;
+}
+
+.form-control-col .form-control.input-medium,
+.form-inline-row .form-control.input-medium {
+  width: 290px;
+}
+
+.form-control-col .form-control.input-phone {
+  width: 214px;
+}
+
+.form-control-col .form-control.input-ext {
+  width: 90px;
+}
+
+.form-control-col select.form-control {
+  padding: 4px 6px;
+  width: auto;
+}
+
+.form-control-col select.form-control.input-tiny {
+  width: 90px;
+}
+
+.inline-label {
+  margin: 0 8px 0 6px;
+}
+
+.form-value {
+  padding-top: 6px;
+}
+
+.has-error .form-control {
+  border-color: #cd2026;
+}
+
+.radio-list,
+.checkbox-list {
+  display: block;
+  padding-top: 3px;
+}
+
+/* The US / International choice sits one line under its label. */
+.radio-list.radio-list-below {
+  padding-top: 25px;
+}
+
+.row.form-group.phone-row {
+  margin-top: 23px;
+}
+
+.radio-item,
+.checkbox-item {
+  display: block;
+  line-height: 1.3;
+  margin-bottom: 5px;
+}
+
+.checkbox-list .checkbox-item {
+  margin-bottom: 7px;
+}
+
+/* A question on its own line under a paragraph (the survey), and the button row after it. */
+.main-content p + .row.form-group > .form-label.col-md-12 {
+  margin-top: -9px;
+}
+
+.main-content .row.form-group:has(.col-md-12 .checkbox-list) + .btn-group-right.m-t-16 {
+  margin-top: 29px;
+}
+
+.radio-list-inline .radio-item {
+  display: inline-block;
+  margin: 0 22px 0 0;
+}
+
+/* Radio buttons and tick boxes are drawn in the template's blue, as the tutorial pictures show them. */
+.radio-item input,
+.checkbox-item input,
+.checkbox-row input {
+  -webkit-appearance: none;
+  appearance: none;
+  background: #fff;
+  border: 2px solid #046b99;
+  cursor: pointer;
+  height: 18px;
+  margin: 0 7px 0 0;
+  vertical-align: -3px;
+  width: 18px;
+}
+
+.radio-item input {
+  border-radius: 50%;
+}
+
+.radio-item input:checked {
+  background: radial-gradient(circle, #046b99 0, #046b99 4.5px, #fff 5.5px);
+}
+
+.checkbox-item input,
+.checkbox-row input {
+  border-radius: 1px;
+}
+
+.checkbox-item input:checked,
+.checkbox-row input:checked {
+  background: #046b99
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E")
+    center / 14px 14px no-repeat;
+}
+
+.radio-item input:focus-visible,
+.checkbox-item input:focus-visible,
+.checkbox-row input:focus-visible {
+  outline: 2px solid #fdb81e;
+  outline-offset: 2px;
+}
+
+.radio-item label,
+.checkbox-item label,
+.checkbox-row label {
+  display: inline;
+  font-size: 16px;
+  font-weight: 400;
+  margin: 0;
+}
+
+.radio-list-described .radio-item {
+  margin-bottom: 2px;
+  padding-left: 23px;
+  position: relative;
+}
+
+.radio-list-described .radio-item input {
+  left: 0;
+  position: absolute;
+  top: 3px;
+}
+
+.checkbox-row {
+  line-height: 1.4;
+  padding-top: 4px;
+}
+
+/* A required tick box: the red star sits at the left edge and the box overlaps it, as in the Medical Authorization picture. */
+.checkbox-row .required-indicator + input {
+  margin-left: -3px;
+}
+
+.readonly-form .row.form-group {
+  margin-bottom: 6px;
+}
+
+.readonly-form .form-label,
+.readonly-form .form-value {
+  padding-top: 2px;
+}
+
+/* ---------- buttons ---------- */
+
+.button,
+input[type="submit"].button,
+input[type="button"].button,
+a.button {
+  background: #efefef;
+  border: 1px solid #767676;
+  border-radius: 3px;
+  color: #333;
+  cursor: pointer;
+  display: inline-block;
+  font-size: 16px;
+  font-weight: 400;
+  height: 31px;
+  line-height: 27px;
+  min-width: 160px;
+  padding: 0 14px;
+  text-align: center;
+  text-decoration: none;
+  vertical-align: middle;
+  width: 160px;
+}
+
+.button:hover,
+.button:focus {
+  background: #e2e2e2;
+  color: #000;
+}
+
+/* As wide as its text: "Employer Not Found" is about 158px in the tutorial picture, its text centred. */
+.button.button-width-auto,
+input[type="submit"].button.button-width-auto,
+input[type="button"].button.button-width-auto,
+a.button.button-width-auto {
+  min-width: 0;
+  padding: 0 10px;
+  width: auto;
+}
+
+.mb20 {
+  margin-bottom: 20px;
+}
+
+.m-t-16 {
+  margin-top: 16px;
+}
+
+.btn-group-left {
+  text-align: left;
+}
+
+.btn-group-center {
+  text-align: center;
+}
+
+.btn-group-right {
+  text-align: right;
+}
+
+.btn-group-center .button + .button,
+.btn-group-left .button + .button {
+  margin-left: 9px;
+}
+
+.row.btn-row-wizard {
+  margin-bottom: 0;
+  margin-top: 33px;
+}
+
+/* A button row inside the page (Add Employer) sits 39px above the bottom row. */
+.btn-group-center.m-t-16 {
+  margin-bottom: -14px;
+}
+
+.form-control-col .btn-group-left .button.mb20 {
+  margin-bottom: 9px;
+}
+
+/* ---------- tables ---------- */
+
+.table-responsive {
+  border: 0;
+  margin-bottom: 33px;
+}
+
+table.grid-view {
+  border: 0;
+  margin: 0;
+  width: 100%;
+}
+
+table.grid-view th,
+table.grid-view td {
+  border: 0;
+  border-right: 2px solid #fff;
+  font-size: 16px;
+  line-height: 1.35;
+  padding: 7px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+table.grid-view th:last-child,
+table.grid-view td:last-child {
+  border-right: 0;
+}
+
+.main-content table.grid-view tr.GridHeader th {
+  background: #d9d9d9;
+  font-weight: 700;
+  padding-bottom: 6px;
+  padding-top: 7px;
+}
+
+table.grid-view tr.GridRow td,
+table.grid-view tr.GridAlternatingRow td,
+table.grid-view tr.GridEmptyRow td {
+  background: #f2f2f2;
+  border-bottom: 2px solid #fff;
+}
+
+table.grid-view tr.GridEmptyRow td {
+  height: 17px;
+  padding-bottom: 0;
+  padding-top: 0;
+}
+
+/* ---------- footer ---------- */
+
+.global-footer {
+  background: #222;
+}
+
+/* ---------- outlined boxes side by side (bonding Confirmation) ---------- */
+
+.row.info-box-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+/* The row's clearfix would count as flex items. */
+.row.info-box-row::before,
+.row.info-box-row::after {
+  display: none;
+}
+
+.info-box-col {
+  display: flex;
+  margin-bottom: 15px;
+}
+
+.info-box {
+  border: 1px solid #000;
+  padding: 16px 15px 8px;
+  text-align: center;
+  width: 100%;
+}

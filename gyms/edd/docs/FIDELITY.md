@@ -4,7 +4,7 @@ Read this before trusting a trial result as a forecast of how an agent will do o
 
 ## Where the ground truth came from
 
-The live myEDD and SDI Online sites could not be opened from the build environment: they answer automated browsers with "Access Denied", and a real account needs a real Social Security number. Two myEDD pages were checked against copies of the live pages saved from a person's browser (see "myEDD markup"). Nothing else was checked against the live site. The gym is built from:
+The live myEDD and SDI Online sites could not be opened from the build environment: they answer automated browsers with "Access Denied", and a real account needs a real Social Security number. Two myEDD pages were checked against copies of the live pages saved from a person's browser (see "myEDD markup"). One public SDI Online page was saved the same way; it shows the frame every SDI Online page shares (see "SDI Online claim form markup"). Nothing else was checked against the live site. The gym is built from:
 
 | Source | Used for |
 | --- | --- |
@@ -14,6 +14,8 @@ The live myEDD and SDI Online sites could not be opened from the build environme
 | EDD web pages (eligibility, claim process, benefit amounts, hours of operation, myEDD FAQ) and the Unemployment Insurance Code and Title 22 regulations | Rules: base period, benefit formula, deadlines, waiting period, bonding window, hours |
 | EDD's DE 2589 weekly benefit table (January 2026) | The benefit formula. `@claire/edd-rules` reproduces all 1,716 rows |
 | Saved copies of live myEDD pages (Create Your Account, Check Your Email), December 2026 | The exact DOM, stylesheets and layout of those two screens |
+| A saved copy of one live SDI Online page (`NewAccountRegOptions.aspx`), December 2026 | The SDI Online page frame: the one form and its hidden fields, control naming, the error panel, buttons, the master page links, the log out warning, the style sheet and script names |
+| The California State Template v5 (public) | The base style sheet, scripts and icon font the SDI Online pages load |
 | Archived copies of the compiled myEDD components, June to December 2026 | Each component's template, stylesheet, messages and behaviour, read as text. None of that code runs in the gym |
 
 Videos, Reddit and parenting forums could not be reached from the build environment. The one community source found (a paid call-back service's thread pages) was judged unreliable and used only as a hint at what goes wrong for people.
@@ -37,7 +39,7 @@ These follow the tutorials closely. Where a label, option or sentence is on a sc
 
 The sources do not show these. The gym fills them with what a state benefits site would plausibly do. An agent tuned to the exact wording here may meet different wording on the real site.
 
-**Error messages, nearly all of them.** The tutorials show almost no error states. The gym's pattern is a "Please correct the following:" box plus a line under the field, with messages like "Disability Start Date is required." and "Last Day Worked cannot be after Disability Start Date (10-05-2026)." Only the lockout text, the "Log In Failed" idea and a few hints (routing number 9 digits, account number 5-17 digits) come from sources.
+**Error messages, nearly all of them.** The tutorials show almost no error states. On the claim form the messages are listed in the live site's error panel under the page title (the panel is real, its contents are not), and the row of each field in error is marked. Messages read like "Disability Start Date is required." and "Last Day Worked cannot be after Disability Start Date (10-05-2026)." Only the lockout text, the "Log In Failed" idea and a few hints (routing number 9 digits, account number 5-17 digits) come from sources.
 
 **Validation rules.** Which fields are required follows the asterisks on the screenshots. Cross-field rules (dates in order, bonding window checked on the form, phone and ZIP formats, the 10-employer limit) are inferred.
 
@@ -48,7 +50,7 @@ The sources do not show these. The gym fills them with what a state benefits sit
 - Session timeout dialog text. The 30-minute limit is from the myEDD FAQ.
 - Lockout after exactly 5 wrong passwords. EDD says "too many".
 - The list of security questions and the gender identity options beyond those visible.
-- "Edit" on the employer list (screens show only "Delete"); employer search matching by the start of the name.
+- Employer search matching by the start of the name. The employer list offers only "Delete", as the screens show; a wrong entry is deleted and added again.
 - PFL employer pages, borrowed from the DI 2026 screens. The PFL screenshot shows the employer typed on the Employment page.
 - The switch between the regular bonding form and the New Mother form based on the prescreening answers.
 - History, Payment Activity, View Application and Utilities pages: layout inferred from partial screenshots.
@@ -59,7 +61,7 @@ The sources do not show these. The gym fills them with what a state benefits sit
 - How a late claim loses benefits (the late days are not paid). The law leaves this to a good-cause decision.
 - The wage check that stalls a claim when wages are on file under another last name. The real cause and wording of such requests is not documented.
 - The system error page text, and the maintenance page.
-- SDI Online HTTP details: URLs, form field names, element ids, cookies. That markup is the gym's own. Only the real page paths are known; see [research/07_real_dom.md](research/07_real_dom.md).
+- SDI Online pages outside the claim form (Home, Inbox, New Claim, Draft, Profile, History, Claim Summary, registration, document upload): URLs, form field names, element ids. That markup is still the gym's own. The claim form is covered in "SDI Online claim form markup".
 
 ## myEDD markup
 
@@ -141,6 +143,31 @@ Guessed or simplified parts of these pages:
 - Choosing a service opens SDI Online in the same tab.
 - These pages use the gym's older stylesheet, not the live ones.
 
+## SDI Online claim form markup
+
+The DI and PFL claim forms are served as the live site serves them: ASP.NET WebForms pages under `/DIAE/Pages/ExternalUser/`. Three kinds of evidence stand behind them, and they are not equally strong.
+
+**From the saved live page (strong).** The page frame: one `<form id="form">` that posts to its own `.aspx` address, the `__VIEWSTATE` family of hidden fields, `__doPostBack`, control names `ctl00$main$...` with ids `main_...`, the title and error panel ids, `input type="submit"` buttons with class `button mb20`, the master page links and menus, the "Confirm Navigation" and "Automatic Log Out Warning" dialogs with the 25 and 30 minute limits, and which style sheets and scripts load from where.
+
+**From the tutorial pictures (good for looks, silent on markup).** Page order, titles, labels, options, help text, button names and places, the step bar, the tables, and all sizes and spacing. EDD's own `edd.custom.css` and `processbar.css` are not public, so the gym's files of those names are stand-ins measured from the pictures. On the pages that have a picture, gaps agree to within about 3px on a 1280px wide page. Choices the pictures settled: the employer list has "Delete" only; the State list shows two-letter codes; no main menu tab is lit inside a claim; tick boxes carry no red star; "Application Submitted" has "View Application" at the top and no button at the bottom; "Back" sits in the middle on Application Instructions.
+
+**From convention (a guess).** Everything inside a form step that markup alone would show:
+
+- Field names and ids. They follow the pattern of EDD's other WebForms apps (`ctl00$main$frm<Page>$prt<Field>$ctl00$txtValue`), but `<Field>` is the gym's word for each question. An agent that learns these names has learned the gym, not the site.
+- Which answers post the page back to draw a follow-up question. In the gym every question with a follow-up does.
+- The element types behind each question where a picture leaves it open (for example a list versus radio buttons when no picture shows the control).
+- Addresses of pages that are in no index: the address check, Additional Information, review, view application, and most PFL steps. The names are made up in the style of the known ones. [research/07_real_dom.md](research/07_real_dom.md) lists which are real.
+- The addresses outside links point to.
+- `__VIEWSTATE` is a random token per page view. The live one is a signed blob of the page's state.
+
+Stand-ins on these pages: the two style sheets above, EDD's page scripts (`edd.custom.js`, `edd.nav.custom.js`, `edd.sessionTimeout.js`, the `WebResource.axd` scripts), the logos, and a local copy of the Source Sans Pro font in place of Google Fonts. The State Template version (5.0.3) is a guess. [src/public/diae/README.md](../src/public/diae/README.md) lists every file and its source.
+
+**The direct deposit page is a different site.** On the live site "Enter Your Banking Information" is hosted by EDD's payment processor (Money Network), with its own look. The gym draws it from the one tutorial picture and serves it at `/moneynetwork/direct-deposit`, as a plain form outside the SDI Online frame. Row positions agree with the picture to within a few pixels. Its real address, markup, field names and error display are unknown, as is whether it opens in the same tab; the gym uses the same tab and its own names.
+
+`tests/webforms.test.ts` pins the addresses, the form frame, control names, the post made by a changed answer, the error panel and the table links. `tests/webforms-ui.test.ts` drives the same pages in Chromium: a click that posts the page back, the Enter key, a table link, the files each page loads, and the direct deposit page.
+
+The main menu on these pages uses SDI Online's real addresses (`ClaimantHome.aspx?__NodeID=200` and so on). Those addresses redirect to the gym's older pages, which still use the gym's own markup and look.
+
 ## Known differences on purpose
 
 - A banner on every page says the site is a simulation. It sits at the top of the page and scrolls with it. Logos are stand-in shapes and text, not copies.
@@ -157,5 +184,5 @@ Guessed or simplified parts of these pages:
 In order of value:
 
 1. A real claimant walking through the live site with screen recording, to check page order, labels and above all the error messages.
-2. The structure of the logged-in SDI Online pages, to match field names and ids as the myEDD pages now do. Agents that lean on the DOM are sensitive to this. [tools/capture-dom](../tools/capture-dom/README.md) saves it from a logged-in browser with personal details removed.
+2. A saved copy of each claim form step from a logged-in browser. One copy per step would turn every item under "From convention" above into fact: field names, ids, control types and which answers post back. Agents that lean on the DOM are sensitive to this. [tools/capture-dom](../tools/capture-dom/README.md) saves it from a logged-in browser with personal details removed.
 3. Real notices (DE 429D, DE 2517, requests for information) to replace the inferred bodies.

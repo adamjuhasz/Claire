@@ -47,7 +47,9 @@ export function checked(c: Ctx, name: string): boolean {
  * errors on the page; the `x-gym-form: invalid` header lets a harness tell.
  */
 export async function page(c: Ctx, node: unknown, status: 200 | 400 | 403 | 404 | 500 | 503 = 200): Promise<Response> {
-  const html = await Promise.resolve(String(await node));
+  // A page built from an async component turns into text through a promise.
+  const resolved = await node;
+  const html = typeof resolved === "string" ? resolved : String(await (resolved as { toString(): string | Promise<string> }).toString());
   if (status === 400) {
     c.header("x-gym-form", "invalid");
     return c.html(`<!DOCTYPE html>${html}`, 200);

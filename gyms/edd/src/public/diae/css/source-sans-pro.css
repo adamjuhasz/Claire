@@ -1,0 +1,15 @@
+/* The live page links Google Fonts for Source Sans Pro 400 and 700. The gym serves the same faces itself so a page draws the same with no network. */
+@font-face {
+  font-family: "Source Sans Pro";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/source-sans-pro-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Source Sans Pro";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/source-sans-pro-latin-700-normal.woff2") format("woff2");
+}

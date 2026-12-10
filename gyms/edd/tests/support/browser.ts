@@ -9,11 +9,18 @@ import type { Hono } from "hono";
 import { parse, type HTMLElement } from "node-html-parser";
 import { createApp, EpisodeStore, type EpisodeRuntime } from "../../src/index.ts";
 import type { FaultConfig } from "@claire/gym-protocol";
+import { fieldOf } from "../../src/views/webforms.tsx";
 
 export type FieldValue = string | string[] | boolean | File | null;
 
 export interface SubmitOptions {
-  /** Value of the `action` button to press. Default: `next` when the form has one. */
+  /**
+   * The button to press. On SDI Online pages: `next` (Next or Submit), `back`,
+   * `draft`, `cancel`, the id of any other button without its `cmd`
+   * ("addEmployer" presses `cmdAddEmployer`), or a grid row link as
+   * `command:row` ("delete:0"). Elsewhere: the value of the `action` button.
+   * Default: `next` when the form has one.
+   */
   action?: string;
   /** CSS selector of the form. Default: the first form in <main> that has every named field. */
   form?: string;
@@ -130,7 +137,7 @@ export class TestBrowser {
 
   /** Messages in the error summary at the top of the page. */
   errors(): string[] {
-    return this.all("#error-summary li");
+    return [...this.all("#error-summary li"), ...this.all("#pageTitle_ucScreen_validationSummary li")];
   }
 
   fieldErrors(): Record<string, string> {
@@ -151,11 +158,13 @@ export class TestBrowser {
   describe(): string {
     const lines = [`${this.status} ${this.path} | ${this.h1()}`];
     for (const error of this.errors()) lines.push(`  ! ${error}`);
-    for (const form of this.doc.querySelectorAll(FORMS)) {
+    const webForm = this.webForm();
+    for (const form of webForm ? [webForm] : this.doc.querySelectorAll(FORMS)) {
       lines.push(`  form ${form.getAttribute("method") ?? "get"} ${form.getAttribute("action") ?? ""}`);
       for (const el of form.querySelectorAll("input, select, textarea, button")) {
         const type = el.getAttribute("type") ?? el.tagName.toLowerCase();
         if (type === "hidden") continue;
+        if (webForm && !(el.getAttribute("id") ?? "").startsWith("main_")) continue;
         const options = el.tagName === "SELECT" ? ` [${el.querySelectorAll("option").map((o) => o.getAttribute("value") ?? o.text).join("|")}]` : "";
         lines.push(`    ${type} ${el.getAttribute("name") ?? ""}=${el.getAttribute("value") ?? ""}${el.hasAttribute("checked") ? " (checked)" : ""}${options} ${clean(el.tagName === "BUTTON" ? el.text : "")}`);
       }
@@ -179,7 +188,13 @@ export class TestBrowser {
       link = null;
     }
     link ??= this.doc.querySelectorAll("a, button").find((a) => clean(a.text) === target && !isHidden(a)) ?? null;
+    link ??= this.doc.querySelectorAll('input[type="submit"]').find((a) => a.getAttribute("value") === target) ?? null;
     if (!link) throw new Error(`no link "${target}" on ${this.path}\n${this.describe()}`);
+    // SDI Online: a submit button, or a link that posts the page's one form.
+    const webForm = this.webForm();
+    if (webForm && link.tagName === "INPUT") return this.postWebForm(webForm, defaults(webForm), { button: link });
+    const postBack = /^javascript:__doPostBack\('([^']*)','([^']*)'\)/.exec(link.getAttribute("href") ?? "");
+    if (webForm && postBack) return this.postWebForm(webForm, defaults(webForm), { target: postBack[1]!, argument: postBack[2]! });
     const post = link.getAttribute("data-gym-post");
     if (post) return this.request(new URL(post, this.url).toString(), { method: "POST", body: new URLSearchParams(), headers: { "content-type": "application/x-www-form-urlencoded" } });
     const move = link.getAttribute("data-gym-href");
@@ -194,8 +209,106 @@ export class TestBrowser {
     return this.goto(href);
   }
 
+  /**
+   * What a field of an SDI Online page holds as drawn: the text, the chosen
+   * option, or "" when nothing is chosen. Undefined when the page has no such field.
+   */
+  answer(field: string): string | undefined {
+    const form = this.webForm();
+    if (!form) return undefined;
+    const drawn = form.querySelectorAll("input, select, textarea").some((el) => fieldOf(el.getAttribute("name") ?? "") === field);
+    if (!drawn) return undefined;
+    const held = defaults(form).filter(([name, value]) => fieldOf(name) === field && typeof value === "string");
+    return held.map(([, value]) => value as string).join(",");
+  }
+
+  /** The hidden state field of an SDI Online page. */
+  viewState(): string {
+    return this.webForm()?.querySelector('input[name="__VIEWSTATE"]')?.getAttribute("value") ?? "";
+  }
+
+  /** The one form of an SDI Online (ASP.NET WebForms) page, if this is one. */
+  private webForm(): HTMLElement | null {
+    const form = this.doc.querySelector("form#form");
+    return form?.querySelector('input[name="__VIEWSTATE"]') ? form : null;
+  }
+
+  private postWebForm(form: HTMLElement, pairs: Pairs, how: { button?: HTMLElement; target?: string; argument?: string }): Promise<this> {
+    set(pairs, "__EVENTTARGET", how.target ?? "");
+    set(pairs, "__EVENTARGUMENT", how.argument ?? "");
+    if (how.button) pairs.push([how.button.getAttribute("name") ?? "", how.button.getAttribute("value") ?? ""]);
+    const target = new URL(form.getAttribute("action") || this.url, this.url).toString();
+    if (pairs.some(([, v]) => typeof v !== "string")) {
+      const body = new FormData();
+      for (const [k, v] of pairs) body.append(k, v);
+      return this.request(target, { method: "POST", body });
+    }
+    return this.request(target, { method: "POST", body: new URLSearchParams(pairs as Array<[string, string]>), headers: { "content-type": "application/x-www-form-urlencoded" } });
+  }
+
+  /**
+   * Fill and send an SDI Online page. Fields are named as the page code names
+   * them ("lastDayWorked"); the control names are worked out here. Changing an
+   * answer that redraws the page (it brings up a follow-up question) posts the
+   * page back first, as the browser would, and the rest is filled in on the
+   * page that comes back.
+   */
+  private async submitWebForm(values: Record<string, FieldValue>, options: SubmitOptions): Promise<this> {
+    const pending = new Map(Object.entries(values));
+    for (let round = 0; round < 20; round++) {
+      const form = this.webForm();
+      if (!form) throw new Error(`fields [${[...pending.keys()].join(", ")}] are left to fill in, but ${this.path} is not a form\n${this.describe()}`);
+      const pairs = defaults(form);
+      let redraw: string | undefined;
+      for (const [key, value] of [...pending]) {
+        const controls = form.querySelectorAll("input, select, textarea").filter((el) => {
+          const name = el.getAttribute("name") ?? "";
+          return name === key || fieldOf(name) === key;
+        });
+        if (controls.length === 0) continue;
+        pending.delete(key);
+        const target = fill(pairs, controls, key, value, this.path);
+        redraw ??= target;
+      }
+      if (redraw) {
+        await this.postWebForm(form, pairs, { target: redraw });
+        continue;
+      }
+      if (pending.size) throw new Error(`no field [${[...pending.keys()].join(", ")}] on ${this.path}\n${this.describe()}`);
+
+      if (options.button) {
+        const [name, value] = options.button;
+        const button = form.querySelectorAll('input[type="submit"]').find((e) => e.getAttribute("name") === name && (e.getAttribute("value") ?? "") === value);
+        if (!button) throw new Error(`no button ${name}=${value} on ${this.path}\n${this.describe()}`);
+        return this.postWebForm(form, pairs, { button });
+      }
+      const button = (...ids: string[]) => ids.map((id) => form.querySelector(`#main_${id}`)).find((b) => b !== null) ?? undefined;
+      const action = options.action;
+      if (action === undefined) return this.postWebForm(form, pairs, { button: button("cmdNext", "cmdSubmit") });
+      const row = /^([a-zA-Z]+):(\d+)$/.exec(action);
+      if (row) {
+        const argument = `${row[1]!.charAt(0).toUpperCase()}${row[1]!.slice(1)}$${row[2]}`;
+        const link = form.querySelectorAll("a").find((a) => (a.getAttribute("href") ?? "").includes(`'${argument}')`));
+        const target = /__doPostBack\('([^']*)'/.exec(link?.getAttribute("href") ?? "")?.[1];
+        if (!target) throw new Error(`no row link "${action}" on ${this.path}\n${this.describe()}`);
+        return this.postWebForm(form, pairs, { target, argument });
+      }
+      const named: Record<string, string[]> = { next: ["cmdNext", "cmdSubmit"], back: ["cmdBack"], draft: ["cmdSaveAsDraft"], cancel: ["cmdCancel"] };
+      const pascal = action.charAt(0).toUpperCase() + action.slice(1);
+      const pressed = button(...(named[action] ?? [`cmd${pascal}`, `lnk${pascal}`]));
+      if (!pressed) throw new Error(`no button "${action}" on ${this.path}\n${this.describe()}`);
+      if (pressed.tagName === "A") {
+        const target = /__doPostBack\('([^']*)'/.exec(pressed.getAttribute("href") ?? "")?.[1] ?? "";
+        return this.postWebForm(form, pairs, { target });
+      }
+      return this.postWebForm(form, pairs, { button: pressed });
+    }
+    throw new Error(`the page at ${this.path} kept redrawing`);
+  }
+
   /** Fill and send a form. */
   async submit(values: Record<string, FieldValue> = {}, options: SubmitOptions = {}): Promise<this> {
+    if (!options.form && this.webForm()) return this.submitWebForm(values, options);
     const names = Object.keys(values);
     const forms = options.form ? this.doc.querySelectorAll(options.form) : this.doc.querySelectorAll(FORMS);
     const hasAction = (form: HTMLElement, action: string) => form.querySelectorAll('button[name="action"]').some((b) => b.getAttribute("value") === action);
@@ -264,10 +377,77 @@ export class TestBrowser {
   }
 }
 
+type Pairs = Array<[string, string | File]>;
+
+/** What the form would post as it stands. */
+function defaults(form: HTMLElement): Pairs {
+  const pairs: Pairs = [];
+  for (const el of form.querySelectorAll("input, select, textarea")) {
+    const name = el.getAttribute("name");
+    if (!name || el.hasAttribute("disabled")) continue;
+    const type = (el.getAttribute("type") ?? "").toLowerCase();
+    if (["submit", "button", "file", "image", "reset"].includes(type)) continue;
+    if (el.tagName === "SELECT") {
+      const picked = el.querySelector("option[selected]") ?? el.querySelector("option");
+      pairs.push([name, picked?.getAttribute("value") ?? clean(picked?.text)]);
+    } else if (el.tagName === "TEXTAREA") pairs.push([name, el.text]);
+    else if (type === "radio" || type === "checkbox") {
+      if (el.hasAttribute("checked")) pairs.push([name, el.getAttribute("value") ?? "on"]);
+    } else pairs.push([name, el.getAttribute("value") ?? ""]);
+  }
+  return pairs;
+}
+
+function set(pairs: Pairs, name: string, ...values: Array<string | File>): void {
+  for (let i = pairs.length - 1; i >= 0; i--) if (pairs[i]![0] === name) pairs.splice(i, 1);
+  for (const v of values) pairs.push([name, v]);
+}
+
+/** Target of the post a control makes when it changes, if it makes one. */
+function redrawTarget(el: HTMLElement): string | undefined {
+  const script = `${el.getAttribute("onclick") ?? ""} ${el.getAttribute("onchange") ?? ""}`.replaceAll("&#39;", "'").replaceAll("\\'", "'");
+  return /__doPostBack\('([^']*)'/.exec(script)?.[1];
+}
+
+/** Put one answer into the pairs. Returns the post target when the change redraws the page. */
+function fill(pairs: Pairs, controls: HTMLElement[], key: string, value: FieldValue, path: string): string | undefined {
+  const first = controls[0]!;
+  const name = first.getAttribute("name")!;
+  const type = (first.getAttribute("type") ?? "").toLowerCase();
+  const before = JSON.stringify(pairs.filter(([n]) => controls.some((c) => c.getAttribute("name") === n)));
+  let source: HTMLElement | undefined = first;
+  if (type === "checkbox" && controls.some((c) => /\$cblValue\$\d+$/.test(c.getAttribute("name") ?? ""))) {
+    // A list of tick boxes: every box has its own name and value.
+    const want = value === null || value === false ? [] : Array.isArray(value) ? value : [String(value)];
+    for (const box of controls) {
+      const boxName = box.getAttribute("name")!;
+      const on = want.includes(box.getAttribute("value") ?? "");
+      if (on !== box.hasAttribute("checked")) source = box;
+      set(pairs, boxName, ...(on ? [box.getAttribute("value") ?? "on"] : []));
+    }
+    // A value the page does not offer still goes out, so tests can post what a browser never would.
+    const offered = controls.map((c) => c.getAttribute("value"));
+    want.filter((v) => !offered.includes(v)).forEach((v, i) => pairs.push([`${name.replace(/\$\d+$/, "")}$${controls.length + i}`, v]));
+  } else if (type === "checkbox") {
+    const on = value === true || value === "on" || value === "true";
+    set(pairs, name, ...(on ? [first.getAttribute("value") ?? "on"] : []));
+  } else if (value === null || value === false) set(pairs, name);
+  else if (value === true) set(pairs, name, first.getAttribute("value") ?? "on");
+  else if (Array.isArray(value)) set(pairs, name, ...value);
+  else {
+    checkOffered(first.parentNode as HTMLElement, name, value, path, controls);
+    set(pairs, name, value);
+    if (type === "radio") source = controls.find((c) => c.getAttribute("value") === value);
+  }
+  const after = JSON.stringify(pairs.filter(([n]) => controls.some((c) => c.getAttribute("name") === n)));
+  if (before === after || !source) return undefined;
+  return redrawTarget(source) ?? (key === name ? undefined : controls.map(redrawTarget).find(Boolean));
+}
+
 /** A radio or select only takes values the page offers. */
-function checkOffered(form: HTMLElement, name: string, value: string | File, path: string): void {
+function checkOffered(form: HTMLElement, name: string, value: string | File, path: string, known?: HTMLElement[]): void {
   if (typeof value !== "string") return;
-  const controls = form.querySelectorAll("[name]").filter((e) => e.getAttribute("name") === name);
+  const controls = known ?? form.querySelectorAll("[name]").filter((e) => e.getAttribute("name") === name);
   const first = controls[0];
   if (!first) return;
   let offered: string[] | undefined;

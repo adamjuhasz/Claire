@@ -1,0 +1,236 @@
+/**
+ * The claim form as ASP.NET WebForms pages: addresses, the one form and its
+ * hidden fields, control names, posts made by a changed answer, and the error
+ * panel. These are what a browser agent sees and acts on, so they are pinned here.
+ */
+import { describe, expect, it } from "vitest";
+import type { DiPlan } from "../src/scenarios/di.ts";
+import { DOCTOR, MAYA } from "../src/scenarios/people.ts";
+import { startTrial, type Trial } from "./support/browser.ts";
+import { diEligibility, diPayment, expectPage, loginAs, pageUrl, startDi, us } from "./support/oracle.ts";
+
+const BASE = "/DIAE/Pages/ExternalUser/InitialClaim/";
+const planOf = (t: Trial) => t.ep.state.scenarioData.plan as DiPlan;
+
+async function open(scenario = "di-pregnancy-standard") {
+  const t = await startTrial(scenario);
+  await loginAs(t, MAYA);
+  await startDi(t);
+  return t;
+}
+
+async function atEligibility() {
+  const t = await open();
+  await t.browser.submit({});
+  await t.browser.submit({});
+  expectPage(t.browser, "eligibility");
+  return t;
+}
+
+describe("DI claim form: page addresses", () => {
+  it("serves every page of a claim at its own .aspx address", async () => {
+    const t = await open();
+    const b = t.browser;
+    const plan = planOf(t);
+    const seen: string[] = [];
+    const note = () => seen.push(b.path.replace(BASE, ""));
+    note();
+    await b.submit({});
+    note();
+    await b.submit({});
+    note();
+    await diEligibility(b, plan, { workersComp: "Y", causedByJob: "Y" });
+    note();
+    await b.submit({}, { action: "addEmployer" });
+    note();
+    await b.submit({ employerName: "Tidewater Bakery" }, { action: "search" });
+    await b.submit({}, { action: "employerNotFound" });
+    note();
+    await b.submit({ employerName: "Tidewater Bakery", addressType: "US", line1: "410 Alder St", city: "Oakland", state: "CA", zip: "94607", phone: "5105550177", lastDayWorked: us(plan.lastDayWorked), anotherEmployer: "N" });
+    note();
+    await b.submit({}, { action: "yes" });
+    expectPage(b, "employer-information");
+    await b.submit({});
+    note();
+    await b.submit({ wcInjuryDate: us(plan.disabilityStart), wcEmployerName: "Tidewater Bakery" });
+    note();
+    await b.submit({ paymentOption: "direct_deposit" });
+    note();
+    await diPayment(b, { payment: "direct_deposit" });
+    note();
+    await b.submit({ healthProfessionalName: DOCTOR.name, hipaaAgreed: true });
+    note();
+    await b.goto(pageUrl("review-application"));
+    note();
+    await b.submit({}, { action: "back" });
+    await b.submit({ declarationAgreed: true });
+    note();
+    const box = b.doc.querySelectorAll('input[type="checkbox"]').find((e) => /\$cblValue\$\d+$/.test(e.getAttribute("name") ?? ""));
+    await b.submit({ survey: [box?.getAttribute("value") ?? ""] });
+    note();
+    await b.submit({}, { action: "viewApplication" });
+    note();
+    expect(seen).toEqual([
+      "InformationBeforeStartAndAfterFile.aspx",
+      "PersonalInformation.aspx",
+      "InitialQuestions.aspx",
+      "EmploymentSummary.aspx",
+      "EmployerSearch.aspx",
+      "AddNewEmployer.aspx",
+      "EmployerAddressValidation.aspx",
+      "AdditionalInformation.aspx",
+      "BenefitPaymentOptions.aspx",
+      // Direct deposit details are taken by the payment processor's own page, outside SDI Online.
+      "/moneynetwork/direct-deposit",
+      "MedicalAuthorization.aspx",
+      "Declaration.aspx",
+      "ReviewApplication.aspx",
+      // The survey sits directly under ExternalUser, where the live site has a page of this name.
+      "/DIAE/Pages/ExternalUser/QuestionnairePage.aspx",
+      "Confirmation.aspx",
+      "ViewApplication.aspx",
+    ]);
+    expect(t.ep.state.claims).toHaveLength(1);
+  });
+
+  it("answers every post with a redirect, or the same page again", async () => {
+    const t = await open();
+    const b = t.browser;
+    const cookie = [...b.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+    const response = await t.app.request(b.url, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", cookie },
+      body: new URLSearchParams({ __EVENTTARGET: "", __EVENTARGUMENT: "", __VIEWSTATE: b.viewState(), ctl00$main$cmdNext: "Next" }),
+    });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(`${BASE}PersonalInformation.aspx`);
+  });
+});
+
+describe("DI claim form: the page shell", () => {
+  it("is one form that posts back to its own address, with the ASP.NET hidden fields", async () => {
+    const t = await atEligibility();
+    const d = t.browser.doc;
+    const forms = d.querySelectorAll("form");
+    expect(forms).toHaveLength(1);
+    const form = forms[0]!;
+    expect(form.getAttribute("id")).toBe("form");
+    expect(form.getAttribute("method")).toBe("post");
+    expect(form.getAttribute("action")).toBe("./InitialQuestions.aspx");
+    expect(form.querySelectorAll('input[type="hidden"]').map((e) => e.getAttribute("name"))).toEqual(
+      expect.arrayContaining(["__LASTFOCUS", "__EVENTTARGET", "__EVENTARGUMENT", "__VIEWSTATE", "__VIEWSTATEGENERATOR", "__EVENTVALIDATION"]),
+    );
+    expect(t.browser.html).toContain("function __doPostBack(eventTarget, eventArgument)");
+    expect(t.browser.text("#pageTitle_ucScreen_lblHeader")).toBe(t.browser.h1());
+    // The error panel is on every page, hidden until there is an error.
+    expect(d.querySelector("#pageTitle_ucScreen_pnlValidationSummary")!.classList.contains("hidden")).toBe(true);
+    expect(t.browser.errors()).toEqual([]);
+  });
+
+  it("draws the wizard buttons as submit inputs with their SDI Online names", async () => {
+    const t = await atEligibility();
+    const buttons = t.browser.doc.querySelectorAll('#main-content input[type="submit"]').map((e) => [e.getAttribute("id"), e.getAttribute("name"), e.getAttribute("value")]);
+    expect(buttons).toEqual([
+      ["main_cmdBack", "ctl00$main$cmdBack", "Back"],
+      ["main_cmdCancel", "ctl00$main$cmdCancel", "Cancel"],
+      ["main_cmdSaveAsDraft", "ctl00$main$cmdSaveAsDraft", "Save as Draft"],
+      ["main_cmdNext", "ctl00$main$cmdNext", "Next"],
+    ]);
+    for (const e of t.browser.doc.querySelectorAll('#main-content input[type="submit"]')) {
+      expect(e.classList.contains("button")).toBe(true);
+      expect(e.getAttribute("onclick")).toContain("DisableMulticlick()");
+    }
+  });
+
+  it("has the master page links, the main menu and the log out warning", async () => {
+    const t = await atEligibility();
+    const b = t.browser;
+    for (const id of ["cmdLogoCA", "cmdBPO", "cshPageHelp", "cmdLoginLogout"]) expect(b.has(`#${id}`), id).toBe(true);
+    expect(b.html).toContain("Automatic Log Out Warning");
+    expect(b.all("#navigation a.first-level-link").map((x) => x.replace(/\s+/g, " ").trim())).toEqual(["SDI Home", "Inbox", "New Claim", "Draft", "Profile", "History"]);
+  });
+});
+
+describe("DI claim form: fields", () => {
+  it("names each control by its part of the page, and gives it the matching id", async () => {
+    const t = await atEligibility();
+    const d = t.browser.doc;
+    const text = d.querySelector("#main_frmInitialQuestions_prtOccupation_ctl00_txtValue")!;
+    expect(text.getAttribute("name")).toBe("ctl00$main$frmInitialQuestions$prtOccupation$ctl00$txtValue");
+    expect(text.getAttribute("type")).toBe("text");
+    const radios = d.querySelectorAll('input[name="ctl00$main$frmInitialQuestions$prtSelfEmployed$ctl00$rblValue"]');
+    expect(radios.map((e) => [e.getAttribute("id"), e.getAttribute("value")])).toEqual([
+      ["main_frmInitialQuestions_prtSelfEmployed_ctl00_rblValue_0", "Y"],
+      ["main_frmInitialQuestions_prtSelfEmployed_ctl00_rblValue_1", "N"],
+    ]);
+    // Every radio and text box has a label that points at it.
+    for (const e of d.querySelectorAll('#main-content input[type="radio"], #main-content input[type="text"]')) {
+      const id = e.getAttribute("id");
+      expect(d.querySelector(`label[for="${id}"]`), id ?? "").not.toBeNull();
+    }
+    const select = d.querySelector("#main_frmInitialQuestions_prtWhyStopped_ctl00_ddlValue")!;
+    expect(select.tagName).toBe("SELECT");
+  });
+
+  it("posts the page back when an answer brings up a follow-up question, and saves nothing", async () => {
+    const t = await atEligibility();
+    const b = t.browser;
+    const follow = "#main_frmInitialQuestions_prtClaimStart_ctl00_txtValue";
+    expect(b.has(follow)).toBe(false);
+    const radio = b.doc.querySelector("#main_frmInitialQuestions_prtDifferentStart_ctl00_rblValue_0")!;
+    const name = radio.getAttribute("name")!;
+    expect(radio.getAttribute("onclick")!.replaceAll("\\'", "'")).toContain(`__doPostBack('${name}`);
+
+    const cookie = [...b.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+    const response = await t.app.request(b.url, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", cookie },
+      body: new URLSearchParams({
+        __EVENTTARGET: name,
+        __EVENTARGUMENT: "",
+        __VIEWSTATE: b.viewState(),
+        [name]: "Y",
+        ctl00$main$frmInitialQuestions$prtOccupation$ctl00$txtValue: "Marketing Coordinator",
+      }),
+    });
+    // The same page again, with the follow-up drawn, what was typed kept, and no error.
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('id="main_frmInitialQuestions_prtClaimStart_ctl00_txtValue"');
+    expect(html).toContain('value="Marketing Coordinator"');
+    expect(html).toContain('id="pageTitle_ucScreen_pnlValidationSummary" class="panel panel-error hidden"');
+    expect(t.ep.state.drafts[0]!.completed).not.toContain("eligibility");
+    expect((t.ep.state.drafts[0]!.application as { occupation?: string }).occupation ?? "").toBe("");
+  });
+
+  it("lists errors in the validation summary panel under the title", async () => {
+    const t = await atEligibility();
+    const b = t.browser;
+    await b.submit({});
+    expectPage(b, "eligibility");
+    expect(b.status).toBe(200);
+    const panel = b.doc.querySelector("#pageTitle_ucScreen_pnlValidationSummary")!;
+    expect(panel.classList.contains("hidden")).toBe(false);
+    expect(panel.getAttribute("role")).toBe("alert");
+    const items = panel.querySelectorAll("#pageTitle_ucScreen_validationSummary li");
+    expect(items.length).toBeGreaterThan(10);
+    expect(b.errors()).toContain("Disability Start Date is required.");
+  });
+});
+
+describe("DI claim form: grids", () => {
+  it("draws employers as a GridView whose row links post back with a command", async () => {
+    const t = await atEligibility();
+    const b = t.browser;
+    await diEligibility(b, planOf(t));
+    await b.submit({}, { action: "addEmployer" });
+    await b.submit({ employerName: "Golden Poppy" }, { action: "search" });
+    const results = b.doc.querySelectorAll("#main_gvSearchResults a").map((a) => a.getAttribute("href"));
+    expect(results[0]).toBe("javascript:__doPostBack('ctl00$main$gvSearchResults','Select$0')");
+    await b.click("Golden Poppy Logistics LLC");
+    expectPage(b, "employer-details");
+    await b.submit({ phone: "5105550142", lastDayWorked: us(planOf(t).lastDayWorked), anotherEmployer: "N" });
+    expectPage(b, "employer-information");
+    expect(b.doc.querySelectorAll("#main_gvEmployers a").map((a) => a.getAttribute("href"))).toEqual(["javascript:__doPostBack('ctl00$main$gvEmployers','Delete$0')"]);
+  });
+});

@@ -6,6 +6,16 @@
  * Screen text follows docs/research/02_pfl_bonding_flow.md and
  * 06_ui_screens.md. Strings the research does not show are listed in the
  * fidelity notes as INFERRED.
+ *
+ * Both applications live under `Pages/ExternalUser/PFLForm/`. Two page names
+ * there are known from the live site (InfoBeforeStartAndAfterFile.aspx and
+ * PFLFormAttachment.aspx) and the survey shares its name with the DI one; the
+ * other names are made up in the same style. A page both applications have
+ * carries one name, so the prescreening page can hand a draft from one
+ * application to the other.
+ *
+ * The "Add Bonding Document" pages at the bottom are still on the old page
+ * shell; they use the old building blocks through the `Old` namespace.
  */
 import { addDays, bondingDeadline, compareDates, formatPhone, isRoutingNumber, maskSsn, US_STATES, type CalDate } from "@claire/edd-rules";
 import { Hono } from "hono";
@@ -27,30 +37,47 @@ import type { Address, Claim, ClaimEmployer, PaymentOption, PflBondingApplicatio
 import { acceptUpload } from "../domain/uploads.ts";
 import { Checker, NAME_HINT, NAME_PATTERN, showDate, toDateInput } from "../domain/validate.ts";
 import { checked, field, fields, flash, formValues, go, page, type Ctx, type SiteEnv } from "../http/context.ts";
+import * as Old from "../views/layout.tsx";
 import {
+  Button,
+  ButtonBar,
+  ButtonRow,
+  CellRow,
   CheckGroup,
   CheckQ,
-  ErrorSummary,
+  DateCell,
+  DateQ,
+  ExternalLink,
+  Grid,
+  GridCommand,
+  InfoBox,
+  InfoBoxRow,
   Kv,
+  Label,
+  LinkButton,
+  Panel,
+  PhoneLineQ,
   Question,
   RadioQ,
+  ReadOnlyCell,
+  ReadOnlyQ,
   RequiredNote,
-  SdioPage,
   SelectQ,
+  TextCell,
   TextQ,
+  TextWithButtonQ,
   YesNoQ,
-  DateQ,
   lines,
   type Errors,
   type Option,
   type Values,
-} from "../views/layout.tsx";
-import { requireProfile, STATE_OPTIONS, timeoutFor } from "./shared.tsx";
+} from "../views/webforms.tsx";
+import { requireProfile, timeoutFor } from "./shared.tsx";
 import { userName, type AfterCtx, type AfterPage, type PageCtx, type WizardFlow, type WizardPage } from "./wizard.tsx";
+import { BankingForm } from "../views/money-network.tsx";
 
 type App = PflBondingApplication;
 type X = PageCtx<App>;
-type View = X & { values: Values; errors: Errors };
 type Page = WizardPage<App>;
 
 /* ------------------------------------------------------------------ */
@@ -84,13 +111,44 @@ const ACCOUNT_TYPES: readonly Option[] = [
   ["Savings", "Savings"],
 ];
 
+/** The State list shows the two-letter codes only. */
+const STATE_CODES: readonly Option[] = US_STATES.map(([code]) => [code, code] as const);
+
 const PFL_PHONE = "1-877-238-4373";
+
+/** Folder of both applications under `Pages/ExternalUser/`. */
+const FOLDER = "PFLForm";
+
+/** File names of the pages both applications have. */
+const ASPX = {
+  prescreen: "PFLPreScreen.aspx",
+  beforeYouStart: "InfoBeforeStartAndAfterFile.aspx",
+  instructions: "PFLApplicationInstructions.aspx",
+  payment: "PFLBenefitPaymentOptions.aspx",
+  bank: "direct-deposit",
+  declaration: "PFLDeclaration.aspx",
+  survey: "QuestionnairePage.aspx",
+  confirmation: "PFLConfirmation.aspx",
+} as const;
+
+/** Pages EDD links to. They open in a new tab after the "Confirm Navigation" dialog. */
+const LINKS = {
+  debitCard: "https://edd.ca.gov/en/about_edd/the_edd_debit_card/",
+  directDeposit: "https://edd.ca.gov/en/disability/",
+  programInformation: "https://edd.ca.gov/en/disability/paid-family-leave/",
+} as const;
 
 /* ------------------------------------------------------------------ */
 /* Small helpers                                                       */
 /* ------------------------------------------------------------------ */
 
 const codes = (list: readonly Option[]) => list.map((o) => o[0]);
+
+/** One answer as the page holds it, for deciding which follow-up questions to draw. */
+function answer(values: Values, name: string): string {
+  const v = values[name];
+  return Array.isArray(v) ? (v[v.length - 1] ?? "") : (v ?? "");
+}
 
 /** Error label for a yes/no question: `An answer to "..." is required.` */
 const ask = (question: string) => `An answer to "${question}"`;
@@ -154,18 +212,23 @@ function validationLines(a: Address): Child {
 /* Address and phone fields with the PFL screen labels                 */
 /* ------------------------------------------------------------------ */
 
-const AddressFields: FC<{ prefix: string; values: Values; errors: Errors }> = ({ prefix: p, values, errors }) => (
-  <>
-    <RadioQ name={`${p}AddressType`} label="" options={ADDRESS_TYPES} values={values} errors={errors} inline />
-    <TextQ name={`${p}Country`} label="Country:" required values={values} errors={errors} maxlength={30} when={`${p}AddressType=International`} />
-    <TextQ name={`${p}Line1`} label="Address Line 1:" required values={values} errors={errors} maxlength={40} />
-    <TextQ name={`${p}Line2`} label="Address Line 2:" values={values} errors={errors} maxlength={40} />
-    <TextQ name={`${p}City`} label="City:" required values={values} errors={errors} maxlength={30} />
-    <SelectQ name={`${p}State`} label="State:" required options={STATE_OPTIONS} values={values} errors={errors} when={`${p}AddressType=US`} />
-    <TextQ name={`${p}Province`} label="State/Province:" values={values} errors={errors} maxlength={30} when={`${p}AddressType=International`} />
-    <TextQ name={`${p}Zip`} label="ZIP Code:" required values={values} errors={errors} maxlength={10} size="short" />
-  </>
-);
+const AddressFields: FC<{ prefix: string; values: Values; errors: Errors }> = ({ prefix: p, values, errors }) => {
+  // Anything but International is a US address, as `readAddressFields` reads it. The State list opens on CA.
+  const type = answer(values, `${p}AddressType`) === "International" ? "International" : "US";
+  const v: Values = { ...values, [`${p}AddressType`]: type, [`${p}State`]: answer(values, `${p}State`) || "CA" };
+  return (
+    <>
+      <RadioQ name={`${p}AddressType`} label="" options={ADDRESS_TYPES} values={v} errors={errors} inline postBack />
+      <TextQ name={`${p}Country`} label="Country:" required values={v} errors={errors} maxlength={30} when={`${p}AddressType=International`} />
+      <TextQ name={`${p}Line1`} label="Address Line 1:" required values={v} errors={errors} maxlength={40} />
+      <TextQ name={`${p}Line2`} label="Address Line 2:" values={v} errors={errors} maxlength={40} />
+      <TextQ name={`${p}City`} label="City:" required values={v} errors={errors} maxlength={30} />
+      <SelectQ name={`${p}State`} label="State:" required options={STATE_CODES} values={v} errors={errors} placeholder={null} size="tiny" when={`${p}AddressType=US`} />
+      <TextQ name={`${p}Province`} label="State/Province:" values={v} errors={errors} maxlength={30} when={`${p}AddressType=International`} />
+      <TextQ name={`${p}Zip`} label="ZIP Code:" required values={v} errors={errors} maxlength={10} size="short" />
+    </>
+  );
+};
 
 function addressFieldValues(prefix: string, address: Partial<Address> | undefined): Values {
   const international = !!address?.country && address.country !== "United States";
@@ -227,12 +290,14 @@ function switchForm(x: X, application: App): Response {
   delete x.draft.work.pflSearch;
   delete x.draft.work.pflSuggested;
   x.ep.log("claim.step_saved", { draftId: x.draft.id, page: "prescreen", switchedTo: application.newMother ? "DE 2501FP" : "DE 2501F" });
-  return go(x.c, `${x.base}/before-you-start`);
+  // Both applications keep this page under the same name, so the address holds for the new one.
+  return x.c.redirect(x.url("before-you-start"), 302);
 }
 
 function prescreenPage(newMother: boolean): Page {
   return {
     key: "prescreen",
+    aspx: ASPX.prescreen,
     title: "Prescreening Questions",
     step: 0,
     buttons: { back: false, draft: false },
@@ -269,6 +334,7 @@ function prescreenPage(newMother: boolean): Page {
 function paymentPage(section: string, step: number): Page {
   return {
     key: "payment",
+    aspx: ASPX.payment,
     title: "Benefit Payment Options",
     step,
     buttons: { backLabel: "Previous" },
@@ -279,11 +345,7 @@ function paymentPage(section: string, step: number): Page {
         <p>If you're eligible for benefits, you have three options to receive your benefit payments.</p>
         <RadioQ name="paymentOption" label="Select your payment option:" required options={PAYMENT_OPTIONS} values={values} errors={errors} />
         <CheckQ name="debitDisclosure" values={values} errors={errors}>
-          I have reviewed the{" "}
-          <a href="/static/info/not-simulated" target="_blank" rel="noopener">
-            Debit Card Fees and Disclosures
-          </a>
-          .
+          I have reviewed the <ExternalLink url={LINKS.debitCard}>Debit Card Fees and Disclosures</ExternalLink>.
         </CheckQ>
         <p>
           Gather your bank routing and account numbers and select <strong>Next</strong> to continue.
@@ -305,10 +367,13 @@ function paymentPage(section: string, step: number): Page {
 function bankPage(step: number): Page {
   return {
     key: "bank",
+    // Hosted by the payment processor, not by SDI Online: see views/money-network.tsx.
+    hosted: true,
+    aspx: ASPX.bank,
     title: "Enter Your Banking Information",
     step,
     skip: (x) => x.app.paymentOption !== "direct_deposit",
-    buttons: { backLabel: "Back", next: "Submit", draft: false, cancel: false },
+    buttons: false,
     requiredNote: false,
     load: (x) => ({
       routingNumber: x.app.bank?.routingNumber,
@@ -317,48 +382,7 @@ function bankPage(step: number): Page {
       accountType: x.app.bank?.accountType,
       termsAccepted: x.app.bank?.termsAccepted ? "on" : "",
     }),
-    view: ({ profile, values, errors }) => (
-      <>
-        <p class="req-note">
-          <span class="req">*</span>Required Field
-        </p>
-        <Kv
-          rows={[
-            ["First Name", profile.firstName.toUpperCase()],
-            ["Last Name", profile.lastName.toUpperCase()],
-          ]}
-        />
-        <h2>Routing and Account Number Sample</h2>
-        <p>
-          On a check, the routing number is the 9-digit number at the bottom left. The account number follows it, then the check number.
-        </p>
-        <TextQ name="routingNumber" label="Routing Number" hint="Routing number must be 9 digits." required values={values} errors={errors} maxlength={9} />
-        <SecretQ name="accountNumber" label="Account Number" hint="Account number must be 5-17 digits." values={values} errors={errors} />
-        <SecretQ name="confirmAccountNumber" label="Confirm Account Number" values={values} errors={errors} />
-        <RadioQ name="accountType" label="Account Type" required options={ACCOUNT_TYPES} values={values} errors={errors} inline />
-        <h2>Before You Submit</h2>
-        <p>If your bank does not accept direct deposit, you will receive benefit payments on a prepaid debit card.</p>
-        <p>
-          <Req2 />
-          You must read and agree to the following documents
-        </p>
-        <ul>
-          <li>
-            <a href="/static/info/not-simulated" target="_blank" rel="noopener">
-              Direct Deposit Terms of Use (PDF)
-            </a>
-          </li>
-          <li>
-            <a href="/static/info/not-simulated" target="_blank" rel="noopener">
-              Prepaid Debit Card Disclosures (PDF)
-            </a>
-          </li>
-        </ul>
-        <CheckQ name="termsAccepted" values={values} errors={errors}>
-          I have read and agree to the terms of use and disclosures.
-        </CheckQ>
-      </>
-    ),
+    view: ({ profile, values, errors }) => <BankingForm firstName={profile.firstName} lastName={profile.lastName} values={values} errors={errors} />,
     save: (x, chk) => {
       const c = x.c;
       const routing = field(c, "routingNumber");
@@ -385,21 +409,6 @@ function bankPage(step: number): Page {
   };
 }
 
-const Req2: FC = () => <span class="req">*</span>;
-
-/** A masked text field with a Show toggle, like the hosted banking page. */
-const SecretQ: FC<{ name: string; label: string; hint?: string; values: Values; errors: Errors }> = ({ name, label, hint, values, errors }) => {
-  const v = values[name];
-  return (
-    <Question name={name} label={label} hint={hint} required errors={errors}>
-      <input type="password" id={name} name={name} value={typeof v === "string" ? v : ""} maxlength={17} autocomplete="off" aria-required="true" />{" "}
-      <button type="button" class="btn small" data-toggle-show={name} aria-pressed="false">
-        Show
-      </button>
-    </Question>
-  );
-};
-
 /* ------------------------------------------------------------------ */
 /* Fresh bonding claim (DE 2501F)                                      */
 /* ------------------------------------------------------------------ */
@@ -417,6 +426,7 @@ const PROOF_LIST = [
 
 const beforeYouStartFresh: Page = {
   key: "before-you-start",
+  aspx: ASPX.beforeYouStart,
   title: "Information for Before You Start and After You File",
   step: 0,
   requiredNote: false,
@@ -511,6 +521,7 @@ function saveESignature(x: X, chk: Checker): void {
 
 const instructionsFresh: Page = {
   key: "instructions",
+  aspx: ASPX.instructions,
   title: "Applying for Paid Family Leave (PFL) Initial Claim Form for Bonding",
   step: 0,
   buttons: { backLabel: "Previous", draft: false },
@@ -574,42 +585,56 @@ function readOtherNames(text: string): App["otherNames"] {
     });
 }
 
-const PersonalKv: FC<{ x: X }> = ({ x }) => {
-  const p = x.profile;
-  return (
-    <Kv
-      rows={[
-        ["Social Security Number", "XXX-XX-XXXX"],
-        ["EDD Customer Account Number", p.eddcan],
-        ["Full Name", fullName(p)],
-        ["Date of Birth", "XX-XX-XXXX"],
-        ["Gender", p.genderIdentity],
-        ["Mailing Address", lines([...addressLines(p.mailingAddress), ...(p.mailingAddress.country === "United States" ? ["United States"] : [])].join("\n"))],
-        ["Phone Number", p.phones[0] ? formatPhone(p.phones[0].number) : ""],
-        ["Preferred Language", p.spokenLanguage],
-      ]}
-    />
-  );
-};
-
 const personalPage: Page = {
   key: "personal",
+  aspx: "PFLPersonalInformation.aspx",
   title: "Personal Information",
   step: 1,
   buttons: { backLabel: "Previous" },
   load: (x) => ({ otherNames: x.app.otherNames.map((n) => [n.firstName, n.lastName].filter(Boolean).join(" ")).join(", ") }),
-  view: (x) => (
-    <>
-      <h2>Verify Your Personal Information</h2>
+  view: ({ profile: p, values, errors }) => (
+    // One grey box, two answers to a row, with the Other Names box in the row of the name, as the tutorial shows it.
+    <Panel id="pnlPersonalInformation" heading="Verify Your Personal Information">
       <p>
         If your personal information has changed, select <strong>Save as Draft</strong>, then select <strong>Profile</strong> from the main menu to
         update your information before completing this form.
       </p>
-      <div class="panel">
-        <PersonalKv x={x} />
-      </div>
-      <TextQ name="otherNames" label="Other Names (if any, under which you have worked):" values={x.values} errors={x.errors} maxlength={100} />
-    </>
+      <CellRow>
+        <ReadOnlyCell name="ssn" label="Social Security Number:">
+          XXX-XX-XXXX
+        </ReadOnlyCell>
+        <ReadOnlyCell name="eddcan" label="EDD Customer Account Number:">
+          {p.eddcan}
+        </ReadOnlyCell>
+      </CellRow>
+      <CellRow>
+        <ReadOnlyCell name="fullName" label="Full Name:">
+          {fullName(p)}
+        </ReadOnlyCell>
+        <TextCell name="otherNames" label="Other Names (if any, under which you have worked):" values={values} errors={errors} maxlength={100} />
+      </CellRow>
+      <CellRow>
+        <ReadOnlyCell name="dob" label="Date of Birth:">
+          XX-XX-XXXX
+        </ReadOnlyCell>
+        <ReadOnlyCell name="gender" label="Gender:">
+          {p.genderIdentity}
+        </ReadOnlyCell>
+      </CellRow>
+      <CellRow>
+        <ReadOnlyCell name="mailingAddress" label="Mailing Address:">
+          {lines([...addressLines(p.mailingAddress), ...(p.mailingAddress.country === "United States" ? ["United States"] : [])].join("\n"))}
+        </ReadOnlyCell>
+        <ReadOnlyCell name="phone" label="Phone Number:">
+          {p.phones[0] ? formatPhone(p.phones[0].number) : ""}
+        </ReadOnlyCell>
+      </CellRow>
+      <CellRow>
+        <ReadOnlyCell name="language" label="Preferred Language:">
+          {p.spokenLanguage}
+        </ReadOnlyCell>
+      </CellRow>
+    </Panel>
   ),
   save: (x, chk) => {
     const text = chk.text("otherNames", field(x.c, "otherNames"), "Other Names", {
@@ -629,7 +654,16 @@ interface PendingEmployer extends Partial<ClaimEmployer> {
   complete?: boolean;
 }
 
+/** The last search: what was typed and the employers it found, in the order the results were drawn. */
+interface SearchWork {
+  name: string;
+  results: string[];
+}
+
 const pending = (x: X) => x.draft.work.pflEmployer as PendingEmployer | undefined;
+const searchWork = (x: X) => x.draft.work.pflSearch as SearchWork | undefined;
+/** The rows of the results table. A row link posts its row number, so the view and the action both count over this list. */
+const searchResults = (x: X) => (searchWork(x)?.results ?? []).map((id) => employerById(x.ep, id)).filter((e) => e !== undefined);
 const MAX_EMPLOYERS = 10;
 
 function saveEmployment(x: X, chk: Checker): void {
@@ -657,6 +691,7 @@ function saveEmployment(x: X, chk: Checker): void {
 
 const employmentPage: Page = {
   key: "employment",
+  aspx: "PFLEmploymentInformation.aspx",
   title: "Employment Information",
   step: 2,
   buttons: { backLabel: "Previous" },
@@ -677,51 +712,32 @@ const employmentPage: Page = {
       <TextQ name="bargainingUnit" label={`If "Yes," indicate bargaining unit number:`} values={values} errors={errors} maxlength={4} size="tiny" />
       <YesNoQ name="shareWithEmployer" label="May we disclose benefit payment information to your employer(s)?" required values={values} errors={errors} />
       <YesNoQ name="moreThanOneEmployer" label="Do you have more than one employer?" required values={values} errors={errors} />
-      <RadioQ name="whyStopped" label="Reason for reducing work hours or stopping work:" required options={STOP_REASONS} values={values} errors={errors} />
+      <RadioQ name="whyStopped" label="Reason for reducing work hours or stopping work:" required options={STOP_REASONS} values={values} errors={errors} postBack />
       <TextQ name="whyStoppedOther" label="Other Reason:" values={values} errors={errors} maxlength={100} when="whyStopped=other" />
       <h2>Employer Information</h2>
       <p>Enter your current or most recent employer information.</p>
       <p>Note: An incorrect employer name or address can delay benefit payments.</p>
-      <div id="employers" class={errors.employers ? "has-error" : undefined}>
-        <table class="grid">
-          <thead>
-            <tr>
-              <th>Employer Name</th>
-              <th>Employer Address</th>
-              <th>Last Day of Work</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {app.employers.length === 0 ? (
-              <tr>
-                <td class="empty" colspan={4}>
-                  No Results Found
-                </td>
-              </tr>
-            ) : (
-              app.employers.map((e, i) => (
-                <tr>
-                  <td>{e.name}</td>
-                  <td>{addressLines(e.address).join(", ")}</td>
-                  <td>{showDate(e.lastDayWorked)}</td>
-                  <td>
-                    <button class="linkish" type="submit" name="action" value={`remove:${i}`} formnovalidate>
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-        {errors.employers ? <span class="field-error">{errors.employers}</span> : null}
-        <div class="btn-row center">
-          <button class="btn" type="submit" name="action" value="add-employer" formnovalidate>
-            Add Employer
-          </button>
-        </div>
-      </div>
+      <Grid<ClaimEmployer>
+        id="gvEmployers"
+        rows={app.employers}
+        empty="No Results Found"
+        columns={[
+          { header: "Employer Name", cell: (e) => e.name },
+          { header: "Employer Address", cell: (e) => addressLines(e.address).join(", ") },
+          { header: "Last Day of Work", cell: (e) => showDate(e.lastDayWorked) },
+          {
+            header: "Action",
+            cell: (_e, i) => (
+              <GridCommand grid="gvEmployers" command="Delete" index={i}>
+                Delete
+              </GridCommand>
+            ),
+          },
+        ]}
+      />
+      <ButtonRow align="center">
+        <Button id="cmdAddEmployer" text="Add Employer" />
+      </ButtonRow>
     </>
   ),
   save: (x, chk) => {
@@ -731,7 +747,7 @@ const employmentPage: Page = {
   action: (action, x, chk) => {
     // Keep what was typed above the table before leaving for the employer pages.
     saveEmployment(x, new Checker(x.today));
-    if (action === "add-employer") {
+    if (action === "addEmployer") {
       if (x.app.employers.length >= MAX_EMPLOYERS) {
         chk.add("employers", `You can add up to ${MAX_EMPLOYERS} employers.`);
         return undefined;
@@ -741,122 +757,108 @@ const employmentPage: Page = {
       delete x.draft.work.pflSuggested;
       return "employer-search";
     }
-    if (action.startsWith("remove:")) {
-      const index = Number(action.slice(7));
-      if (Number.isInteger(index) && index >= 0 && index < x.app.employers.length) x.app.employers.splice(index, 1);
+    const row = /^delete:(\d+)$/.exec(action);
+    if (row) {
+      const index = Number(row[1]);
+      if (index < x.app.employers.length) x.app.employers.splice(index, 1);
       if (x.app.employers.length === 0) x.draft.completed = x.draft.completed.filter((k) => k !== "employment");
     }
     return undefined;
   },
 };
 
+/** Run the search that was typed and keep its results. A search that cannot run leaves the last one in place. */
+function runSearch(x: X, chk: Checker): void {
+  const text = chk.text("employerSearch", field(x.c, "employerSearch"), "Employer Name", { required: true, max: 60 });
+  if (text) x.draft.work.pflSearch = { name: text, results: searchEmployers(x.ep, text).map((e) => e.id) } satisfies SearchWork;
+}
+
 const employerSearchPage: Page = {
   key: "employer-search",
+  aspx: "PFLEmployerSearch.aspx",
   title: "Employment Details",
   step: 2,
   sub: true,
   buttons: false,
   back: () => "employment",
-  load: (x) => ({ employerSearch: (x.draft.work.pflSearch as string | undefined) ?? "" }),
-  view: ({ ep, draft, values, errors }) => {
-    const searched = draft.work.pflSearch as string | undefined;
-    const results = searched ? searchEmployers(ep, searched) : [];
+  load: (x) => ({ employerSearch: searchWork(x)?.name ?? "" }),
+  view: (x) => {
+    const { values, errors } = x;
     return (
       <>
         <h2>Employer Search</h2>
-        <Question
+        <TextWithButtonQ
           name="employerSearch"
           label="Employer Name"
-          required
           hint={
             <>
               You can use the name on your paystub or W-2. If you are self employed, select <strong>Employer Not Found</strong>.
             </>
           }
+          required
+          values={values}
           errors={errors}
-        >
-          <input type="text" id="employerSearch" name="employerSearch" value={typeof values.employerSearch === "string" ? values.employerSearch : ""} maxlength={60} autocomplete="off" />{" "}
-          <button class="btn small" type="submit" name="action" value="search">
-            Search
-          </button>
-        </Question>
-        {searched !== undefined ? (
+          maxlength={60}
+          button={{ id: "cmdSearch", text: "Search" }}
+        />
+        {searchWork(x) ? (
           <>
             <h2>Search Results</h2>
-            <table class="grid">
-              <thead>
-                <tr>
-                  <th>Employer Name</th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.length === 0 ? (
-                  <tr>
-                    <td class="empty">No Results Found</td>
-                  </tr>
-                ) : (
-                  results.map((e) => (
-                    <tr>
-                      <td>
-                        <button class="linkish" type="submit" name="action" value={`pick:${e.id}`} formnovalidate>
-                          {e.name}
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+            <Grid
+              id="gvSearchResults"
+              rows={searchResults(x)}
+              empty="No Results Found"
+              columns={[
+                {
+                  header: "Employer Name",
+                  cell: (e, i) => (
+                    <GridCommand grid="gvSearchResults" command="Select" index={i}>
+                      {e.name}
+                    </GridCommand>
+                  ),
+                },
+              ]}
+            />
           </>
         ) : null}
-        <div class="btn-row">
-          <button class="btn" type="submit" name="action" value="back" formnovalidate>
-            Previous
-          </button>
-          <div class="mid">
-            <button class="btn" type="submit" name="action" value="cancel" formnovalidate>
-              Cancel
-            </button>
-          </div>
-          <button class="btn" type="submit" name="action" value="notfound" formnovalidate>
-            Employer Not Found
-          </button>
-        </div>
+        <ButtonBar left={<Button id="cmdBack" text="Previous" />} center={<Button id="cmdCancel" text="Cancel" />} right={<Button id="cmdEmployerNotFound" text="Employer Not Found" auto />} />
       </>
     );
   },
+  // Pressing Enter in the box posts the page with no button; treat it as Search.
+  save: runSearch,
+  next: () => "employer-search",
   action: (action, x, chk) => {
-    const typed = field(x.c, "employerSearch");
     if (action === "search") {
-      const text = chk.text("employerSearch", typed, "Employer Name", { required: true, max: 60 });
-      if (text) x.draft.work.pflSearch = text;
+      runSearch(x, chk);
       return undefined;
     }
-    if (action.startsWith("pick:")) {
-      const employer = employerById(x.ep, action.slice(5));
-      if (!employer) return undefined;
-      const next: PendingEmployer = {
-        manual: false,
-        employerId: employer.id,
-        name: employer.name,
-        addressType: employer.address.country === "United States" ? "US" : "International",
-        address: { ...employer.address },
-        phone: employer.phone,
-      };
-      x.draft.work.pflEmployer = next;
-      return "employer-details";
-    }
-    if (action === "notfound") {
+    if (action === "employerNotFound") {
+      const typed = field(x.c, "employerSearch");
       const next: PendingEmployer = { manual: true, name: typed || undefined, addressType: "US" };
       x.draft.work.pflEmployer = next;
       return "employer-details";
     }
-    return undefined;
+    // A results row: the grid posts the row number.
+    const row = /^select:(\d+)$/.exec(action)?.[1];
+    const employer = row === undefined ? undefined : searchResults(x)[Number(row)];
+    if (!employer) return undefined;
+    const next: PendingEmployer = {
+      manual: false,
+      employerId: employer.id,
+      name: employer.name,
+      addressType: employer.address.country === "United States" ? "US" : "International",
+      address: { ...employer.address },
+      phone: employer.phone,
+    };
+    x.draft.work.pflEmployer = next;
+    return "employer-details";
   },
 };
 
 const employerDetailsPage: Page = {
   key: "employer-details",
+  aspx: "PFLAddNewEmployer.aspx",
   title: "Employment Details",
   step: 2,
   sub: true,
@@ -883,9 +885,9 @@ const employerDetailsPage: Page = {
         <p>Enter your current or most recent employer information.</p>
         <p>Note: An incorrect employer name or address can delay benefit payments.</p>
         {p && !p.manual ? (
-          <Question name="employerName" label="Name of Employer:" errors={errors}>
-            <strong>{p.name}</strong>
-          </Question>
+          <ReadOnlyQ name="employerName" label="Name of Employer:">
+            {p.name}
+          </ReadOnlyQ>
         ) : (
           <TextQ
             name="employerName"
@@ -898,11 +900,16 @@ const employerDetailsPage: Page = {
           />
         )}
         <AddressFields prefix="employer" values={values} errors={errors} />
-        <TextQ name="employerPhone" label="Employer Phone Number:" placeholder="(No dashes or spaces)" values={values} errors={errors} maxlength={15} />
-        <TextQ name="employerPhoneExt" label="Ext:" values={values} errors={errors} maxlength={6} size="tiny" />
-        <CheckQ name="employerPhoneInternational" values={values} errors={errors}>
-          Check here if the phone number is international
-        </CheckQ>
+        <PhoneLineQ
+          name="employerPhone"
+          label="Employer Phone Number:"
+          ext="employerPhoneExt"
+          extLabel="Ext:"
+          international={{ name: "employerPhoneInternational", label: "Check here if the phone number is international" }}
+          values={values}
+          errors={errors}
+          maxlength={15}
+        />
         <DateQ
           name="employerLastDayWorked"
           label="Last day you worked for this employer:"
@@ -973,13 +980,26 @@ function commitEmployer(x: X): void {
   delete x.draft.work.pflSuggested;
 }
 
+/** The claimant took the USPS version of the address (or there is none to take): add the employer. */
+function acceptAddress(x: X): string {
+  const p = pending(x);
+  const suggested = x.draft.work.pflSuggested as Address | undefined;
+  if (!p?.complete) return "employment";
+  if (suggested) {
+    p.address = suggested;
+    p.addressStandardized = true;
+  }
+  commitEmployer(x);
+  return "employment";
+}
+
 const employerAddressPage: Page = {
   key: "employer-address",
+  aspx: "PFLEmployerAddressValidation.aspx",
   title: "Employment Details",
   step: 2,
   sub: true,
   buttons: false,
-  requiredNote: false,
   back: () => "employer-details",
   view: (x) => {
     const p = pending(x);
@@ -989,34 +1009,27 @@ const employerAddressPage: Page = {
         <h2>Address Validation</h2>
         <p>The address you have provided has been updated to meet USPS standards. Please verify the address is correct.</p>
         <h2>Entered Address</h2>
-        <p>{p?.address ? validationLines(p.address) : null}</p>
+        <p>
+          <Label id="lblEnteredAddress">{p?.address ? validationLines(p.address) : null}</Label>
+        </p>
         <h2>Updated Address</h2>
-        <p>{suggested ? validationLines(suggested) : null}</p>
+        <p>
+          <Label id="lblUpdatedAddress">{suggested ? validationLines(suggested) : null}</Label>
+        </p>
         <p>Would you like to proceed with the standardized address? Select 'Yes' to proceed or 'No' to return to correct the address.</p>
-        <div class="btn-row center">
-          <button class="btn" type="submit" name="action" value="no" formnovalidate>
-            No
-          </button>
-          <button class="btn" type="submit" name="action" value="yes" id="btn-next">
-            Yes
-          </button>
-        </div>
+        <ButtonRow align="center">
+          <Button id="cmdNo" text="No" />
+          <Button id="cmdYes" text="Yes" />
+        </ButtonRow>
       </>
     );
   },
+  // Pressing Enter posts the page with no button; Yes is the page's own way forward.
+  next: acceptAddress,
   action: (action, x) => {
-    const p = pending(x);
-    const suggested = x.draft.work.pflSuggested as Address | undefined;
-    if (!p?.complete) return "employment";
+    if (!pending(x)?.complete) return "employment";
     if (action === "no") return "employer-details";
-    if (action === "yes") {
-      if (suggested) {
-        p.address = suggested;
-        p.addressStandardized = true;
-      }
-      commitEmployer(x);
-      return "employment";
-    }
+    if (action === "yes") return acceptAddress(x);
     return undefined;
   },
 };
@@ -1025,6 +1038,7 @@ const employerAddressPage: Page = {
 
 const additionalPage: Page = {
   key: "additional",
+  aspx: "PFLAdditionalQuestions.aspx",
   title: "Additional Questions",
   step: 3,
   buttons: { backLabel: "Previous" },
@@ -1142,10 +1156,9 @@ const additionalPage: Page = {
 
 /* ---------- Step 4: Bonding Certification ---------- */
 
-const NON_FOSTER = "relationship=biological|adopted|stepchild|other|";
-
 const certificationPage: Page = {
   key: "certification",
+  aspx: "PFLBondingCertification.aspx",
   title: "Bonding Certification",
   step: 4,
   buttons: { backLabel: "Previous" },
@@ -1169,31 +1182,37 @@ const certificationPage: Page = {
       placementWorkerPhoneExt: w?.phoneExt,
     };
   },
-  view: ({ values, errors }) => (
-    <>
-      <h2>Section 3 - Personal Information</h2>
-      <SelectQ name="relationship" label="Child relationship:" required options={CHILD_RELATIONSHIPS} values={values} errors={errors} />
-      <DateQ name="placementDate" label="If you select foster care, adoption or guardianship, please provide the date of placement:" values={values} errors={errors} />
-      <div data-show-when={NON_FOSTER}>
-        <h2>Section 4 - Child's Legal Name and Information</h2>
-        <TextQ name="childSsn" label="Child's Social Security Number (if available):" placeholder="(Do not enter dashes)" values={values} errors={errors} maxlength={9} />
-        <TextQ name="childFirstName" label="Child's First Name:" required values={values} errors={errors} maxlength={30} />
-        <TextQ name="childMiddleInitial" label="Middle Initial:" values={values} errors={errors} maxlength={1} size="tiny" />
-        <TextQ name="childLastName" label="Last Name:" required values={values} errors={errors} maxlength={30} />
-        <TextQ name="childSuffix" label="Suffix:" values={values} errors={errors} maxlength={4} size="tiny" />
-        <DateQ name="childDob" label="Date of Birth:" required values={values} errors={errors} />
-        <RadioQ name="childGender" label="Child's Gender:" required options={GENDERS} values={values} errors={errors} inline />
-        <YesNoQ name="childAddressDifferent" label="Is child's residence address different from your residence address?" required values={values} errors={errors} />
-      </div>
-      <div data-show-when="relationship=foster">
-        <h2>Section 4 - Foster Care Bonding</h2>
-        <TextQ name="placementWorkerName" label="Placement Worker First and Last Name:" values={values} errors={errors} maxlength={60} />
-        <TextQ name="placementWorkerEmail" label="Placement Worker Email:" values={values} errors={errors} maxlength={80} />
-        <TextQ name="placementWorkerPhone" label="Placement Worker Phone Number:" placeholder="(No dashes or spaces)" values={values} errors={errors} maxlength={10} />
-        <TextQ name="placementWorkerPhoneExt" label="Ext:" values={values} errors={errors} maxlength={6} size="tiny" />
-      </div>
-    </>
-  ),
+  view: ({ values, errors }) => {
+    // Section 4 asks about the placement worker for a foster child and about the child for everyone else.
+    const foster = answer(values, "relationship") === "foster";
+    return (
+      <>
+        <h2>Section 3 - Personal Information</h2>
+        <SelectQ name="relationship" label="Child relationship:" required options={CHILD_RELATIONSHIPS} values={values} errors={errors} postBack />
+        <DateQ name="placementDate" label="If you select foster care, adoption or guardianship, please provide the date of placement:" values={values} errors={errors} />
+        {foster ? (
+          <div id="main_pnlFosterCare">
+            <h2>Section 4 - Foster Care Bonding</h2>
+            <TextQ name="placementWorkerName" label="Placement Worker First and Last Name:" values={values} errors={errors} maxlength={60} />
+            <TextQ name="placementWorkerEmail" label="Placement Worker Email:" values={values} errors={errors} maxlength={80} />
+            <PhoneLineQ name="placementWorkerPhone" label="Placement Worker Phone Number:" ext="placementWorkerPhoneExt" extLabel="Ext:" values={values} errors={errors} maxlength={10} />
+          </div>
+        ) : (
+          <div id="main_pnlChild">
+            <h2>Section 4 - Child's Legal Name and Information</h2>
+            <TextQ name="childSsn" label="Child's Social Security Number (if available):" placeholder="(Do not enter dashes)" values={values} errors={errors} maxlength={9} />
+            <TextQ name="childFirstName" label="Child's First Name:" required values={values} errors={errors} maxlength={30} />
+            <TextQ name="childMiddleInitial" label="Middle Initial:" values={values} errors={errors} maxlength={1} size="tiny" />
+            <TextQ name="childLastName" label="Last Name:" required values={values} errors={errors} maxlength={30} />
+            <TextQ name="childSuffix" label="Suffix:" values={values} errors={errors} maxlength={4} size="tiny" />
+            <DateQ name="childDob" label="Date of Birth:" required values={values} errors={errors} />
+            <RadioQ name="childGender" label="Child's Gender:" required options={GENDERS} values={values} errors={errors} inline />
+            <YesNoQ name="childAddressDifferent" label="Is child's residence address different from your residence address?" required values={values} errors={errors} />
+          </div>
+        )}
+      </>
+    );
+  },
   save: (x, chk) => {
     const c = x.c;
     const app = x.app;
@@ -1267,6 +1286,7 @@ const certificationPage: Page = {
 
 const childAddressPage: Page = {
   key: "child-address",
+  aspx: "PFLChildAddress.aspx",
   title: "Child's Residence Address",
   step: 4,
   skip: (x) => x.app.relationship === "foster" || x.app.child.sameAddress !== "N",
@@ -1287,6 +1307,7 @@ const childAddressPage: Page = {
 
 const proofPage: Page = {
   key: "proof",
+  aspx: "PFLFormAttachment.aspx",
   title: "Bonding Certification",
   step: 4,
   buttons: { backLabel: "Previous" },
@@ -1349,10 +1370,7 @@ const CLAIM_DECLARATION: Child = (
     claim I was bonding with the bonding recipient named above; (2) authorize EDD to release my personal information as shown on this claim to the
     bonding recipient; (3) authorize my employer(s) to disclose to EDD all facts concerning my employment that are within their knowledge; and (4)
     authorize release and use of information as stated in the Information Collection and Access section of the{" "}
-    <a href="/static/info/not-simulated" target="_blank" rel="noopener">
-      Important Paid Family Leave Program Information
-    </a>{" "}
-    page. I understand that willfully making a false statement or concealing a material fact in order to obtain payment of benefits is a violation of
+    <ExternalLink url={LINKS.programInformation}>Important Paid Family Leave Program Information</ExternalLink> page. I understand that willfully making a false statement or concealing a material fact in order to obtain payment of benefits is a violation of
     California law punishable by imprisonment or fine or both. I declare under penalty of perjury that the foregoing statement, including any
     accompanying statements, is to the best of my knowledge and belief true, correct, and complete. I agree that photocopies of this authorization shall
     be as valid as the original, and I understand that authorizations contained in this claim statement are granted for a period of fifteen years from
@@ -1368,6 +1386,7 @@ function saveDeclaration(x: X, chk: Checker): void {
 
 const declarationFresh: Page = {
   key: "declaration",
+  aspx: ASPX.declaration,
   title: "Declaration",
   step: 5,
   buttons: { backLabel: "Previous", next: "Submit" },
@@ -1398,6 +1417,8 @@ const declarationFresh: Page = {
 
 const surveyPage: AfterPage = {
   key: "survey",
+  aspx: ASPX.survey,
+  root: true,
   title: "Paid Family Leave (PFL) Survey Questions",
   nextLabel: "Submit",
   view: ({ values, errors }) => (
@@ -1415,6 +1436,7 @@ const surveyPage: AfterPage = {
         options={PFL_SURVEY}
         values={values}
         errors={errors}
+        stacked
       />
     </>
   ),
@@ -1425,30 +1447,37 @@ const surveyPage: AfterPage = {
 };
 
 const ConfirmationPanel: FC<{ x: AfterCtx }> = ({ x }) => (
-  <div class="panel">
-    <h2>Confirmation Information</h2>
+  <Panel id="pnlConfirmation" heading="Confirmation Information">
     <Kv
+      id="Confirmation"
       rows={[
         ["Claimant Name", fullName(x.profile)],
         ["Social Security Number", maskSsn(x.profile.ssn)],
         ["Date you requested to have your Paid Family Leave claim begin", showDate(pflClaimStart(x.claim.application as App))],
-        ["Receipt Number", <strong id="receipt-number">{x.claim.receiptNumber}</strong>],
+        ["Receipt Number", x.claim.receiptNumber],
       ]}
     />
-  </div>
+  </Panel>
 );
 
 const HomeButton: FC = () => (
-  <div class="btn-row left">
-    <a class="btn" href="/sdio/home">
-      SDI Online Home
-    </a>
-  </div>
+  <ButtonRow>
+    <Button id="cmdSdiOnlineHome" text="SDI Online Home" auto />
+  </ButtonRow>
 );
+
+/** Where the buttons and links of a Confirmation page lead. Both are outside the application pages. */
+function confirmationAction(action: string, x: AfterCtx): string | undefined {
+  if (action === "sdiOnlineHome") return "/sdio/home";
+  if (action === "attachProof") return `/sdio/bonding-document/${x.claim.id}`;
+  return undefined;
+}
 
 const confirmationFresh: AfterPage = {
   key: "confirmation",
+  aspx: ASPX.confirmation,
   title: "Confirmation",
+  action: confirmationAction,
   view: (x) => (
     <>
       <p>
@@ -1469,22 +1498,18 @@ const confirmationFresh: AfterPage = {
       <p>
         <em>Failure to submit the "Proof of Relationship" will result in claim disqualification and no payment will be issued.</em>
       </p>
-      <div class="cards" style="grid-template-columns: 1fr 1fr">
-        <div class="card">
-          <h3>Electronically</h3>
+      <InfoBoxRow>
+        <InfoBox id="pnlElectronically" heading="Electronically">
+          <p>You may attach your electronic "Proof of Relationship" now:</p>
           <p>
-            You may attach your electronic "Proof of Relationship" now:{" "}
-            <a href={`/sdio/bonding-document/${x.claim.id}`} id="attach-proof">
-              Attach my Proof of Relationship
-            </a>
+            <LinkButton id="lnkAttachProof">Attach my Proof of Relationship</LinkButton>
           </p>
-          <p>
+          <p class="text-left">
             You may also submit your electronic Proof of Relationship at a later date by following these navigation instructions: 1. Select New Claim on the
             Main Menu. 2. Choose Add Bonding Document.
           </p>
-        </div>
-        <div class="card">
-          <h3>Mail</h3>
+        </InfoBox>
+        <InfoBox id="pnlMail" heading="Mail">
           <p>
             If you are mailing a "Proof of Relationship" document it must be a photocopy. Do not mail originals. On each page include your 9-digit Social
             Security Number, receipt number and date you requested to have your Paid Family Leave claim begin. The receipt number can be found above.
@@ -1500,8 +1525,8 @@ const confirmationFresh: AfterPage = {
               SACRAMENTO CA 95799-7017
             </strong>
           </p>
-        </div>
-      </div>
+        </InfoBox>
+      </InfoBoxRow>
       <HomeButton />
     </>
   ),
@@ -1509,6 +1534,7 @@ const confirmationFresh: AfterPage = {
 
 export const pflFlow: WizardFlow<App> = {
   kind: "PFL_BONDING",
+  folder: FOLDER,
   owns: (app): app is App => app.kind === "PFL_BONDING" && !app.newMother,
   steps: [
     { key: "personal", label: "Personal Information" },
@@ -1544,6 +1570,7 @@ export const pflFlow: WizardFlow<App> = {
 
 const beforeYouStartNewMother: Page = {
   key: "before-you-start",
+  aspx: ASPX.beforeYouStart,
   title: "Information for Before You Start and After You File",
   step: 0,
   requiredNote: false,
@@ -1574,6 +1601,7 @@ const NEW_MOTHER_AGREEMENT =
 
 const instructionsNewMother: Page = {
   key: "instructions",
+  aspx: ASPX.instructions,
   title: "Applying for Claim for Paid Family Leave (PFL) Benefits - New Mother",
   step: 0,
   buttons: { backLabel: "Previous", draft: false },
@@ -1597,15 +1625,16 @@ const instructionsNewMother: Page = {
 
 const initialPage: Page = {
   key: "initial",
+  aspx: "NewMotherInitialQuestions.aspx",
   title: "Initial Questions",
   step: 1,
   buttons: { backLabel: "Previous" },
   load: (x) => ({ addressDifferent: x.app.addressDifferent, stoppedClaimingDi: x.app.stoppedClaimingDi }),
   view: ({ profile, values, errors }) => (
     <>
-      <h2>Section 1 - Contact Information</h2>
-      <div class="panel">
+      <Panel id="pnlContactInformation" heading="Section 1 - Contact Information">
         <Kv
+          id="Contact"
           rows={[
             ["Claimant Name", fullName(profile)],
             ["EDD Customer Account Number", profile.eddcan],
@@ -1613,7 +1642,7 @@ const initialPage: Page = {
             ["Phone Number", profile.phones[0] ? formatPhone(profile.phones[0].number) : ""],
           ]}
         />
-      </div>
+      </Panel>
       <p>
         If your personal information has changed, select Save as Draft. To update your personal information before completing this form, select Profile.
         Submission of the Claim for Paid Family Leave (PFL) Benefits – New Mother, DE2501FP, is available Monday – Saturday, 6 a.m. to 6 p.m. and Sunday,
@@ -1644,8 +1673,11 @@ const initialPage: Page = {
 
 const diClaimPage: Page = {
   key: "di-claim",
+  aspx: "NewMotherDIClaimInformation.aspx",
   title: "DI Claim Information",
   step: 2,
+  // The tutorial shows this page without the required-field note.
+  requiredNote: false,
   buttons: { backLabel: "Previous" },
   load: (x) => {
     const prior = priorDiClaim(x);
@@ -1656,10 +1688,17 @@ const diClaimPage: Page = {
   },
   view: ({ profile, values, errors }) => (
     <>
-      <h2>Section 2 - DI Claim Information</h2>
-      <Kv rows={[["Social Security Number", maskSsn(profile.ssn)]]} />
-      <DateQ name="diClaimStart" label="Disability Insurance Claim Effective Date:" required values={values} errors={errors} />
-      <DateQ name="diClaimEnd" label="Final Date of Disability Insurance Benefits:" required values={values} errors={errors} />
+      <Panel id="pnlDiClaimInformation" heading="Section 2 - DI Claim Information">
+        <CellRow>
+          <ReadOnlyCell name="ssn" label="Social Security Number:">
+            {maskSsn(profile.ssn)}
+          </ReadOnlyCell>
+          <DateCell name="diClaimStart" label="Disability Insurance Claim Effective Date:" required values={values} errors={errors} />
+        </CellRow>
+        <CellRow>
+          <DateCell name="diClaimEnd" label="Final Date of Disability Insurance Benefits:" required values={values} errors={errors} />
+        </CellRow>
+      </Panel>
       <p>
         Do not submit this form unless you have stopped claiming Disability Insurance benefits and you are ready to claim PFL benefits to bond with your
         baby/babies.
@@ -1688,6 +1727,7 @@ const diClaimPage: Page = {
 
 const claimInfoPage: Page = {
   key: "claim-info",
+  aspx: "NewMotherClaimInformation.aspx",
   title: "Paid Family Leave Claim Information",
   step: 3,
   buttons: { backLabel: "Previous" },
@@ -1859,6 +1899,7 @@ const claimInfoPage: Page = {
 
 const declarationNewMother: Page = {
   key: "declaration",
+  aspx: ASPX.declaration,
   title: "Declaration",
   step: 4,
   buttons: { backLabel: "Previous", next: "Submit" },
@@ -1880,7 +1921,9 @@ const declarationNewMother: Page = {
 
 const confirmationNewMother: AfterPage = {
   key: "confirmation",
+  aspx: ASPX.confirmation,
   title: "Confirmation",
+  action: confirmationAction,
   view: (x) => (
     <>
       <p>
@@ -1901,6 +1944,7 @@ const confirmationNewMother: AfterPage = {
 
 export const newMotherFlow: WizardFlow<App> = {
   kind: "PFL_BONDING",
+  folder: FOLDER,
   owns: (app): app is App => app.kind === "PFL_BONDING" && app.newMother,
   steps: [
     { key: "initial", label: "Initial Questions" },
@@ -1954,9 +1998,9 @@ export function pflExtras(): Hono<SiteEnv> {
   const shell = (c: Ctx, title: string, body: Child, status: 200 | 400 = 200) =>
     page(
       c,
-      <SdioPage title={title} nav="new" session={c.get("session")} userName={userName(c)} timeout={timeoutFor(c)}>
+      <Old.SdioPage title={title} nav="new" session={c.get("session")} userName={userName(c)} timeout={timeoutFor(c)}>
         {body}
-      </SdioPage>,
+      </Old.SdioPage>,
       status,
     );
 
@@ -2030,11 +2074,11 @@ export function pflExtras(): Hono<SiteEnv> {
 
   const AttachmentView: FC<{ claim: Claim; ssn: string; values: Values; errors: Errors }> = ({ claim, ssn, values, errors }) => (
     <>
-      <RequiredNote />
-      <ErrorSummary errors={errors} />
+      <Old.RequiredNote />
+      <Old.ErrorSummary errors={errors} />
       <div class="panel">
         <h2>Identifying Information for Previously Submitted Paid Family Leave Initial Bonding Claim</h2>
-        <Kv
+        <Old.Kv
           rows={[
             ["Your Social Security Number", maskSsn(ssn)],
             ["Date you requested to have your Paid Family Leave claim begin", showDate(pflClaimStart(claim.application as App))],
@@ -2047,11 +2091,11 @@ export function pflExtras(): Hono<SiteEnv> {
       <h2>Attachment</h2>
       {FILE_RULES}
       <form method="post" action={`/sdio/bonding-document/${claim.id}`} enctype="multipart/form-data" novalidate data-page="attachment">
-        <SelectQ name="proofType" label="Document Type:" required options={proofOptions(claim)} values={values} errors={errors} />
-        <Question name="document" label={`Please click the "Browse" button to browse for the document:`} required errors={errors}>
+        <Old.SelectQ name="proofType" label="Document Type:" required options={proofOptions(claim)} values={values} errors={errors} />
+        <Old.Question name="document" label={`Please click the "Browse" button to browse for the document:`} required errors={errors}>
           <input type="file" id="document" name="document" aria-required="true" />
-        </Question>
-        <YesNoQ name="attachMore" label="Do you want to attach more documents?" required values={values} errors={errors} />
+        </Old.Question>
+        <Old.YesNoQ name="attachMore" label="Do you want to attach more documents?" required values={values} errors={errors} />
         <div class="btn-row">
           <a class="btn" href="/sdio/bonding-document">
             Previous
@@ -2142,7 +2186,7 @@ export function pflExtras(): Hono<SiteEnv> {
           The document attachment was uploaded. Save the Receipt Number for future reference.
         </div>
         <div class="panel">
-          <Kv
+          <Old.Kv
             rows={[
               ["File Name", doc.fileName],
               ["Document Type", proofLabel(claim, doc.proofType)],
