@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Runs the agent through gym scenarios: one trial, or a matrix of scenarios, models and page views over many runs, with a teacher's review and a time-lapse of each, and a report.",
+  "description": "Runs the agent through the EDD eval's scenarios on the gym: one trial, or a matrix of scenarios, models and page views over many runs, with a teacher's review and a time-lapse of each, and a report.",
   "exports": {
     ".": "./src/index.ts"
   },

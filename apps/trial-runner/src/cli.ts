@@ -84,7 +84,7 @@ const HELP = `Usage:
 Options for trial and eval:
   --teacher <model|off>  the model that grades each task's work when a trial is done: it queries
                          the site's records, then gives a pass or fail, a rating and comments.
-                         A trial passes when the gym's checks and the teacher both pass it.
+                         A trial passes when the eval's checks and the teacher both pass it.
                          (default ${DEFAULT_TEACHER}; "off" for the checks alone)
   --triage-model <model> for a scenario over weeks: the model that sorts free text for the workflow (default: --model)
   --out <dir>            where results go (default runs/<time>)

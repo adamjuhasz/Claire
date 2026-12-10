@@ -1,6 +1,6 @@
 # trial-runner
 
-Scores models on gym scenarios. One trial, or an eval: every scenario with every model and every page view, several runs each, with a report. Every trial is also graded by a teacher model, an agent that looks the work up in the site's records, and kept as a time-lapse video.
+Scores models on the scenarios of the [EDD eval](../../evals/edd), run on the [EDD gym](../../gyms/edd). One trial, or an eval: every scenario with every model and every page view, several runs each, with a report. Every trial is also graded by a teacher model, an agent that looks the work up in the site's records, and kept as a time-lapse video.
 
 ```sh
 cd apps/trial-runner
@@ -30,7 +30,7 @@ A task trial tests the browser agent and nothing else. The workflow engine has i
 
 ### A task trial
 
-1. Creates an episode. The scenario's task is `episode.task.job`: the same task definition the workflow would issue, built from the scenario's person and plan.
+1. Starts an episode of the scenario (`startEpisode` in `@claire/edd-eval`): the eval builds the starting records and its answer key, and posts only the records to the gym. The scenario's task is `brief.job`: the same task definition the workflow would issue, built from the scenario's person and plan.
 2. Calls the worker (`runGymTask` in `@claire/orchestrator`), which runs one agent session for it. When the site sends a sign-in code, the session asks for it and the worker reads it from the gym's mailbox. There is no user to ask: a fact the site wants and the task lacks is a `missing_information` report.
 3. Sends the report to the gym with the grade request.
 
@@ -48,7 +48,7 @@ One model does the browser sessions and, unless `--triage-model` names another, 
 
 ## The teacher
 
-The gym's own grade is a list of fixed checks. It cannot see what nobody wrote a check for: a claim that starts a week later than the facts support passes if no check holds the date, and a true answer that is weaker than another true answer always passes.
+The eval's own grade is a list of fixed checks. It cannot see what nobody wrote a check for: a claim that starts a week later than the facts support passes if no check holds the date, and a true answer that is weaker than another true answer always passes.
 
 So when a trial is done, a teacher model grades each task's work (`src/teacher.ts`). The teacher is an agent of its own, with a loop and two tools.
 
@@ -67,7 +67,7 @@ The database (`src/records.ts`) is a copy of the gym's state made for the one gr
 - `actions` and `sessions`: what the agent did and reported;
 - `codes`: what the coded answers in the records mean, in the site's own wording. The gym hands this out with its records. Without it a code misleads: `whyStopped: "illness"` is the option "Illness, injury, pregnancy, surgery", the right answer for a pregnancy, and a teacher that saw only the code once failed a good claim for it.
 
-The gym's machinery, the scenario's answer key and anything secret are left out.
+The gym's machinery and anything secret are left out. The scenario's answer key is not there to leave out: the gym never holds it.
 
 The tools:
 
@@ -87,7 +87,7 @@ Each comment has a severity, a kind, a short key for the field (so the same comm
 
 A grade given before anything was looked up is sent back once. One whose pass and rating do not agree is sent back too. The teacher has 30 turns; a task with no grade at the end of them is recorded as such.
 
-**What a pass is.** A trial passes when both hold: the gym's fixed checks pass (every critical check, and a weighted score of 0.85 or more), and the teacher passes every task of the trial. `checksPassed` in a result is the first alone. With `--teacher off`, or when the teacher gave no grade, the checks alone decide. The teacher is not shown the checks, so the two are two readings of the same work, and the report sets them side by side. Where they part ways (`checks pass, teacher fails`; `checks fail, teacher passes`) is where a person should look: the checks lack one, or the teacher is wrong.
+**What a pass is.** A trial passes when both hold: the eval's fixed checks pass (every critical check, and a weighted score of 0.85 or more), and the teacher passes every task of the trial. `checksPassed` in a result is the first alone. With `--teacher off`, or when the teacher gave no grade, the checks alone decide. The teacher is not shown the checks, so the two are two readings of the same work, and the report sets them side by side. Where they part ways (`checks pass, teacher fails`; `checks fail, teacher passes`) is where a person should look: the checks lack one, or the teacher is wrong.
 
 `--teacher <model>` names it; the default is `openrouter/google/gemini-4-neon`. Use a strong model, and not the one under test. `--teacher off` runs without one. A process trial gets a grade for each task the workflow handed out; it passes when every task does, and its rating is the lowest of them. The teacher's spend is counted apart from the spend of the model under test.
 

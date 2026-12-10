@@ -5,12 +5,12 @@
  * - `task`: the scenario's defined browser task, handed straight to the
  *   worker: a fresh session, the person's whole file in the task, sign-in
  *   codes read from the mailbox, a report in a fixed format at the end. No
- *   workflow is involved. The gym grades the report and the state of the
+ *   workflow is involved. The eval's checks grade the report and the state of the
  *   site. This measures how well a model works the website; what to do and
  *   when is not its to decide.
  * - `process`: a scenario that runs over weeks, driven by the leave workflow.
  *   The workflow decides what happens when and hands the browser agent one
- *   task at a time. The gym grades the site and what the person was told.
+ *   task at a time. The eval's checks grade the site and what the person was told.
  *
  * Which one is not a choice: a scenario over weeks is a process, any other
  * is its defined task.
@@ -18,7 +18,7 @@
  * Every trial gets two more things when it is done. A teacher model grades
  * each task's work: it looks the work up in a database of the site's records
  * and gives a pass or a fail, a rating and comments (`teacher.ts`). A trial
- * passes when the gym's checks and the teacher both pass it. And the pictures
+ * passes when the eval's checks and the teacher both pass it. And the pictures
  * of the sessions are made into one time-lapse video, `timelapse.mp4`.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -135,13 +135,13 @@ export interface TrialResult {
    */
   status: "graded" | "error";
   /**
-   * The trial passed: the gym's fixed checks hold, and the teacher passed
+   * The trial passed: the eval's fixed checks hold, and the teacher passed
    * every task. With no teacher, or when it gave no grade, the checks alone.
    */
   passed: boolean;
-  /** The gym's fixed checks passed: every critical one, and a weighted score of 0.85 or more. */
+  /** The eval's fixed checks passed: every critical one, and a weighted score of 0.85 or more. */
   checksPassed?: boolean;
-  /** The weighted score of the gym's checks. */
+  /** The weighted score of the eval's checks. */
   score: number;
   failedChecks: string[];
   failedCritical: string[];
@@ -428,7 +428,7 @@ export async function reviewTrial(
   return reviews;
 }
 
-/** Put the teacher's grade on a trial's result. A scored trial passes when the gym's checks hold and the teacher passed it. */
+/** Put the teacher's grade on a trial's result. A scored trial passes when the eval's checks hold and the teacher passed it. */
 export function withGrade<T extends TrialResult>(result: T, teacher: TeacherResult): T {
   result.teacher = teacher;
   if (result.status !== "graded") return result;

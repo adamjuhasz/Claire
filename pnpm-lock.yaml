@@ -216,11 +216,7 @@ importers:
 
   packages/edd-rules: {}
 
-  packages/gym-protocol:
-    dependencies:
-      '@claire/browser-task':
-        specifier: workspace:*
-        version: link:../browser-task
+  packages/gym-protocol: {}
 
   packages/workflow: {}
 

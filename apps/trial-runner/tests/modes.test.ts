@@ -150,7 +150,7 @@ describe("a task trial", () => {
     expect([result.passed, result.checksPassed]).toEqual([false, false]);
     expect(JSON.parse(readFileSync(join(outDir, "teacher.json"), "utf8"))).toMatchObject({ passed: false, rating: 3 });
 
-    // What the teacher starts from: the task as the agent got it, what it did, its report, and what the database holds. Not the gym's checks.
+    // What the teacher starts from: the task as the agent got it, what it did, its report, and what the database holds. Not the eval's checks.
     expect(shown).toHaveLength(1);
     expect(shown[0]).toMatch(/^Task: /m);
     expect(shown[0]).toContain("Maya");
@@ -162,7 +162,8 @@ describe("a task trial", () => {
     expect(shown[0]).toMatch(/codes \(\d\d+ rows\): what the coded answers in the records mean/);
     // The agent opened a page and did no more, so the site had nothing to log.
     expect(shown[0]).toContain("site_log (0 rows): what the site's server logged");
-    expect(shown[0]).not.toContain("scenarioData");
+    // Nothing of the scenario's answer key is there: the gym never held it.
+    expect(shown[0]).not.toContain("fixtureClaimIds");
     // No column of the database holds a secret.
     expect(shown[0]!.slice(shown[0]!.indexOf("The database you can query"))).not.toMatch(/password|token|hash/i);
     expect(shown[0]).not.toContain("claim_submitted");

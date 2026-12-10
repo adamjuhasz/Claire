@@ -10,8 +10,5 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
-  },
-  "dependencies": {
-    "@claire/browser-task": "workspace:*"
   }
 }

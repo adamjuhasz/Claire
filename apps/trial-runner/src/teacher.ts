@@ -1,7 +1,7 @@
 /**
  * The teacher: a strong model that grades what a browser session did.
  *
- * The gym's own grade is a list of fixed checks: was the claim filed, does
+ * The eval's own grade is a list of fixed checks: was the claim filed, does
  * the date match. It cannot see what nobody wrote a check for. The teacher is
  * an agent of its own. It is handed the task as the browser agent got it,
  * what that agent did and what it reported, and a database of the site's
@@ -12,7 +12,7 @@
  * best that could be done for someone asking for disability or family leave
  * benefits, is the report true.
  *
- * The teacher is not shown the gym's checks, so the two are two readings of
+ * The teacher is not shown the eval's checks, so the two are two readings of
  * the same work. Where they disagree is where to look.
  */
 import { existsSync, readFileSync } from "node:fs";

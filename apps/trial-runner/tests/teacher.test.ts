@@ -50,8 +50,8 @@ const input = (over: Partial<TeacherInput> = {}): TeacherInput => ({
 });
 
 describe("the site's records", () => {
-  it("leave out the gym's machinery, the scenario's answers and anything secret", () => {
-    const records = recordsOf({ accounts: [{ id: "a", email: "m@example.com", password: "x", securityQuestion: { answer: "Biscuit" }, resetToken: "t" }], claims: [], scenarioData: { plan: {} }, jobs: [1], counters: {}, policy: {}, knownFiles: {}, employers: [] });
+  it("leave out the gym's machinery and anything secret", () => {
+    const records = recordsOf({ accounts: [{ id: "a", email: "m@example.com", password: "x", securityQuestion: { answer: "Biscuit" }, resetToken: "t" }], claims: [], jobs: [1], counters: {}, policy: {}, knownFiles: {}, employers: [] });
     expect(Object.keys(records)).toEqual(["accounts", "claims"]);
     expect(records.accounts).toEqual([{ id: "a", email: "m@example.com", securityQuestion: { answer: "Biscuit" } }]);
   });

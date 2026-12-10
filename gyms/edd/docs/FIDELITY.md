@@ -222,7 +222,7 @@ What is a guess on these pages:
 - What follows the last Submit. The tutorial says only "Select Submit. Your bonding application is now complete!". The gym shows a page of its own, "Attachment Confirmation" at `PFLForm/PFLFormAttachmentConfirmation.aspx`, with the file name, its receipt number, that sentence, and buttons to attach another document or go to SDI Online Home. "No" with no new file, after at least one upload, also ends there.
 - Where Previous and Cancel lead (the claim list and SDI Online Home).
 
-The old addresses under `/sdio/bonding-document` answer with a redirect to these pages. `tests/scenarios-pfl.test.ts` pins the addresses, the multipart form, the control names, the error panel and the redirects.
+The old addresses under `/sdio/bonding-document` answer with a redirect to these pages. `tests/pfl-pages.test.ts` pins the addresses, the multipart form, the control names, the error panel and the redirects.
 
 **The direct deposit page is a different site.** On the live site "Enter Your Banking Information" is hosted by EDD's payment processor (Money Network), with its own look. The gym draws it from the one tutorial picture and serves it at `/moneynetwork/direct-deposit`, as a plain form outside the SDI Online frame. Row positions agree with the picture to within a few pixels. Its real address, markup, field names and error display are unknown, as is whether it opens in the same tab; the gym uses the same tab and its own names.
 
@@ -300,7 +300,7 @@ The identity steps in the middle (Verify Your Identity, personal information, ph
 - No employer, physician or representative accounts. Their profile cards lead to a "not part of this simulation" page.
 - English only. The language menus are present and change nothing.
 - No CAPTCHA and no bot blocking.
-- Documents are judged by a hash of the file against what the scenario knows about it, not by reading the file.
+- Documents are judged by a hash of the file against what the episode's records know about it, not by reading the file.
 
 ## What would raise confidence
 

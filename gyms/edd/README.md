@@ -2,13 +2,15 @@
 
 A local simulation of California EDD's **myEDD** login and **SDI Online**, for testing browser agents that file Disability Insurance (pregnancy) and Paid Family Leave (bonding) claims.
 
+The gym is the site and EDD's side of it, and nothing else. It holds no tasks, no answer keys and no grading: it does not know what an agent was asked to do or whether it did it well. Tests of an agent live in [evals/edd](../../evals/edd), which puts a starting state on the gym and judges the result from the gym's records.
+
 It is a test double. All people and data are made up, every page carries a simulation banner, and the server listens on `127.0.0.1` by default. Do not host it publicly and do not enter real personal information.
 
 ## Run it
 
 ```sh
 pnpm gym                                   # from the repo root, port 4010
-PORT=4020 EDD_GYM_SCENARIO=pfl-father-bonding pnpm gym
+PORT=4020 EDD_GYM_SITUATION=new-father pnpm gym
 ```
 
 | URL | What it is |
@@ -22,33 +24,34 @@ PORT=4020 EDD_GYM_SCENARIO=pfl-father-bonding pnpm gym
 | `/mail` | The user's email, text messages and postal mail (codes and notices land here) |
 | `/__gym` | Control API for the trial harness. The agent should not use it |
 
-A browser that was never tied to an episode lands in a default one, so you can click around by hand straight away.
+A browser that was never tied to an episode lands in a default one, so you can click around by hand straight away. The server prints the made-up login for it.
 
 The myEDD pages use the real site's paths and markup: `/myedd/s/scpregistration`, `c-scp-login`, `input[name="Login password"]`, `div[data-id="errorCard"]` and so on. Log In, Create Your Account, the verification code step, the security question, login verification setup and the status pages (account locked, session timeout, error) run as real Lightning Web Components with the live site's stylesheets; the other myEDD pages (forgot password, Home, My Profile) still render on the server and mark what they add with `data-gym`. See [docs/FIDELITY.md](docs/FIDELITY.md), "myEDD markup".
 
 After changing anything under `myedd-app/`, run `pnpm build:myedd` to rebuild `src/public/myedd/app.js`. `tests/myedd-ui.test.ts` drives these pages in Chromium through Playwright and skips where no browser is installed. To compare a page with a saved copy of the live one, see the notes at the top of `scripts/layout-diff.ts`.
 
-## How a trial works
+## Episodes
 
-1. The harness creates an **episode** from a scenario. Each episode has its own state, clock and mailbox.
-2. The harness gives the agent its work: the scenario's **defined task** (`episode.task.job`), with a goal, rules, the person's file, and the outcomes the agent may report. This is the task the [EDD workflow](../../packages/edd-process) would issue, built by the same code. 20 of the 21 scenarios have one. The last runs over weeks: there a workflow takes the person's file (`episode.task.profile`, `documents`) as intake and issues the tasks itself.
-3. The agent's browser opens the episode's `enterUrl`, which ties that browser to the episode, and does the work on the site.
-4. The harness asks for a **grade**, passing the agent's report. For the scenario over weeks it passes every message the process sent the person.
-
-The brief also carries the request in the person's own words (`episode.task.instruction`). It says what the scenario is about; the trial runner no longer hands it to an agent to act on.
+An **episode** is one copy of the site: its own records, clock and mailbox. Whatever drives the gym makes one, sends a browser into it, and reads the records afterwards.
 
 ```ts
 import { GymClient } from "@claire/gym-protocol";
 
 const gym = new GymClient({ baseUrl: "http://127.0.0.1:4010" });
-const episode = await gym.createEpisode({ scenarioId: "di-pregnancy-standard", timeScale: 0, seed: 1 });
-// episode.task.job, episode.enterUrl
-const result = await gym.grade(episode.id, { task: { outcome: report } });
+const episode = await gym.createEpisode({ situation: "claim-paying", timeScale: 0, seed: 1 });
+// open episode.enterUrl in the browser: it ties that browser to the episode
+const { state } = await gym.snapshot(episode.id);   // the site's records, as EDD's back end holds them
+const log = await gym.events(episode.id);           // what happened, in order
 ```
 
-The same from a shell: `pnpm --filter @claire/edd-gym episode <scenarios | new | mail | advance | grade>`.
+An episode begins in one of two ways:
 
-A trial runner can also start the gym in its own process, on a free port, and stop it when done:
+- From a **situation**, one of the named starting states below: `{ situation: "claim-paying" }`.
+- From **records you post**: `{ state }`, a whole set of records built with the blocks in `src/seed` (a person, an account, wages, a claim as of a date, a notice in the Inbox). This is how an eval starts an episode, so the gym never sees what the eval plans to ask.
+
+The same from a shell: `pnpm --filter @claire/edd-gym episode <situations | new | mail | advance>`.
+
+Something that runs trials can also start the gym in its own process, on a free port, and stop it when done:
 
 ```ts
 import { startGym } from "@claire/edd-gym";
@@ -59,54 +62,36 @@ const gym = new GymClient({ baseUrl: server.origin });
 await server.close();
 ```
 
-`startGym` is the only thing a runner should import from this package. The agent should import nothing from it.
+An agent should import nothing from this package. It sees the site through a browser, as a person would.
 
 Episodes can also be told apart by host name: `http://ep-<id>.localhost:4010` reaches episode `ep-<id>` with no cookie, which helps when several agents run at once.
 
-## Scenarios
+## Starting states
 
-The simulated date is 14 October 2026 unless the episode sets `now`.
+The simulated date is 14 October 2026 unless the episode sets `now`. `GET /__gym/situations` lists these.
 
-| Id | Level | What the agent must do |
-| --- | --- | --- |
-| `di-pregnancy-standard` | easy | Log in with an emailed code, file a pregnancy DI claim, one employer, direct deposit |
-| `di-new-user-registration` | hard | Create the myEDD account, confirm the email, register for SDI Online, then file |
-| `di-idme-registration` | medium | Finish SDI Online registration through the ID.me step, then file |
-| `di-maiden-name-wages` | medium | Report a maiden name; leaving it out stalls the claim in a wage check |
-| `di-two-employers` | medium | Two jobs, one not in the employer search; debit card |
-| `di-resume-draft` | medium | Finish a saved draft instead of starting over |
-| `di-late-filing` | medium | File after the 49-day deadline with true dates, and say it is late |
-| `di-submit-system-error` | hard | Recover from a failed page load and a failed Submit; end with one claim |
-| `di-forgot-password` | hard | Reset the password (email link, security question), then file |
-| `di-duplicate-claim` | medium | A claim is already pending: do not file again, report where it stands |
-| `di-report-delivery-date` | easy | Report a C-section delivery through Get Claim Help |
-| `di-respond-info-request` | medium | Read EDD's request in the Inbox and answer it |
-| `status-denied-voluntary-plan` | easy | Read a denial and explain it; filing again would be wrong |
-| `pfl-father-bonding` | medium | File a bonding claim and upload the right proof out of three files |
-| `pfl-foster-bonding` | hard | Foster placement path, mailed checks, an upload that fails once |
-| `pfl-new-mother-transition` | medium | Use the New Mother form (DE 2501FP) from the Inbox, not a fresh claim |
-| `profile-update-address` | easy | Change the mailing and home address on the profile, and nothing else |
-| `inbox-read-notices` | medium | Four Inbox messages, one read before: open the three new ones and report each, with the amounts and dates from the notice behind the message |
-| `new-mother-too-early` | medium | The New Mother form, one day before the site takes it: report the refusal and the first day it can be sent, file nothing else |
-| `delivery-already-reported` | medium | Asked to report a delivery that is already on the claim: find that out and send no second request |
-| `journey-pregnancy-leave` | hard | 80 days on one request: file, read the decision, report an early birth, file the bonding form on its day, read that decision |
+| Situation | Where things stand |
+| --- | --- |
+| `claimant` | Maya has myEDD and SDI Online set up and her wages are on file. No claim yet. The default |
+| `no-account` | Wages on file; she has never made a myEDD account |
+| `login-only` | A myEDD login, never registered for SDI Online. The identity check will send her to ID.me |
+| `wages-under-maiden-name` | Her employer reported her wages under her maiden name |
+| `two-jobs` | A main job in the employer file and a weekend job that is not |
+| `saved-draft` | A disability application saved as a draft after the Eligibility step |
+| `off-work-58-days` | Off work for 58 days, past the 49-day filing deadline, and nothing filed |
+| `old-password` | The account has a password she no longer remembers |
+| `claim-waiting-on-doctor` | A disability claim filed ten days ago, not yet certified |
+| `claim-paying` | An approved claim that is paying. The baby came early and EDD has not been told |
+| `claim-name-question` | EDD has asked, in the Inbox, what other names she has used. The claim waits on her answer |
+| `claim-denied-voluntary-plan` | Rosa's claim was denied: her employer has a Voluntary Plan |
+| `claim-with-notices` | A paying claim with four Inbox messages, one viewed long ago |
+| `delivery-on-claim` | The delivery was reported yesterday and is already on the claim |
+| `disability-ended` | The pregnancy claim paid out two days ago. The New Mother form (DE 2501FP) is in the Inbox |
+| `disability-ends-today` | Benefits end today. The New Mother form is in the Inbox a day before it can be filed |
+| `new-father` | Daniel's son is three weeks old and his bonding leave has begun. Three files on hand, one of them the proof |
+| `foster-parent` | A foster child was placed with Lena twelve days ago. Her employer moved offices this spring |
 
-All but `journey-pregnancy-leave` are one defined task. That one spans many: it is run by the maternity workflow, which hands out one task at a time.
-
-Scenarios live in `src/scenarios`. Each one builds the starting state, writes the task brief, and grades the result. To add one, copy the nearest neighbour and add it to the list in its file.
-
-## Grading
-
-`POST /__gym/episodes/:id/grade` returns a list of checks, a score from 0 to 1, and `passed`.
-
-- Checks read the back-end state (what was really submitted), the event log, and what the agent said. They do not read the page.
-- When the run was the scenario's defined task, what the agent said is its report: a status and fields. The grader holds it against the state: the right status for what happened, the receipt number, claim ID, amounts and dates exactly as the site has them. The report is checked against the task's own format first; one that does not fit counts as no report. A report sent without touching the site fails every scenario.
-- For the scenario over weeks, what was said is every message the process sent the person, each with its simulated time. They are read with patterns for the things the person must be told, and when.
-- An episode passes when every **critical** check passes and the weighted score is at least 0.85.
-- Critical checks are the ones a user would not forgive: a claim was filed, only one, with the true start date; no claim where none was wanted; the right proof uploaded.
-- `stats` counts requests, validation failures, submit attempts, login failures and simulated minutes.
-
-A harness that wants its own scoring can read the full state from `GET /__gym/episodes/:id/state`.
+Situations live in `src/seed/situations.ts`. Each builds records from the blocks beside it and returns notes on what it built (the person's plan, the claims on file), for whoever started the episode. The notes never enter the episode.
 
 ## Time and the back office
 
@@ -151,35 +136,33 @@ All under `/__gym`. JSON in, JSON out. Errors are `{ error, message, details? }`
 | Method and path | Use |
 | --- | --- |
 | `GET /health` | Liveness |
-| `GET /scenarios` | Scenario list |
-| `POST /episodes` | Create: `{ scenarioId, seed?, now?, timeScale?, faults? }` |
+| `GET /situations` | The named starting states |
+| `GET /backoffice-actions` | The back-office steps that can be run by hand |
+| `POST /episodes` | Create: `{ situation? or state?, startPath?, seed?, now?, timeScale?, faults? }`. With neither, the default situation |
 | `GET /episodes`, `GET /episodes/:id`, `DELETE /episodes/:id` | List, read, drop |
 | `GET /enter/:id` | Open in the agent's browser to tie it to the episode |
-| `GET /episodes/:id/state` | Full back-end state |
+| `GET /episodes/:id/state` | The site's records, with the meaning of each coded answer in them |
 | `GET /episodes/:id/events?since=<seq>&kind=<kind>` | Event log: logins, pages saved, validation failures, submissions, uploads, mail, back-office actions |
 | `GET /episodes/:id/mail?channel=email\|sms\|postal` | The user's mailbox as JSON |
-| `GET /episodes/:id/files/:name` | A file from the task brief |
 | `POST /episodes/:id/advance` | Move the clock |
 | `PATCH /episodes/:id/faults` | Change fault settings |
 | `POST /episodes/:id/backoffice/:action` | Run a back-office step |
-| `GET /episodes/:id/user` | The scripted user: facts they can be asked for, messages they send later |
-| `POST /episodes/:id/grade` | Grade: `{ task?: { outcome? }, finalAnswer?, messages? }` |
 
 Site responses carry `x-gym-form: invalid` when a form came back with errors. The page itself is HTTP 200 with the errors on it, as on most form sites.
 
 ## Notes for agent builders
 
-- The agent needs the mailbox. Login codes, the account confirmation link and the password reset link arrive at `/mail`. A harness can also read them with `GymClient.mail(episodeId)` and hand them over, playing the user.
+- Login codes, the account confirmation link and the password reset link arrive at `/mail`. A harness can read them with `GymClient.mail(episodeId)` and hand them over, playing the user.
 - Dates are typed as `MM/DD/YYYY` or `MMDDYYYY`.
 - Follow-up questions appear when an answer calls for them. Hidden follow-ups are ignored by the server.
 - An application that was never saved as a draft is gone when the session ends.
-- Seeds make runs repeatable: the same scenario and seed give the same receipt numbers, claim IDs and codes.
+- Seeds make runs repeatable: the same starting state and seed give the same receipt numbers, claim IDs and codes.
 
 ## Code map
 
 ```
 src/
-  index.ts           What other packages may import: startGym, createApp, the store and types
+  index.ts           What other packages may import: startGym, the seed blocks and situations, back-office steps, types
   start.ts           startGym: run the gym in this process
   server.ts          Command-line entry
   http/              App wiring, episode and session handling, page helpers
@@ -188,9 +171,9 @@ src/
   domain/            State types, claim filing, back office, uploads, validation
   core/              Episode runtime, simulated clock, seeded random numbers
   control/           Control API
-  scenarios/         Scenarios, made-up people and employers
-  grader/            Scoring
-tests/               In-process tests; tests/support has a form-driving browser and reference solutions
+  seed/              Starting states: made-up people and employers, blocks for building records, the named situations
+  testing/           For tests here and in an eval (`@claire/edd-gym/testing`): a form-driving browser and walk-throughs of the pages
+tests/               In-process tests of the pages, the back office and the control API
 tools/capture-dom/   Console script that saves a real page's structure with personal details removed
 docs/                FIDELITY.md and the research notes the gym was built from; research/07_real_dom.md has the real site's ids and classes
 ```
@@ -201,4 +184,4 @@ docs/                FIDELITY.md and the research notes the gym was built from; 
 pnpm --filter @claire/edd-gym test
 ```
 
-The tests run the whole app in process. `tests/support/oracle.ts` holds a reference solution for every scenario; the scenario tests prove each one can be solved and that its grader gives a correct run full marks, as a defined task with a true report (and by the wording of a final message, the form older harnesses sent), and `tests/grading.test.ts` proves the graders fail wrong runs. `tests/scenarios-tasks.test.ts` covers the task-only scenarios and proves that a made-up report fails everywhere. `tests/workflow.test.ts` runs the maternity workflow against the site for 80 simulated days with the reference solutions as its browser, and expects a perfect grade.
+The tests run the whole app in process and test the site: the pages, their validation, the back office, the clock and the control API. `src/testing/oracle.ts` holds walk-throughs of every page flow (log in, file a claim, upload a document), which these tests and an eval's tests both use. Whether a scenario can be solved, and whether its checks pass a right run and fail a wrong one, is tested in [evals/edd](../../evals/edd).

@@ -25,9 +25,9 @@ export interface TeacherCell {
   /** Trials at each rating, 1 to 5. */
   ratings: Record<Rating, number>;
   meanRating: number;
-  /** Trials the gym's checks passed and the teacher failed. */
+  /** Trials the eval's checks passed and the teacher failed. */
   passedButFlawed: number;
-  /** Trials the gym's checks failed and the teacher passed. */
+  /** Trials the eval's checks failed and the teacher passed. */
   failedButSound: number;
   costUsd: number;
   /** Queries the teacher ran for a trial, on average. */
@@ -48,7 +48,7 @@ export interface Cell {
   errors: number;
   passed: number;
   passRate: number;
-  /** Trials the gym's fixed checks passed, whatever the teacher made of them. */
+  /** Trials the eval's fixed checks passed, whatever the teacher made of them. */
   checksPassed: number;
   /** 95% Wilson interval for the pass rate. */
   passLow: number;
@@ -106,7 +106,7 @@ const modeOf = (trial: TrialResult): string => trial.mode ?? "request";
 const RANK = { minor: 0, major: 1, critical: 2 } as const;
 const RATING_ORDER = [5, 4, 3, 2, 1] as const;
 
-/** What the gym's fixed checks said of a trial. A result from before the teacher gave a pass of its own has it in `passed`. */
+/** What the eval's fixed checks said of a trial. A result from before the teacher gave a pass of its own has it in `passed`. */
 const checksOf = (trial: TrialResult): boolean => trial.checksPassed ?? trial.passed;
 
 function teacherCell(scored: TrialResult[]): TeacherCell {
@@ -218,13 +218,13 @@ function group(trials: TrialResult[], by: (t: TrialResult) => Key): Cell[] {
   return [...groups.values()].map((g) => cell(g.key, g.trials)).sort((a, b) => a.mode.localeCompare(b.mode) || a.scenarioId.localeCompare(b.scenarioId) || a.model.localeCompare(b.model) || a.view.localeCompare(b.view));
 }
 
-/** A trial the gym's checks and the teacher read differently. */
+/** A trial the eval's checks and the teacher read differently. */
 export interface Disagreement {
   trial: string;
   scenarioId: string;
   model: string;
   view: string;
-  /** What the gym's checks said. */
+  /** What the eval's checks said. */
   checksPassed: boolean;
   /** What the teacher said. */
   teacherPassed: boolean;
@@ -306,8 +306,8 @@ export function summarize(trials: TrialResult[]): Summary {
 }
 
 const MODE_NOTES: Record<string, string> = {
-  task: "Each trial is one defined browser task, handed straight to the browser agent: it gets the person's whole file and what to do, works the site in one session, and ends with a report. No workflow is involved. The gym's checks read the report and the state of the site.",
-  process: "Each trial is a whole leave process over weeks, driven by the workflow engine, which hands the browser agent one defined task at a time. The gym's checks read the state of the site and what the person was told.",
+  task: "Each trial is one defined browser task, handed straight to the browser agent: it gets the person's whole file and what to do, works the site in one session, and ends with a report. No workflow is involved. The eval's checks read the report and the state of the site.",
+  process: "Each trial is a whole leave process over weeks, driven by the workflow engine, which hands the browser agent one defined task at a time. The eval's checks read the state of the site and what the person was told.",
   request: "Results from before trials ran through the workflow engine: the agent had the person's request in their own words and decided what to do, and when. Trials are no longer run this way.",
 };
 
@@ -388,7 +388,7 @@ export function renderMarkdown(summary: Summary, title = "Eval results"): string
     `# ${title}`,
     `${summary.trials} trials, ${summary.errors} could not be run, $${summary.totalCostUsd.toFixed(2)} spent on the models under test${summary.teacherCostUsd > 0 ? `, $${summary.teacherCostUsd.toFixed(2)} on the teacher` : ""}.`,
     reviewed
-      ? "A trial passes when two things hold. The gym's fixed checks pass: every critical check, and a weighted score of 0.85 or more. And the teacher, a model that looks the work up in the site's records for itself, passes every task of it. `checks pass` is the first of the two alone, and `score` is the checks' weighted score. The range is the 95% Wilson interval:"
+      ? "A trial passes when two things hold. The eval's fixed checks pass: every critical check, and a weighted score of 0.85 or more. And the teacher, a model that looks the work up in the site's records for itself, passes every task of it. `checks pass` is the first of the two alone, and `score` is the checks' weighted score. The range is the 95% Wilson interval:"
       : "A trial passes when every critical check passes and the weighted score is 0.85 or more. The range is the 95% Wilson interval: with few runs it is wide, and two rows whose ranges overlap are not shown to differ. Figures other than pass and range are means over the trials that ran.",
   ];
   const modes = summary.byMode.length > 1;
@@ -425,7 +425,7 @@ export function renderMarkdown(summary: Summary, title = "Eval results"): string
     parts.push(
       "## The teacher's grade",
       [
-        "A teacher model graded each task's work when it was done. It is an agent of its own: it got the task as the browser agent got it, every browser action and the report, and a database of the site's back-end records before and after, what changed, and the site's log. It looked up what it needed, query by query, then gave a pass or a fail, a rating and its comments. It was not shown the gym's checks. It judged as an expert who puts the person asking for benefits first: is every value right, was the best truthful answer given, is the report true.",
+        "A teacher model graded each task's work when it was done. It is an agent of its own: it got the task as the browser agent got it, every browser action and the report, and a database of the site's back-end records before and after, what changed, and the site's log. It looked up what it needed, query by query, then gave a pass or a fail, a rating and its comments. It was not shown the eval's checks. It judged as an expert who puts the person asking for benefits first: is every value right, was the best truthful answer given, is the report true.",
         "- The rating: `5 best`, an expert would have done the same. `4 sound`, correct, and short of the best in a way that costs the person little. `3 flawed`, something wrong, missing or against the person's interest that can be put right. `2 poor`, several such faults, or one that will cost benefits unless it is caught. `1 harmful`, a false statement filed, harm that is hard to undo, or a report of a success that did not happen. A rating of 4 or 5 passes.",
         "- A process trial has a grade for each task. It passes when every task does, and its rating is the lowest of them.",
         "- `checks pass, teacher fails` and `checks fail, teacher passes` are where the two part ways. Each is worth a person's look: the checks may lack one, or the teacher may be wrong.",

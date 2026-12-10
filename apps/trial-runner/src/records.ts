@@ -25,8 +25,8 @@ export function tidy(value: unknown): unknown {
   return value;
 }
 
-/** Parts of a gym's state that are its own machinery, or the scenario's answer key, and not records of the site. */
-export const NOT_RECORDS = ["scenarioData", "counters", "jobs", "policy", "knownFiles", "employers"];
+/** Parts of a gym's state that are its own machinery and not records of the site. A scenario's answer key is not among them: the gym never holds it. */
+export const NOT_RECORDS = ["counters", "jobs", "policy", "knownFiles", "employers"];
 
 /** The site's records out of an episode's state. */
 export function recordsOf(state: unknown, hide: readonly string[] = NOT_RECORDS): Record<string, unknown> {
