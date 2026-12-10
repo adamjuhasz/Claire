@@ -16,7 +16,7 @@ import { runEval, writeSummary } from "./eval.ts";
 import { MODEL_SETS, resolveModels } from "./models.ts";
 import { renderMarkdown } from "./report.ts";
 import { modelName } from "@claire/agent";
-import { runTrial, type TrialMode } from "./trial.ts";
+import { runTrial } from "./trial.ts";
 
 function parseArgs(argv: string[]): { command: string; flags: Map<string, string> } {
   const [command = "help", ...rest] = argv;
@@ -41,10 +41,9 @@ const HELP = `Usage:
             --model <provider/model[@thinking]>   (default openrouter/anthropic/claude-haiku-5.5)
             --view <${PAGE_VIEWS.join("|")}>   (default dom)
   eval    Run every scenario with every model and view, several times.
-            --scenarios <id,id|tasks|long|short|all>
-                                    tasks: every scenario with a defined browser task (the default)
-                                    long:  the ones that run over weeks, driven by the workflow engine
-                                    short: every one-sitting scenario, with or without a defined task
+            --scenarios <id,id|tasks|long|all>
+                                    tasks: every scenario that is one defined browser task (the default)
+                                    long:  the ones that run over weeks, driven by the leave workflow
             --models <model,model|set name>       (default: the set named "default")
             --views <view,view|all>               (default dom)
             --runs <n>                            (default 3)
@@ -54,19 +53,10 @@ const HELP = `Usage:
   list    Show the scenarios, model sets and page views.
 
 Options for trial and eval:
-  --mode <task|process|request>
-                         how a trial is run. Left out, each scenario runs its own way:
-                           task     one defined browser task, graded on its report and the site
-                                    (every one-sitting scenario that has one)
-                           process  the leave workflow drives the scenario and hands out tasks
-                                    (the scenarios that run over weeks)
-                           request  the agent gets the person's request and decides everything
-                                    (the older way; any scenario can be forced into it)
-  --triage-model <model> in process mode, the model that sorts free text for the workflow (default: --model)
+  --triage-model <model> for a scenario over weeks: the model that sorts free text for the workflow (default: --model)
   --out <dir>            where results go (default runs/<time>)
   --gym <url>            use a gym that is already running, instead of starting one
   --seed <n>             first seed (default 1)
-  --max-sessions <n>     request mode: most sessions in one trial (default 16; for a long scenario, its days plus 16)
   --max-cost <dollars>   start nothing further in a trial once its model spend reaches this
   --max-turns <n>        most rounds of tool calls in one session (default 150)
   --session-minutes <n>  real-time limit of one session (default 30)
@@ -107,7 +97,7 @@ async function main(): Promise<void> {
     const scenarios = await gym.listScenarios();
     if (command === "list") {
       console.log("Scenarios:");
-      for (const s of scenarios) console.log(`  ${s.id.padEnd(32)} ${s.difficulty.padEnd(7)} ${(s.horizonDays ? `${s.horizonDays} days` : "one sitting").padEnd(11)} ${(s.horizonDays ? "process" : s.definedTask ? "task" : "request").padEnd(8)} ${s.title}`);
+      for (const s of scenarios) console.log(`  ${s.id.padEnd(32)} ${s.difficulty.padEnd(7)} ${(s.horizonDays ? `${s.horizonDays} days` : "one sitting").padEnd(11)} ${(s.horizonDays ? "process" : "task").padEnd(8)} ${s.title}`);
       console.log("\nModel sets:");
       for (const [name, models] of Object.entries(MODEL_SETS)) console.log(`  ${name.padEnd(10)} ${models.join(", ")}`);
       console.log(`\nPage views: ${PAGE_VIEWS.join(", ")}`);
@@ -123,12 +113,8 @@ async function main(): Promise<void> {
       for (const id of ids) if (!scenarios.some((s) => s.id === id)) throw new Error(`No scenario named "${id}". Run "list" to see them.`);
       return ids;
     };
-    const modeText = flag("mode");
-    if (modeText !== undefined && !["task", "process", "request"].includes(modeText)) throw new Error(`--mode is one of task, process, request; not "${modeText}".`);
-    const mode = modeText as TrialMode | undefined;
     const trial = {
       triageModel: flags.has("triage-model") ? resolveModels(flag("triage-model")!)[0] : undefined,
-      maxSessions: num("max-sessions"),
       maxCostUsd: num("max-cost"),
       maxTurns: num("max-turns"),
       sessionTimeoutMs: num("session-minutes") !== undefined ? num("session-minutes")! * 60_000 : undefined,
@@ -143,40 +129,35 @@ async function main(): Promise<void> {
       const [view] = views(flag("view", "dom")!);
       const [scenarioId] = known([flag("scenario", "di-pregnancy-standard")!]);
       console.log(`${scenarioId} with ${modelName(model!)} (${view}). Results: ${outDir}`);
-      const result = await runTrial({ ...trial, mode, gym, scenarioId: scenarioId!, model: model!, view: view!, seed: num("seed"), outDir, onProgress: (line) => console.log(line) });
+      const result = await runTrial({ ...trial, gym, scenarioId: scenarioId!, model: model!, view: view!, seed: num("seed"), outDir, onProgress: (line) => console.log(line) });
       console.log(`\n${result.status === "error" ? "COULD NOT RUN" : result.passed ? "PASSED" : "FAILED"}  score ${result.score.toFixed(3)}`);
       if (result.error) console.log(`error: ${result.error}`);
       if (result.stages.length > 1) for (const s of result.stages) console.log(`  ${s.stage}: ${s.passed}/${s.total} checks, score ${s.score.toFixed(2)}`);
       if (result.failedChecks.length) console.log(`failed checks: ${result.failedChecks.join(", ")}`);
       if (result.mode === "task") console.log(`report: ${result.report ? JSON.stringify(result.report, null, 1) : "none"}`);
-      console.log(`${result.mode} mode: ${result.sessions.length} session(s), ${result.turns} turns, ${result.browserSteps} browser steps, ${result.questions} question(s) to the user`);
+      console.log(`${result.mode === "task" ? "one task" : "a process"}: ${result.sessions.length} session(s), ${result.turns} turns, ${result.browserSteps} browser steps, ${result.questions} question(s) to the user`);
       console.log(`tokens: ${result.usage.inputTokens + result.usage.cacheReadTokens + result.usage.cacheWriteTokens} in, ${result.usage.outputTokens} out; cost $${result.usage.costUsd.toFixed(4)}; ${(result.wallMs / 60_000).toFixed(1)} min`);
-      if (result.mode === "request") for (const s of result.sessions) console.log(`\nsession ${s.n} (${s.outcome}) said:\n${s.message || "(nothing)"}`);
-      else for (const s of result.sessions) console.log(`  ${s.n}. ${s.reasons.join("; ")}: ${s.reported ?? `no report (${s.outcome})`}, ${s.turns} turns, $${s.usage.costUsd.toFixed(3)}`);
+      for (const s of result.sessions) console.log(`  ${s.n}. ${s.reasons.join("; ")}: ${s.reported ?? `no report (${s.outcome})`}, ${s.turns} turns, $${s.usage.costUsd.toFixed(3)}`);
       process.exitCode = result.status === "graded" && result.passed ? 0 : 1;
       return;
     }
 
     if (command === "eval") {
-      // Forced into request mode, the natural set is every one-sitting scenario; otherwise the defined tasks.
-      const which = flag("scenarios", mode === "request" ? "short" : mode === "process" ? "long" : "tasks")!;
+      const which = flag("scenarios", "tasks")!;
       const ids =
         which === "all"
           ? scenarios.map((s) => s.id)
           : which === "tasks"
             ? scenarios.filter((s) => !s.horizonDays && s.definedTask).map((s) => s.id)
-            : which === "short"
-              ? scenarios.filter((s) => !s.horizonDays).map((s) => s.id)
-              : which === "long"
-                ? scenarios.filter((s) => s.horizonDays).map((s) => s.id)
-                : known(which.split(",").map((s) => s.trim()));
-      if (mode === "task") for (const id of ids) if (!scenarios.find((s) => s.id === id)?.definedTask) throw new Error(`Scenario "${id}" has no defined task, so it cannot run in task mode.`);
+            : which === "long"
+              ? scenarios.filter((s) => s.horizonDays).map((s) => s.id)
+              : known(which.split(",").map((s) => s.trim()));
       const models = resolveModels(flag("models", "default")!);
       const viewList = views(flag("views", "dom")!);
       const runs = num("runs") ?? 3;
       if (flags.has("out") && !flags.has("resume")) console.log("Note: trials already in --out that were scored are kept and not run again.");
       console.log(`${ids.length} scenario(s) x ${models.length} model(s) x ${viewList.length} view(s) x ${runs} run(s) = ${ids.length * models.length * viewList.length * runs} trials. Results: ${outDir}`);
-      const summary = await runEval({ gym, outDir, scenarios: ids, models, views: viewList, runs, mode, seed: num("seed"), concurrency: num("concurrency"), trial, onProgress: (line) => console.log(line) });
+      const summary = await runEval({ gym, outDir, scenarios: ids, models, views: viewList, runs, seed: num("seed"), concurrency: num("concurrency"), trial, onProgress: (line) => console.log(line) });
       console.log(`\n${renderMarkdown(summary)}`);
       return;
     }

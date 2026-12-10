@@ -1,6 +1,6 @@
 /**
- * Trials run through the workflow engine, with no network: the gym in this
- * process, a real browser, and a scripted model. The scripted model does
+ * Whole trials with no network: the gym in this process, the workflow engine,
+ * a real browser, and a scripted model. The scripted model does
  * almost nothing, so the trials fail their grades; the tests are about what
  * is run, what the agent is handed, and what the gym is asked to grade.
  */
@@ -12,7 +12,6 @@ import { createModels } from "@earendil-works/pi-ai/models";
 import { startGym, type RunningGym } from "@claire/edd-gym";
 import { GymClient } from "@claire/gym-protocol";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { plan } from "../src/eval.ts";
 import { runTrial } from "../src/trial.ts";
 
 let server: RunningGym;
@@ -52,7 +51,7 @@ const call = (name: string, args: Parameters<typeof fauxToolCall>[1]) => fauxAss
 const dir = () => mkdtempSync(join(tmpdir(), "claire-modes-"));
 
 describe("a task trial", () => {
-  it("is the default for a scenario with a defined task: one session, the task as its input, the report to the grader", async () => {
+  it("runs a one-sitting scenario as its defined task: one session, the task as its input, the report to the grader", async () => {
     const inputs = new Set<string>();
     const step: FauxResponseStep = (context) => {
       inputs.add(firstInput(context));
@@ -85,7 +84,7 @@ describe("a task trial", () => {
 
     for (const file of ["result.json", "grade.json", "gym-events.json", "engine/workflow.sqlite", "engine/process.jsonl"]) expect(existsSync(join(outDir, file)), file).toBe(true);
     expect(readdirSync(join(outDir, "engine/sessions")).length).toBe(1);
-    expect(lines[0]).toBe("di-pregnancy-standard: task mode");
+    expect(lines[0]).toBe("di-pregnancy-standard: one task");
   });
 
   it("grades a session the agent ended without a report as it stands, with no second try", async () => {
@@ -110,13 +109,6 @@ describe("a task trial", () => {
     expect(result.error).toBeTruthy();
   });
 
-  it("can be refused for a scenario that has no defined task", async () => {
-    const { models, model } = scripted(() => fauxAssistantMessage("unused"));
-    const result = await runTrial({ mode: "task", gym, scenarioId: "di-profile-update-then-file", model, view: "dom", outDir: dir(), models, recordShots: false });
-    expect(result.status).toBe("error");
-    expect(result.error).toContain("has no defined task");
-  });
-
   it("does not pick up the engine state of a trial that was cut off", async () => {
     const outDir = dir();
     const step: FauxResponseStep = () => call("report_outcome", { status: "blocked", blockedReason: "site_error", notes: "Down." });
@@ -131,7 +123,7 @@ describe("a task trial", () => {
 });
 
 describe("a process trial", () => {
-  it("is the default for a scenario over weeks: the workflow hands out tasks, tells the person, and the gym grades what it said", async () => {
+  it("runs a scenario over weeks through the leave workflow: it hands out tasks, tells the person, and the gym grades what it said", async () => {
     const titles: string[] = [];
     // Every browser session reports the site as down. (Asked to sort a message, this model calls no sorting tool, which counts as "not sure".)
     const step: FauxResponseStep = (context) => {
@@ -163,15 +155,5 @@ describe("a process trial", () => {
     const notices = log.filter((line) => line.entry === "notice");
     expect(notices.length).toBeGreaterThanOrEqual(1);
     expect(titles[0]).toMatch(/disability/i);
-  });
-});
-
-describe("an eval's plan", () => {
-  it("names a trial after its forced mode, so one folder can hold a scenario run both ways", () => {
-    const model = { provider: "openrouter", modelId: "a/one" };
-    const auto = plan({ scenarios: ["s1"], models: [model], views: ["dom"], runs: 1 });
-    const forced = plan({ scenarios: ["s1"], models: [model], views: ["dom"], runs: 1, mode: "request" });
-    expect(auto[0]!.id).toBe("s1__openrouter_a_one__dom__r1");
-    expect(forced[0]!.id).toBe("s1__openrouter_a_one__dom__request__r1");
   });
 });

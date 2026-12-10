@@ -25,7 +25,6 @@ function trial(over: Partial<TrialResult>): TrialResult {
     usage: { inputTokens: 1000, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.1 },
     wallMs: 60_000,
     simulatedDays: 0,
-    sessionCapHit: false,
     lastOutcome: "complete",
     dir: "",
     startedAt: "",
@@ -71,7 +70,7 @@ describe("the report", () => {
     expect(wilson(0, 0)).toEqual([0, 1]);
   });
 
-  it("keeps task trials, whole processes and free requests apart, and counts old results as requests", () => {
+  it("keeps task trials and whole processes apart, and shows results from before the workflow engine as their own kind", () => {
     const old = trial({ passed: false, score: 0.2 }) as Partial<TrialResult>;
     delete old.mode;
     const summary = summarize([trial({}), trial({ mode: "process", scenarioId: "journey", passed: false, score: 0.6 }), old as TrialResult]);
@@ -87,7 +86,7 @@ describe("the report", () => {
       ["task", 1],
     ]);
     const text = renderMarkdown(summary);
-    expect(text).toContain("## By way of running");
+    expect(text).toContain("## Tasks and processes");
     expect(text).toContain("| mode | scenario | model | view |");
     // With one way of running only, the table has no mode column and the note says what a trial was.
     const tasks = renderMarkdown(summarize([trial({}), trial({ scenarioId: "s2" })]));

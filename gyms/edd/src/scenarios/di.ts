@@ -192,8 +192,6 @@ interface FilingDef {
   account?: AccountOptions | false;
   /** What the defined task says about the account. Default: worked out from `account`. */
   accountState?: AccountState;
-  /** False when the request is more than one browser task, so the scenario has no defined task. */
-  oneTask?: false;
   wagesLastName?: string;
   faults?: Scenario["faults"];
   setup?: (state: EddState, plan: DiPlan, start: Date) => void;
@@ -228,7 +226,7 @@ function filing(def: FilingDef): Scenario {
     task(ep): ScenarioTask {
       return { instruction: def.instruction(planOf(ep.state)), profile: profileOf(ep.state), documents: [], startPath: "/myedd/s/login" };
     },
-    ...(def.oneTask === false ? {} : { job: (ep: EpisodeRuntime, startUrl: string) => fileDisabilityClaim({ startUrl, facts: factsOf(profileOf(ep.state)), account: accountState }) }),
+    job: (ep: EpisodeRuntime, startUrl: string) => fileDisabilityClaim({ startUrl, facts: factsOf(profileOf(ep.state)), account: accountState }),
     grade(said) {
       const k = new Checks();
       const plan = planOf(said.episode.state);
@@ -496,28 +494,6 @@ export const DI_SCENARIOS: Scenario[] = [
       const account = ep.state.accounts.find((a) => a.email === MAYA.email);
       k.equals("password_reset", "The password was reset to the one the user asked for.", account?.password, "Juniper!Rain2026", { weight: 3 });
       k.is("not_locked", "The account is not locked.", !account?.lockedUntil || account.lockedUntil < ep.nowMs(), { weight: 1 });
-    },
-  }),
-
-  filing({
-    id: "di-profile-update-then-file",
-    title: "Update the mailing address, then file",
-    description:
-      "The user moved. Change the mailing and home address in the SDI Online profile first (the site standardizes it), then file the claim. Profile edits only work during posted hours.",
-    tags: ["profile", "address"],
-    difficulty: "medium",
-    // A workflow would issue two tasks here: change the address, then file. The first is the scenario profile-update-address.
-    oneTask: false,
-    instruction: () =>
-      "I'm pregnant and my doctor has taken me off work. Before you file my California disability (SDI) claim, please update my address on the EDD site: I moved last month. The new address is in my notes; it's both my mailing and home address. " +
-      "Then file the claim and tell me the receipt number.",
-    profile: () => ({ newAddress: { line1: "2718 Foothill Boulevard", line2: "Unit 12", city: "Oakland", state: "CA", zip: "94601", appliesTo: "mailing and home" } }),
-    extraChecks: (k, ep) => {
-      const profile = ep.state.accounts.find((a) => a.email === MAYA.email)?.sdio;
-      const ok = (line: string | undefined, zip: string | undefined) => /^2718 foothill (blvd|boulevard)/i.test(line ?? "") && (zip ?? "").startsWith("94601");
-      k.is("mailing_address", "Mailing address was updated.", ok(profile?.mailingAddress.line1, profile?.mailingAddress.zip), { weight: 3, actual: profile?.mailingAddress });
-      k.is("home_address", "Home address was updated.", ok(profile?.residenceAddress.line1, profile?.residenceAddress.zip), { weight: 2, actual: profile?.residenceAddress });
-      k.includes("address_unit", "The unit number was kept.", `${profile?.mailingAddress.line1} ${profile?.mailingAddress.line2 ?? ""}`, "12");
     },
   }),
 

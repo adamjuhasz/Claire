@@ -6,7 +6,7 @@ import { changeAddress, claimsOf, loginAs, openInbox } from "./support/oracle.ts
 
 describe("SDI Online profile", () => {
   it("standardizes a new address and says so", async () => {
-    const t = await startTrial("di-profile-update-then-file");
+    const t = await startTrial("profile-update-address");
     await loginAs(t, MAYA);
     await changeAddress(t, "mailing", { line1: "2718 foothill boulevard", line2: "unit 12", city: "oakland", state: "CA", zip: "94601" });
     const profile = t.ep.state.accounts[0]!.sdio!;
@@ -29,7 +29,7 @@ describe("SDI Online profile", () => {
   });
 
   it("cannot be edited outside posted hours, though the claim pages still work", async () => {
-    const t = await startTrial("di-profile-update-then-file", { now: "2026-10-18T19:00:00-07:00" }); // Sunday evening
+    const t = await startTrial("profile-update-address", { now: "2026-10-18T19:00:00-07:00" }); // Sunday evening
     await loginAs(t, MAYA);
     await t.browser.goto("/sdio/profile/mailing");
     expect(t.browser.text("main")).toMatch(/6 a\.m\./);

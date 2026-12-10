@@ -5,7 +5,7 @@ export interface Cell {
   scenarioId: string;
   model: string;
   view: string;
-  /** How the trials were run: `task`, `process`, `request`, or `(all)` in a row over several. */
+  /** What the trials were: `task`, `process`, or `(all)` in a row over both. Results from before trials ran through the workflow engine read `request`. */
   mode: string;
   /** Trials that ran and were scored. */
   n: number;
@@ -45,7 +45,7 @@ const mean = (values: number[]): number => (values.length ? values.reduce((a, b)
 
 type Key = Pick<Cell, "scenarioId" | "model" | "view" | "mode">;
 
-/** Results written before trials had modes were all run the `request` way. */
+/** Results written before trials ran through the workflow engine have no mode: the agent had the person's request and decided everything. */
 const modeOf = (trial: TrialResult): string => trial.mode ?? "request";
 
 function cell(key: Key, trials: TrialResult[]): Cell {
@@ -104,9 +104,9 @@ export interface Summary {
   totalCostUsd: number;
   /** One row for each scenario, model and page view, and each way it was run. */
   cells: Cell[];
-  /** Each way of running trials, over everything. */
+  /** Task trials and processes, each over everything. */
   byMode: Cell[];
-  /** Each model over every scenario and view it ran, one way of running at a time. */
+  /** Each model over every scenario and view it ran, task trials and processes apart. */
   byModel: Cell[];
   /** Each page view over every scenario and model it ran. */
   byView: Cell[];
@@ -131,7 +131,7 @@ export function summarize(trials: TrialResult[]): Summary {
 const MODE_NOTES: Record<string, string> = {
   task: "Each trial is one defined browser task: the agent gets the person's whole file and what to do, works the site in one session, and ends with a report. The grade reads the report and the state of the site.",
   process: "Each trial is a whole leave process over weeks, driven by the workflow engine, which hands the browser agent one defined task at a time. The grade reads the state of the site and what the person was told.",
-  request: "Each trial gives the agent the person's request in their own words and leaves what to do, and when, to the agent.",
+  request: "Results from before trials ran through the workflow engine: the agent had the person's request in their own words and decided what to do, and when. Trials are no longer run this way.",
 };
 
 const pct = (x: number): string => `${Math.round(x * 100)}%`;
@@ -167,7 +167,7 @@ export function renderMarkdown(summary: Summary, title = "Eval results"): string
   const modes = summary.byMode.length > 1;
   const lead: Array<"mode"> = modes ? ["mode"] : [];
   if (summary.byMode.length === 1) parts.push(MODE_NOTES[summary.byMode[0]!.mode] ?? "");
-  else parts.push("## By way of running", Object.entries(MODE_NOTES).filter(([mode]) => summary.byMode.some((c) => c.mode === mode)).map(([mode, note]) => `- \`${mode}\`: ${note}`).join("\n"), table(summary.byMode, ["mode"]));
+  else parts.push("## Tasks and processes", Object.entries(MODE_NOTES).filter(([mode]) => summary.byMode.some((c) => c.mode === mode)).map(([mode, note]) => `- \`${mode}\`: ${note}`).join("\n"), table(summary.byMode, ["mode"]));
   if (summary.byModel.length > 1) parts.push("## By model", table(summary.byModel, [...lead, "model"]));
   if (summary.byView.length > 1) parts.push("## By page view", table(summary.byView, [...lead, "view"]));
   if (new Set(summary.byModel.map((c) => c.model)).size > 1 && new Set(summary.byView.map((c) => c.view)).size > 1) parts.push("## By model and page view", table(summary.byModelAndView, [...lead, "model", "view"]));

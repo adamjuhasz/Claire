@@ -5,7 +5,7 @@ The execution layer: one session of the agent, working in a browser, on [Pi Dura
 A session is one of two kinds.
 
 - **A task session**: the session gets one [task](../../packages/browser-task) (a goal, rules, the facts, the outcomes it may report), does it in the browser, and ends by calling `report_outcome` with a status and its fields. This is how the [orchestrator](../orchestrator) uses the agent: the workflow has already decided what should happen.
-- **A request session**: the session gets the user's request in their own words (or the reason it was started again), works until nothing more can be done now, and ends by calling `end_session` with a message for the user. The agent decides what to do; whatever calls it decides when it runs next.
+- **A request session**: the session gets the user's request in their own words (or the reason it was started again), works until nothing more can be done now, and ends by calling `end_session` with a message for the user. The agent decides what to do; whatever calls it decides when it runs next. Nothing in this repo starts one any more: the orchestrator and the evals use task sessions only.
 
 ```ts
 import { runSession, taskMessage } from "@claire/agent";
@@ -24,7 +24,7 @@ const result = await runSession({
 
 A task session has no user to ask. A fact the site wants and the task lacks is a report (`missing_information`), and the workflow asks the person. A sign-in code is fetched by the host through `verification`. A report that does not fit the task's format (an unknown status, a missing field) is sent back to the model with the problems listed.
 
-The request kind, as the older evals use it:
+The request kind:
 
 ```ts
 import { firstMessage, runSession } from "@claire/agent";

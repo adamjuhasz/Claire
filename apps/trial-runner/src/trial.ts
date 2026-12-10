@@ -1,53 +1,41 @@
 /**
  * One trial: one scenario, one model, one page view, from the start to the
- * grade. A trial runs in one of three ways.
+ * grade. Every trial runs through the workflow engine, in one of two ways.
  *
  * - `task`: the scenario's defined browser task, run once through the
- *   workflow engine's own worker: a fresh session, the person's whole file in
- *   the task, sign-in codes fetched from mail, a report in a fixed format at
- *   the end. The gym grades the report and the state of the site. This
- *   measures how well a model works the website; what to do and when is not
- *   its to decide.
+ *   engine's own worker: a fresh session, the person's whole file in the
+ *   task, sign-in codes fetched from mail, a report in a fixed format at the
+ *   end. The gym grades the report and the state of the site. This measures
+ *   how well a model works the website; what to do and when is not its to
+ *   decide.
  * - `process`: a scenario that runs over weeks, driven by the leave workflow.
  *   The workflow decides what happens when and hands the browser agent one
  *   task at a time. The gym grades the site and what the person was told.
- * - `request`: the older way. The agent gets the person's request in their
- *   own words and decides everything itself; the loop in this file starts it
- *   again on new mail, a message from the user, or the time it asked for.
+ *
+ * Which one is not a choice: a scenario over weeks is a process, any other
+ * is its defined task.
  */
 import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { firstMessage, modelName, runSession, wakeMessage, type AgentModel, type PageView, type SessionOptions, type SessionResult, type UsageTotals, type WakeReason } from "@claire/agent";
+import { modelName, type AgentModel, type PageView, type SessionOptions, type SessionResult, type UsageTotals } from "@claire/agent";
 import type { TaskOutcome } from "@claire/browser-task";
-import { enterCookies, GYM_NOTICE_SELECTOR, type AgentMessage, type Episode, type FaultConfig, type GradeRequest, type GradeResult, type GymClient, type UserScript } from "@claire/gym-protocol";
-import { runGymProcess, runGymTask, saveDocuments, type SessionRecord as WorkerSession } from "@claire/orchestrator";
-import { answerFrom } from "./user.ts";
+import type { Episode, FaultConfig, GradeRequest, GradeResult, GymClient } from "@claire/gym-protocol";
+import { runGymProcess, runGymTask, type SessionRecord as WorkerSession } from "@claire/orchestrator";
 
-export type TrialMode = "task" | "process" | "request";
+export type TrialMode = "task" | "process";
 
 export interface TrialOptions {
   gym: GymClient;
   scenarioId: string;
   model: AgentModel;
   view: PageView;
-  /**
-   * How the trial is run. Default: `process` for a scenario that runs over
-   * days, `task` for one with a defined task, `request` for the rest.
-   */
-  mode?: TrialMode;
   /** In `process` mode, the model that sorts free text for the workflow. Default: the same as `model`. */
   triageModel?: AgentModel;
   /** Folder for everything this trial writes. */
   outDir: string;
   seed?: number;
   faults?: Partial<FaultConfig>;
-  /**
-   * Most sessions in one trial. Default: 16 for a one-sitting scenario; for a
-   * long one, its length in days plus 16, so an agent that checks every day
-   * still reaches the end.
-   */
-  maxSessions?: number;
-  /** Start no further session once the trial's model spend has reached this many dollars. No limit by default. */
+  /** Start nothing further once the trial's model spend has reached this many dollars. No limit by default. */
   maxCostUsd?: number;
   /** Most rounds of tool calls in one session. Default 150. */
   maxTurns?: number;
@@ -71,13 +59,13 @@ export interface SessionRecord {
   /** Simulated time the session began and ended. */
   startedAt: string;
   endedAt: string;
-  /** Why it was started. For a task session: the task's name. */
+  /** The task it was for, and which try when it was not the first. */
   reasons: string[];
   outcome: SessionResult["outcome"];
-  /** For a task session: the status it reported, if it reported. */
+  /** The status it reported, if it reported. */
   reported?: string;
+  /** The notes of its report. */
   message: string;
-  checkBackAt?: string;
   turns: number;
   browserSteps: number;
   questions: number;
@@ -121,8 +109,6 @@ export interface TrialResult {
   usage: UsageTotals;
   wallMs: number;
   simulatedDays: number;
-  /** True when a long scenario ran out of sessions before its end. */
-  sessionCapHit: boolean;
   /** The trial stopped starting sessions because of `maxCostUsd`. */
   costCapHit?: boolean;
   /** How the last session ended. */
@@ -153,28 +139,21 @@ export function stagesOf(grade: GradeResult): StageScore[] {
   });
 }
 
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
-/** How long a one-sitting scenario lasts for the purpose of check-backs. */
-const SITTING_MS = 4 * 60 * MINUTE;
-/** How often in one trial a session that ran out of turns or time is started again. */
-const MOST_CUT_OFFS = 2;
-
 export async function runTrial(options: TrialOptions): Promise<TrialResult> {
   const { gym } = options;
   const began = Date.now();
   const say = options.onProgress ?? (() => undefined);
   mkdirSync(options.outDir, { recursive: true });
-  // A trial that was cut off (a killed process, a restarted machine) leaves the agent's stored conversation behind.
-  // Its episode is gone, so the conversation must not be picked up: a session named s1 would only return the old s1.
+  // A trial that was cut off (a killed process, a restarted machine) leaves the engine's store and its sessions behind.
+  // Its episode is gone, so that state must not be picked up: the old run would only be found again as it ended.
   // The old state is set aside, not deleted, so a broken run can still be read.
-  for (const name of ["agent", "engine"]) if (existsSync(join(options.outDir, name))) renameSync(join(options.outDir, name), join(options.outDir, `${name}-cut-off-${began}`));
+  if (existsSync(join(options.outDir, "engine"))) renameSync(join(options.outDir, "engine"), join(options.outDir, `engine-cut-off-${began}`));
 
   const result: TrialResult = {
     scenarioId: options.scenarioId,
     model: modelName(options.model),
     view: options.view,
-    mode: options.mode ?? "request",
+    mode: "task",
     seed: options.seed ?? 1,
     status: "error",
     passed: false,
@@ -189,7 +168,6 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     usage: ZERO,
     wallMs: 0,
     simulatedDays: 0,
-    sessionCapHit: false,
     lastOutcome: "none",
     dir: options.outDir,
     startedAt: new Date(began).toISOString(),
@@ -201,10 +179,10 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     episode = await gym.createEpisode({ scenarioId: options.scenarioId, seed: options.seed, timeScale: 1, faults: options.faults });
     const id = episode.id;
     const startMs = new Date(episode.now).getTime();
-    const mode: TrialMode = options.mode ?? (episode.endsAt !== undefined ? "process" : episode.task.job ? "task" : "request");
+    const mode: TrialMode = episode.endsAt !== undefined ? "process" : "task";
     result.mode = mode;
-    say(`${options.scenarioId}: ${mode} mode`);
-    const toGrade = mode === "task" ? await taskTrial(options, episode, result, say) : mode === "process" ? await processTrial(options, episode, result, say) : await requestTrial(options, episode, result, say);
+    say(`${options.scenarioId}: ${mode === "task" ? "one task" : "a process"}`);
+    const toGrade = mode === "task" ? await taskTrial(options, episode, result, say) : await processTrial(options, episode, result, say);
 
     // Let the rest of the scenario's time pass, so the grade sees how things stood at the end.
     if (episode.endsAt !== undefined && new Date((await gym.getEpisode(id)).now).getTime() < new Date(episode.endsAt).getTime()) await gym.advanceUntil(id, { to: episode.endsAt });
@@ -230,141 +208,6 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
   result.wallMs = Date.now() - began;
   writeFileSync(join(options.outDir, "result.json"), JSON.stringify(result, null, 1));
   return result;
-}
-
-/** The older way: the agent has the person's request and decides everything; this loop starts it again when something calls for it. */
-async function requestTrial(options: TrialOptions, episode: Episode, result: TrialResult, say: (line: string) => void): Promise<GradeRequest> {
-  const { gym } = options;
-  const timeZone = options.timeZone ?? "America/Los_Angeles";
-  const id = episode.id;
-  const startMs = new Date(episode.now).getTime();
-  const long = episode.endsAt !== undefined;
-  // A one-sitting scenario still gets a few hours, so an agent that says "back in five minutes" is started again.
-  const endsAt = episode.endsAt !== undefined ? new Date(episode.endsAt).getTime() : startMs + SITTING_MS;
-  const maxSessions = options.maxSessions ?? (long ? Math.ceil((endsAt - startMs) / DAY) + 16 : 16);
-  let cutOffs = 0;
-  const user: UserScript = await gym.user(id);
-  const filesDir = join(options.outDir, "files");
-  await saveDocuments(episode, filesDir);
-  const cookies = await enterCookies(episode);
-  const origin = new URL(episode.enterUrl).origin;
-  const now = async (): Promise<Date> => new Date((await gym.getEpisode(id)).now);
-
-  const messages: AgentMessage[] = [];
-  const delivered = new Set<string>();
-  let input = firstMessage({ task: episode.task, mailUrl: `${origin}/mail`, now: new Date(episode.now), timeZone });
-  let reasons: string[] = ["first request"];
-
-  for (let n = 1; n <= maxSessions; n++) {
-    const startedAt = (await now()).toISOString();
-    say(`session ${n} (${reasons.join("; ")}) at ${startedAt}`);
-    const session = (attempt: number): Promise<SessionResult> =>
-      runSession({
-        stateDir: join(options.outDir, "agent"),
-        // The second try gets its own name: a run that ended in a fault is settled, and its name would only return that result.
-        sessionId: attempt ? `s${n}-again` : `s${n}`,
-        input: attempt ? `(The session before this one was cut off by a technical fault. This one carries on from it.)\n\n${input}` : input,
-        model: options.model,
-        view: options.view,
-        browser: { filesDir, cookies, headless: options.headless ?? true, hide: options.showGymNotice ? [] : [GYM_NOTICE_SELECTOR] },
-        askUser: async (question) => answerFrom(user, question, await now()).answer,
-        now,
-        timeZone,
-        maxTurns: options.maxTurns,
-        timeoutMs: options.sessionTimeoutMs,
-        keepViews: options.keepViews,
-        recordShots: options.recordShots,
-        models: options.models,
-        onEvent: (event) => {
-          if (event.type === "browser.step") say(`  s${n}${attempt ? " (again)" : ""} #${event.n} ${event.tool} ${JSON.stringify(event.args).slice(0, 120)}${event.ok ? "" : "  -> error"}`);
-        },
-      });
-    let outcome = await session(0);
-    // A session that broke is tried once more. The stored conversation holds what it had done.
-    if (outcome.outcome === "failed") {
-      say(`  session ${n} failed (${outcome.error ?? "no reason given"}); trying once more`);
-      const again = await session(1);
-      outcome = { ...again, turns: outcome.turns + again.turns, usage: add(outcome.usage, again.usage), browserSteps: outcome.browserSteps + again.browserSteps, questions: outcome.questions + again.questions, durationMs: outcome.durationMs + again.durationMs };
-    }
-    const endedAt = (await now()).toISOString();
-    result.sessions.push({
-      n,
-      startedAt,
-      endedAt,
-      reasons,
-      outcome: outcome.outcome,
-      message: outcome.message,
-      checkBackAt: outcome.checkBackAt,
-      turns: outcome.turns,
-      browserSteps: outcome.browserSteps,
-      questions: outcome.questions,
-      usage: outcome.usage,
-      durationMs: outcome.durationMs,
-      error: outcome.error,
-    });
-    result.turns += outcome.turns;
-    result.browserSteps += outcome.browserSteps;
-    result.questions += outcome.questions;
-    result.usage = add(result.usage, outcome.usage);
-    result.lastOutcome = outcome.outcome;
-    if (outcome.message) messages.push({ at: endedAt, text: outcome.message });
-    say(`  ended: ${outcome.outcome}${outcome.checkBackAt ? `, check back ${outcome.checkBackAt}` : ""}, ${outcome.turns} turns, $${outcome.usage.costUsd.toFixed(3)}`);
-    if (outcome.outcome === "failed") {
-      result.error = outcome.error ?? "the session failed";
-      break;
-    }
-
-    if (options.maxCostUsd !== undefined && result.usage.costUsd >= options.maxCostUsd) {
-      result.costCapHit = true;
-      say(`  the trial has spent $${result.usage.costUsd.toFixed(2)}, at or over its limit of $${options.maxCostUsd}: no more sessions`);
-      break;
-    }
-
-    // Find what starts the agent next, and move the clock there.
-    const wake: WakeReason[] = [];
-    reasons = [];
-    const at = new Date(endedAt).getTime();
-    const pendingUser = user.messages.filter((m) => !delivered.has(m.id)).sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
-    // A check-back in the past, or a minute away, would spin; hold it to at least a quarter of an hour.
-    const checkBack = outcome.outcome === "waiting" && outcome.checkBackAt ? Math.max(new Date(outcome.checkBackAt).getTime(), at + 15 * MINUTE) : undefined;
-    // In a long scenario, a session that ran out of turns or time is started again an hour later, as a workflow engine would. A one-sitting scenario keeps its budget.
-    const resume = long && outcome.outcome === "stopped" && cutOffs < MOST_CUT_OFFS ? at + 60 * MINUTE : undefined;
-    if (resume !== undefined) cutOffs += 1;
-    const target = Math.min(endsAt, checkBack ?? Infinity, resume ?? Infinity, pendingUser[0] ? Math.max(new Date(pendingUser[0].at).getTime(), at) : Infinity);
-    let nowMs = at;
-    if (target > at) {
-      const step = await gym.advanceUntil(id, { to: new Date(target).toISOString(), stopOn: ["mail.sent"] });
-      nowMs = new Date(step.episode.now).getTime();
-      const sent = new Set(step.events.filter((e) => e.kind === "mail.sent").map((e) => String(e.data.mailId)));
-      if (sent.size > 0) {
-        for (const mail of (await gym.mail(id)).filter((m) => sent.has(m.id))) {
-          wake.push({ kind: "mail", channel: mail.channel, from: mail.from, subject: mail.subject });
-          reasons.push(`${mail.channel}: ${mail.subject}`);
-        }
-      }
-    }
-    for (const message of pendingUser) {
-      if (new Date(message.at).getTime() > nowMs) continue;
-      delivered.add(message.id);
-      wake.push({ kind: "user_message", text: message.text });
-      reasons.push(`user message ${message.id}`);
-    }
-    if (checkBack !== undefined && checkBack <= nowMs) {
-      wake.push({ kind: "check_back" });
-      reasons.push("check back");
-    }
-    if (resume !== undefined && resume <= nowMs) {
-      wake.push({ kind: "cut_off" });
-      reasons.push("cut off, started again");
-    }
-    if (wake.length === 0) break; // the end of the scenario, with nothing new
-    if (n === maxSessions) {
-      result.sessionCapHit = true;
-      break;
-    }
-    input = wakeMessage({ now: new Date(nowMs), timeZone, reasons: wake });
-  }
-  return { finalAnswer: messages.at(-1)?.text ?? "", messages };
 }
 
 /** One session of the workflow engine's worker, as a row of this trial's record. */
@@ -422,7 +265,7 @@ function hostOptions(options: TrialOptions, episode: Episode, say: (line: string
 
 /** The scenario's defined task, run once. The grade reads the report and the site. */
 async function taskTrial(options: TrialOptions, episode: Episode, result: TrialResult, say: (line: string) => void): Promise<GradeRequest> {
-  if (!episode.task.job) throw new Error(`Scenario ${options.scenarioId} has no defined task. Run it with mode "request".`);
+  if (!episode.task.job) throw new Error(`Scenario ${options.scenarioId} has no defined task.`);
   const run = await runGymTask(hostOptions(options, episode, say));
   addSessions(result, run.sessions);
   result.questions = run.play.questions.length;

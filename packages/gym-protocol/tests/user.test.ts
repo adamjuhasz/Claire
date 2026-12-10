@@ -1,4 +1,4 @@
-import type { UserScript } from "@claire/gym-protocol";
+import type { UserScript } from "../src/types.ts";
 import { describe, expect, it } from "vitest";
 import { answerFrom } from "../src/user.ts";
 

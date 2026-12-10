@@ -89,7 +89,7 @@ To score a model on the gym:
 
 ```sh
 cd apps/trial-runner
-pnpm list                                                        # scenarios and how each is run
+pnpm list                                                        # scenarios, and whether each is a task or a process
 pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5      # one defined task
 pnpm trial --scenario journey-pregnancy-leave --model openrouter/anthropic/claude-haiku-5.5    # 80 days, driven by the workflow
 pnpm eval  --scenarios tasks --models default --runs 3

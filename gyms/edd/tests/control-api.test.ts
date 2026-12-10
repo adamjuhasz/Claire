@@ -17,10 +17,10 @@ describe("control API", () => {
     const { client } = gym();
     expect((await client.health()).ok).toBe(true);
     const scenarios = await client.listScenarios();
-    expect(scenarios).toHaveLength(22);
-    expect(new Set(scenarios.map((s) => s.id)).size).toBe(22);
-    // All but two can be run as one defined browser task: one is two tasks, the other a whole process.
-    expect(scenarios.filter((s) => !s.definedTask).map((s) => s.id)).toEqual(["di-profile-update-then-file", "journey-pregnancy-leave"]);
+    expect(scenarios).toHaveLength(21);
+    expect(new Set(scenarios.map((s) => s.id)).size).toBe(21);
+    // All but one can be run as one defined browser task. The other is a whole process over weeks.
+    expect(scenarios.filter((s) => !s.definedTask).map((s) => s.id)).toEqual(["journey-pregnancy-leave"]);
     for (const s of scenarios) {
       expect(s.title.length, s.id).toBeGreaterThan(5);
       expect(["easy", "medium", "hard"], s.id).toContain(s.difficulty);

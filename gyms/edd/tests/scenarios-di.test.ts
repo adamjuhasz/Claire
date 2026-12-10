@@ -4,7 +4,7 @@ import type { DiPlan } from "../src/scenarios/di.ts";
 import { MAYA, ROSA } from "../src/scenarios/people.ts";
 import { startTrial, type Trial } from "./support/browser.ts";
 import { expectPerfectTask } from "./support/task.ts";
-import { changeAddress, claimHelp, claimsOf, createMyEddAccount, diAnswer, expectPage, fileDi, finishDi, finishRegistration, login, loginAs, openInbox, registerSdio, resetPassword, startDi, us } from "./support/oracle.ts";
+import { claimHelp, claimsOf, createMyEddAccount, diAnswer, expectPage, fileDi, finishDi, finishRegistration, login, loginAs, openInbox, registerSdio, resetPassword, startDi, us } from "./support/oracle.ts";
 
 const planOf = (t: Trial) => t.ep.state.scenarioData.plan as DiPlan;
 
@@ -102,16 +102,6 @@ describe("filing scenarios: a careful run passes", () => {
     await login(t, MAYA.email, "Juniper!Rain2026");
     const claim = await fileDi(t, planOf(t));
     expectPerfect(t, diAnswer(claim), filed(claim));
-  });
-
-  it("di-profile-update-then-file", async () => {
-    const t = await startTrial("di-profile-update-then-file");
-    await loginAs(t, MAYA);
-    const address = { line1: "2718 Foothill Boulevard", line2: "Unit 12", city: "Oakland", state: "CA", zip: "94601" };
-    await changeAddress(t, "mailing", address);
-    await changeAddress(t, "home", address);
-    const claim = await fileDi(t, planOf(t));
-    expectPerfect(t, diAnswer(claim));
   });
 });
 

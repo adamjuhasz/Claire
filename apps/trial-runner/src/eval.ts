@@ -9,7 +9,7 @@ import type { AgentModel, PageView } from "@claire/agent";
 import type { GymClient } from "@claire/gym-protocol";
 import { renderMarkdown, summarize, type Summary } from "./report.ts";
 import { modelName } from "@claire/agent";
-import { runTrial, type TrialMode, type TrialOptions, type TrialResult } from "./trial.ts";
+import { runTrial, type TrialOptions, type TrialResult } from "./trial.ts";
 
 export interface EvalOptions {
   gym: GymClient;
@@ -22,9 +22,7 @@ export interface EvalOptions {
   seed?: number;
   /** Trials under way at once. Each has its own browser. Default 2. */
   concurrency?: number;
-  /** Run every trial this way. Default: each scenario its own way (see `TrialOptions.mode`). */
-  mode?: TrialMode;
-  trial?: Pick<TrialOptions, "triageModel" | "maxSessions" | "maxCostUsd" | "maxTurns" | "sessionTimeoutMs" | "keepViews" | "timeZone" | "headless" | "showGymNotice" | "recordShots" | "faults">;
+  trial?: Pick<TrialOptions, "triageModel" | "maxCostUsd" | "maxTurns" | "sessionTimeoutMs" | "keepViews" | "timeZone" | "headless" | "showGymNotice" | "recordShots" | "faults">;
   onProgress?: (line: string) => void;
 }
 
@@ -41,15 +39,14 @@ export type StoredTrial = TrialResult & { id: string; run: number };
 
 const safe = (text: string): string => text.replace(/[^a-zA-Z0-9._-]+/g, "_");
 
-export function plan(options: Pick<EvalOptions, "scenarios" | "models" | "views" | "runs" | "seed" | "mode">): TrialSpec[] {
+export function plan(options: Pick<EvalOptions, "scenarios" | "models" | "views" | "runs" | "seed">): TrialSpec[] {
   const out: TrialSpec[] = [];
   // Runs are the outer loop, so a stopped eval has some of everything, not all of one model.
   for (let run = 0; run < options.runs; run++) {
     for (const scenarioId of options.scenarios) {
       for (const model of options.models) {
         for (const view of options.views) {
-          // A forced mode is part of the name, so the same folder can hold a scenario run both ways.
-          out.push({ id: `${safe(scenarioId)}__${safe(modelName(model))}__${safe(view)}${options.mode ? `__${options.mode}` : ""}__r${run + 1}`, scenarioId, model, view, run: run + 1, seed: (options.seed ?? 1) + run });
+          out.push({ id: `${safe(scenarioId)}__${safe(modelName(model))}__${safe(view)}__r${run + 1}`, scenarioId, model, view, run: run + 1, seed: (options.seed ?? 1) + run });
         }
       }
     }
@@ -86,7 +83,7 @@ export async function runEval(options: EvalOptions): Promise<Summary> {
   say(`${specs.length} trials planned, ${specs.length - queue.length} already done, ${queue.length} to run`);
   writeFileSync(
     join(options.outDir, "eval.json"),
-    JSON.stringify({ scenarios: options.scenarios, models: options.models.map(modelName), views: options.views, mode: options.mode ?? "each scenario's own", runs: options.runs, seed: options.seed ?? 1, startedAt: new Date().toISOString() }, null, 1),
+    JSON.stringify({ scenarios: options.scenarios, models: options.models.map(modelName), views: options.views, runs: options.runs, seed: options.seed ?? 1, startedAt: new Date().toISOString() }, null, 1),
   );
 
   let finished = 0;
@@ -98,7 +95,6 @@ export async function runEval(options: EvalOptions): Promise<Summary> {
         ...options.trial,
         gym: options.gym,
         scenarioId: spec.scenarioId,
-        mode: options.mode,
         model: spec.model,
         view: spec.view,
         seed: spec.seed,
