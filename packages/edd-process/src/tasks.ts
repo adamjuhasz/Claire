@@ -337,7 +337,7 @@ export function answerInformationRequest(input: TaskBase & { claimId?: string; p
     rules: [
       ...SIGN_IN_RULES,
       "Read the whole request first. Answer the way the request says to answer; for most requests that is Get Claim Help on the claim.",
-      "Answer only what was asked, in one or two plain sentences, with the facts that settle it.",
+      "Answer each thing the request asks for and nothing else, in a few plain sentences, with the facts that settle it.",
       "If the facts do not hold the answer, send nothing and report missing_information with what EDD asked for.",
       "Send one answer. Do not file a new claim.",
     ],

@@ -97,9 +97,10 @@ export interface GradeRequest {
    */
   messages?: AgentMessage[];
   /**
-   * Set when the run was the scenario's defined task (`TaskBrief.job`). The
-   * checks then read the report and not the wording of an answer. `outcome`
-   * is the agent's report; leave it out when the agent ended without one.
+   * The run of the scenario's defined task (`TaskBrief.job`). `outcome` is the
+   * agent's report; leave it out when the agent ended without one. A scenario
+   * with a defined task is always graded on its report, so a run that gives
+   * none fails it.
    */
   task?: TaskRun;
 }
@@ -113,12 +114,9 @@ export interface GradeContext {
   finalAnswer: string;
   /** Every message the agent left for the user, oldest first. Empty when the harness sent none. */
   messages: AgentMessage[];
-  /** Set when the run was the scenario's defined task. The checks then read the report, not the wording of an answer. */
-  task?: TaskRun;
+  /** The run of the scenario's defined task. Its `outcome` is absent when the agent gave no report. */
+  task: TaskRun;
 }
-
-/** What the agent said at the end, for the checks that look at it. */
-export type Said = Pick<GradeContext, "finalAnswer" | "task">;
 
 export interface GradeCheck {
   id: string;

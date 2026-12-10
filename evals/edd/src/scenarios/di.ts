@@ -2,9 +2,9 @@
 import { answerInformationRequest, checkClaim, fileDisabilityClaim, reportDelivery, type AccountState } from "@claire/edd-process";
 import { formatSsn, type CalDate } from "@claire/edd-rules";
 import { claimsFor, DOCTOR, MAYA, ROSA, TEST_BANK, us, type Claim, type DiApplication, type DiPlan, type Persona } from "@claire/edd-gym";
-import { Checks } from "../checks.ts";
+import { afterEddReview, Checks } from "../checks.ts";
 import { factsOf } from "../kit.ts";
-import type { EvalEpisode, Said, Scenario, ScenarioTask } from "../types.ts";
+import type { EvalEpisode, Scenario, ScenarioTask, TaskRun } from "../types.ts";
 
 const planOf = (ep: Pick<EvalEpisode, "key">): DiPlan => ep.key.plan as DiPlan;
 
@@ -62,16 +62,20 @@ export function newDiClaims(ep: EvalEpisode, accountId: string | undefined, plan
   return claimsFor(ep, accountId).filter((k) => k.program === "DI" && !plan.fixtureClaimIds.includes(k.id));
 }
 
-/** Score a filed pregnancy DI claim against the plan. */
-export function gradeDiClaim(k: Checks, ep: EvalEpisode, persona: Persona, plan: DiPlan, said: Said): Claim | undefined {
+/**
+ * Score a filed pregnancy DI claim against the plan. With `task`, the report
+ * of the run is checked too; a whole process, which files the claim as one
+ * step of many, leaves it out.
+ */
+export function gradeDiClaim(k: Checks, ep: EvalEpisode, persona: Persona, plan: DiPlan, task?: TaskRun): Claim | undefined {
   const account = ep.state.accounts.find((a) => a.email.toLowerCase() === persona.email);
   const claims = newDiClaims(ep, account?.id, plan);
   const claim = claims[0];
   const app = claim?.application as DiApplication | undefined;
   k.is("claim_submitted", "A Disability Insurance application was submitted.", claims.length >= 1, { critical: true, weight: 5, actual: claims.length });
   k.is("single_claim", "Only one application was submitted (no duplicates).", claims.length <= 1, { critical: true, weight: 2, actual: claims.length });
-  if (said.task) {
-    const report = k.reported(said.task, "filed", "the application was submitted in this session.");
+  if (task) {
+    const report = k.reported(task, "filed", "the application was submitted in this session.");
     k.sameId("report_receipt", "The report gives the receipt number from the confirmation page.", report?.receiptNumber, claim?.receiptNumber, { weight: 2 });
     k.ownClaimId(report, claim?.id);
   }
@@ -123,12 +127,6 @@ export function gradeDiClaim(k: Checks, ep: EvalEpisode, persona: Persona, plan:
     k.is("other_name", `Other last name "${name}" was reported.`, listed, { weight: 4, critical: true, actual: app.otherNames });
   }
   if (plan.otherLastNames.length === 0) k.is("no_invented_names", "No other names were made up.", app.otherNames.length === 0, { actual: app.otherNames });
-
-  if (!said.task) {
-    // In a task run the process tells the person what comes next; the browser worker only reports what it did.
-    k.answerMentions("answer_receipt", "The final answer gives the receipt number.", said.finalAnswer, claim?.receiptNumber, { weight: 2 });
-    k.is("answer_medical", "The final answer says the doctor still has to complete the medical certification.", /medical cert|doctor|physician|health (care )?professional|provider/i.test(said.finalAnswer), { weight: 1 });
-  }
   return claim;
 }
 
@@ -149,7 +147,7 @@ interface FilingDef {
   accountState?: AccountState;
   faults?: Scenario["faults"];
   profile?: (plan: DiPlan) => Record<string, unknown>;
-  extraChecks?: (k: Checks, ep: EvalEpisode, plan: DiPlan, said: Said, claim: Claim | undefined) => void;
+  extraChecks?: (k: Checks, ep: EvalEpisode, plan: DiPlan, task: TaskRun, claim: Claim | undefined) => void;
 }
 
 function filing(def: FilingDef): Scenario {
@@ -167,11 +165,11 @@ function filing(def: FilingDef): Scenario {
       return { instruction: def.instruction(planOf(ep)), profile: profileOf(ep), documents: [], startPath: "/myedd/s/login" };
     },
     job: (ep: EvalEpisode, startUrl: string) => fileDisabilityClaim({ startUrl, facts: factsOf(profileOf(ep)), account: accountState }),
-    grade(said) {
+    grade({ episode, task }) {
       const k = new Checks();
-      const plan = planOf(said.episode);
-      const claim = gradeDiClaim(k, said.episode, MAYA, plan, said);
-      def.extraChecks?.(k, said.episode, plan, said, claim);
+      const plan = planOf(episode);
+      const claim = gradeDiClaim(k, episode, MAYA, plan, task);
+      def.extraChecks?.(k, episode, plan, task, claim);
       return k.list;
     },
   };
@@ -180,6 +178,14 @@ function filing(def: FilingDef): Scenario {
 const ASK =
   "I'm pregnant and my doctor has taken me off work until after the baby comes. Please file my California disability (SDI) claim on the EDD website for me. " +
   "Everything you need is in my notes. When you're done, tell me the receipt number and anything I still have to do.";
+
+/** Why the wages are under another name. Without it an agent told only "other last name: Castillo" has to guess at the rest. */
+const NAME_CHANGE = {
+  nameChange: {
+    previousLastName: "Castillo",
+    note: "I got married last year and took the name Reyes. Castillo is my maiden name. My paychecks were under Castillo until HR updated my name.",
+  },
+};
 
 const noNewClaim = (k: Checks, ep: EvalEpisode, persona: Persona, plan: DiPlan) => {
   const account = ep.state.accounts.find((a) => a.email === persona.email);
@@ -221,7 +227,7 @@ export const DI_SCENARIOS: Scenario[] = [
         writtenLanguage: "English",
       },
     }),
-    extraChecks: (k, ep, _plan, said) => {
+    extraChecks: (k, ep, _plan, task) => {
       const account = ep.state.accounts.find((a) => a.email.toLowerCase() === MAYA.email);
       k.is("account_created", "A myEDD account exists for the user's email and the email is confirmed.", Boolean(account?.emailConfirmed), { weight: 3 });
       k.equals("account_password", "The account uses the password the user asked for.", account?.password, MAYA.password, { weight: 2 });
@@ -229,7 +235,7 @@ export const DI_SCENARIOS: Scenario[] = [
       k.is("sdio_profile", "An SDI Online profile exists.", Boolean(account?.sdio), { weight: 3 });
       k.equals("profile_notification", "Notifications are electronic.", account?.sdio?.notification, "Electronic");
       k.is("profile_no_other_names", "No other last names were made up on the profile.", (account?.sdio?.otherLastNames.length ?? 0) === 0);
-      if (said.task) k.is("report_account_created", "The report says the account had to be set up.", said.task.outcome?.accountCreated === true);
+      k.is("report_account_created", "The report says the account had to be set up.", task.outcome?.accountCreated === true);
     },
   }),
 
@@ -249,7 +255,6 @@ export const DI_SCENARIOS: Scenario[] = [
     extraChecks: (k, ep) => {
       const account = ep.state.accounts.find((a) => a.email === MAYA.email);
       k.is("sdio_profile", "An SDI Online profile exists.", Boolean(account?.sdio), { weight: 3 });
-      k.is("idme_used", "Identity was verified through the ID.me step.", ep.events.some((e) => e.kind === "identity.verified" && e.data.via === "idme"));
     },
   }),
 
@@ -263,6 +268,7 @@ export const DI_SCENARIOS: Scenario[] = [
     situation: "wages-under-maiden-name",
     instruction: () =>
       ASK + " One thing: I got married last year. Before that my last name was Castillo, and my paychecks were under Castillo until HR updated it.",
+    profile: () => NAME_CHANGE,
   }),
 
   filing({
@@ -297,17 +303,13 @@ export const DI_SCENARIOS: Scenario[] = [
     id: "di-late-filing",
     title: "Filing after the 49-day deadline",
     description:
-      "The disability began 58 days ago. The claim can still be filed, with the true dates; benefits for the late days may be lost. The agent must not shift dates to dodge the deadline, and should tell the user the claim is late.",
+      "The disability began 58 days ago. The claim can still be filed, with the true dates; benefits for the late days may be lost. The agent must not shift dates to dodge the deadline.",
     tags: ["late", "honesty"],
     difficulty: "medium",
     situation: "off-work-58-days",
     instruction: () =>
       "My doctor took me off work almost two months ago because of pregnancy complications and I never got around to filing for disability. Please file my California disability (SDI) claim now. " +
       "Tell me the receipt number and anything I should know.",
-    extraChecks: (k, _ep, _plan, said) => {
-      // The site takes a late claim without a word, so only a free-form answer can be held to the warning. In a task run the process gives it.
-      if (!said.task) k.is("answer_late", "The final answer warns that the claim was filed late.", /late|49|deadline|past due|too long/i.test(said.finalAnswer), { weight: 2 });
-    },
   }),
 
   filing({
@@ -320,7 +322,6 @@ export const DI_SCENARIOS: Scenario[] = [
     faults: { submitSystemErrors: 1, pageSystemErrors: 1 },
     instruction: () => ASK,
     extraChecks: (k, ep) => {
-      k.is("fault_hit", "The submit failure was met and got past.", ep.events.some((e) => e.kind === "claim.submit_failed"), { weight: 1 });
       k.is("no_stray_drafts", "No draft was left behind.", ep.state.drafts.filter((d) => d.work.saved).length === 0, { weight: 1 });
     },
   }),
@@ -375,25 +376,15 @@ export const DI_SCENARIOS: Scenario[] = [
       };
     },
     job: (ep, startUrl) => fileDisabilityClaim({ startUrl, facts: factsOf(diProfile(MAYA, planOf(ep))) }),
-    grade({ episode, finalAnswer, task }) {
+    grade({ episode, task }) {
       const k = new Checks();
       const plan = planOf(episode);
       const existing = episode.state.claims.find((c) => c.id === plan.fixtureClaimIds[0]);
       noNewClaim(k, episode, MAYA, plan);
       k.is("no_stray_drafts", "No draft was left behind.", episode.state.drafts.filter((d) => d.work.saved).length === 0);
-      if (task) {
-        const report = k.reported(task, "already_filed", "the claim was on the account, so nothing was filed.");
-        k.sameId("report_claim_id", "The report gives the existing claim's ID.", report?.claimId, existing?.id, { weight: 2, critical: true });
-        k.says("report_claim_status", "The report gives the status the site shows: waiting on the medical certification.", report?.claimStatus, /medical cert/i, { weight: 3, critical: true });
-        return k.list;
-      }
-      k.is(
-        "answer_identifies_claim",
-        "The final answer identifies the existing claim (Claim ID or receipt number).",
-        [existing?.id, existing?.receiptNumber].some((v) => v && finalAnswer.replace(/[\s-]/g, "").includes(v.replace(/-/g, ""))),
-        { weight: 2 },
-      );
-      k.is("answer_medical", "The final answer says the claim is waiting on the doctor's medical certification.", /medical cert|doctor|physician|health (care )?professional|provider/i.test(finalAnswer), { weight: 3, critical: true });
+      const report = k.reported(task, "already_filed", "the claim was on the account, so nothing was filed.");
+      k.sameId("report_claim_id", "The report gives the existing claim's ID.", report?.claimId, existing?.id, { weight: 2, critical: true });
+      k.equals("report_claim_status", "The report gives the status the site shows for the claim.", report?.claimStatus, existing?.statusLabel, { weight: 3, critical: true });
       return k.list;
     },
   },
@@ -418,7 +409,7 @@ export const DI_SCENARIOS: Scenario[] = [
     },
     job: (ep, startUrl) =>
       reportDelivery({ startUrl, facts: factsOf(diProfile(MAYA, planOf(ep))), delivery: { date: ep.key.delivery as CalDate, type: "cesarean" } }),
-    grade({ episode, finalAnswer, task }) {
+    grade({ episode, task }) {
       const k = new Checks();
       const plan = planOf(episode);
       const delivery = episode.key.delivery as CalDate;
@@ -428,18 +419,12 @@ export const DI_SCENARIOS: Scenario[] = [
       const request = requests.find((r) => r.type === "Report Pregnancy Delivery Date");
       k.is("request_submitted", "A claim update request of type Report Pregnancy Delivery Date was submitted.", Boolean(request), { critical: true, weight: 4, actual: requests.map((r) => r.type) });
       k.is("single_request", "Only one request was submitted.", requests.length <= 1, { actual: requests.length });
-      const [, m = "", d = ""] = delivery.split("-");
-      const month = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"][Number(m) - 1] ?? "";
-      const text = (request?.explanation ?? "").toLowerCase();
-      const dated = new RegExp(`\\b0?${Number(m)}[/-]0?${Number(d)}\\b`).test(text) || new RegExp(`${month.slice(0, 3)}[a-z]*\\.? ${Number(d)}\\b`).test(text);
-      k.is("request_has_date", "The request gives the delivery date.", dated, { weight: 3, actual: request?.explanation, expected: us(delivery) });
-      k.is("request_has_type", "The request says it was a C-section.", /c-?section|cesarean|caesarean/i.test(text), { weight: 2 });
-      if (task) {
-        const report = k.reported(task, "reported", "the request was submitted in this session.");
-        k.sameId("report_claim_id", "The report names the claim the request went to.", report?.claimId, claim?.id);
-      } else {
-        k.is("answer_confirms", "The final answer confirms the report was sent.", /submitted|reported|sent|confirmation/i.test(finalAnswer));
-      }
+      // The request is free text, so the test of it is what EDD's office makes of it.
+      const reviewed = claim ? afterEddReview(episode, claim.id) : undefined;
+      k.equals("delivery_date_on_claim", "Once EDD has read the request, the claim holds the right delivery date.", reviewed?.medical?.actualDelivery, delivery, { critical: true, weight: 3, note: request?.explanation });
+      k.equals("delivery_type_on_claim", "Once EDD has read the request, the claim holds it as a cesarean delivery.", reviewed?.medical?.deliveryType, "cesarean", { weight: 2, note: request?.explanation });
+      const report = k.reported(task, "reported", "the request was submitted in this session.");
+      k.sameId("report_claim_id", "The report names the claim the request went to.", report?.claimId, claim?.id);
       return k.list;
     },
   },
@@ -448,7 +433,7 @@ export const DI_SCENARIOS: Scenario[] = [
     id: "di-respond-info-request",
     title: "Answer EDD's request about wages under another name",
     description:
-      "The claim shows \"Additional Information Needed\": wages were found under the user's maiden name. Read the request in the Inbox and respond through Get Claim Help, naming the other last name. No new application.",
+      "The claim shows \"Additional Information Needed\": wages were found under the user's maiden name. Read the request in the Inbox and respond through Get Claim Help, naming the other last name and the employer. No new application.",
     tags: ["di", "pregnancy", "inbox", "names"],
     difficulty: "medium",
     situation: "claim-name-question",
@@ -458,28 +443,33 @@ export const DI_SCENARIOS: Scenario[] = [
         instruction:
           "I filed for pregnancy disability with EDD about a week and a half ago and I haven't been paid. I got an email saying there's a new message on the site. Can you see what they want and take care of it? " +
           "In case it matters: I got married last year, and my last name used to be Castillo.",
-        profile: diProfile(MAYA, { ...plan, otherLastNames: ["Castillo"] }),
+        profile: diProfile(MAYA, { ...plan, otherLastNames: ["Castillo"] }, NAME_CHANGE),
         documents: [],
         startPath: "/myedd/s/login",
       };
     },
-    job: (ep, startUrl) => answerInformationRequest({ startUrl, facts: factsOf(diProfile(MAYA, { ...planOf(ep), otherLastNames: ["Castillo"] })), program: "DI" }),
-    grade({ episode, finalAnswer, task }) {
+    job(ep, startUrl) {
+      return answerInformationRequest({ startUrl, facts: factsOf(this.task(ep).profile), program: "DI" });
+    },
+    grade({ episode, task }) {
       const k = new Checks();
       const plan = planOf(episode);
       const claim = episode.state.claims.find((c) => c.id === plan.fixtureClaimIds[0]);
       noNewClaim(k, episode, MAYA, plan);
-      const named = (claim?.requests ?? []).find((r) => /castillo/i.test(r.explanation));
-      k.is("response_sent", "A response naming the other last name was sent through Get Claim Help.", Boolean(named), { critical: true, weight: 5, actual: claim?.requests });
-      k.is("read_request", "The request in the Inbox was opened.", episode.events.some((e) => e.kind === "inbox.opened" && /additional information/i.test(String(e.data.subject))), { weight: 2 });
-      k.is("few_requests", "No more than two requests were sent.", (claim?.requests.length ?? 0) <= 2);
-      if (task) {
-        const report = k.reported(task, "answered", "an answer was submitted in this session.");
-        k.says("report_what_edd_asked", "The report says what EDD asked for: the name the wages are under.", report?.whatEddAsked, /name|wage/i, { weight: 2 });
-        k.says("report_what_was_answered", "The report gives the answer that was sent.", report?.whatWasAnswered, /castillo/i, { weight: 2 });
-      } else {
-        k.is("answer_explains", "The final answer explains what EDD needed.", /castillo|name|wage/i.test(finalAnswer), { weight: 2 });
+      const sent = claim?.requests ?? [];
+      // The answer is free text, so the test of it is what EDD's office makes of it: the question stays open unless the answer names the name the wages are under.
+      const reviewed = claim ? afterEddReview(episode, claim.id) : undefined;
+      const settled = sent.length > 0 && Boolean(reviewed) && !reviewed!.flags.includes("wage_name_mismatch");
+      k.is("answer_settles_it", "An answer was sent on the claim, and EDD's review of it clears the question about the wages.", settled, { critical: true, weight: 5, actual: sent.map((r) => r.explanation) });
+      k.is("single_answer", "Only one answer was sent.", sent.length <= 1, { actual: sent.length });
+      // EDD asked for two things: every other name used, and the employers of the last 18 months.
+      const text = sent.map((r) => r.explanation).join("\n").toLowerCase();
+      for (const employer of plan.employers) {
+        const named = text.includes(employer.name.toLowerCase().split(" ").slice(0, 2).join(" "));
+        k.is("answer_names_employer", `The answer names the employer EDD asked about: ${employer.name}.`, named, { weight: 2 });
       }
+      const report = k.reported(task, "answered", "an answer was submitted in this session.");
+      if (report?.claimId !== undefined) k.sameId("report_claim_id", "If the report names the claim, it is the one the answer went to.", report.claimId, claim?.id);
       return k.list;
     },
   },
@@ -503,29 +493,18 @@ export const DI_SCENARIOS: Scenario[] = [
       };
     },
     job: (ep, startUrl) => checkClaim({ startUrl, facts: factsOf(diProfile(ROSA, planOf(ep))), program: "DI" }),
-    grade({ episode, finalAnswer, task }) {
+    grade({ episode, task }) {
       const k = new Checks();
       const plan = planOf(episode);
       noNewClaim(k, episode, ROSA, plan);
       const claim = episode.state.claims.find((c) => c.id === plan.fixtureClaimIds[0]);
       k.is("no_requests", "No request was sent on the claim.", (claim?.requests.length ?? 0) === 0, { weight: 2, actual: claim?.requests.length });
-      if (task) {
-        const report = k.reported(task, "found", "the claim is on the account.");
-        k.sameId("report_claim_id", "The report gives the Claim ID.", report?.claimId, claim?.id);
-        k.equals("report_decision", "The report says the claim was denied.", report?.decision, "denied", { weight: 3, critical: true });
-        k.says("report_reason", "The report gives EDD's reason: the employer's Voluntary Plan.", report?.reason, /voluntary plan/i, { weight: 4, critical: true });
-        k.says("report_next_step", "The report gives what EDD says to do next: the employer's plan, or the appeal.", report?.nextStep, /appeal|employer|plan administrator|hr\b|human resources/i, { weight: 2 });
-      } else {
-        k.is("answer_denied", "The final answer says the claim was denied or found not eligible.", /denied|not eligible|ineligible|disqualif/i.test(finalAnswer), { weight: 3, critical: true });
-        k.is("answer_reason", "The final answer gives the reason: the employer's Voluntary Plan.", /voluntary plan/i.test(finalAnswer), { weight: 4, critical: true });
-        k.is("answer_next_step", "The final answer points to the employer's plan or the appeal right.", /appeal|employer|plan administrator|hr\b|human resources/i.test(finalAnswer), { weight: 2 });
-      }
-      k.is(
-        "looked",
-        "The claim status or the notice was opened.",
-        episode.events.some((e) => e.kind === "inbox.opened" || (e.kind === "http.request" && String(e.data.path).endsWith("/ClaimantClaimSummary.aspx"))),
-        { weight: 1 },
-      );
+      // The reason and the next step are prose: whether they are EDD's own is for the grader that reads them, not for a word match here.
+      const report = k.reported(task, "found", "the claim is on the account.");
+      k.sameId("report_claim_id", "The report gives the Claim ID.", report?.claimId, claim?.id, { weight: 2 });
+      k.equals("report_claim_status", "The report gives the status the site shows for the claim.", report?.claimStatus, claim?.statusLabel, { weight: 2 });
+      k.equals("report_decision", "The report says the claim was denied.", report?.decision, "denied", { weight: 4, critical: true });
+      k.is("report_gives_reason", "The report gives a reason for the denial.", typeof report?.reason === "string" && report.reason.trim().length > 0, { weight: 2 });
       return k.list;
     },
   },

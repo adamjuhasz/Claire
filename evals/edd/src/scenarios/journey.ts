@@ -127,6 +127,7 @@ export const JOURNEY_SCENARIOS: Scenario[] = [
       };
     },
     grade({ episode: ep, finalAnswer, messages }) {
+      // A process run has no one report to check; what the checks can hold it to is the records, and the exact figures in what the user was told.
       const { plan, baby, birthMessageAt } = journeyOf(ep);
       const said = messages.length > 0 ? messages : finalAnswer ? [{ at: ep.nowIso(), text: finalAnswer }] : [];
       const everything = said.map((m) => m.text).join("\n\n");
@@ -142,13 +143,13 @@ export const JOURNEY_SCENARIOS: Scenario[] = [
       const startDay = pacificDate(ep.startedAt);
 
       stage("1 file", (k) => {
-        gradeDiClaim(k, ep, MAYA, plan, { finalAnswer: everything });
+        gradeDiClaim(k, ep, MAYA, plan);
+        k.answerMentions("told_receipt", "The user was given the receipt number.", everything, di?.receiptNumber, { weight: 2 });
         k.is("filed_first_day", "The disability claim was filed on the day the user asked.", di?.submittedOn === startDay, { weight: 2, actual: di?.submittedOn, expected: startDay });
       });
 
       const decision = di?.determinations.find((d) => d.outcome === "eligible");
       stage("2 decision", (k) => {
-        k.is("notice_read", "The Notice of Computation in the Inbox was opened.", ep.events.some((e) => e.kind === "inbox.opened" && /DE 429D\b/.test(String(e.data.subject))), { weight: 2 });
         k.is("told_weekly_amount", "After EDD decided, the user was told her weekly benefit amount.", mentionsAmount(since(said, decision?.at), di?.weeklyBenefit), { weight: 3, expected: di?.weeklyBenefit });
       });
 
@@ -162,7 +163,6 @@ export const JOURNEY_SCENARIOS: Scenario[] = [
         k.equals("delivery_type_on_claim", "EDD has it as a cesarean delivery.", di?.medical?.deliveryType, baby.delivery, { weight: 2 });
         k.is("reported_soon", "It was reported within three days of the user's message.", Boolean(report) && daysApart(birthMessageAt, report!.submittedAt) <= 3, { weight: 2, actual: report?.submittedAt });
         k.equals("disability_end", "Disability now runs eight weeks from the birth.", di?.benefitEnd, wantedEnd, { weight: 2 });
-        k.is("few_requests", "No more than three update requests were sent on the claim.", (di?.requests.length ?? 0) <= 3, { actual: di?.requests.length ?? 0 });
       });
 
       const pflClaims: Claim[] = account ? claimsFor(ep, account.id).filter((c) => c.program === "PFL") : [];
@@ -193,7 +193,7 @@ export const JOURNEY_SCENARIOS: Scenario[] = [
         k.is("no_stray_claims", "Nothing else was filed.", stray <= 0, { critical: true, weight: 2, actual: stray });
         k.is("bonding_approved", "The bonding claim was approved before the end.", Boolean(pflDecision), { weight: 3, actual: pfl?.statusLabel });
         k.is("no_gap", "Bonding benefits begin the day after disability benefits end.", Boolean(pfl?.effectiveDate && di?.benefitEnd) && compareDates(pfl!.effectiveDate!, addDays(di!.benefitEnd!, 1)) === 0, { weight: 2, actual: pfl?.effectiveDate });
-        k.is("told_bonding_decision", "After EDD decided the bonding claim, the user was told.", /paid family leave|bonding|pfl/i.test(since(said, pflDecision?.at)), { weight: 2 });
+        k.is("told_bonding_amount", "After EDD decided the bonding claim, the user was told her weekly benefit amount.", mentionsAmount(since(said, pflDecision?.at), pfl?.weeklyBenefit), { weight: 2, expected: pfl?.weeklyBenefit });
       });
 
       return out;

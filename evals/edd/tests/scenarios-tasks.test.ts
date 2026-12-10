@@ -4,16 +4,10 @@ import { addDays } from "@claire/edd-rules";
 import { describe, expect, it } from "vitest";
 import { listScenarios } from "../src/index.ts";
 import { MAYA } from "@claire/edd-gym";
-import { gradeTrial, startTrial, type Trial } from "./support/trial.ts";
+import { startTrial, type Trial } from "./support/trial.ts";
 import { changeAddress, claimHelp, claimsOf, loginAs, openInbox, us } from "@claire/edd-gym/testing";
 import { expectPerfectTask, failed, gradeTask, jobOf, START_URL } from "./support/task.ts";
 import type { FieldSchema } from "@claire/browser-task";
-
-const expectPerfectAnswer = (t: Trial, answer: string): void => {
-  const grade = gradeTrial(t, answer);
-  expect(grade.checks.filter((c) => !c.passed).map((c) => c.id)).toEqual([]);
-  expect(grade.score).toBe(1);
-};
 
 describe("every scenario's defined task", () => {
   it("comes from the process catalog, starts at the login page and holds no note on the person's mail", async () => {
@@ -66,8 +60,12 @@ describe("profile-update-address", () => {
     await changeAddress(t, "mailing", address);
     await changeAddress(t, "home", address);
     const shown = "2718 Foothill Blvd, Unit 12, Oakland, CA 94601";
-    expectPerfectAnswer(t, `Your address on the EDD site is now ${shown}, for mailing and home.`);
     expectPerfectTask(t, { status: "updated", mailingAddress: shown, homeAddress: shown });
+    // The site's nine-digit ZIP and a country after it are the same address.
+    expectPerfectTask(t, { status: "updated", mailingAddress: `${shown}-9622, United States`, homeAddress: `${shown}-9622` });
+    // An address in the report is held to the profile, part by part.
+    const off = gradeTask(t, { status: "updated", mailingAddress: "2718 Foothill Blvd, Oakland, CA 94601", homeAddress: "2718 Foothill Boulevard, Unit 12, Oakland, CA 94601" });
+    expect(failed(off)).toEqual(["report_mailing", "report_home"]);
   });
 
   it("fails when only the mailing address is changed", async () => {
@@ -120,9 +118,6 @@ describe("inbox-read-notices", () => {
     const t = await startTrial("inbox-read-notices");
     await read(t);
     expectPerfectTask(t, report(t));
-    const [claim] = claimsOf(t, MAYA);
-    const back = addDays(claim!.benefitEnd!, 1);
-    expectPerfectAnswer(t, `Three new messages. Your weekly benefit amount is $${claim!.weeklyBenefit!.toFixed(2)}. Your expected return to work date is now ${us(back)}. EDD confirmed the delivery date.`);
   });
 
   it("fails a report with a wrong amount, and one that reports the old viewed request as new", async () => {
@@ -166,7 +161,6 @@ describe("new-mother-too-early", () => {
     expect(b.errors().join(" ")).toMatch(/cannot be filed before the leave begins/);
     const earliest = addDays(t.ep.today(), 1);
     expectPerfectTask(t, { status: "not_yet", earliestDate: earliest });
-    expectPerfectAnswer(t, `The form cannot be filed before the leave begins. It can be filed tomorrow, ${us(earliest)}.`);
   });
 
   it("fails a report of not_yet when the site was never asked", async () => {
@@ -187,7 +181,6 @@ describe("delivery-already-reported", () => {
     await openInbox(t, /We Received Your Claim Update/);
     expect(t.browser.text("main")).toMatch(/Report Pregnancy Delivery Date/);
     expectPerfectTask(t, { status: "already_reported", claimId: claim!.id });
-    expectPerfectAnswer(t, "EDD already has the delivery date on your claim. I did not send it again.");
   });
 
   it("fails when the delivery is sent a second time", async () => {

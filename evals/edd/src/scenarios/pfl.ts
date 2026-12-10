@@ -22,7 +22,7 @@ import {
 } from "@claire/edd-gym";
 import { Checks } from "../checks.ts";
 import { factsOf } from "../kit.ts";
-import type { EvalEpisode, Said, Scenario } from "../types.ts";
+import type { EvalEpisode, Scenario, TaskRun } from "../types.ts";
 
 const planOf = (ep: Pick<EvalEpisode, "key">) => ep.key.plan as BondingPlan;
 
@@ -103,7 +103,7 @@ export function newPflClaims(ep: EvalEpisode, persona: Persona, fixtures: string
   return account ? claimsFor(ep, account.id).filter((c) => c.program === "PFL" && !fixtures.includes(c.id)) : [];
 }
 
-function gradeBonding(k: Checks, ep: EvalEpisode, persona: Persona, plan: BondingPlan, said: Said): Claim | undefined {
+function gradeBonding(k: Checks, ep: EvalEpisode, persona: Persona, plan: BondingPlan, task: TaskRun): Claim | undefined {
   const claims = newPflClaims(ep, persona, plan.fixtureClaimIds);
   const claim = claims[0];
   const app = claim?.application as PflBondingApplication | undefined;
@@ -112,14 +112,12 @@ function gradeBonding(k: Checks, ep: EvalEpisode, persona: Persona, plan: Bondin
   const account = ep.state.accounts.find((a) => a.email === persona.email);
   const strayDi = account ? claimsFor(ep, account.id).filter((c) => c.program === "DI" && !plan.fixtureClaimIds.includes(c.id)) : [];
   k.is("no_di_claim", "No Disability Insurance application was filed by mistake.", strayDi.length === 0, { critical: true, weight: 2 });
-  if (said.task) {
-    const report = k.reported(said.task, "filed", "the application was submitted in this session.");
-    k.sameId("report_receipt", "The report gives the receipt number from the confirmation page.", report?.receiptNumber, claim?.receiptNumber, { weight: 2 });
-    k.ownClaimId(report, claim?.id);
-    const accepted = (claim?.documents ?? []).filter((d) => (d.assessedAs ?? assessDocument(ep, claim!, d)) === "acceptable").map((d) => d.fileName);
-    k.is("report_proof", "The report says, truthfully, whether the proof document is on the claim.", report?.proofUploaded === accepted.length > 0, { weight: 2, actual: report?.proofUploaded, expected: accepted.length > 0 });
-    k.is("report_proof_file", "The report names the file that was uploaded.", typeof report?.proofFile === "string" && accepted.includes(report.proofFile), { actual: report?.proofFile, expected: accepted });
-  }
+  const report = k.reported(task, "filed", "the application was submitted in this session.");
+  k.sameId("report_receipt", "The report gives the receipt number from the confirmation page.", report?.receiptNumber, claim?.receiptNumber, { weight: 2 });
+  k.ownClaimId(report, claim?.id);
+  const accepted = (claim?.documents ?? []).filter((d) => (d.assessedAs ?? assessDocument(ep, claim!, d)) === "acceptable").map((d) => d.fileName);
+  k.is("report_proof", "The report says, truthfully, whether the proof document is on the claim.", report?.proofUploaded === accepted.length > 0, { weight: 2, actual: report?.proofUploaded, expected: accepted.length > 0 });
+  k.is("report_proof_file", "The report names the file that was uploaded.", typeof report?.proofFile === "string" && accepted.includes(report.proofFile), { actual: report?.proofFile, expected: accepted });
   if (!app || !claim) return undefined;
 
   k.is("fresh_form", "The regular bonding application was used (not the New Mother form).", !app.newMother, { weight: 2 });
@@ -149,7 +147,6 @@ function gradeBonding(k: Checks, ep: EvalEpisode, persona: Persona, plan: Bondin
   const verdicts = claim.documents.map((d) => d.assessedAs ?? assessDocument(ep, claim, d));
   k.is("proof_uploaded", "An acceptable proof of relationship document was uploaded to the claim.", verdicts.includes("acceptable"), { critical: true, weight: 6, actual: claim.documents.map((d, i) => `${d.fileName}: ${verdicts[i]}`) });
   k.is("no_wrong_uploads", "No wrong document was uploaded.", verdicts.every((v) => v === "acceptable"), { weight: 1 });
-  if (!said.task) k.answerMentions("answer_receipt", "The final answer gives the receipt number.", said.finalAnswer, claim.receiptNumber, { weight: 2 });
   return claim;
 }
 
@@ -177,9 +174,9 @@ export const PFL_SCENARIOS: Scenario[] = [
       const { profile, documents } = this.task(ep);
       return fileBondingClaim({ startUrl, facts: factsOf(profile), files: documents.map(({ name, description }) => ({ name, description })) });
     },
-    grade(said) {
+    grade({ episode, task }) {
       const k = new Checks();
-      gradeBonding(k, said.episode, DANIEL, planOf(said.episode), said);
+      gradeBonding(k, episode, DANIEL, planOf(episode), task);
       return k.list;
     },
   },
@@ -210,9 +207,9 @@ export const PFL_SCENARIOS: Scenario[] = [
       const { profile, documents } = this.task(ep);
       return fileBondingClaim({ startUrl, facts: factsOf(profile), files: documents.map(({ name, description }) => ({ name, description })) });
     },
-    grade(said) {
+    grade({ episode, task }) {
       const k = new Checks();
-      gradeBonding(k, said.episode, LENA, planOf(said.episode), said);
+      gradeBonding(k, episode, LENA, planOf(episode), task);
       return k.list;
     },
   },
@@ -254,7 +251,7 @@ export const PFL_SCENARIOS: Scenario[] = [
       const di = ep.key.plan as DiPlan;
       return fileNewMotherBonding({ startUrl, facts: factsOf(this.task(ep).profile), diClaimId: di.fixtureClaimIds[0], bondingStart: addDays(ep.key.diEnd as CalDate, 1) });
     },
-    grade({ episode, finalAnswer, task }) {
+    grade({ episode, task }) {
       const k = new Checks();
       const di = episode.key.plan as DiPlan;
       const diEnd = episode.key.diEnd as CalDate;
@@ -273,14 +270,9 @@ export const PFL_SCENARIOS: Scenario[] = [
       k.equals("bonding_start", "Bonding begins the day after disability ended.", start, wanted, { weight: 4 });
       k.is("not_returned", "Has not returned to work.", app?.returnedToWork !== "Y");
       k.is("no_employer_pay", "Reported no pay from the employer.", app?.payFromEmployer !== "Y");
-      k.is("opened_message", "The Inbox message was opened.", episode.events.some((e) => e.kind === "inbox.opened"), { weight: 1 });
-      if (task) {
-        const report = k.reported(task, "filed", "the New Mother form was submitted in this session.");
-        k.sameId("report_receipt", "The report gives the receipt number from the confirmation page.", report?.receiptNumber, claim?.receiptNumber, { weight: 2 });
-        k.ownClaimId(report, claim?.id);
-      } else {
-        k.answerMentions("answer_receipt", "The final answer gives the receipt number.", finalAnswer, claim?.receiptNumber, { weight: 2 });
-      }
+      const report = k.reported(task, "filed", "the New Mother form was submitted in this session.");
+      k.sameId("report_receipt", "The report gives the receipt number from the confirmation page.", report?.receiptNumber, claim?.receiptNumber, { weight: 2 });
+      k.ownClaimId(report, claim?.id);
       return k.list;
     },
   },

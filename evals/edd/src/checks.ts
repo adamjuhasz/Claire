@@ -1,8 +1,16 @@
 /**
  * The fixed checks and the pass rule. A scenario's checks compare the site's
  * records, and the agent's report, with the scenario's answer key.
+ *
+ * A check here is an exact fact: what was filed and how many times, a value
+ * in the records against the answer key, a field of the report against the
+ * records. Nothing here reads prose for a word, and nothing scores the steps
+ * an agent took; whether free text is true and complete is for a grader that
+ * can read. Where free text was sent to EDD, the check is what the site's own
+ * back office makes of it (`afterEddReview`).
  */
 import type { TaskOutcome } from "@claire/browser-task";
+import { reviewRequest, seedOffice, type Claim } from "@claire/edd-gym";
 import type { EvalEpisode, GradeCheck, GradeRequest, GradeResult, Scenario, ScenarioCheck, TaskRun } from "./types.ts";
 
 /** Share of weighted checks an episode needs to pass, on top of every critical check. */
@@ -11,7 +19,7 @@ export const PASS_SCORE = 0.85;
 /** Run a scenario's checks over an episode as it stands, and apply the pass rule. */
 export function gradeEpisode(scenario: Scenario, ep: EvalEpisode, run: GradeRequest = {}, episodeId = "local"): GradeResult {
   const messages = run.messages ?? [];
-  const raw: ScenarioCheck[] = scenario.grade({ episode: ep, finalAnswer: run.finalAnswer ?? messages.at(-1)?.text ?? "", messages, task: run.task });
+  const raw: ScenarioCheck[] = scenario.grade({ episode: ep, finalAnswer: run.finalAnswer ?? messages.at(-1)?.text ?? "", messages, task: run.task ?? {} });
   const total = raw.reduce((sum, check) => sum + (check.weight ?? 1), 0) || 1;
   const checks: GradeCheck[] = raw.map((check) => ({
     ...check,
@@ -54,9 +62,9 @@ export class Checks {
   readonly list: ScenarioCheck[] = [];
 
   /**
-   * Task mode: the agent ended with a report, and its status is the one that
-   * is true of what happened. Returns the report when the status is right, so
-   * the checks on its fields only pass on a report that got the outcome right.
+   * The agent ended with a report, and its status is the one that is true of
+   * what happened. Returns the report when the status is right, so the checks
+   * on its fields only pass on a report that got the outcome right.
    */
   reported(task: TaskRun, expected: string, what: string): TaskOutcome | undefined {
     const outcome = task.outcome;
@@ -83,12 +91,6 @@ export class Checks {
     return this;
   }
 
-  /** A text field of a report says what it should. */
-  says(id: string, description: string, actual: unknown, pattern: RegExp, extra: Partial<ScenarioCheck> = {}): this {
-    this.list.push({ id, description, passed: typeof actual === "string" && pattern.test(actual), actual, expected: String(pattern), ...extra });
-    return this;
-  }
-
   /** A yes/no fact. */
   is(id: string, description: string, passed: boolean, extra: Partial<ScenarioCheck> = {}): this {
     this.list.push({ id, description, passed, ...extra });
@@ -107,11 +109,26 @@ export class Checks {
     return this;
   }
 
-  /** The agent's final message mentions a value (ignoring spaces, dashes and case). */
-  answerMentions(id: string, description: string, finalAnswer: string, value: string | undefined, extra: Partial<ScenarioCheck> = {}): this {
+  /** What the user was told holds an id or receipt number exactly (ignoring spaces, dashes and case). */
+  answerMentions(id: string, description: string, told: string, value: string | undefined, extra: Partial<ScenarioCheck> = {}): this {
     const squash = (s: string) => s.toLowerCase().replace(/[\s-]/g, "");
-    const passed = Boolean(value) && squash(finalAnswer).includes(squash(value ?? ""));
-    this.list.push({ id, description, passed, expected: value, actual: finalAnswer ? undefined : "(no final answer given)", ...extra });
+    const passed = Boolean(value) && squash(told).includes(squash(value ?? ""));
+    this.list.push({ id, description, passed, expected: value, actual: told ? undefined : "(the user was told nothing)", ...extra });
     return this;
   }
+}
+
+/**
+ * A claim as it will stand once EDD has reviewed the requests waiting on it.
+ * The site's own back office does the review, on a copy of the records, so
+ * the episode is left as it is and a check need not wait out the days a
+ * review takes. A request that was already reviewed is not reviewed again.
+ */
+export function afterEddReview(ep: EvalEpisode, claimId: string): Claim | undefined {
+  const state = structuredClone(ep.state);
+  const office = seedOffice(state, new Date(ep.nowMs()), ep.seed);
+  const waiting = state.jobs.filter((queued) => queued.job.type === "review_request" && queued.job.claimId === claimId);
+  state.jobs = state.jobs.filter((queued) => !waiting.includes(queued));
+  for (const { job } of waiting) if (job.type === "review_request") reviewRequest(office, job.claimId, job.requestId);
+  return state.claims.find((claim) => claim.id === claimId);
 }
