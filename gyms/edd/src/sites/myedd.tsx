@@ -286,33 +286,51 @@ export function myEddSite(): Hono<SiteEnv> {
     const session = c.get("session");
     if (!account) return c.redirect(MYEDD.login);
     if (!session.verified) return c.redirect(MYEDD.challenge);
-    const service = (name: string, label: string, to: string) => (
-      <div class="form-element edd-mr-bottom">
-        <button class="edd-btn edd-btn-primary button-width button-service-styles" name={name} type="button" data-gym-href={to}>
-          {label}
+    // The page as EDD's 2026 registration tutorial pictures it: a heading, one line,
+    // and three tiles side by side, each with a title, a description and a button.
+    // The words are the picture's. The live markup of this page was never captured,
+    // so the tile elements and their classes are the gym's own and carry `data-gym`.
+    // The button names are the ones the site's service buttons use elsewhere.
+    const tile = (name: string, title: string, text: string, button: string, to: string) => (
+      <div class="home-tile" data-gym="home-tile">
+        <h2 class="home-tile-title">{title}</h2>
+        <p class="home-tile-text">{text}</p>
+        <button class="edd-btn edd-btn-primary" name={name} type="button" data-gym-href={to}>
+          {button}
         </button>
       </div>
     );
     return page(
       c,
       <MyEddShell title="myEDD Home" route="home" tag="c-scp-home" session={session} loggedIn active="home">
-        <Centered>
-          <div class="edd-form-information">
-            <FlashCard session={session} />
-          </div>
-          <div class="edd-form-information">
-            <Heading>Select Your EDD Service</Heading>
-          </div>
-          <c-benefits-app-entitlement>
+        <div class="container-fluid main-content home-main" data-gym="home">
+          <div class="home-wrap">
             <div class="edd-form-information">
-              <div class="edd-mr-bottom">
-                {service("ui_claimant", "Unemployment", "/static/info/not-simulated")}
-                {service("sdi_claimant", "Disability and Paid Family Leave", "/sdio/home")}
-                {service("bos_payee", "Benefit Overpayments", "/static/info/not-simulated")}
-              </div>
+              <FlashCard session={session} />
             </div>
-          </c-benefits-app-entitlement>
-        </Centered>
+            <h1 class="comp-header" data-id="skip-content">
+              myEDD Home
+            </h1>
+            <p class="intro-text">Select your EDD service.</p>
+            <div class="home-tiles" data-gym="home-tiles">
+              {tile("ui_claimant", "Unemployment", "Apply for unemployment benefits, create an online account, or manage your claim.", "UI Online", "/static/info/not-simulated")}
+              {tile(
+                "sdi_claimant",
+                "Disability and Paid Family Leave",
+                "Apply for disability or family leave benefits, create an online account, or manage your disability claim.",
+                "SDI Online",
+                "/sdio/home",
+              )}
+              {tile(
+                "bos_payee",
+                "Benefit Overpayments",
+                "View your benefit overpayment balance, make a payment, or set up an installment agreement.",
+                "Benefit Overpayment Services",
+                "/static/info/not-simulated",
+              )}
+            </div>
+          </div>
+        </div>
       </MyEddShell>,
     );
   });

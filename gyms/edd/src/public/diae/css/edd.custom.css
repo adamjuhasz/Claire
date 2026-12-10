@@ -1238,6 +1238,12 @@ table.grid-view tr.GridEmptyRow td {
   margin-top: -2.75px;
 }
 
+/* "Updated Address" stands 73px under the first line of the address above it, and its own address 60px under it. */
+.main-content .pfl-address-validation p.address-block + h2 {
+  margin-bottom: 27px;
+  margin-top: 24px;
+}
+
 /* Prescreening Questions. This page puts a space after the red star. */
 .main-content .pfl-prescreen > h2:first-child {
   margin-top: -4px;
@@ -1288,7 +1294,7 @@ table.grid-view tr.GridEmptyRow td {
 .main-content .pfl-before-you-start li,
 .main-content .pfl-instructions p,
 .main-content .pfl-instructions li {
-  line-height: 22.8px;
+  line-height: 22.857px;
 }
 
 .main-content .pfl-before-you-start ul,
@@ -1303,7 +1309,7 @@ table.grid-view tr.GridEmptyRow td {
 
 .main-content .pfl-before-you-start p,
 .main-content .pfl-instructions p {
-  margin-bottom: 22.75px;
+  margin-bottom: 22.857px;
 }
 
 /* On the instructions page a list stands as a paragraph of its own, with more room under it. */
@@ -1314,6 +1320,7 @@ table.grid-view tr.GridEmptyRow td {
 
 .main-content .pfl-instructions p + ul {
   margin-top: 0;
+  padding-top: 1px;
 }
 
 .main-content .pfl-instructions p.step-1:has(br) {
@@ -1322,8 +1329,8 @@ table.grid-view tr.GridEmptyRow td {
 
 /* The check box sits closer under the last paragraph, and the buttons 37px under it. */
 .main-content .pfl-instructions > .row.form-group:last-child {
-  margin-bottom: 37px;
-  margin-top: -12px;
+  margin-bottom: 38px;
+  margin-top: -11px;
 }
 
 /* Two gaps the pictures show narrower and wider than the rest. */
@@ -1345,7 +1352,7 @@ table.grid-view tr.GridEmptyRow td {
 
 /* On Before You Start a list follows its lead-in line with no gap. */
 .main-content .pfl-before-you-start p + ul {
-  margin-top: -22.75px;
+  margin-top: -22.857px;
 }
 
 /* The New Mother form's page is of a later build: a list stands apart from its lead-in line, and the heading's lines are closer. */
@@ -1353,17 +1360,36 @@ table.grid-view tr.GridEmptyRow td {
   line-height: 32px;
 }
 
+/* The two lines of the first heading stand 33.3px apart (New Mother tutorial p13, drawn at 90%). */
 .main-content .pfl-before-you-start.pfl-new-mother-text > h2:first-child {
-  margin-bottom: 28px;
-  margin-top: 30px;
+  line-height: 33.3px;
+  margin-bottom: 26.4px;
+  margin-top: 29.4px;
 }
 
 .main-content .pfl-before-you-start.pfl-new-mother-text p + ul {
   margin-top: 0;
+  padding-top: 0.6px;
+}
+
+/* Margins add up when one is negative: this leaves 32px above the buttons on both forms' pages. */
+.main-content .pfl-before-you-start > p:last-child {
+  margin-bottom: -1px;
+}
+
+/* The second heading keeps 28.5px under it. */
+.main-content .pfl-before-you-start.pfl-new-mother-text > h2:not(:first-child) {
+  margin-bottom: 28.5px;
 }
 
 .main-content .pfl-before-you-start.pfl-new-mother-text ul {
   margin-bottom: 33.6px;
+}
+
+/* The heading sits 1px lower under the note (bonding tutorial p12, read at the picture's own line pitch). */
+.main-content .pfl-instructions > h2:first-child {
+  position: relative;
+  top: 1px;
 }
 
 .main-content .pfl-instructions p.step-1 {
@@ -1498,10 +1524,10 @@ table.grid-view tr.GridEmptyRow td {
   margin-top: 48px;
 }
 
-/* The box stands 2px clear of the red star. */
+/* The box overlaps the red star by 1px only. */
 .main-content .pfl-declaration .checkbox-row input,
 .main-content .pfl-esign .checkbox-row input {
-  margin-left: 2px;
+  margin-left: -1px;
   margin-right: 6.5px;
 }
 
@@ -1523,10 +1549,11 @@ table.grid-view tr.GridEmptyRow td {
 /* The bonding form's page, with its two boxes: the lead-in lines stand 24px apart. */
 .main-content .pfl-declaration:has([id*="prtBondingCertificationAgreed"]) > p {
   line-height: 24px;
+  margin-top: -1px;
 }
 
 .main-content .pfl-declaration:has([id*="prtBondingCertificationAgreed"]) p + .row.form-group {
-  margin-top: -15.6px;
+  margin-top: -14.6px;
 }
 
 .main-content .pfl-declaration:has([id*="prtBondingCertificationAgreed"]) .row.form-group + .row.form-group {
@@ -1541,13 +1568,14 @@ table.grid-view tr.GridEmptyRow td {
    lines are 22.6px apart. */
 .main-content .pfl-declaration:not(:has([id*="prtBondingCertificationAgreed"])) .checkbox-row > span {
   line-height: 22.6px;
-  padding-left: 34.5px;
-  text-indent: -34.5px;
+  padding-left: 33.5px;
+  padding-right: 30px;
+  text-indent: -33.5px;
 }
 
 .main-content .pfl-declaration:not(:has([id*="prtBondingCertificationAgreed"])) .checkbox-row input {
-  margin-left: 5.5px;
-  margin-right: 7px;
+  margin-left: 2.5px;
+  margin-right: 6px;
 }
 
 .main-content .pfl-declaration:not(:has([id*="prtBondingCertificationAgreed"])) p + .row.form-group {
@@ -1581,12 +1609,23 @@ table.grid-view tr.GridEmptyRow td {
   margin-bottom: 22.6px;
 }
 
+/* As on Personal Information, the box keeps 15px free on each side and its heading is as large as one outside a
+   box (bonding tutorial p27). */
 .main-content .pfl-confirmation .panel.panel-understated > .panel-heading {
+  padding-left: 15px;
+  padding-right: 15px;
   padding-top: 11px;
+}
+
+.main-content .pfl-confirmation .panel-heading h2 {
+  font-size: 31px;
+  line-height: 36.4px;
 }
 
 .main-content .pfl-confirmation .panel.panel-understated > .panel-body {
   padding-bottom: 26px;
+  padding-left: 15px;
+  padding-right: 15px;
   padding-top: 24px;
 }
 
@@ -1603,7 +1642,7 @@ table.grid-view tr.GridEmptyRow td {
 }
 
 .main-content .pfl-confirmation .row.info-box-row {
-  margin-top: -12px;
+  margin-top: -11px;
 }
 
 /* From the second heading down the lines stand 22px apart. */
@@ -1613,8 +1652,10 @@ table.grid-view tr.GridEmptyRow td {
   margin-bottom: 22px;
 }
 
+/* The two boxes are 300px high (bonding tutorial p29, drawn 1:1). */
 .main-content .pfl-confirmation .info-box {
-  padding-bottom: 16px;
+  padding-bottom: 19px;
+  padding-top: 15px;
 }
 
 /* PFL survey: the answers stand a little further apart, and the button further below them. */
@@ -1622,13 +1663,32 @@ table.grid-view tr.GridEmptyRow td {
   margin-bottom: 7px;
 }
 
+/* Read off the bonding picture of the survey (bonding tutorial p26): the heading, the paragraph and the question each
+   sit a little lower than on the DI survey, and an answer's cap line is 3px under the top of its button. */
+.main-content .required-note + h2:has(~ .pfl-survey) {
+  margin-top: -2.4px;
+}
+
+.main-content h2:has(~ .pfl-survey) + p {
+  margin-top: -0.8px;
+}
+
 /* The question follows the paragraph as closely as it does without the wrapper. */
 .main-content p + .pfl-survey > .row.form-group > .form-label.col-md-12 {
-  margin-top: -9px;
+  margin-top: -7.9px;
+}
+
+.main-content .pfl-survey .form-control-col {
+  margin-top: -0.4px;
+}
+
+.main-content .pfl-survey .radio-item label {
+  position: relative;
+  top: -1.6px;
 }
 
 .main-content .pfl-survey + .btn-group-right.m-t-16 {
-  margin-top: 32px;
+  margin-top: 29.9px;
 }
 
 /* New Mother signature page: the heading keeps its place under the note. */
@@ -1641,72 +1701,173 @@ table.grid-view tr.GridEmptyRow td {
 }
 
 /* New Mother, Initial Questions: the grey box is roomier than on the DI pages. */
+/* Read off the New Mother tutorial p15 (drawn 1:1): the step bar is 54px under the top of the title, the status
+   line at 148, the note at 184. */
+.main-content .processbar:has(~ .pfl-initial) {
+  margin-top: -2px;
+}
+
+.main-content .processbar-status:has(~ .pfl-initial) {
+  margin-bottom: 11px;
+  margin-top: -1px;
+}
+
 .main-content .pfl-initial > .panel:first-child {
-  margin-top: 32px;
+  margin-top: 36px;
+}
+
+/* The box keeps 15px free on each side, and its heading is as large as a heading outside a box. */
+.main-content .pfl-initial .panel.panel-understated > .panel-heading {
+  padding-left: 15px;
+  padding-right: 15px;
+  padding-top: 15px;
+}
+
+.main-content .pfl-initial .panel-heading h2 {
+  font-size: 31px;
+  line-height: 36.4px;
 }
 
 .main-content .pfl-initial .panel.panel-understated > .panel-body {
-  padding-bottom: 19px;
-  padding-top: 25px;
+  padding-bottom: 16.5px;
+  padding-left: 15px;
+  padding-right: 15px;
+  padding-top: 22.5px;
 }
 
 .main-content .pfl-initial .readonly-form .row.form-group {
-  margin-bottom: 12px;
+  margin-bottom: 13px;
 }
 
 .main-content .pfl-initial .readonly-form .form-label {
   line-height: 22.2px;
 }
 
+.main-content .pfl-initial .readonly-form .form-label > * {
+  position: relative;
+  top: -1px;
+}
+
 .main-content .pfl-initial .readonly-form .form-value {
-  line-height: 21.5px;
+  line-height: 22px;
 }
 
 .main-content .pfl-initial p + .row.form-group {
-  margin-top: -10px;
+  margin-bottom: 11.5px;
+  margin-top: -11px;
+}
+
+/* The questions: lines 22px apart, a question's cap line level with the top of its buttons. */
+.main-content .pfl-initial > .row.form-group > .form-label {
+  line-height: 22px;
+}
+
+.main-content .pfl-initial > .row.form-group > .form-label > * {
+  position: relative;
+  top: -4px;
+}
+
+.main-content .pfl-initial .radio-item label {
+  position: relative;
+  top: -2px;
 }
 
 /* Margins add up when one is negative: this leaves 28px above the buttons. */
 .main-content .pfl-initial > .row.form-group:last-child {
-  margin-bottom: -5px;
+  margin-bottom: -4px;
 }
 
 /* New Mother, DI Claim Information. */
+/* Read off the New Mother tutorial p16 (drawn 1:1): the step bar is 54px under the top of the title and the status
+   line at 148; the box keeps 15px free on each side and its heading is as large as one outside a box; a date box is
+   36px high and half its column wide, and the lines of a question stand 22px apart. */
+.main-content .processbar:has(~ .pfl-di-claim) {
+  margin-top: -2.5px;
+}
+
+.main-content .processbar-status:has(+ .pfl-di-claim) {
+  margin-top: -1px;
+}
+
 .main-content .processbar-status + .pfl-di-claim {
-  margin-top: 45px;
+  margin-top: 48.5px;
+}
+
+.main-content .pfl-di-claim .panel.panel-understated > .panel-heading {
+  padding-left: 15px;
+  padding-right: 15px;
+  padding-top: 15px;
+}
+
+.main-content .pfl-di-claim .panel-heading h2 {
+  font-size: 31px;
+  line-height: 36.4px;
 }
 
 .main-content .pfl-di-claim .panel.panel-understated > .panel-body {
-  padding-bottom: 17px;
+  padding-bottom: 15px;
+  padding-left: 15px;
+  padding-right: 15px;
   padding-top: 24px;
 }
 
-/* Margins add up when one is negative: this leaves 26px above the buttons. */
+.main-content .pfl-di-claim .row.form-group {
+  margin-bottom: 11px;
+}
+
+.main-content .pfl-di-claim .form-label {
+  line-height: 22px;
+}
+
+.main-content .pfl-di-claim .form-label > * {
+  position: relative;
+  top: -3.5px;
+}
+
+.main-content .pfl-di-claim .form-value > * {
+  position: relative;
+  top: -6px;
+}
+
+.main-content .pfl-di-claim .form-control-col .form-control.input-short {
+  height: 36px;
+  padding-left: 12px;
+  padding-right: 12px;
+  width: 141.25px;
+}
+
+/* Margins add up when one is negative: this leaves 27px above the buttons. */
 .main-content .pfl-di-claim > p:last-child {
-  margin-bottom: -7px;
+  margin-bottom: -6px;
 }
 
 /* New Mother, Paid Family Leave Claim Information. */
+/* Read off the New Mother tutorial p17, a small picture pasted together from two captures: a box is 36px high and
+   box rows are 51.3px apart. */
 .main-content .pfl-claim-info > h2:first-child {
-  margin-top: 45px;
+  margin-top: 51.3px;
 }
 
 .main-content .pfl-claim-info h2 + p {
-  margin-top: -2px;
+  margin-top: -4px;
 }
 
 .main-content .pfl-claim-info p + .row.form-group {
   margin-top: -8px;
 }
 
-/* Labels sit 4px higher against their boxes than on the DI pages. */
+/* Labels sit 2.5px higher against their boxes than on the DI pages. */
 .main-content .pfl-claim-info .form-label {
   position: relative;
-  top: -4px;
+  top: -2.5px;
+}
+
+.main-content .pfl-claim-info .form-control-col .form-control {
+  height: 36px;
 }
 
 .main-content .pfl-claim-info .row.form-group {
-  margin-bottom: 15px;
+  margin-bottom: 15.3px;
 }
 
 .main-content .pfl-claim-info .row.form-group:has(.radio-list) {
@@ -1714,16 +1875,17 @@ table.grid-view tr.GridEmptyRow td {
 }
 
 .main-content .pfl-claim-info .row.form-group + h2 {
-  margin-top: 23.5px;
+  margin-top: 25px;
 }
 
+/* Section 5 comes from the second capture, read at its own scale (1.50 across, 1.487 down, from its box rows). */
 .main-content .pfl-claim-info h2 + .row.form-group {
-  margin-top: -7px;
+  margin-top: -3.8px;
 }
 
-/* Margins add up when one is negative: this leaves 26px above the buttons. */
+/* Margins add up when one is negative: this leaves 29px above the buttons. */
 .main-content .pfl-claim-info > .row.form-group:last-child {
-  margin-bottom: -7px;
+  margin-bottom: -4px;
 }
 
 /* Widths read off the pictures: the relationship list and the one-letter box are a little wider here. */
@@ -1855,6 +2017,11 @@ table.grid-view tr.GridEmptyRow td {
 .main-content .pfl-additional .form-control-col select.form-control {
   padding-left: 9px;
   width: 218px;
+}
+
+/* New Mother claim information: the list of kinds of pay is 242px wide. */
+.main-content .pfl-claim-info .form-control-col select.form-control {
+  width: 242px;
 }
 
 /* Cancel and Save as Draft stand 14px apart on these pictures. */
@@ -2350,12 +2517,18 @@ table.grid-view tr.GridEmptyRow td {
 }
 
 /* The edit pages. What they share: the note sits a little closer to the title than on the claim form,
-   a label stands higher beside its box, and Cancel and Save sit 14px apart in the middle. */
+   a label stands higher beside its box, and Cancel and Save sit 12.5px apart in the middle. */
 .main-content .profile-edit {
   margin-top: -7px;
 }
 .main-content .profile-edit > .required-note {
   margin-bottom: 25.5px;
+}
+/* On Phone, Communication Method and Language the note reads 1px higher than on the address pages
+   (pages 46, 48 and 50 against 43 and 44). */
+.main-content :is(.profile-phone, .profile-communication, .profile-language) > .required-note {
+  position: relative;
+  top: -1px;
 }
 .main-content .profile-edit .form-label.text-right-md,
 .main-content .profile-edit .form-value {
@@ -2369,11 +2542,20 @@ table.grid-view tr.GridEmptyRow td {
   padding-top: 4px;
 }
 /* Text boxes and lists are 36px high and 51px apart, and their text starts 12px in. A text box is 396.67px wide
-   at 1280: a third of the row less its gutters, where the shared rule gives 393px. */
+   at 1280: a third of the row less its gutters, where the shared rule gives 393px. They keep the look
+   cagov.core.css gives a form control, which is what the pictures show: #555 text, a #ccc border and a faint
+   inner shadow (page 50), and a blue border and glow on the one that has the focus (the Country list, page 43). */
 .main-content .profile-edit .form-control-col .form-control {
+  border-color: #ccc;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.075);
+  color: #555;
   height: 36px;
   padding-left: 12px;
   padding-right: 12px;
+}
+.main-content .profile-edit .form-control-col .form-control:focus {
+  border-color: #66afe9;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.075), 0 0 8px rgba(102, 175, 233, 0.6);
 }
 @media (min-width: 992px) {
   .main-content .profile-edit .form-control-col input.form-control {
@@ -2492,7 +2674,7 @@ table.grid-view tr.GridEmptyRow td {
 /* Add Bonding Document. The claim list follows tutorial picture p33 and the upload page p34 and p35.
    The page that closes the upload is made up; it borrows their spacing. */
 .main-content .pfl-attachment-claims {
-  padding-top: 19px;
+  padding-top: 18.5px;
 }
 .main-content .pfl-attachment-claims > p {
   line-height: 22.2px;
@@ -2512,6 +2694,7 @@ table.grid-view tr.GridEmptyRow td {
 .main-content .pfl-attachment-claims table.grid-view tr.GridHeader th,
 .main-content .pfl-attachment table.grid-view tr.GridHeader th,
 .main-content .pfl-attachment-confirmation table.grid-view tr.GridHeader th {
+  padding-bottom: 7.6px;
   padding-top: 8px;
 }
 .main-content .pfl-attachment-claims table.grid-view tr.GridRow td,
@@ -2520,25 +2703,50 @@ table.grid-view tr.GridEmptyRow td {
 .main-content .pfl-attachment table.grid-view tr.GridAlternatingRow td,
 .main-content .pfl-attachment-confirmation table.grid-view tr.GridRow td,
 .main-content .pfl-attachment-confirmation table.grid-view tr.GridAlternatingRow td {
-  padding-bottom: 6px;
+  padding-bottom: 7px;
   padding-top: 9px;
 }
 .main-content .pfl-attachment-claims .row.btn-row-wizard {
-  margin-top: 35px;
+  margin-top: 34px;
 }
 
 .main-content .pfl-attachment > .required-note {
-  margin-top: -6px;
-  margin-bottom: 24px;
+  margin-top: -8px;
+  margin-bottom: 26px;
 }
 .main-content .pfl-attachment .panel.panel-understated {
-  margin: 0 0 25px;
+  margin: 0 0 23.7px;
 }
 .main-content .pfl-attachment .panel.panel-understated > .panel-heading {
   padding: 23px 15px 0;
 }
+/* As on the other Paid Family Leave pages, the heading of the box is as large as one outside it and the box keeps
+   15px free on each side. */
+.main-content .pfl-attachment .panel-heading h2 {
+  font-size: 31px;
+  line-height: 36.4px;
+}
 .main-content .pfl-attachment .panel.panel-understated > .panel-body {
-  padding: 24px 12px 22px;
+  padding: 24px 15px 22px;
+}
+.main-content .pfl-attachment .readonly-form .form-label > * {
+  position: relative;
+  top: -1px;
+}
+/* The upload question and the Yes/No question: cap lines read off picture p34. */
+.main-content .pfl-attachment h2 + p {
+  margin-top: -1px;
+}
+.main-content .pfl-attachment p + ul {
+  padding-top: 1.5px;
+}
+.main-content .pfl-attachment > .row.form-group > .form-label > * {
+  position: relative;
+  top: -3px;
+}
+.main-content .pfl-attachment .radio-item label {
+  position: relative;
+  top: -1.5px;
 }
 .main-content .pfl-attachment > h2 {
   margin: 0 0 27px;
@@ -2554,7 +2762,7 @@ table.grid-view tr.GridEmptyRow td {
   margin-bottom: 23px;
 }
 .main-content .pfl-attachment .row.btn-row-wizard {
-  margin-top: 30px;
+  margin-top: 31px;
 }
 .main-content .pfl-attachment .readonly-form .form-label {
   line-height: 22.2px;

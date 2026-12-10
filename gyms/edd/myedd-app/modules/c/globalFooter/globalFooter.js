@@ -10,18 +10,18 @@ export default class GlobalFooter extends LightningElement {
   }
   contactEDD(e) {
     e.preventDefault();
-    this.nav("/myedd/static/info/contact");
+    this.nav("/static/info/contact");
   }
   conditions(e) {
     e.preventDefault();
-    this.nav("/myedd/static/info/conditions");
+    this.nav("/static/info/conditions");
   }
   privacy(e) {
     e.preventDefault();
-    this.nav("/myedd/static/info/privacy");
+    this.nav("/static/info/privacy");
   }
   accessibility(e) {
     e.preventDefault();
-    this.nav("/myedd/static/info/accessibility");
+    this.nav("/static/info/accessibility");
   }
 }

@@ -9,12 +9,19 @@ export type Values = Record<string, string | string[] | undefined>;
 const SIM_NOTE =
   "Simulation for testing software agents. This is not the Employment Development Department. Do not enter real personal information.";
 
-export const Head: FC<{ title: string }> = ({ title }) => (
+/**
+ * `myeddFonts` adds the two font stylesheets the myEDD Lightning pages link, so
+ * that "Bree Serif" and "Public Sans" are real fonts on the server-rendered myEDD
+ * pages too. They come before the page styles, as on the live site.
+ */
+export const Head: FC<{ title: string; myeddFonts?: boolean }> = ({ title, myeddFonts }) => (
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>{title}</title>
+    {myeddFonts ? <link rel="stylesheet" href="/sfsites/c/resource/edd_fonts/bree_serif.css" /> : null}
+    {myeddFonts ? <link rel="stylesheet" href="/sfsites/c/resource/edd_fonts/public_sans.css" /> : null}
     <link rel="stylesheet" href="/static/site.css" />
   </head>
 );

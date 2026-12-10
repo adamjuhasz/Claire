@@ -292,9 +292,33 @@ p.intro-text:last-child, .body-text p { margin-bottom: 0; }
 .edd-btn-secondary:hover { background: var(--understated); }
 .btn-sm { min-width: 150px; }
 .button-width { width: 100%; }
-.button-service-styles { min-height: 72px; font-size: 22px; }
 .edd-icon, .padding-after-icon { margin-right: 10px; }
 [data-gym-site="myedd"] .btn-row { display: flex; justify-content: flex-start; gap: 16px; flex-wrap: wrap; margin: 0; }
+
+/*
+ * myEDD Home, fitted to the picture in EDD's 2026 registration tutorial (page 10).
+ * The picture is a reduced one: 1 picture pixel is 1.4355 page pixels, which makes
+ * its text lines 30px apart, its buttons 60px high and its top bar 38px high, the
+ * live site's own sizes. Its content is 1250px wide: the live header's box, 1280px
+ * at most with 15px free on each side. Tile classes are the gym's own.
+ */
+.home-main { padding: 0; background:
+  radial-gradient(ellipse 16% 105% at 64% 100%, rgba(250, 248, 255, .65) 0%, rgba(250, 248, 255, 0) 100%),
+  radial-gradient(ellipse 42% 105% at 30% 100%, rgba(244, 255, 255, .75) 0%, rgba(244, 255, 255, 0) 100%),
+  linear-gradient(90deg, #e1f2fc 0%, #e1f0fa 5.6%, #e2f1fb 18.9%, #e1effa 35.6%, #e4effd 49.3%, #eaf3fe 64.1%, #f2f9ff 77.8%, #effbff 92.5%, #edfcff 100%); }
+.home-wrap { max-width: 1280px; margin: 0 auto; padding: 41px 15px 60px; letter-spacing: .3px; }
+.home-wrap .comp-header { font-size: 36px; line-height: 44px; letter-spacing: .3px; margin: 0 0 50px; }
+.home-wrap .intro-text { font-size: 24px; line-height: 30px; margin: 0 0 50px; }
+.home-tiles { display: flex; gap: 40px; align-items: stretch; }
+.home-tile { flex: 1 1 0; min-width: 0; min-height: 320px; display: flex; flex-direction: column; background: #fff; border: 1px solid #d9d9d9; padding: 25px 20px 15px; }
+[data-gym-site="myedd"] .home-tile-title { font-size: 26px; line-height: 30px; letter-spacing: .3px; margin: 0 0 17px; color: #333; }
+.home-tile-text { font-size: 20px; line-height: 30px; margin: 0 0 24px; }
+/* The live button rule: 21px on a 26px line, letters 0.7px apart, a 1px border. */
+.home-tile .edd-btn { margin-top: auto; width: 100%; height: 60px; padding: 0 10px; font-size: 21px; line-height: 26px; letter-spacing: .7px; border-width: 1px; }
+@media (max-width: 991px) {
+  .home-tiles { flex-direction: column; gap: 24px; }
+  .home-tile { flex: none; min-height: 0; }
+}
 
 /* Login page */
 .login-bg { background: #fff; position: relative; }

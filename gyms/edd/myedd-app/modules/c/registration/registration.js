@@ -103,7 +103,8 @@ export default class Registration extends LightningElement {
     return this.label.Resend_Email_Registration;
   }
   get enterInformationText() {
-    return this.label.enterInformation + " ";
+    // The live text ends in a non-breaking space (U+00A0).
+    return this.label.enterInformation + "\xa0";
   }
 
   field(which) {

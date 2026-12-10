@@ -35,7 +35,8 @@ export default class InputEmail extends LightningElement {
   labels = labels;
 
   get spanishLead() {
-    return this.spanishText + " ";
+    // The live text ends in a non-breaking space (U+00A0).
+    return this.spanishText + "\xa0";
   }
   get alertTextLead() {
     return (this.alertText || "") + " ";

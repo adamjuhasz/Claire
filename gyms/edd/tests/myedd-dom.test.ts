@@ -50,6 +50,27 @@ describe("myEDD markup", () => {
       ]),
     ).toEqual([]);
     expect(b.h1()).toBe("Forgot Password?");
+    // The live title is the page name alone.
+    expect(b.doc.querySelector("head > title")!.text).toBe("Forgot Password?");
+    // The page links the font stylesheets the Lightning pages link, ahead of its own styles,
+    // so "Bree Serif" and "Public Sans" are real fonts here too.
+    expect(b.doc.querySelectorAll('head > link[rel="stylesheet"]').map((l) => l.getAttribute("href"))).toEqual([
+      "/sfsites/c/resource/edd_fonts/bree_serif.css",
+      "/sfsites/c/resource/edd_fonts/public_sans.css",
+      "/static/site.css",
+    ]);
+    for (const [sheet, family] of [
+      ["bree_serif.css", "Bree Serif"],
+      ["public_sans.css", "Public Sans"],
+    ] as const) {
+      await b.goto(`/sfsites/c/resource/edd_fonts/${sheet}`);
+      expect(b.status).toBe(200);
+      expect(b.html).toContain(`font-family: '${family}'`);
+    }
+    // The page keeps the simulation banner and stays out of search indexes.
+    await b.goto("/myedd/s/scpforgotpassword");
+    expect(b.has('head > meta[name="robots"][content="noindex, nofollow"]')).toBe(true);
+    expect(b.has('[data-gym="simulation-banner"]')).toBe(true);
   });
 
   // How the framework re-numbers element ids as the visitor moves between screens is
@@ -73,12 +94,25 @@ describe("myEDD markup", () => {
         '.navbar-collapse.hideMenu[id^="navbarNavDropdown-"] > ul.navbar-nav > li.nav-item > a.nav-link.d-lg-grid.text-lg-center.active.home-icon[aria-current="page"] > span.ca-gov-icon-home.nav-icon.home-icon',
         "a.nav-link.profile-icon > span.ca-gov-icon-person.nav-icon.profile-icon",
         "a.nav-link.logout-icon > span.ca-gov-icon-arrow-fill-left.nav-icon.logout-icon",
-        'c-benefits-app-entitlement > .edd-form-information > .edd-mr-bottom > .form-element.edd-mr-bottom > button.edd-btn.edd-btn-primary.button-width.button-service-styles[name="sdi_claimant"]',
-        'button[name="ui_claimant"]',
-        'button[name="bos_payee"]',
+        // Home as EDD's 2026 tutorial pictures it. The tiles are the gym's own markup
+        // (the live page was never captured), so they are marked `data-gym`.
+        'body > c-scp-home [data-gym="home"] h1.comp-header[data-id="skip-content"]',
+        '[data-gym="home-tiles"] > [data-gym="home-tile"] > button.edd-btn.edd-btn-primary[name="sdi_claimant"][data-gym-href="/sdio/home"]',
+        '[data-gym="home-tile"] > button.edd-btn.edd-btn-primary[name="ui_claimant"]',
+        '[data-gym="home-tile"] > button.edd-btn.edd-btn-primary[name="bos_payee"]',
       ]),
     ).toEqual([]);
-    expect(b.all("c-benefits-app-entitlement button")).toEqual(["Unemployment", "Disability and Paid Family Leave", "Benefit Overpayments"]);
+    expect(b.h1()).toBe("myEDD Home");
+    expect(b.all('[data-gym="home"] p.intro-text')).toEqual(["Select your EDD service."]);
+    // Each tile, word for word from the picture: title, description, button.
+    expect(b.doc.querySelectorAll('[data-gym="home-tile"]').map((tile) => tile.querySelectorAll("h2, p, button").map((e) => e.text.replace(/\s+/g, " ").trim()))).toEqual([
+      ["Unemployment", "Apply for unemployment benefits, create an online account, or manage your claim.", "UI Online"],
+      ["Disability and Paid Family Leave", "Apply for disability or family leave benefits, create an online account, or manage your disability claim.", "SDI Online"],
+      ["Benefit Overpayments", "View your benefit overpayment balance, make a payment, or set up an installment agreement.", "Benefit Overpayment Services"],
+    ]);
+    expect(b.doc.querySelectorAll('[data-gym="home-tile"] button').map((e) => e.getAttribute("name"))).toEqual(["ui_claimant", "sdi_claimant", "bos_payee"]);
+    // The component of the account recovery page is not on Home.
+    expect(b.has("c-benefits-app-entitlement")).toBe(false);
     expect(b.all("ul.navbar-nav a")).toEqual(["myEDD Home", "My Profile", "Log Out"]);
   });
 

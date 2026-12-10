@@ -167,7 +167,8 @@ export default class EnhancedDropdown extends LightningElement {
     return this.errorMsgFlag ? this.errorId : null;
   }
   get instructionText() {
-    return (this.fieldInstruction || "") + " ";
+    // The live text ends in a non-breaking space (U+00A0).
+    return (this.fieldInstruction || "") + "\xa0";
   }
   get expanded() {
     return this.isDropdownOpen ? "true" : "false";

@@ -514,7 +514,8 @@ export const MyEddShell: FC<{
   const Root = tag as unknown as FC<{ children?: Child }>;
   return (
     <html lang="en">
-      <Head title={`${title} | myEDD`} />
+      {/* The live titles are the page name alone ("Forgot Password?", "Personal Information"). */}
+      <Head title={title} myeddFonts />
       <body class={`null comm-page-${route}`} data-gym-site="myedd">
         <SimBanner />
         <Root>

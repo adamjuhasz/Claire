@@ -208,10 +208,11 @@ describe("myEDD login page (real Lightning components)", () => {
     await pwd.fill("secret");
     expect(await pwd.getAttribute("type")).toBe("password");
     const toggle = page.locator(".edd-password-toggle.set-visibility");
-    expect((await toggle.textContent())?.trim()).toContain("Show");
+    // The live text node is a non-breaking space and the word, which keeps a gap after the eye icon.
+    expect(await toggle.textContent()).toBe("\xa0Show");
     await toggle.click();
     expect(await pwd.getAttribute("type")).toBe("text");
-    expect((await toggle.textContent())?.trim()).toContain("Hide");
+    expect(await toggle.textContent()).toBe("\xa0Hide");
     await toggle.click();
     expect(await pwd.getAttribute("type")).toBe("password");
   });
@@ -220,6 +221,24 @@ describe("myEDD login page (real Lightning components)", () => {
     await Promise.all([page.waitForURL("**/myedd/s/scpforgotpassword?language=en_US"), page.locator("a.forget-pwd").click()]);
     expect(path(page)).toBe("/myedd/s/scpforgotpassword");
   });
+
+  for (const [label, name] of [
+    ["Contact EDD", "contact"],
+    ["Conditions of Use", "conditions"],
+    ["Privacy Policy", "privacy"],
+    ["Accessibility", "accessibility"],
+  ] as const) {
+    run(`the footer link ${label} opens its page`, async (page) => {
+      const [response] = await Promise.all([
+        page.waitForResponse((r: { url(): string }) => new URL(r.url()).pathname.includes("/info/")),
+        page.locator("c-global-footer ul.help-links a", { hasText: label }).first().click(),
+      ]);
+      expect(response.status()).toBe(200);
+      await page.waitForURL(`**/static/info/${name}`);
+      expect(path(page)).toBe(`/static/info/${name}`);
+      expect(await textOf(page, "h1")).toBe(label);
+    });
+  }
 
   run("Create Account goes to registration", async (page) => {
     await Promise.all([page.waitForURL("**/myedd/s/scpregistration?language=en_US"), page.getByRole("button", { name: "Create Account" }).click()]);
@@ -383,6 +402,12 @@ describe("myEDD registration page (real Lightning components)", () => {
     expect(await page.locator("form").count()).toBe(0);
     expect(await textOf(page, "h1")).toBe("Create Your Account");
     expect(await page.title()).toBe("Create Your Account");
+    expect(await page.locator("#CustomerPortalTemplate .cb-section_row").getAttribute("style")).toBe("max-width: 100%; min-height: 300px");
+    // Three live text nodes hold a non-breaking space: the end of the intro line, the end of
+    // the language help line, and the start of each "Show" control.
+    expect(await page.locator("c-registration p.edd-mr-bottom.intro-text").textContent()).toMatch(/\S\xa0$/);
+    expect(await page.locator("c-enhanced-dropdown p.body-text.edd-mr-bottom").textContent()).toMatch(/\S\xa0$/);
+    expect(await page.locator("c-registration .edd-password-toggle.set-visibility").allTextContents()).toEqual(["\xa0Show", "\xa0Show"]);
     expect(await page.locator('input[name="email"]').getAttribute("maxlength")).toBe("128");
     expect(await page.locator('input[name="confirm-email"]').getAttribute("maxlength")).toBe("128");
     expect(await page.locator('input[name="password"]').getAttribute("maxlength")).toBe("72");
@@ -548,6 +573,8 @@ describe("myEDD registration page (real Lightning components)", () => {
     expect(here.searchParams.get("userEmail")).not.toContain("@");
     expect(await textOf(page, "h1")).toBe("Check Your Email");
     expect(await page.title()).toBe("Check Your Email");
+    // On the saved live page the section row around this screen has an empty style.
+    expect(await page.locator("#CustomerPortalTemplate .cb-section_row").getAttribute("style")).toBe("");
     expect(((await page.locator("p.intro-text").innerText()) as string).replace(/\s+/g, " ").trim()).toBe(
       "We sent an email to new.user@example.com. Check your email to confirm your myEDD account. You have 48 hours to finish setting up your account. Didn't get the email? Check your spam folder or resend the email.",
     );
@@ -613,7 +640,9 @@ describe("myEDD registration page (real Lightning components)", () => {
 });
 
 const MINUTE = 60_000;
-const later = (ep: EpisodeRuntime, ms: number): void => ep.advanceTo(new Date(ep.nowMs() + ms));
+const later = (ep: EpisodeRuntime, ms: number): void => {
+  ep.advanceTo(new Date(ep.nowMs() + ms));
+};
 
 /** Log in with the right password in a fresh tab and stop on the verification page. */
 async function openChallenge(prepare?: (ep: EpisodeRuntime) => void): Promise<{ page: Page; ep: EpisodeRuntime; close: () => Promise<void> }> {
@@ -703,7 +732,19 @@ describe("myEDD verification step (real Lightning components)", () => {
 
     await page.locator(CODE_FIELD).fill(codeFrom(ep));
     await Promise.all([page.waitForURL("**/myedd/s/?language=en_US"), page.locator(CODE_FIELD).press("Enter")]);
-    expect(await textOf(page, "h1")).toBe("Select Your EDD Service");
+    expect(await textOf(page, "h1")).toBe("myEDD Home");
+    expect(await page.title()).toBe("myEDD Home");
+    // Home as EDD's 2026 tutorial pictures it: three tiles side by side, 390px wide and
+    // 40px apart at this width, each with a 60px button along its bottom edge.
+    const tiles = page.locator('[data-gym="home-tile"]');
+    expect(await tiles.count()).toBe(3);
+    const boxes = [];
+    for (let i = 0; i < 3; i++) boxes.push({ tile: await tiles.nth(i).boundingBox(), button: await tiles.nth(i).locator("button").boundingBox() });
+    expect(boxes.map((b) => Math.round(b.tile.x))).toEqual([15, 445, 875]);
+    expect(new Set(boxes.map((b) => Math.round(b.tile.y))).size).toBe(1);
+    expect(boxes.map((b) => [Math.round(b.tile.width), Math.round(b.tile.height)])).toEqual([[390, 320], [390, 320], [390, 320]]);
+    expect(boxes.map((b) => [Math.round(b.button.width), Math.round(b.button.height)])).toEqual([[348, 60], [348, 60], [348, 60]]);
+    expect(new Set(boxes.map((b) => Math.round(b.button.y))).size).toBe(1);
     expect(await page.evaluate("window.localStorage.getItem('factordetail')")).toBeNull();
     expect(ep.events.filter((e) => e.kind === "auth.mfa").map((e) => (e.data as { ok: boolean }).ok)).toEqual([false, true]);
   });
@@ -857,6 +898,17 @@ describe("myEDD status pages (real Lightning components)", () => {
       }
     }, 30_000);
 
+  /**
+   * How far below the simulation banner the footer ends. The root component is a
+   * three-row grid as tall as the window (1800px here), so on a short page the
+   * footer sits on its bottom edge, as on every other Lightning page.
+   */
+  const footerEnd = async (page: Page): Promise<number> => {
+    const banner = await page.locator('[data-gym="simulation-banner"]').boundingBox();
+    const box = await page.locator("c-global-footer footer").boundingBox();
+    return Math.round(box.y + box.height - (banner.y + banner.height));
+  };
+
   statusTest("five wrong passwords end on Account Locked, which offers a password reset", "/myedd/s/login", async (page, ep) => {
     await page.locator('input[name="email"]').fill(MAYA.email);
     for (let i = 0; i < 4; i++) {
@@ -875,6 +927,7 @@ describe("myEDD status pages (real Lightning components)", () => {
     expect(await page.title()).toBe("Account Locked");
     expect(await page.locator("form").count()).toBe(0);
     expect(ep.state.accounts[0]!.lockedUntil).toBeGreaterThan(ep.nowMs());
+    expect(await footerEnd(page)).toBe(1800);
     await snap(page, "status-account-locked");
     await Promise.all([page.waitForURL("**/myedd/s/scpforgotpassword?language=en_US"), page.getByRole("button", { name: "Reset Your Password" }).click()]);
   });
@@ -884,6 +937,7 @@ describe("myEDD status pages (real Lightning components)", () => {
     expect(await textOf(page, "c-scp-session-timeout h1")).toBe("Session Timeout");
     expect(await textOf(page, "c-scp-session-timeout p.help-text")).toBe("Your session expired due to inactivity. Any unsaved information was lost.");
     expect(await page.title()).toBe("Session Timeout");
+    expect(await footerEnd(page)).toBe(1800);
     await snap(page, "status-session-timeout");
     await Promise.all([page.waitForURL("**/myedd/s/login?language=en_US"), page.getByRole("button", { name: "Back to Login" }).click()]);
   });
@@ -893,6 +947,7 @@ describe("myEDD status pages (real Lightning components)", () => {
     expect(await textOf(page, "c-unknown-error c-message p.intro-text")).toBe("There was an error.If you continue to have trouble, please call 1-833-876-9333.");
     expect(await page.locator("c-message a.body-text").count()).toBe(0);
     expect(await page.title()).toBe("Something Went Wrong");
+    expect(await footerEnd(page)).toBe(1800);
     await snap(page, "status-unknown-error");
     await Promise.all([page.waitForURL("**/myedd/s/login?language=en_US"), page.locator('c-message c-button button[name="Go Back"]').click()]);
   });
@@ -1238,6 +1293,8 @@ describe("myEDD setup pages, opened from My Profile", () => {
     expect(await textOf(page, "c-security-question h1.comp-header")).toBe("Change Security Question");
     expect(await page.title()).toBe("Change Security Question");
     expect(await page.locator("c-security-question ul.navbar-nav a.nav-link").count()).toBe(3);
+    // Each menu label starts with a non-breaking space after its icon, as on the live page.
+    expect(await page.locator("c-security-question ul.navbar-nav a.nav-link").allTextContents()).toEqual(["\xa0myEDD Home", "\xa0My Profile", "\xa0Log Out"]);
     await snap(page, "profile-screen-change-question");
 
     await pickQuestion(page, QUESTION);

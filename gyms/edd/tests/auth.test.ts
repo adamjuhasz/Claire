@@ -62,7 +62,7 @@ describe("myEDD login", () => {
     expect(await verify(codeFrom(t.ep))).toMatchObject({ cookieToken: expect.any(String), appLink: expect.stringMatching(/^\/s\/sso\?sessionToken=gym-\d+&language=en_US$/) });
     expect(await b.apex("MFASecurityQuestion.getUser", { email: MAYA.email })).toEqual({ securityQuestion: expect.any(String) });
     await b.goto("/myedd/s/");
-    expect(b.h1()).toBe("Select Your EDD Service");
+    expect(b.h1()).toBe("myEDD Home");
     // The state token is spent once the login is whole.
     expect(await verify("000000")).toEqual({ status: "FORBIDDEN", errorSummary: "Invalid token provided" });
   });
@@ -109,7 +109,7 @@ describe("myEDD login", () => {
     await b.goto("/myedd" + home);
     expect(b.url).toMatch(/\/myedd\/s\/\?language=en_US$/);
     await b.goto("/myedd" + home);
-    expect(b.h1()).toBe("Select Your EDD Service");
+    expect(b.h1()).toBe("myEDD Home");
   });
 });
 

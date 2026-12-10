@@ -35,6 +35,13 @@ function boot() {
   // The Experience Cloud shell holds the root in its inner content widget.
   const mount = document.querySelector('#CustomerPortalTemplate [data-region-name="1"] > .ui-widget') || document.body;
   mount.appendChild(el);
+  // The saved live "Check Your Email" page (registration opened with "#success") has
+  // an empty style on the section row; the saved form page has the two limits the
+  // shell is served with. Why the live site differs between the two is not known.
+  if (tag === "c-registration" && (window.location.hash || "").replace(/^#/, "").split("&")[0] === "success") {
+    const row = document.querySelector("#CustomerPortalTemplate .cb-section_row");
+    if (row) row.setAttribute("style", "");
+  }
   // On the live site My Profile holds the "Change Security Question" form and takes
   // the visitor back when it saves. Until My Profile is a Lightning page here, the
   // form stands alone, and this does the going back.
