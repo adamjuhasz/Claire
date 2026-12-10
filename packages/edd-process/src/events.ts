@@ -52,11 +52,13 @@ export function userMessageEvent(subject: string, message: { id?: string; text: 
 }
 
 const CODE = /(?<!\d)(\d{6})(?!\d)/;
+/** A code read out digit by digit, as a phone call's transcript has it: "4 8 2 9 1 3". */
+const SPOKEN_CODE = /(?<!\d ?)(\d(?: \d){5})(?! ?\d)/;
 const LINK = /https?:\/\/[^\s"'<>)]+/;
 
 /** A six-digit code in a message, as sites send for sign-in. */
 export function codeIn(mail: MailPayload): string | undefined {
-  return CODE.exec(mail.body)?.[1] ?? CODE.exec(mail.subject)?.[1];
+  return CODE.exec(mail.body)?.[1] ?? CODE.exec(mail.subject)?.[1] ?? SPOKEN_CODE.exec(mail.body)?.[1]?.replaceAll(" ", "");
 }
 
 /** The link a message wants followed: its button, or the first address in its text. */
@@ -98,12 +100,14 @@ export interface MailItem {
  * The newest sign-in code or link in a pile of mail, oldest first, for a
  * session that was told one was sent. Only mail that came at or after `after`
  * counts, and not mail named in `used`, so a code is not handed out twice.
+ * Only security mail counts: a six-digit number in some other message that
+ * came since is not the code.
  */
 export function findVerificationInMail(items: readonly MailItem[], want: { kind: "code" | "link"; after: string; used?: ReadonlySet<string> }): { value: string; mail: MailPayload; at: string; id: string } | undefined {
   const since = new Date(want.after).getTime();
   const fresh = items.filter((item) => new Date(item.at).getTime() >= since && !want.used?.has(item.id)).reverse();
   for (const item of fresh) {
-    const value = want.kind === "code" ? codeIn(item.mail) : isSecurityMail(item.mail) || /confirm|reset|verify/i.test(item.mail.subject) ? linkIn(item.mail) : undefined;
+    const value = want.kind === "code" ? (isSecurityMail(item.mail) ? codeIn(item.mail) : undefined) : isSecurityMail(item.mail) || /confirm|reset|verify/i.test(item.mail.subject) ? linkIn(item.mail) : undefined;
     if (value) return { value, mail: item.mail, at: item.at, id: item.id };
   }
   return undefined;

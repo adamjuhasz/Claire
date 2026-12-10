@@ -176,6 +176,32 @@ describe("the maternity process", () => {
     expect(w.said.filter((s) => s.kind === "disability_approved")).toHaveLength(1);
   });
 
+  it("reads the Inbox from the day of its last good read on, viewed or not, and acts on a message once", async () => {
+    const w = world();
+    await begin(w);
+    const approval = notice("DE 429D, Notice of Computation", { formNumber: "DE 429D", claimId: "DI-1000-027-802", weeklyBenefitAmount: 1620, receivedOn: "2026-10-21" });
+    // Day 7: the first read covers everything since the claim was filed.
+    w.answer("sdi.read_inbox", { status: "read", notes: "One.", messages: [approval] });
+    await w.advanceTo(w.onDay(7));
+    await w.mail(NEW_MESSAGE);
+    const reads = () => w.tasks.filter((t) => t.label === "read-inbox");
+    expect(reads()[0]!.task.goal).toContain("received on or after 10/14/2026 whether it was viewed or not");
+    expect(w.said.filter((s) => s.kind === "disability_approved")).toHaveLength(1);
+
+    // Later that day more mail comes. The read takes in that day again, so it brings the approval a second time, worded a little differently.
+    w.answer("sdi.read_inbox", {
+      status: "read",
+      notes: "Two.",
+      messages: [{ ...approval, subject: "Notice of Computation (DE 429D)", summary: "Your claim is valid." }, notice("Your Claim Was Updated", { receivedOn: "2026-10-21", returnToWorkDate: "2026-12-08" })],
+    });
+    await w.advanceTo(w.onDay(7) + 2 * HOUR);
+    await w.mail(NEW_MESSAGE);
+    expect(reads()).toHaveLength(2);
+    expect(reads()[1]!.task.goal).toContain("received on or after 10/21/2026 whether it was viewed or not");
+    expect(w.said.filter((s) => s.kind === "disability_approved")).toHaveLength(1); // told once
+    expect(w.said.at(-1)).toMatchObject({ kind: "disability_updated" }); // and the new message is acted on
+  });
+
   it("lets the notice speak when the Inbox still shows it as new after the claim check", async () => {
     const w = world();
     await begin(w);
@@ -207,6 +233,37 @@ describe("the maternity process", () => {
     expect(asked.tasks.at(-1)).toMatchObject({ label: "answer-information-request" });
     expect(asked.tasks.at(-1)!.task.context).toMatchObject({ claim: { claimId: "DI-1000-027-802" } });
     expect(asked.said.at(-1)).toMatchObject({ kind: "request_answered" });
+  });
+
+  it("does not call a delivery reported until the site took it, and tries again when the person writes again", async () => {
+    const w = world();
+    birthTriage(w);
+    await begin(w);
+    w.answer("sdi.report_delivery", { status: "blocked", blockedReason: "site_refused", notes: "The site would not take the request." }, { status: "reported", claimId: "DI-1000-027-802", notes: "Sent." });
+    await w.userSays("She was born on the 26th by C-section!");
+    expect(w.said.some((s) => s.kind === "problem")).toBe(true);
+    await w.answerQuestion("operator", "Seen.");
+    if (w.questions("person").length) await w.answerQuestion("person", "Lucia Reyes, a girl.");
+    await w.userSays("She was born on the 26th by C-section. Did that go through?");
+    // The first try failed, so nothing says it is reported, and this message brings a second try.
+    expect(w.tasks.filter((t) => t.label === "report-delivery")).toHaveLength(2);
+    expect(w.said.filter((s) => /delivery on .* is reported/.test(s.text))).toHaveLength(0);
+    expect(w.engine.run(RUN)!.status).toBe("running");
+  });
+
+  it("puts the person's answer in a task whose builder passes on only some of the facts", async () => {
+    const w = world();
+    await begin(w);
+    w.answer("sdi.read_inbox", { status: "missing_information", missing: ["Answer to your security question"], notes: "Sign-in asks a security question." }, (task) =>
+      (task.context.answersFromThePerson as unknown[] | undefined)?.length ? { status: "read", notes: "Nothing new.", messages: [] } : { status: "blocked", blockedReason: "other", notes: "the answer never arrived" },
+    );
+    await w.mail(NEW_MESSAGE);
+    await w.answerQuestion("person", "Poppy");
+    const reads = w.tasks.filter((t) => t.label === "read-inbox");
+    expect(reads).toHaveLength(2);
+    expect(reads[1]!.task.context.answersFromThePerson).toEqual([{ asked: "Answer to your security question", answered: "Poppy" }]);
+    expect(reads[1]!.task.context).toMatchObject({ login: FACTS.login }); // and still only the facts this task needs
+    expect(w.questions("person")).toHaveLength(0);
   });
 
   it("asks the person for a fact the site wants and the file lacks, then runs the task again with the answer", async () => {

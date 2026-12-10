@@ -25,7 +25,7 @@ import { defineWorkflow } from "@claire/workflow";
 import type { EddActivities } from "./activities.ts";
 import { isFromEdd, isReceiptMail, isSecurityMail, LEAVE_REQUESTED, MAIL_RECEIVED, RETRY_REQUESTED, USER_MESSAGE, type LeaveRequestPayload, type MailPayload, type UserMessagePayload } from "./events.ts";
 import { messages } from "./messages.ts";
-import { classifyNotice, noticeFromCheck, noticeKindFor, programOf, type InboxMessage, type NoticeKind } from "./notices.ts";
+import { classifyNotice, noticeFromCheck, noticeKey, noticeKindFor, programOf, type InboxMessage, type NoticeKind } from "./notices.ts";
 import { ask, claimIdFor, doTask, number, tell, text } from "./steps.ts";
 import { answerInformationRequest, checkClaim, fileDisabilityClaim, fileNewMotherBonding, readInbox, reportDelivery, usDate, type AccountState, type Delivery, type Facts } from "./tasks.ts";
 import { addDaysTo, atLocal, dateFrom, DAY_MS, daysFrom, isIsoDate, localDate, longDate } from "./time.ts";
@@ -148,6 +148,10 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
     let inboxReadFrom = 0;
     /** The kinds of notice the latest Inbox read brought. */
     let lastRead: NoticeKind[] = [];
+    /** The day of the last Inbox read that reported. The next read takes in everything from this day on, viewed or not. */
+    let inboxReadDay = localDate(ctx.now(), zone);
+    /** The messages acted on, by `noticeKey`: a read can bring one again. */
+    const acted = new Set<string>();
 
     const situation = (): string =>
       [
@@ -189,10 +193,11 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
     /** Act on one Inbox message. Returns true when it ends the process. */
     async function onNotice(message: InboxMessage): Promise<boolean> {
       const kind = classifyNotice(message);
-      lastRead.push(kind);
+      acted.add(noticeKey(message));
       ctx.log(`notice: ${kind}`, { subject: message.subject, formNumber: message.formNumber });
       switch (kind) {
         case "di_computation":
+          if (di.decision === "approved") return false; // heard already, from this notice under another date or from a claim check
           di.decision = "approved";
           di.claimId ??= text(message.claimId);
           di.weeklyBenefitAmount = number(message.weeklyBenefitAmount);
@@ -262,15 +267,20 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
     async function readInboxNow(): Promise<boolean> {
       const startedAt = at();
       lastRead = [];
-      const outcome = await doTask(ctx, "read-inbox", () => readInbox(base()));
+      const outcome = await doTask(ctx, "read-inbox", () => readInbox({ ...base(), alsoSince: inboxReadDay }));
       quietAt = at() + quiet;
       if (outcome.status !== "read") {
         ctx.log("the Inbox could not be read", outcome);
         return false;
       }
       inboxReadFrom = startedAt;
+      inboxReadDay = localDate(new Date(startedAt), zone);
       let over = false;
-      for (const message of (outcome.messages as InboxMessage[] | undefined) ?? []) over = (await onNotice(message)) || over;
+      for (const message of (outcome.messages as InboxMessage[] | undefined) ?? []) {
+        lastRead.push(classifyNotice(message));
+        if (acted.has(noticeKey(message))) continue; // read before, and acted on then
+        over = (await onNotice(message)) || over;
+      }
       if (over) return true;
       if (formArrived && wantsBonding && !pfl.receiptNumber && bondingDueAt === undefined) {
         // The form cannot be sent before the leave begins: the day after disability ends, which is the return to work date EDD names.
@@ -329,10 +339,11 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
         return;
       }
       const delivery: Delivery = { date, type };
-      result.delivery = delivery;
       facts.baby = { ...(facts.baby as Facts | undefined), dateOfBirth: usDate(date), delivery: type, ...(fields.babyFirstName ? { firstName: fields.babyFirstName } : {}), whatThePersonWrote: said };
       const outcome = await doTask(ctx, "report-delivery", () => reportDelivery({ ...base(), claimId: di.claimId, delivery, inThePersonsWords: said }));
       if (outcome.status === "reported" || outcome.status === "already_reported") {
+        // Only now is it on the claim. Set earlier, a failed report would read as done, and a second message about the birth would not try again.
+        result.delivery = delivery;
         di.claimId ??= text(outcome.claimId);
         await tell(ctx, "delivery_reported", messages.deliveryReported(delivery));
       } else {

@@ -20,7 +20,7 @@ import { defineWorkflow } from "@claire/workflow";
 import type { EddActivities } from "./activities.ts";
 import { isFromEdd, isReceiptMail, isSecurityMail, LEAVE_REQUESTED, MAIL_RECEIVED, RETRY_REQUESTED, USER_MESSAGE, type LeaveRequestPayload, type MailPayload, type UserMessagePayload } from "./events.ts";
 import { messages } from "./messages.ts";
-import { classifyNotice, noticeFromCheck, noticeKindFor, type InboxMessage, type NoticeKind } from "./notices.ts";
+import { classifyNotice, noticeFromCheck, noticeKey, noticeKindFor, type InboxMessage, type NoticeKind } from "./notices.ts";
 import { ask, claimIdFor, doTask, number, tell, text } from "./steps.ts";
 import { answerInformationRequest, checkClaim, fileBondingClaim, readInbox, type Facts } from "./tasks.ts";
 import { atLocal, DAY_MS, isIsoDate, localDate } from "./time.ts";
@@ -105,12 +105,16 @@ export const bondingLeave = defineWorkflow<BondingInput, BondingResult, EddActiv
     let inboxReadFrom = 0;
     /** The kinds of notice the latest Inbox read brought. */
     let lastRead: NoticeKind[] = [];
+    /** The day of the last Inbox read that reported. The next read takes in everything from this day on, viewed or not. */
+    let inboxReadDay = localDate(ctx.now(), zone);
+    /** The messages acted on, by `noticeKey`: a read can bring one again. */
+    const acted = new Set<string>();
 
     const statusLine = (): string => `Your bonding claim is filed${result.receiptNumber ? ` (receipt ${result.receiptNumber})` : ""} and EDD has not decided it yet.`;
 
     async function onNotice(message: InboxMessage): Promise<boolean> {
       const kind = classifyNotice(message);
-      lastRead.push(kind);
+      acted.add(noticeKey(message));
       ctx.log(`notice: ${kind}`, { subject: message.subject, formNumber: message.formNumber });
       switch (kind) {
         case "pfl_computation":
@@ -146,12 +150,17 @@ export const bondingLeave = defineWorkflow<BondingInput, BondingResult, EddActiv
     async function readInboxNow(): Promise<boolean> {
       const startedAt = at();
       lastRead = [];
-      const outcome = await doTask(ctx, "read-inbox", () => readInbox(base()));
+      const outcome = await doTask(ctx, "read-inbox", () => readInbox({ ...base(), alsoSince: inboxReadDay }));
       quietAt = at() + quiet;
       if (outcome.status !== "read") return false;
       inboxReadFrom = startedAt;
+      inboxReadDay = localDate(new Date(startedAt), zone);
       let over = false;
-      for (const message of (outcome.messages as InboxMessage[] | undefined) ?? []) over = (await onNotice(message)) || over;
+      for (const message of (outcome.messages as InboxMessage[] | undefined) ?? []) {
+        lastRead.push(classifyNotice(message));
+        if (acted.has(noticeKey(message))) continue; // read before, and acted on then
+        over = (await onNotice(message)) || over;
+      }
       return over;
     }
 

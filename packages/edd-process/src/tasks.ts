@@ -129,16 +129,27 @@ const INBOX_MESSAGE: FieldSchema = {
   },
 };
 
-export function readInbox(input: TaskBase): BrowserTask {
+/**
+ * `alsoSince` (a date, YYYY-MM-DD) widens the read to every message received
+ * on or after that day, viewed or not. "Viewed" on the site does not mean the
+ * process has heard of a message: a session that opened it may have ended
+ * with no report, and the person may have opened it. A process passes the day
+ * of its last read that did report, and drops what it has acted on already.
+ */
+export function readInbox(input: TaskBase & { alsoSince?: string }): BrowserTask {
+  const since = input.alsoSince ? usDate(input.alsoSince) : undefined;
   return {
     kind: "sdi.read_inbox",
     title: "Read the new messages in the SDI Online Inbox",
-    goal:
-      "Open every message in the person's SDI Online Inbox that has not been viewed yet, and report what each one says. " +
-      "Done means every unviewed message was opened and is in your report. If there is none, report an empty list.",
+    goal: since
+      ? `Open every message in the person's SDI Online Inbox that has not been viewed yet, and every message received on or after ${since} whether it was viewed or not, and report what each one says. ` +
+        "Done means each of those messages was opened and is in your report. If there is none, report an empty list."
+      : "Open every message in the person's SDI Online Inbox that has not been viewed yet, and report what each one says. " +
+        "Done means every unviewed message was opened and is in your report. If there is none, report an empty list.",
     rules: [
       ...SIGN_IN_RULES,
       "The Inbox list shows for each message whether it was viewed. Open each one that was not, oldest first, and read all of it.",
+      ...(since ? [`Open each message received on or after ${since} as well, even if the list shows it as viewed, and report it like the others. It may have been opened before without being reported.`] : []),
       "A message that carries a notice (a Notice of Computation, a notice of determination) is only its cover: open the notice from the message and read it too. The amounts and dates are in the notice.",
       "A message that carries a form to fill in is different: say that it offers the form, and leave the form alone.",
       "Only read. Do not answer a message, do not fill in or send a form, do not file or change anything.",
@@ -148,7 +159,7 @@ export function readInbox(input: TaskBase): BrowserTask {
     files: [],
     startUrl: input.startUrl,
     outcome: outcomes(
-      { read: { meaning: "Every unviewed message was opened. `messages` holds one entry for each, oldest first; an empty list if there was none.", required: ["messages"] } },
+      { read: { meaning: `Every ${since ? "message asked for" : "unviewed message"} was opened. \`messages\` holds one entry for each, oldest first; an empty list if there was none.`, required: ["messages"] } },
       { messages: { type: "array", items: INBOX_MESSAGE, description: "One entry for each message you opened." } },
     ),
   };

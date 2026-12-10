@@ -11,6 +11,7 @@ import {
   dollars,
   fileBondingClaim,
   noticeFromCheck,
+  noticeKey,
   noticeKindFor,
   fileDisabilityClaim,
   fileNewMotherBonding,
@@ -116,6 +117,26 @@ describe("EDD's messages", () => {
     expect(programOf(m("Something else"))).toBeUndefined();
   });
 
+  it("names a message the same way each time it is read, whatever the reader made of its subject", () => {
+    const first = m("DE 429D, Notice of Computation", { formNumber: "DE 429D", receivedOn: "2026-10-21", claimId: "DI-1000-027-802" });
+    const again = m("Notice of Computation (DE 429D)", { formNumber: "DE 429D", receivedOn: "2026-10-21" });
+    expect(noticeKey(again)).toBe(noticeKey(first));
+    expect(noticeKey({ ...first, receivedOn: "2026-10-22" })).not.toBe(noticeKey(first));
+    // Where no rule knows the kind, the subject is what tells two messages of one day apart.
+    expect(noticeKey(m("Verification of Employment"))).not.toBe(noticeKey(m("Important Tax Information")));
+    expect(noticeKey(m("Verification of Employment"))).toBe(noticeKey(m("  verification of employment. ")));
+  });
+
+  it("can ask an Inbox read to take in viewed messages from a day on, and asks only for unviewed ones otherwise", () => {
+    const base = { startUrl: "http://edd.test/", facts: { login: { email: "maya@example.com" } } };
+    const plain = readInbox(base);
+    expect(`${plain.goal} ${plain.rules.join(" ")}`).not.toMatch(/whether it was viewed or not|as well/);
+    const wide = readInbox({ ...base, alsoSince: "2026-10-21" });
+    expect(wide.goal).toContain("every message received on or after 10/21/2026 whether it was viewed or not");
+    expect(wide.rules.join(" ")).toContain("Open each message received on or after 10/21/2026 as well, even if the list shows it as viewed");
+    expect(wide.rules).toHaveLength(plain.rules.length + 1);
+  });
+
   it("puts a claim check's decision in the shape of the notice EDD sends for it", () => {
     for (const program of ["DI", "PFL"] as const) {
       for (const decision of ["approved", "denied", "more_information_needed"]) {
@@ -148,6 +169,24 @@ describe("mail", () => {
     expect(codeIn(code)).toBe("482913");
     expect(codeIn(notice)).toBeUndefined(); // an eight-digit number is not a code
     expect(linkIn(confirm)).toBe("http://edd.test/myedd/confirm?token=abc123");
+  });
+
+  it("reads a code that a phone call spoke digit by digit, and no longer run of digits", () => {
+    const call = mail({ channel: "sms", from: "myEDD", subject: "Phone call from myEDD", body: "This is the Employment Development Department. Your myEDD verification code is 4 8 2 9 1 3. This code expires in 5 minutes." });
+    expect(isSecurityMail(call)).toBe(true);
+    expect(codeIn(call)).toBe("482913");
+    expect(codeIn(mail({ body: "Call 1 8 0 0 4 8 0 3 2 8 7 for help." }))).toBeUndefined();
+    expect(codeIn(mail({ body: "Your code is 4 8 2 9 1 3 7." }))).toBeUndefined();
+  });
+
+  it("takes a code from security mail only, whatever other mail came since", () => {
+    const at = (minute: number) => new Date(Date.UTC(2026, 9, 14, 16, minute)).toISOString();
+    const pile = [
+      { id: "a", at: at(0), mail: code },
+      { id: "b", at: at(3), mail: other }, // "form 123456": six digits, and not a code
+    ];
+    expect(findVerificationInMail(pile, { kind: "code", after: at(0) })).toMatchObject({ value: "482913", id: "a" });
+    expect(findVerificationInMail(pile, { kind: "code", after: at(1) })).toBeUndefined();
   });
 
   it("finds the newest code or link that came after a given time", () => {

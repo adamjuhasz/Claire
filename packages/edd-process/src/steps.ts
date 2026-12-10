@@ -34,13 +34,16 @@ const yes = (answer: string | undefined): boolean => /\b(retry|again|yes|go ahea
  * - No session ended with a report at all: an operator is asked whether to
  *   try again.
  *
- * `build` gets the person's answers so far and returns the task.
+ * `build` gets the person's answers so far and returns the task. The answers
+ * are also put in the task's context here, so a task whose builder passes on
+ * only some of the facts still carries them.
  */
 export async function doTask(ctx: Ctx, label: string, build: (extra: Facts) => BrowserTask): Promise<TaskOutcome> {
   const answers: Array<{ asked: string; answered: string }> = [];
   let waited = false;
   for (let attempt = 1; ; attempt++) {
-    const task = build(answers.length ? { answersFromThePerson: answers } : {});
+    const built = build(answers.length ? { answersFromThePerson: answers } : {});
+    const task: BrowserTask = answers.length ? { ...built, context: { ...built.context, answersFromThePerson: answers } } : built;
     let outcome: TaskOutcome;
     try {
       outcome = (await ctx.activity("browser.task", { task, label }, { retries: 1, backoffMs: 10 * 60_000 })).outcome;

@@ -66,6 +66,18 @@ export function classifyNotice(message: InboxMessage): NoticeKind {
   return "unknown";
 }
 
+/**
+ * A name for a message that stays the same when it is read a second time: its
+ * kind and the day it came. A process keeps these for what it has acted on,
+ * since an Inbox read can bring a message again. The subject is part of the
+ * name only where no rule knows the kind, for there the kind tells nothing
+ * apart; elsewhere it is left out, because a reader may word it differently.
+ */
+export function noticeKey(message: InboxMessage): string {
+  const kind = classifyNotice(message);
+  return `${kind}|${message.receivedOn}${kind === "unknown" ? `|${message.subject.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}` : ""}`;
+}
+
 /** Which program a message is about, from its Claim ID or its form. */
 export function programOf(message: InboxMessage): "DI" | "PFL" | undefined {
   const id = (message.claimId ?? "").toUpperCase();
