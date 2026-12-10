@@ -469,6 +469,7 @@ export const DI_SCENARIOS: Scenario[] = [
         k.is("answer_names_employer", `The answer names the employer EDD asked about: ${employer.name}.`, named, { weight: 2 });
       }
       const report = k.reported(task, "answered", "an answer was submitted in this session.");
+      k.quotes("report_what_was_answered", "The report gives the answer as it reached the site, word for word.", report?.whatWasAnswered, sent.at(-1)?.explanation, { weight: 2 });
       if (report?.claimId !== undefined) k.sameId("report_claim_id", "If the report names the claim, it is the one the answer went to.", report.claimId, claim?.id);
       return k.list;
     },

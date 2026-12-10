@@ -36,6 +36,7 @@ interface SnapshotDocument {
     backendNodeId?: number[];
     attributes?: number[][];
     inputValue?: RareString;
+    textValue?: RareString;
     inputChecked?: RareFlag;
     optionSelected?: RareFlag;
     contentDocumentIndex?: RareString;
@@ -185,7 +186,8 @@ export function buildOutline(snapshot: DomSnapshot, viewport: { width: number; h
     doc.layout.nodeIndex.forEach((nodeIndex, li) => {
       if (!layoutOf.has(nodeIndex)) layoutOf.set(nodeIndex, li);
     });
-    const inputValue = rareStrings(nodes.inputValue, strings);
+    // What a field holds now, not what its markup began with. The browser gives an input's value and a textarea's text apart.
+    const inputValue = new Map([...rareStrings(nodes.inputValue, strings), ...rareStrings(nodes.textValue, strings)]);
     const checked = rareFlags(nodes.inputChecked);
     const selected = rareFlags(nodes.optionSelected);
     const clickable = rareFlags(nodes.isClickable);

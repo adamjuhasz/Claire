@@ -350,9 +350,12 @@ export class BrowserDriver {
     return undefined;
   }
 
-  async type(target: Target | undefined, text: string, options: { clear?: boolean; submit?: boolean } = {}): Promise<void> {
+  async type(target: Target | undefined, text: string, options: { clear?: boolean; submit?: boolean } = {}): Promise<string | undefined> {
     const page = await this.ensure();
     const clear = options.clear ?? true;
+    // A field with a length limit drops what does not fit without a word. `fits` reads how much the field holds, to tell afterwards.
+    let fits: (() => Promise<{ max: number; length: number; tail: string } | undefined>) | undefined;
+    let wanted = text.length;
     if (target && "ref" in target) {
       const backendNodeId = this.backendId(target.ref);
       const what = await this.describe(page, backendNodeId);
@@ -361,6 +364,16 @@ export class BrowserDriver {
       const point = await this.centre(page, backendNodeId);
       if (point) await page.mouse.click(point.x, point.y);
       await this.call(page, backendNodeId, "function () { if (document.activeElement !== this && typeof this.focus === 'function') this.focus(); }");
+      fits = () =>
+        this.call<{ max: number; length: number; tail: string } | undefined>(
+          page,
+          backendNodeId,
+          `function () {
+            if (typeof this.value !== "string" || typeof this.maxLength !== "number" || this.maxLength <= 0) return undefined;
+            return { max: this.maxLength, length: this.value.length, tail: this.type === "password" ? "" : this.value.slice(-30) };
+          }`,
+        ).catch(() => undefined);
+      if (!clear) wanted += (await fits())?.length ?? 0;
       if (clear) {
         await this.call(
           page,
@@ -387,8 +400,11 @@ export class BrowserDriver {
     } else {
       await page.keyboard.type(text);
     }
+    const held = await fits?.();
     if (options.submit) await page.keyboard.press("Enter");
     await this.settle(page);
+    if (!held || wanted <= held.max || held.length >= wanted) return undefined;
+    return `This field holds at most ${held.max} characters, and ${wanted} were asked of it. It kept ${held.length} and dropped the rest${held.tail ? `. It now ends: "${held.tail}"` : ""}.`;
   }
 
   /** Choose from a drop-down list by the text of the choice. Returns the text chosen. */

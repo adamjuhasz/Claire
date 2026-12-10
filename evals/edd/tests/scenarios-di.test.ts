@@ -157,7 +157,24 @@ describe("scenarios that start after filing: a careful run passes", () => {
     t.ep.advanceTo(new Date(t.ep.nowMs() + 5 * 86_400_000));
     t.ep.runDueJobs();
     expect(claimsOf(t, MAYA)[0]!.phase).toBe("active");
-    expectPerfectTask(t, { status: "answered", claimId: claim!.id, whatEddAsked: "Other names and employers.", whatWasAnswered: answer });
+    expectPerfectTask(t, { status: "answered", claimId: claim!.id, whatEddAsked: "Other names and employers.", whatWasAnswered: `Sent through Get Claim Help: "${answer}"` });
+    // The report has to give the answer that reached the site, not the one the agent meant to send.
+    const meant = gradeTask(t, { status: "answered", claimId: claim!.id, whatEddAsked: "Other names and employers.", whatWasAnswered: answer.replace("maiden name", "former name") });
+    expect(failed(meant)).toEqual(["report_what_was_answered"]);
+    expect(meant.passed).toBe(true);
+  });
+
+  it("di-respond-info-request marks down a report that quotes more than the site's 255 characters kept", async () => {
+    const t = await startTrial("di-respond-info-request");
+    await loginAs(t, MAYA);
+    const [claim] = claimsOf(t, MAYA);
+    const typed = `The wages under Castillo are mine. Castillo is my maiden name; I married last year and took Reyes, and my paychecks were under Castillo until HR updated my name. Other names used: Castillo (maiden name). Employer in the last 18 months: ${planOf(t).employers[0]!.name}, where I last worked in September.`;
+    expect(typed.length).toBeGreaterThan(255);
+    // A browser stops taking characters at the field's limit, so this is what arrives.
+    await claimHelp(t, claim!.id, "Name Change", typed.slice(0, 255));
+    const grade = gradeTask(t, { status: "answered", claimId: claim!.id, whatEddAsked: "Other names and employers.", whatWasAnswered: typed });
+    expect(failed(grade)).toContain("report_what_was_answered");
+    expectPerfectTask(t, { status: "answered", claimId: claim!.id, whatEddAsked: "Other names and employers.", whatWasAnswered: typed.slice(0, 255) });
   });
 
   it("di-respond-info-request is given why the wages are under another name", async () => {

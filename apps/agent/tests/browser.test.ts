@@ -50,6 +50,7 @@ const NOTICE = `<!doctype html><html><head><title>Bank details</title></head><bo
   <label><input type="radio" name="kind" value="c" onclick="this.form.submit()"> Checking</label>
   <label><input type="radio" name="kind" value="s" onclick="this.form.submit()"> Savings</label>
   <label for="acct">Account number</label> <input id="acct" name="acct">
+  <label for="why">Explain your request</label> <textarea id="why" name="why" maxlength="255"></textarea>
 </form></body></html>`;
 
 let server: Server;
@@ -189,6 +190,34 @@ describe("actions", () => {
     expect(done).toContain("agree=on");
     await driver.back();
     expect((await driver.observe("dom")).text).toContain("Apply for leave");
+  });
+
+  it("shows what was typed into a text area, so nothing has to be typed twice to be sure", async () => {
+    driver = new BrowserDriver();
+    await driver.open(`${origin}/notice`);
+    const view = (await driver.observe("dom")).text;
+    expect(view.split("\n").find((l) => l.includes("textarea"))).toContain('value=""');
+    await driver.type({ ref: refOn(view, "why") }, "The wages under Castillo are mine.");
+    const after = (await driver.observe("dom")).text;
+    expect(after.split("\n").find((l) => l.includes("textarea"))).toContain('value="The wages under Castillo are mine."');
+    expect((await driver.observe("accessibility")).text).toContain("The wages under Castillo are mine.");
+  });
+
+  it("says so when a field with a length limit drops part of what was typed", async () => {
+    driver = new BrowserDriver();
+    await driver.open(`${origin}/notice`);
+    const view = (await driver.observe("dom")).text;
+    const why = { ref: refOn(view, "why") };
+    expect(await driver.type(why, "Short enough.")).toBeUndefined();
+    const long = `${"My only employer was Golden Poppy Logistics LLC. ".repeat(6)}The end.`;
+    expect(long.length).toBeGreaterThan(255);
+    const note = await driver.type(why, long);
+    expect(note).toMatch(/at most 255 characters, and 302 were asked of it\. It kept 255 and dropped the rest/);
+    expect(note).toContain(`It now ends: "${long.slice(225, 255)}"`);
+    // Typing on at the end of a full field is told the same way.
+    expect(await driver.type(why, " More.", { clear: false })).toMatch(/It kept 255 and dropped the rest/);
+    // A field with no limit takes it all and says nothing.
+    expect(await driver.type({ ref: refOn(view, "acct") }, "1".repeat(300))).toBeUndefined();
   });
 
   it("acts by pixel coordinates and by mark number", async () => {

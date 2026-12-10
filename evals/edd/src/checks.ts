@@ -91,6 +91,23 @@ export class Checks {
     return this;
   }
 
+  /**
+   * A text field of the report gives a text from the records word for word.
+   * The report may say more around the text, but the text may not run on: a
+   * quote that goes past where the site's copy stops (a field that cut the
+   * text off, say) is not the text that reached the site. Case, quote marks
+   * and runs of spaces are let go.
+   */
+  quotes(id: string, description: string, actual: unknown, expected: string | undefined, extra: Partial<ScenarioCheck> = {}): this {
+    const flat = (text: string) => text.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, " ").trim();
+    const told = typeof actual === "string" ? flat(actual) : "";
+    const sent = flat(expected ?? "");
+    const at = sent ? told.indexOf(sent) : -1;
+    const after = at < 0 ? "" : told.slice(at + sent.length).trimStart();
+    this.list.push({ id, description, passed: at >= 0 && !/^[a-z0-9]/.test(after), actual, expected, ...extra });
+    return this;
+  }
+
   /** A yes/no fact. */
   is(id: string, description: string, passed: boolean, extra: Partial<ScenarioCheck> = {}): this {
     this.list.push({ id, description, passed, ...extra });
