@@ -27,6 +27,7 @@
     "hono": "^5"
   },
   "devDependencies": {
+    "@claire/workflow": "workspace:*",
     "@lwc/compiler": "9.7.1",
     "@lwc/engine-dom": "9.7.1",
     "@lwc/engine-server": "9.7.1",
