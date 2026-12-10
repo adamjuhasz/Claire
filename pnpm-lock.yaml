@@ -130,6 +130,8 @@ importers:
 
   packages/gym-protocol: {}
 
+  packages/workflow: {}
+
 packages:
 
   '@anthropic-ai/sdk@0.129.0':
