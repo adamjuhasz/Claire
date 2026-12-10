@@ -17,7 +17,7 @@ export const MODEL_SETS: Record<string, string[]> = {
   ],
   /** One strong model from each vendor. */
   top: ["openrouter/anthropic/claude-fable-5.2", "openrouter/openai/gpt-6.2-sol", "openrouter/google/gemini-4-carbon"],
-  /** Nine models from seven vendors, strong and cheap ones mixed. */
+  /** Ten models from seven vendors, strong and cheap ones mixed. */
   wide: [
     "openrouter/anthropic/claude-opus-5.5",
     "openrouter/anthropic/claude-sonnet-5.5",
@@ -27,6 +27,7 @@ export const MODEL_SETS: Record<string, string[]> = {
     "openrouter/z-ai/glm-5.3-flash",
     "openrouter/moonshotai/kimi-k3.1-pro",
     "openrouter/google/gemini-4-neon",
+    "openrouter/google/gemini-4-hydrogen",
     "openrouter/meta/muse-spark-1.3",
   ],
   /** Cheap and fast, for checking that an eval is set up right before spending on it. */
