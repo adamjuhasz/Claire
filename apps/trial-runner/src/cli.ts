@@ -5,13 +5,14 @@
  *   pnpm trial  --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5 --view dom
  *   pnpm trial  --scenario journey-pregnancy-leave --model openrouter/anthropic/claude-haiku-5.5
  *   pnpm eval   --scenarios tasks --models default --views dom,screenshot --runs 5
+ *   pnpm eval   --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017
  *   pnpm report --out runs/my-eval
  *   pnpm list
  */
 import { join, resolve } from "node:path";
 import { PAGE_VIEWS, type PageView } from "@claire/agent";
 import { startGym } from "@claire/edd-gym";
-import { GymClient } from "@claire/gym-protocol";
+import { GymClient, type FaultConfig } from "@claire/gym-protocol";
 import { runEval, writeSummary } from "./eval.ts";
 import { MODEL_SETS, resolveModels } from "./models.ts";
 import { renderMarkdown } from "./report.ts";
@@ -35,6 +36,9 @@ function parseArgs(argv: string[]): { command: string; flags: Map<string, string
   return { command, flags };
 }
 
+/** The teacher: a strong model, and not the one under test in most evals. */
+const DEFAULT_TEACHER = "openrouter/google/gemini-4-neon";
+
 const HELP = `Usage:
   trial   Run one scenario once and print how it went.
             --scenario <id>         (default di-pregnancy-standard)
@@ -48,11 +52,16 @@ const HELP = `Usage:
             --views <view,view|all>               (default dom)
             --runs <n>                            (default 3)
             --concurrency <n>                     (default 2)
+            --reliability                         run each scenario 100 times, four at once, unless --runs and
+                                                  --concurrency say otherwise. The report's Reliability section
+                                                  is what this is for.
             --resume                              keep the trials already in --out and run the rest
   report  Write summary.md again from the results in --out.
   list    Show the scenarios, model sets and page views.
 
 Options for trial and eval:
+  --teacher <model|off>  the model that reviews each task's work when a trial is done
+                         (default ${DEFAULT_TEACHER}; "off" for no review)
   --triage-model <model> for a scenario over weeks: the model that sorts free text for the workflow (default: --model)
   --out <dir>            where results go (default runs/<time>)
   --gym <url>            use a gym that is already running, instead of starting one
@@ -61,7 +70,10 @@ Options for trial and eval:
   --max-turns <n>        most rounds of tool calls in one session (default 150)
   --session-minutes <n>  real-time limit of one session (default 30)
   --keep-views <n>       newest page views kept in the model's context (default 3)
-  --no-shots             do not save a picture after each browser action
+  --no-shots             do not save a picture after each browser action. Then there is no video either.
+  --no-video             do not make timelapse.mp4 from the pictures
+  --keep-shots           keep the pictures once the video is made
+  --faults <json>        faults for the gym to inject, e.g. '{"pageSystemErrors":1,"submitSystemErrors":1}'
   --headed               show the browser window
   --show-notice          let the model see the gym's "this is a test copy" notice
 
@@ -113,8 +125,24 @@ async function main(): Promise<void> {
       for (const id of ids) if (!scenarios.some((s) => s.id === id)) throw new Error(`No scenario named "${id}". Run "list" to see them.`);
       return ids;
     };
+    const faults = (): Partial<FaultConfig> | undefined => {
+      const text = flag("faults");
+      if (text === undefined) return undefined;
+      try {
+        const parsed: unknown = JSON.parse(text);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed as Partial<FaultConfig>;
+      } catch {
+        /* said below */
+      }
+      throw new Error(`--faults needs a JSON object, such as '{"pageSystemErrors":1}', not "${text}".`);
+    };
+    const teacher = flag("teacher", DEFAULT_TEACHER)!;
     const trial = {
       triageModel: flags.has("triage-model") ? resolveModels(flag("triage-model")!)[0] : undefined,
+      teacher: teacher === "off" ? undefined : resolveModels(teacher)[0],
+      faults: faults(),
+      video: !flags.has("no-video"),
+      keepShots: flags.has("keep-shots"),
       maxCostUsd: num("max-cost"),
       maxTurns: num("max-turns"),
       sessionTimeoutMs: num("session-minutes") !== undefined ? num("session-minutes")! * 60_000 : undefined,
@@ -128,7 +156,7 @@ async function main(): Promise<void> {
       const [model] = resolveModels(flag("model", "openrouter/anthropic/claude-haiku-5.5")!);
       const [view] = views(flag("view", "dom")!);
       const [scenarioId] = known([flag("scenario", "di-pregnancy-standard")!]);
-      console.log(`${scenarioId} with ${modelName(model!)} (${view}). Results: ${outDir}`);
+      console.log(`${scenarioId} with ${modelName(model!)} (${view})${trial.teacher ? `, teacher ${modelName(trial.teacher)}` : ""}. Results: ${outDir}`);
       const result = await runTrial({ ...trial, gym, scenarioId: scenarioId!, model: model!, view: view!, seed: num("seed"), outDir, onProgress: (line) => console.log(line) });
       console.log(`\n${result.status === "error" ? "COULD NOT RUN" : result.passed ? "PASSED" : "FAILED"}  score ${result.score.toFixed(3)}`);
       if (result.error) console.log(`error: ${result.error}`);
@@ -138,6 +166,20 @@ async function main(): Promise<void> {
       console.log(`${result.mode === "task" ? "one task" : "a process"}: ${result.sessions.length} session(s), ${result.turns} turns, ${result.browserSteps} browser steps, ${result.questions} question(s) to the user`);
       console.log(`tokens: ${result.usage.inputTokens + result.usage.cacheReadTokens + result.usage.cacheWriteTokens} in, ${result.usage.outputTokens} out; cost $${result.usage.costUsd.toFixed(4)}; ${(result.wallMs / 60_000).toFixed(1)} min`);
       for (const s of result.sessions) console.log(`  ${s.n}. ${s.reasons.join("; ")}: ${s.reported ?? `no report (${s.outcome})`}, ${s.turns} turns, $${s.usage.costUsd.toFixed(3)}`);
+      if (result.steps.total) console.log(`browser actions that did not work: ${result.steps.failed} of ${result.steps.total}`);
+      if (result.teacher) {
+        console.log(`\nteacher (${result.teacher.model}, $${result.teacher.costUsd.toFixed(3)}): ${result.teacher.verdict ?? "no review"}`);
+        for (const call of result.teacher.reviews) {
+          if (!call.review) console.log(`  ${call.label}: no review (${call.error})`);
+          else {
+            const r = call.review;
+            console.log(`  ${call.label}: ${r.verdict}. fill ${r.correctFill ? "correct" : "NOT correct"}, ${r.bestForClient ? "best for the person" : "NOT best for the person"}, ${r.complete ? "complete" : "NOT complete"}, report ${r.reportTruthful ? "true" : "NOT true"}`);
+            console.log(`    ${r.summary}`);
+            for (const issue of r.issues) console.log(`    - ${issue.severity} ${issue.kind} at ${issue.where}: ${issue.what}${issue.better ? ` Better: ${issue.better}` : ""}`);
+          }
+        }
+      }
+      if (result.video) console.log(`video: ${join(outDir, result.video)}`);
       process.exitCode = result.status === "graded" && result.passed ? 0 : 1;
       return;
     }
@@ -154,10 +196,12 @@ async function main(): Promise<void> {
               : known(which.split(",").map((s) => s.trim()));
       const models = resolveModels(flag("models", "default")!);
       const viewList = views(flag("views", "dom")!);
-      const runs = num("runs") ?? 3;
+      const reliability = flags.has("reliability");
+      const runs = num("runs") ?? (reliability ? 100 : 3);
+      const concurrency = num("concurrency") ?? (reliability ? 4 : undefined);
       if (flags.has("out") && !flags.has("resume")) console.log("Note: trials already in --out that were scored are kept and not run again.");
-      console.log(`${ids.length} scenario(s) x ${models.length} model(s) x ${viewList.length} view(s) x ${runs} run(s) = ${ids.length * models.length * viewList.length * runs} trials. Results: ${outDir}`);
-      const summary = await runEval({ gym, outDir, scenarios: ids, models, views: viewList, runs, seed: num("seed"), concurrency: num("concurrency"), trial, onProgress: (line) => console.log(line) });
+      console.log(`${ids.length} scenario(s) x ${models.length} model(s) x ${viewList.length} view(s) x ${runs} run(s) = ${ids.length * models.length * viewList.length * runs} trials${trial.teacher ? `, teacher ${modelName(trial.teacher)}` : ", no teacher"}. Results: ${outDir}`);
+      const summary = await runEval({ gym, outDir, scenarios: ids, models, views: viewList, runs, seed: num("seed"), concurrency, trial, onProgress: (line) => console.log(line) });
       console.log(`\n${renderMarkdown(summary)}`);
       return;
     }

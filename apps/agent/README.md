@@ -81,8 +81,10 @@ A model often sends several actions in one turn. When the first one makes the pa
 
 In `stateDir`:
 
-- `trace.jsonl`: one line per session start, browser step (tool, arguments, time taken, error), question to the user, and session end.
+- `trace.jsonl`: one line per session start, browser step (tool, arguments, what the action was aimed at, the page's address, time taken, error), question to the user, and session end. What an action was aimed at is read from the page for the record alone ("radio [Did you work after your disability began?] \"No\""); the model never sees it.
 - `shots/<session>-<step>.png`: the page after each browser step.
+
+`makeTimelapse` (`src/timelapse.ts`) turns those pictures into one plain MP4, a fixed time for each step, with a caption under the page that says which step it is and what was done. `sessionFrames(stateDir)` reads a session's frames from its trace. It needs `ffmpeg` (at `FFMPEG_PATH`, or on the PATH) and says so when there is none.
 - `transcript.json`: the stored conversation, pictures left out.
 
 ## Layout

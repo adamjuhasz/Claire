@@ -22,7 +22,7 @@ export interface EvalOptions {
   seed?: number;
   /** Trials under way at once. Each has its own browser. Default 2. */
   concurrency?: number;
-  trial?: Pick<TrialOptions, "triageModel" | "maxCostUsd" | "maxTurns" | "sessionTimeoutMs" | "keepViews" | "timeZone" | "headless" | "showGymNotice" | "recordShots" | "faults">;
+  trial?: Pick<TrialOptions, "triageModel" | "teacher" | "maxCostUsd" | "maxTurns" | "sessionTimeoutMs" | "keepViews" | "timeZone" | "headless" | "showGymNotice" | "recordShots" | "video" | "keepShots" | "faults">;
   onProgress?: (line: string) => void;
 }
 
@@ -83,7 +83,11 @@ export async function runEval(options: EvalOptions): Promise<Summary> {
   say(`${specs.length} trials planned, ${specs.length - queue.length} already done, ${queue.length} to run`);
   writeFileSync(
     join(options.outDir, "eval.json"),
-    JSON.stringify({ scenarios: options.scenarios, models: options.models.map(modelName), views: options.views, runs: options.runs, seed: options.seed ?? 1, startedAt: new Date().toISOString() }, null, 1),
+    JSON.stringify(
+      { scenarios: options.scenarios, models: options.models.map(modelName), views: options.views, runs: options.runs, seed: options.seed ?? 1, teacher: options.trial?.teacher ? modelName(options.trial.teacher) : null, faults: options.trial?.faults ?? null, startedAt: new Date().toISOString() },
+      null,
+      1,
+    ),
   );
 
   let finished = 0;
@@ -104,7 +108,8 @@ export async function runEval(options: EvalOptions): Promise<Summary> {
       appendFileSync(join(options.outDir, "results.jsonl"), `${JSON.stringify(stored)}\n`);
       finished += 1;
       const mark = result.status === "error" ? "ERROR" : result.passed ? "pass" : "fail";
-      say(`[${finished + done.size}/${specs.length}] ${mark} ${spec.id} score ${result.score.toFixed(2)}, ${result.turns} turns, $${result.usage.costUsd.toFixed(3)}, ${(result.wallMs / 60_000).toFixed(1)} min${result.error ? ` (${result.error.split("\n")[0]})` : ""}`);
+      const teacher = result.teacher ? `, teacher: ${result.teacher.verdict ?? "no review"}` : "";
+      say(`[${finished + done.size}/${specs.length}] ${mark} ${spec.id} score ${result.score.toFixed(2)}${teacher}, ${result.turns} turns, $${result.usage.costUsd.toFixed(3)}, ${(result.wallMs / 60_000).toFixed(1)} min${result.error ? ` (${result.error.split("\n")[0]})` : ""}`);
       writeSummary(options.outDir);
     }
   };

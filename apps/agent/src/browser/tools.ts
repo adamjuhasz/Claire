@@ -15,6 +15,8 @@ export interface BrowserStep {
   /** What the model was told, without the page view. */
   note: string;
   address?: string;
+  /** What the action was aimed at, in a few words: the kind of control and its label. For the run's records; the model never sees it. */
+  target?: string;
 }
 
 export interface BrowserToolsOptions {
@@ -78,6 +80,9 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
     let note = "";
     let ok = true;
     let result: ToolExecutionResult;
+    // Read before the action: a click may leave the page the control was on.
+    const aim = readTarget((args ?? {}) as TargetArgs);
+    const target = aim ? await driver.labelOf(aim) : undefined;
     try {
       const said = await action();
       note = typeof said === "string" ? said : "";
@@ -106,7 +111,7 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
         result = { output: [{ type: "text", text: `${note}\nCall browser_look to see the page as it is now.` }], isError: true };
       }
     }
-    await options.onStep?.({ tool, args, ms: Date.now() - started, ok, note });
+    await options.onStep?.({ tool, args, ms: Date.now() - started, ok, note, address: driver.address(), target });
     return result;
   };
 

@@ -86,21 +86,35 @@ export function isFromEdd(mail: MailPayload): boolean {
   return /edd\.ca\.gov|employment development|state disability insurance|sdi online|myedd/i.test(`${mail.from} ${mail.subject}`);
 }
 
+/** A piece of mail with when it came and a name of its own, wherever it is kept. */
+export interface MailItem {
+  id: string;
+  /** When it was sent, as an ISO 8601 time. */
+  at: string;
+  mail: MailPayload;
+}
+
 /**
- * The newest sign-in code or link among ingested mail, for a session that was
- * told one was sent. Only mail that came at or after `after` counts, and not
- * mail named in `used`, so a code is not handed out twice.
+ * The newest sign-in code or link in a pile of mail, oldest first, for a
+ * session that was told one was sent. Only mail that came at or after `after`
+ * counts, and not mail named in `used`, so a code is not handed out twice.
  */
+export function findVerificationInMail(items: readonly MailItem[], want: { kind: "code" | "link"; after: string; used?: ReadonlySet<string> }): { value: string; mail: MailPayload; at: string; id: string } | undefined {
+  const since = new Date(want.after).getTime();
+  const fresh = items.filter((item) => new Date(item.at).getTime() >= since && !want.used?.has(item.id)).reverse();
+  for (const item of fresh) {
+    const value = want.kind === "code" ? codeIn(item.mail) : isSecurityMail(item.mail) || /confirm|reset|verify/i.test(item.mail.subject) ? linkIn(item.mail) : undefined;
+    if (value) return { value, mail: item.mail, at: item.at, id: item.id };
+  }
+  return undefined;
+}
+
+/** The same among ingested mail events: `used` names event ids. */
 export function findVerification(
   events: StoredEvent[],
   want: { kind: "code" | "link"; after: string; used?: ReadonlySet<string> },
 ): { value: string; mail: MailPayload; at: string; eventId: string } | undefined {
-  const since = new Date(want.after).getTime();
-  const mail = events.filter((event) => event.type === MAIL_RECEIVED && new Date(event.at).getTime() >= since && !want.used?.has(event.id)).reverse();
-  for (const event of mail) {
-    const payload = event.payload as MailPayload;
-    const value = want.kind === "code" ? codeIn(payload) : isSecurityMail(payload) || /confirm|reset|verify/i.test(payload.subject) ? linkIn(payload) : undefined;
-    if (value) return { value, mail: payload, at: event.at, eventId: event.id };
-  }
-  return undefined;
+  const mail = events.filter((event) => event.type === MAIL_RECEIVED).map((event) => ({ id: event.id, at: event.at, mail: event.payload as MailPayload }));
+  const found = findVerificationInMail(mail, want);
+  return found ? { value: found.value, mail: found.mail, at: found.at, eventId: found.id } : undefined;
 }

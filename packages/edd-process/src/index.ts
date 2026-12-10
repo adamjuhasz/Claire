@@ -3,6 +3,7 @@ export { bondingLeave, type BondingInput, type BondingResult } from "./bonding.t
 export {
   codeIn,
   findVerification,
+  findVerificationInMail,
   isFromEdd,
   isReceiptMail,
   isSecurityMail,
@@ -14,6 +15,7 @@ export {
   USER_MESSAGE,
   userMessageEvent,
   type LeaveRequestPayload,
+  type MailItem,
   type MailPayload,
   type UserMessagePayload,
 } from "./events.ts";

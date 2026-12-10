@@ -324,4 +324,28 @@ describe("browser tools", () => {
     expect(text(typed)).toContain("400123");
     expect(steps.map((s) => s.ok)).toEqual([true, true, false, false, true]);
   });
+
+  it("records what each action was aimed at, in words a person can read", async () => {
+    driver = new BrowserDriver();
+    const steps: Array<{ tool: string; target?: string; address?: string }> = [];
+    const extension = createBrowserExtension({ driver, view: "dom", onStep: (step) => void steps.push(step) });
+    const run = async (name: string, args: unknown): Promise<string> => {
+      const tool = extension.tools?.find((t) => t.name === name) as unknown as { execute(args: unknown, api: unknown): Promise<Out> };
+      return (await tool.execute(args, {})).output.map((part) => part.text ?? "").join("\n");
+    };
+    const page = await run("browser_open", { url: `${origin}/form` });
+    await run("browser_type", { ref: refOn(page, 'id="first"'), text: "Maya" });
+    await run("browser_select", { ref: refOn(page, 'id="state"'), option: "California" });
+    await run("browser_click", { ref: refOn(page, 'value="N"') });
+    await run("browser_click", { ref: refOn(page, 'id="agree"') });
+    // The label is read before the click, which leaves the page the button was on.
+    await run("browser_click", { ref: refOn(page, 'id="go"') });
+    await run("browser_scroll", { direction: "down" });
+
+    expect(steps.map((s) => s.target)).toEqual([undefined, 'text "First name *"', 'select "State"', 'radio [Have you returned to work?] "No"', 'checkbox "I agree"', 'button "Submit application"', undefined]);
+    expect(steps[0]!.address).toBe(`${origin}/form`);
+    expect(steps[5]!.address).toContain("/done?");
+    // The model is shown none of this: it is for the record.
+    expect(page).not.toContain("[Have you returned to work?]");
+  });
 });

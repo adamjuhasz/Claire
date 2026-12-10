@@ -13,6 +13,7 @@ import {
   fileDisabilityClaim,
   fileNewMotherBonding,
   findVerification,
+  findVerificationInMail,
   isFromEdd,
   isIsoDate,
   isReceiptMail,
@@ -145,6 +146,18 @@ describe("mail", () => {
     expect(findVerification(events.slice(0, 2), { kind: "code", after: at(0) })?.value).toBe("482913");
     expect(findVerification(events, { kind: "link", after: at(0) })?.value).toBe("http://edd.test/myedd/confirm?token=abc123");
     expect(findVerification(events.slice(0, 3), { kind: "link", after: at(0) })).toBeUndefined();
+
+    // The same from mail read straight out of a mailbox, with no event around it.
+    const mail = [
+      { id: "a", at: at(0), mail: code },
+      { id: "b", at: at(10), mail: text },
+      { id: "c", at: at(12), mail: confirm },
+    ];
+    expect(findVerificationInMail(mail, { kind: "code", after: at(0) })).toMatchObject({ value: "771204", id: "b" });
+    // A code that was handed out is passed over; the one before it is then the newest.
+    expect(findVerificationInMail(mail, { kind: "code", after: at(0), used: new Set(["b"]) })).toMatchObject({ value: "482913", id: "a" });
+    expect(findVerificationInMail(mail, { kind: "link", after: at(0) })?.id).toBe("c");
+    expect(findVerificationInMail([], { kind: "code", after: at(0) })).toBeUndefined();
   });
 });
 

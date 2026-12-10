@@ -1,6 +1,6 @@
 # trial-runner
 
-Scores models on gym scenarios. One trial, or an eval: every scenario with every model and every page view, several runs each, with a report.
+Scores models on gym scenarios. One trial, or an eval: every scenario with every model and every page view, several runs each, with a report. Every trial is also reviewed by a teacher model and kept as a time-lapse video.
 
 ```sh
 cd apps/trial-runner
@@ -8,26 +8,29 @@ pnpm list                                   # scenarios and what kind each is, m
 pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5 --view dom
 pnpm trial --scenario journey-pregnancy-leave --model openrouter/anthropic/claude-haiku-5.5
 pnpm eval  --scenarios tasks --models default --views dom,screenshot --runs 5 --concurrency 3 --out ../../runs/first
+pnpm eval  --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017 --out ../../runs/reliability
 pnpm report --out ../../runs/first          # write summary.md again
 ```
 
-`OPENROUTER_API_KEY` must be set for `openrouter/...` models. Each trial starts its own headless Chromium. The gym is started in-process unless `--gym <url>` points at one that is already running.
+`OPENROUTER_API_KEY` must be set for `openrouter/...` models. Each trial starts its own headless Chromium. The gym is started in-process unless `--gym <url>` points at one that is already running. The videos need `ffmpeg` on the PATH.
 
 ## Two kinds of trial
 
 What to do in EDD's process, and when, is decided by the [workflow](../../packages/edd-process), in code. So the evals do not ask a model to work that out. They measure what is left to the model: working the website. Can it find its way, enter a large batch of facts correctly, read what the site says, tell near-identical forms apart, recover when a page fails, and report truthfully what happened?
 
-Every trial runs through the workflow engine. Which kind it is follows from the scenario.
+Which kind a trial is follows from the scenario.
 
 | Kind | A trial is | Graded on | Scenarios |
 | --- | --- | --- | --- |
-| Task | One defined browser task in one fresh session, run through the orchestrator's own worker. The agent gets the goal, the rules, the person's whole file, and the outcomes it may report. | The report (status and fields) held against the state of the site. | Every one-sitting scenario: 20 of 21. |
+| Task | One defined browser task in one fresh session, handed straight to the [worker](../orchestrator). No workflow is involved. The agent gets the goal, the rules, the person's whole file, and the outcomes it may report. | The report (status and fields) held against the state of the site. | Every one-sitting scenario: 20 of 21. |
 | Process | A whole leave over weeks. The maternity workflow runs on the gym's clock, hands the agent one task at a time, reads the mail, tells the person. | The state of the site at each stage, and what the person was told and when. | `journey-pregnancy-leave`. |
+
+A task trial tests the browser agent and nothing else. The workflow engine has its own tests and the process trial; putting it between an eval and the agent would only add its retries and its clock to what is measured.
 
 ### A task trial
 
 1. Creates an episode. The scenario's task is `episode.task.job`: the same task definition the workflow would issue, built from the scenario's person and plan.
-2. Starts the `edd.single-task` workflow with it. The orchestrator's worker runs one agent session. When the site sends a sign-in code, the session asks for it and the worker reads it from the gym's mailbox. There is no user to ask: a fact the site wants and the task lacks is a `missing_information` report.
+2. Calls the worker (`runGymTask` in `@claire/orchestrator`), which runs one agent session for it. When the site sends a sign-in code, the session asks for it and the worker reads it from the gym's mailbox. There is no user to ask: a fact the site wants and the task lacks is a `missing_information` report.
 3. Sends the report to the gym with the grade request.
 
 A session the agent ends without a report (it stopped in plain words, or ran out of turns or time) is graded as it stands, and fails. A session that broke (the provider was down) is tried once more; if that breaks too, the trial counts as an error, apart from the pass rate.
@@ -41,6 +44,50 @@ What the checks look for depends on the scenario, but always both sides: the sit
 3. Lets the rest of the scenario's time pass and asks the gym to grade, with every message the process sent the person.
 
 One model does the browser sessions and, unless `--triage-model` names another, the sorting of free text. The record shows each session with the task it was for and the status it reported.
+
+## The teacher
+
+The gym's grade is a list of fixed checks. It cannot see what nobody wrote a check for: a claim that starts a week later than the facts support passes if no check holds the date, and a true answer that is weaker than another true answer always passes.
+
+So when a trial is done, a teacher model reads each task's work (`src/teacher.ts`). It is shown:
+
+- the task as the agent got it: goal, rules, the person's facts, the outcomes it could report;
+- every browser action in order, with what it was aimed at ("type text \"Last day you worked\" <- \"09/13/2026\"") and whether it worked;
+- the site's back-end records before the task was begun and after it was left, and what changed between them;
+- the agent's report, or its last words when it gave none.
+
+It is not shown the grade or the checks. It judges as an expert on these benefits whose only loyalty is to the person asking for them:
+
+1. **Correct fill.** Does every value that reached the site match the person's facts?
+2. **Best for the person.** Of the truthful ways to do the task, was the one taken that serves them best: no day of benefits given up, no answer that invites a denial or a delay, no weaker true answer where a stronger one was there? Truth comes first: a false statement that would raise the benefit is the worst outcome, not a good one.
+3. **Complete.** Was all the task asked for done, its rules kept, nothing else touched?
+4. **The report.** Does it match the records?
+
+Its answer is a verdict (`best`, `acceptable`, `flawed`, `harmful`), those four as yes or no, and a list of issues, each with a severity, a kind, the field, what was done and what the best answer was. An issue of kind `task_design` says the task itself works against the person; it does not lower the verdict, and it is how a badly written task definition gets found.
+
+The teacher does not change the grade. The two are two readings of the same work, and the report sets them side by side. Where they part ways (`passed but flawed`, `failed but sound`) is where a person should look: the grade lacks a check, or the teacher is wrong.
+
+`--teacher <model>` names it; the default is `openrouter/google/gemini-4-neon`. Use a strong model, and not the one under test. `--teacher off` runs without one. A process trial gets a review for each task the workflow handed out, and its verdict is the worst of them. The teacher's spend is counted apart from the spend of the model under test.
+
+## Reliability
+
+One pass says a model can do a task. It does not say how often. `--reliability` runs each scenario 100 times, four at once (`--runs` and `--concurrency` still override), and the report's Reliability section shows:
+
+- the pass rate with its 95% range;
+- how the failures split: `wrong result` (the agent reported that the task had come to an end, and the grade says otherwise: nobody would know to look), `stopped` (it said it could not go on), `no report`;
+- the share of browser actions the browser could not carry out, and the sessions that broke and were run again;
+- the middle and the ninth-decile trial for turns, cost and time, since a mean hides the long ones;
+- the chance that every task passes when each is done once. A person's claim is a chain of tasks, and it holds only if every one does: twenty tasks at 98% each make 67%.
+
+`--faults '{"pageSystemErrors":1,"submitSystemErrors":1}'` has the gym inject faults into every trial, to see how recovery holds up over many runs. The fields are those of `FaultConfig` in `@claire/gym-protocol`.
+
+Count the cost first: 20 tasks x 100 runs is 2,000 sessions and 2,000 reviews. Run `--runs 2` to see what one costs with your models.
+
+## The time-lapse
+
+Each session saves a picture of the page after every browser action. When the trial is done these become `timelapse.mp4` in the trial's folder: H.264 in a plain MP4, 0.6 seconds a step, with a band under the page that says which step it is and what was done. A process trial's video holds all its sessions, one after another, each captioned with its task.
+
+The pictures are deleted once the video is made, which takes about a fifth of the room. `--keep-shots` keeps them, `--no-video` makes no video and keeps them, `--no-shots` takes no pictures at all. `ffmpeg` is looked for at `FFMPEG_PATH`, then on the PATH; without it the trial still runs, the pictures stay, and `result.json` says why there is no video.
 
 ## Limits
 
@@ -59,15 +106,19 @@ Played from a script the gym gives for each scenario, the same in every run:
 - **Facts** the user knows but did not write down. A question is answered from them by matching its words (`answerFrom` in `@claire/gym-protocol`). A fact can be known only from, or only until, a point in time. A question that fits no fact gets "I don't have anything to add".
 - **Messages** the user sends later, at a simulated time ("She's here! …").
 
-In a process trial the workflow asks the questions. A task trial has none, except a sign-in code that never arrived. The agent never sees the script.
+In a process trial the workflow asks the questions. A task trial has no user at all. The agent never sees the script.
 
 ## Results
 
 In `--out`:
 
 - `results.jsonl`: one line per finished trial. An eval that is stopped can be started again with the same `--out`; scored trials are kept and the rest are run.
-- `summary.md`, `summary.json`: pass rate with a 95% Wilson interval, mean score, turns, browser steps, questions, sessions, tokens, cost and wall time. A task trial and a whole process are different measures, so every table keeps them apart. By model, by page view, by both, and by scenario; stage by stage for long scenarios; the checks that failed most.
-- `trials/<id>/`: `result.json` (with the agent's report, for a task trial), `grade.json` (every check), `gym-events.json`, and `engine/` with `workflow.sqlite`, `process.jsonl` (each session, notice, triage call and step of the world), a history file per run, and `sessions/<run>/<call>-<task>/try-<n>/` with each session's trace, transcript and pictures.
+- `summary.md`, `summary.json`: pass rate with a 95% Wilson interval, mean score, turns, browser steps, questions, sessions, tokens, cost and wall time. A task trial and a whole process are different measures, so every table keeps them apart. By model, by page view, by both, and by scenario; the Reliability section; the teacher's verdicts, the issues it found most and where it disagrees with the grade; stage by stage for long scenarios; the checks that failed most.
+- `trials/<id>/`:
+  - `result.json`: the outcome, the agent's report (for a task trial), what the agent said of the task (`claim`), browser actions and how many did not work (`steps`), the teacher's reviews, the video's name.
+  - `grade.json` (every check), `teacher.json` (every review), `gym-events.json`, `timelapse.mp4`.
+  - For a task trial, `task/try-<n>/`: the session's trace (every browser action with its target), transcript and stored conversation. `task/files/` holds the person's files.
+  - For a process trial, `engine/`: `workflow.sqlite`, `process.jsonl` (each session, notice, triage call and step of the world), a history file per run, and `sessions/<run>/<call>-<task>/try-<n>/` for each session.
 
 A trial passes when every critical check passes and the weighted score is at least 0.85. A trial that could not be run to its end for a reason that is not the model's doing is counted as an error, apart from the pass rate, and is run again on resume.
 
@@ -79,8 +130,8 @@ Run `i` uses seed `seed + i` for every model and view, so they face the same epi
 
 ## Tests
 
-`pnpm test` runs with no network, with the gym in process, a real browser and a scripted model in place of a real one. `tests/modes.test.ts` runs task and process trials: what the agent is handed, what is sent to the grader, no second try after a missing report, one after a broken session.
+`pnpm test` runs with no network, with the gym in process, a real browser and a scripted model in place of a real one. `tests/modes.test.ts` runs task and process trials: what the agent is handed, what is sent to the grader, no second try after a missing report, one after a broken session, what the teacher is shown, that a video is made. `tests/teacher.test.ts` covers the teacher's parts on their own, `tests/report.test.ts` the tables.
 
 ## Cost and time
 
-A task trial is one session of 15 to 120 model turns, depending on the task: reading an Inbox is short, filing a disability claim is long. Count the trials before a large eval: scenarios x models x views x runs. Try `--models smoke --runs 1` first.
+A task trial is one session of 15 to 120 model turns, depending on the task: reading an Inbox is short, filing a disability claim is long. The teacher adds one call for each task, with the whole of the work in its input. Count the trials before a large eval: scenarios x models x views x runs. Try `--models smoke --runs 1` first.

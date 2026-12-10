@@ -1,16 +1,20 @@
 /**
- * The `browser.task` activity: one browser session per try, for one task.
+ * The worker: one browser session for one task.
  *
- * The workflow hands over a task. This starts a fresh agent session for it,
+ * Whoever has a task hands it over. This starts a fresh agent session for it,
  * with its own folder, so no session sees another's conversation: what a
- * later task needs from an earlier one, the workflow puts in the task. The
- * session ends with a report in the task's format, or the activity fails and
- * the engine decides about another try.
+ * later task needs from an earlier one is put in the task. The session ends
+ * with a report in the task's format, or without one.
+ *
+ * Two callers use it. A workflow runs it as the `browser.task` activity, and
+ * the engine decides about another try when it fails. An eval of one task
+ * calls `runTaskSession` itself, with no engine in between.
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runSession, taskMessage, type AgentModel, type BrowserOptions, type PageView, type SessionEvent, type SessionOptions, type SessionResult, type VerificationAnswer, type VerificationRequest } from "@claire/agent";
-import { findVerification, MAIL_RECEIVED, type TaskReport, type TaskRequest } from "@claire/edd-process";
+import type { BrowserTask } from "@claire/browser-task";
+import { findVerification, findVerificationInMail, MAIL_RECEIVED, type MailItem, type TaskReport, type TaskRequest } from "@claire/edd-process";
 import { NonRetryableError, type ActivityContext } from "@claire/workflow";
 
 export interface SessionRecord {
@@ -27,9 +31,35 @@ export interface SessionRecord {
   result: SessionResult;
 }
 
-export interface WorkerOptions {
+/** Which session this is: the task and the try. */
+export interface SessionStart {
+  runId: string;
+  subject: string;
+  label: string;
+  kind: string;
+  attempt: number;
+  dir: string;
+}
+
+/** How a session is run, whoever asks for it. */
+export interface SessionSettings {
   model: AgentModel;
   view: PageView;
+  timeZone?: string;
+  maxTurns?: number;
+  /** Real time one session may take. Default 30 minutes. */
+  timeoutMs?: number;
+  keepViews?: number;
+  recordShots?: boolean;
+  models?: SessionOptions["models"];
+  /** Called before a session begins. The session waits for it. */
+  onSessionStart?: (start: SessionStart) => unknown;
+  /** Called when a session has ended, however it ended. What follows the session waits for it. */
+  onSession?: (record: SessionRecord) => unknown;
+  onEvent?: (event: SessionEvent, where: { runId: string; label: string; attempt: number }) => void;
+}
+
+export interface WorkerOptions extends SessionSettings {
   /** Folder for session state. Each call of a task gets a sub-folder, each try one below that. */
   stateRoot: string;
   /** Browser settings for one person: cookies, where their files are. */
@@ -40,23 +70,31 @@ export interface WorkerOptions {
   codeWaitMs?: number;
   /** How long the person has to send the code, by the engine's clock. Default 10 minutes. */
   askPersonMs?: number;
-  timeZone?: string;
-  maxTurns?: number;
-  /** Real time one session may take. Default 30 minutes. */
-  timeoutMs?: number;
-  keepViews?: number;
-  recordShots?: boolean;
   /**
    * What to do when the agent itself ends a session with no report (it
    * stopped in plain words, or ran out of turns or time). By default the
    * engine tries the task again, as it does after a technical fault. Set this
-   * to count it as the task's final result: for measuring an agent, where a
-   * second try would hide the first one's failure.
+   * to count it as the task's final result.
    */
   noReportIsFinal?: boolean;
-  models?: SessionOptions["models"];
-  onSession?: (record: SessionRecord) => void;
-  onEvent?: (event: SessionEvent, where: { runId: string; label: string; attempt: number }) => void;
+}
+
+export interface TaskSessionOptions extends SessionSettings {
+  task: BrowserTask;
+  /** The task's short name, for folders and records. */
+  label: string;
+  /** The session's own folder. A folder that holds a session cut off half way goes on with that session. */
+  dir: string;
+  runId: string;
+  subject: string;
+  attempt: number;
+  /** A session for this task ran before, so the site may hold work begun. */
+  earlierTry?: boolean;
+  /** The clock the session goes by. */
+  now: () => Date | Promise<Date>;
+  browser?: BrowserOptions;
+  /** Fetches a sign-in code or link, given when the session began. */
+  verification: (since: Date) => (request: VerificationRequest) => Promise<VerificationAnswer>;
 }
 
 /** Written into a try's folder when its session has ended, however it ended. */
@@ -100,41 +138,89 @@ export function verificationFromMail(actx: ActivityContext, options: { since: Da
   };
 }
 
-export function browserTaskActivity(options: WorkerOptions): (input: TaskRequest, actx: ActivityContext) => Promise<TaskReport> {
+/**
+ * The same from a mailbox read directly, with no engine and no person to
+ * ask: when no mail comes in time, the session is told so.
+ */
+export function verificationFromMailbox(options: { since: Date; mail: () => Promise<MailItem[]>; waitMs?: number; pollMs?: number }) {
+  const used = new Set<string>();
+  const after = options.since.toISOString();
+  return async (request: VerificationRequest): Promise<VerificationAnswer> => {
+    const deadline = Date.now() + (options.waitMs ?? 20_000);
+    for (;;) {
+      const found = findVerificationInMail(await options.mail(), { kind: request.kind, after, used });
+      if (found) {
+        used.add(found.id);
+        const by = found.mail.channel === "sms" ? "text message" : found.mail.channel === "postal" ? "post" : "email";
+        return { value: found.value, note: `It came by ${by} from ${found.mail.from}.` };
+      }
+      if (Date.now() >= deadline) return { note: "Nothing has arrived in the person's mail, and the person cannot be asked." };
+      await pause(options.pollMs ?? 1_000);
+    }
+  };
+}
+
+/** Run one session for a task and say how it ended. It does not throw when the session fails: the record says so. */
+export async function runTaskSession(options: TaskSessionOptions): Promise<SessionRecord> {
   const timeZone = options.timeZone ?? "America/Los_Angeles";
+  const { task, label, dir } = options;
+  mkdirSync(dir, { recursive: true });
+  const where = { runId: options.runId, label, attempt: options.attempt };
+  await options.onSessionStart?.({ ...where, subject: options.subject, kind: task.kind, dir });
+  const startedAt = new Date(await options.now());
+  const result = await runSession({
+    stateDir: dir,
+    sessionId: "task",
+    input: taskMessage({ task, now: startedAt, timeZone, earlierTry: options.earlierTry ?? false }),
+    task,
+    verification: options.verification(startedAt),
+    model: options.model,
+    view: options.view,
+    browser: options.browser,
+    now: options.now,
+    timeZone,
+    maxTurns: options.maxTurns,
+    timeoutMs: options.timeoutMs,
+    keepViews: options.keepViews,
+    recordShots: options.recordShots,
+    models: options.models,
+    onEvent: (event) => options.onEvent?.(event, where),
+  });
+  const endedAt = new Date(await options.now()).toISOString();
+  writeFileSync(join(dir, ENDED), JSON.stringify({ endedAt, outcome: result.outcome, reported: result.taskOutcome?.status }, null, 1));
+  const record: SessionRecord = { runId: options.runId, subject: options.subject, label, kind: task.kind, attempt: options.attempt, dir, startedAt: startedAt.toISOString(), endedAt, result };
+  await options.onSession?.(record);
+  return record;
+}
+
+/** Why a session that ended without a report has none. */
+export function noReportReason(result: SessionResult): string {
+  return result.error ?? `The session ended (${result.outcome}) without a report.${result.message ? ` Its last words: ${result.message.slice(0, 300)}` : ""}`;
+}
+
+/** The `browser.task` activity: one session per try. It fails when a session ends without a report, and the engine decides about another try. */
+export function browserTaskActivity(options: WorkerOptions): (input: TaskRequest, actx: ActivityContext) => Promise<TaskReport> {
   return async ({ task, label }, actx) => {
     // The call id is the same after a restart of this process, so a session that was cut off is picked up, not begun again.
     const call = join(options.stateRoot, safe(actx.runId), `${safe(actx.callId)}-${safe(label)}`);
     let dir = join(call, `try-${actx.attempt}`);
     // A try that ran to its end is settled. When an operator has the step run again, the engine counts from one once more: that try gets a folder of its own.
     for (let n = 2; existsSync(join(dir, ENDED)); n++) dir = join(call, `try-${actx.attempt}-${n}`);
-    const earlierTry = actx.attempt > 1 || existsSync(join(call, "try-1", ENDED));
-    mkdirSync(dir, { recursive: true });
-    const startedAt = await actx.now();
-    const where = { runId: actx.runId, label, attempt: actx.attempt };
-    const result = await runSession({
-      stateDir: dir,
-      sessionId: "task",
-      input: taskMessage({ task, now: startedAt, timeZone, earlierTry }),
+    const { result } = await runTaskSession({
+      ...options,
       task,
-      verification: verificationFromMail(actx, { since: startedAt, syncMail: options.syncMail, waitMs: options.codeWaitMs, askPersonMs: options.askPersonMs }),
-      model: options.model,
-      view: options.view,
-      browser: await options.browser?.(actx.subject),
+      label,
+      dir,
+      runId: actx.runId,
+      subject: actx.subject,
+      attempt: actx.attempt,
+      earlierTry: actx.attempt > 1 || existsSync(join(call, "try-1", ENDED)),
       now: () => actx.now(),
-      timeZone,
-      maxTurns: options.maxTurns,
-      timeoutMs: options.timeoutMs,
-      keepViews: options.keepViews,
-      recordShots: options.recordShots,
-      models: options.models,
-      onEvent: (event) => options.onEvent?.(event, where),
+      browser: await options.browser?.(actx.subject),
+      verification: (since) => verificationFromMail(actx, { since, syncMail: options.syncMail, waitMs: options.codeWaitMs, askPersonMs: options.askPersonMs }),
     });
-    const endedAt = (await actx.now()).toISOString();
-    writeFileSync(join(dir, ENDED), JSON.stringify({ endedAt, outcome: result.outcome, reported: result.taskOutcome?.status }, null, 1));
-    options.onSession?.({ runId: actx.runId, subject: actx.subject, label, kind: task.kind, attempt: actx.attempt, dir, startedAt: startedAt.toISOString(), endedAt, result });
     if (result.taskOutcome) return { outcome: result.taskOutcome, sessions: actx.attempt, costUsd: result.usage.costUsd };
-    const why = result.error ?? `The session ended (${result.outcome}) without a report.${result.message ? ` Its last words: ${result.message.slice(0, 300)}` : ""}`;
+    const why = noReportReason(result);
     if (options.noReportIsFinal && result.outcome !== "failed") throw new NonRetryableError(why);
     throw new Error(why);
   };

@@ -658,6 +658,67 @@ export class BrowserDriver {
     return { text: `${header.join("\n")}\n\nNumbered controls in the picture:\n${legend || "(none)"}`, image };
   }
 
+  /** The address of the active tab, for the run's own records. */
+  address(): string | undefined {
+    if (!this.browser) return undefined;
+    try {
+      return this.pages[this.active]?.url();
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * A few words on what an action is aimed at: the kind of control, the
+   * question it belongs to, its label. For the run's own records, so a person
+   * reading them does not have to guess what `e42` was. Never fails.
+   */
+  async labelOf(target: Target): Promise<string | undefined> {
+    if (!this.browser) return undefined;
+    const page = this.pages[this.active];
+    if (!page) return undefined;
+    try {
+      const backendNodeId = "ref" in target ? this.backendId(target.ref) : await this.nodeAt(page, target.x, target.y);
+      const label = await this.call<string>(
+        page,
+        backendNodeId,
+        `function () {
+          const clean = (s) => String(s == null ? "" : s).replace(/\\s+/g, " ").trim();
+          const el = this.nodeType === 1 ? this : this.parentElement;
+          if (!el) return "";
+          const tag = el.tagName.toLowerCase();
+          const type = clean(el.getAttribute("type")).toLowerCase();
+          let name = clean(el.getAttribute("aria-label"));
+          const by = el.getAttribute("aria-labelledby");
+          if (!name && by) name = clean(by.split(/\\s+/).map((id) => { const n = document.getElementById(id); return n ? n.innerText : ""; }).join(" "));
+          if (!name && el.labels && el.labels.length) name = clean(el.labels[0].innerText);
+          const field = tag === "input" || tag === "textarea" || tag === "select";
+          const pressed = tag === "input" && (type === "submit" || type === "button" || type === "image" || type === "reset");
+          if (!name && pressed) name = clean(el.value || el.getAttribute("alt") || el.getAttribute("title"));
+          if (!name && field) name = clean(el.getAttribute("placeholder") || el.getAttribute("name") || el.id);
+          if (!name && !field) name = clean(el.innerText || el.getAttribute("title") || el.getAttribute("alt"));
+          // A choice says little without its question: the legend of its set, or the name of its group.
+          let group = "";
+          if (type === "radio" || type === "checkbox") {
+            const set = el.closest("fieldset, [role=radiogroup], [role=group]");
+            if (set) {
+              const legend = set.tagName === "FIELDSET" ? set.querySelector("legend") : null;
+              const named = set.getAttribute("aria-labelledby");
+              if (legend) group = clean(legend.innerText);
+              else if (named) group = clean(named.split(/\\s+/).map((id) => { const n = document.getElementById(id); return n ? n.innerText : ""; }).join(" "));
+              else group = clean(set.getAttribute("aria-label"));
+            }
+          }
+          const kind = tag === "input" ? (type || "text") : tag === "a" ? "link" : tag;
+          return (kind + (group ? " [" + group.slice(0, 90) + "]" : "") + (name ? ' "' + name.slice(0, 90) + '"' : "")).trim();
+        }`,
+      );
+      return label || undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   /** A plain picture of the active tab, for the run's own records. */
   async record(path: string): Promise<void> {
     if (!this.browser) return;

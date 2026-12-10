@@ -4,3 +4,4 @@ export { firstMessage, taskMessage, wakeMessage, type TaskBrief, type TaskMessag
 export { defaultModels, exportTranscript, runSession, trimOldViews, type AgentModel, type SessionEvent, type SessionOptions, type SessionResult, type UsageTotals } from "./session.ts";
 export { formatTime, parseCheckBack, type VerificationAnswer, type VerificationRequest } from "./tools/control.ts";
 export { modelName, parseModel } from "./model.ts";
+export { describeStep, findFfmpeg, makeTimelapse, sessionFrames, type TimelapseFrame, type TimelapseOptions, type TimelapseResult } from "./timelapse.ts";

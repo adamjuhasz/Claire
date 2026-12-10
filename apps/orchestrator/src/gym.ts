@@ -1,22 +1,22 @@
 /**
- * Run a gym episode through the workflows: a whole leave process, or one
- * browser task.
+ * Run a gym episode: a whole leave process through the workflows, or one
+ * browser task handed straight to the worker.
  *
- * The gym is the world: its clock is the engine's clock, its mailbox is the
- * person's mail, and its scripted user answers what the process asks. The
- * browser works the gym's site. Everything the process tells the person is
- * kept, with the simulated time, for the gym to grade.
+ * The gym is the world: its clock is the clock, its mailbox is the person's
+ * mail, and its scripted user answers what a process asks. The browser works
+ * the gym's site. Everything a process tells the person is kept, with the
+ * simulated time, for the gym to grade.
  */
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AgentModel, PageView, SessionOptions } from "@claire/agent";
+import { describeStep, type AgentModel, type PageView, type SessionOptions } from "@claire/agent";
 import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
-import { LEAVE_REQUESTED, mailEvent, personPort, TASK_REQUESTED, type LeaveRequestPayload, type SingleTaskInput, type TaskReport } from "@claire/edd-process";
+import { LEAVE_REQUESTED, mailEvent, personPort, type LeaveRequestPayload, type MailItem, type MailPayload } from "@claire/edd-process";
 import { enterCookies, fetchDocuments, GYM_NOTICE_SELECTOR, playEpisode, type AgentMessage, type Episode, type GymClient, type PlayResult } from "@claire/gym-protocol";
 import type { HumanRequest, RunInfo, WorkflowEngine } from "@claire/workflow";
 import { createOrchestrator, describeEvent, type SentNotice } from "./orchestrator.ts";
 import type { TriageCall } from "./triage.ts";
-import type { SessionRecord } from "./worker.ts";
+import { noReportReason, runTaskSession, verificationFromMailbox, type SessionRecord, type SessionStart } from "./worker.ts";
 
 /** Write the files the person has on hand into a folder, for the browser's upload tool. */
 export async function saveDocuments(episode: Episode, dir: string): Promise<void> {
@@ -37,7 +37,7 @@ export function intakeFrom(episode: Episode, kind: LeaveRequestPayload["kind"], 
 interface GymHostOptions {
   gym: GymClient;
   episode: Episode;
-  /** Folder for the engine's store, the sessions and the records of the run. */
+  /** Folder for the sessions and the records of the run, and for a process the engine's store. */
   outDir: string;
   model: AgentModel;
   view: PageView;
@@ -54,6 +54,10 @@ interface GymHostOptions {
   /** Start no more browser sessions once the run has spent this much. */
   maxCostUsd?: number;
   models?: SessionOptions["models"];
+  /** Called before each browser session begins. The session waits for it. */
+  onSessionStart?: (start: SessionStart) => unknown;
+  /** Called when a browser session has ended. The world stands still until it returns. */
+  onSessionEnd?: (record: SessionRecord) => unknown;
   onProgress?: (line: string) => void;
 }
 
@@ -77,11 +81,13 @@ export interface GymProcessResult {
   costCapHit: boolean;
 }
 
-export interface GymTaskOptions extends GymHostOptions {
+export interface GymTaskOptions extends Omit<GymHostOptions, "triageModel"> {
   /** The task to run. Default: the scenario's own defined task. */
   task?: BrowserTask;
-  /** How long the task may take, in simulated milliseconds. Default four hours. */
-  withinMs?: number;
+  /** Sessions to run after one that broke. Default 1. */
+  retriesWhenBroken?: number;
+  /** How long to look for a sign-in code in the mailbox, in real milliseconds. Default 20 s. */
+  codeWaitMs?: number;
 }
 
 export interface GymTaskResult {
@@ -93,8 +99,6 @@ export interface GymTaskResult {
   /** True when the last session broke (the model could not be reached, a fault in the host), so the missing report is not the agent's doing. */
   broke: boolean;
   sessions: SessionRecord[];
-  play: PlayResult;
-  run?: RunInfo;
   costUsd: number;
   costCapHit: boolean;
 }
@@ -102,7 +106,7 @@ export interface GymTaskResult {
 const PERSON = "person";
 
 /** The engine set up for one episode: the gym's clock, the gym's mailbox, the browser on the gym's site. */
-async function host(options: GymHostOptions, worker: { noReportIsFinal?: boolean } = {}) {
+async function host(options: GymHostOptions) {
   const { gym, episode } = options;
   const id = episode.id;
   const say = options.onProgress ?? (() => undefined);
@@ -137,17 +141,18 @@ async function host(options: GymHostOptions, worker: { noReportIsFinal?: boolean
       timeoutMs: options.sessionTimeoutMs,
       keepViews: options.keepViews,
       recordShots: options.recordShots,
-      noReportIsFinal: worker.noReportIsFinal,
       models: options.models,
-      onSession: (session) => {
+      onSessionStart: options.onSessionStart,
+      onSession: async (session) => {
         sessions.push(session);
         spend.usd += session.result.usage.costUsd;
         record("session", session);
         say(`  ${session.label}: ${session.result.taskOutcome?.status ?? `no report (${session.result.outcome})`}, ${session.result.turns} turns, $${session.result.usage.costUsd.toFixed(3)}`);
         if (options.maxCostUsd !== undefined && spend.usd >= options.maxCostUsd) spend.capHit = true;
+        await options.onSessionEnd?.(session);
       },
       onEvent: (event, where) => {
-        if (event.type === "browser.step") say(`    ${where.label} #${event.n} ${event.tool} ${JSON.stringify(event.args).slice(0, 120)}${event.ok ? "" : "  -> error"}`);
+        if (event.type === "browser.step") say(`    ${where.label} #${event.n} ${describeStep(event).slice(0, 200)}`);
       },
     },
     triage: {
@@ -214,36 +219,67 @@ export async function runGymProcess(options: GymProcessOptions): Promise<GymProc
 }
 
 /**
- * Run one browser task in the episode, the way a workflow runs it: one fresh
- * session, sign-in codes from the mailbox, a report at the end. A session
- * that breaks is tried once more; one that the agent ends without a report is
- * the result.
+ * Run one browser task in the episode, by the worker alone: a fresh session,
+ * sign-in codes read from the gym's mailbox, a report at the end. No workflow
+ * is involved, so what is measured is the agent on the site and nothing else.
+ *
+ * A session that breaks (the model could not be reached, a fault in the
+ * host) is tried once more. One that the agent ends without a report is the
+ * result: a second try would hide the first one's failure.
  */
 export async function runGymTask(options: GymTaskOptions): Promise<GymTaskResult> {
-  const { episode } = options;
+  const { gym, episode } = options;
+  const id = episode.id;
   const task = options.task ?? episode.task.job;
   if (!task) throw new Error(`scenario ${episode.scenarioId} has no defined task`);
-  const { engine, sessions, spend, play, writeHistories } = await host(options, { noReportIsFinal: true });
-  try {
-    const request: SingleTaskInput = { task, label: task.kind, retries: 1, backoffMs: 60_000 };
-    await engine.ingest({ id: `task:${episode.id}`, type: TASK_REQUESTED, subject: PERSON, payload: request, at: episode.now });
-    const played = await play(new Date(new Date(episode.now).getTime() + (options.withinMs ?? 4 * 60 * 60_000)).toISOString());
-    const runs = engine.runs({ subject: PERSON });
-    writeHistories(runs);
-    const run = runs[0];
-    const report = run?.status === "completed" ? (run.result as TaskReport) : undefined;
-    return {
+  const say = options.onProgress ?? (() => undefined);
+  mkdirSync(options.outDir, { recursive: true });
+  const filesDir = join(options.outDir, "files");
+  await saveDocuments(episode, filesDir);
+  const cookies = await enterCookies(episode);
+  const now = async (): Promise<Date> => new Date((await gym.getEpisode(id)).now);
+  // The gym's mailbox is the person's mail, read as it stands each time a session asks for a code.
+  const mail = async (): Promise<MailItem[]> => (await gym.mail(id)).map((message) => ({ id: message.id, at: message.sentAt, mail: mailEvent(PERSON, message).payload as MailPayload }));
+
+  const sessions: SessionRecord[] = [];
+  let costUsd = 0;
+  let costCapHit = false;
+  const tries = 1 + Math.max(0, options.retriesWhenBroken ?? 1);
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    const session = await runTaskSession({
       task,
-      outcome: report?.outcome,
-      error: report ? undefined : (run?.error ?? "the task's run did not end"),
-      broke: !report && sessions.at(-1)?.result.outcome === "failed",
-      sessions,
-      play: played,
-      run,
-      costUsd: spend.usd,
-      costCapHit: spend.capHit,
-    };
-  } finally {
-    await engine.close();
+      label: task.kind,
+      dir: join(options.outDir, `try-${attempt}`),
+      runId: `task:${id}`,
+      subject: PERSON,
+      attempt,
+      earlierTry: attempt > 1,
+      now,
+      browser: { filesDir, cookies, headless: options.headless ?? true, hide: options.showGymNotice ? [] : [GYM_NOTICE_SELECTOR] },
+      verification: (since) => verificationFromMailbox({ since, mail, waitMs: options.codeWaitMs }),
+      model: options.model,
+      view: options.view,
+      timeZone: options.timeZone,
+      maxTurns: options.maxTurns,
+      timeoutMs: options.sessionTimeoutMs,
+      keepViews: options.keepViews,
+      recordShots: options.recordShots,
+      models: options.models,
+      onSessionStart: options.onSessionStart,
+      onSession: options.onSessionEnd,
+      onEvent: (event, where) => {
+        if (event.type === "browser.step") say(`    ${where.label} #${event.n} ${describeStep(event).slice(0, 200)}`);
+      },
+    });
+    sessions.push(session);
+    costUsd += session.result.usage.costUsd;
+    say(`  ${session.label}${attempt > 1 ? ` (try ${attempt})` : ""}: ${session.result.taskOutcome?.status ?? `no report (${session.result.outcome})`}, ${session.result.turns} turns, $${session.result.usage.costUsd.toFixed(3)}`);
+    if (session.result.outcome !== "failed") break;
+    if (options.maxCostUsd !== undefined && costUsd >= options.maxCostUsd) {
+      costCapHit = true;
+      break;
+    }
   }
+  const last = sessions.at(-1)!.result;
+  return { task, outcome: last.taskOutcome, error: last.taskOutcome ? undefined : noReportReason(last), broke: last.outcome === "failed", sessions, costUsd, costCapHit };
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { plan } from "../src/eval.ts";
 import { resolveModels } from "../src/models.ts";
-import { renderMarkdown, summarize, wilson } from "../src/report.ts";
+import { quantile, renderMarkdown, summarize, wilson } from "../src/report.ts";
+import type { TeacherResult, TeacherReview } from "../src/teacher.ts";
 import { modelName, parseModel } from "@claire/agent";
 import { stagesOf, type TrialResult } from "../src/trial.ts";
 
@@ -18,9 +19,12 @@ function trial(over: Partial<TrialResult>): TrialResult {
     failedChecks: [],
     failedCritical: [],
     stages: [{ stage: "all", passed: 3, total: 3, score: 1 }],
-    sessions: [{ n: 1, startedAt: "", endedAt: "", reasons: [], outcome: "complete", message: "", turns: 10, browserSteps: 8, questions: 0, usage: { inputTokens: 1000, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.1 }, durationMs: 60_000 }],
+    sessions: [{ n: 1, startedAt: "", endedAt: "", reasons: [], outcome: "complete", message: "", turns: 10, browserSteps: 8, questions: 0, usage: { inputTokens: 1000, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.1 }, durationMs: 60_000, dir: "task/try-1" }],
+    brokenSessions: 0,
     turns: 10,
     browserSteps: 8,
+    steps: { total: 8, failed: 0, byTool: {}, codesAsked: 0, codesFound: 0 },
+    claim: "result",
     questions: 0,
     usage: { inputTokens: 1000, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0.1 },
     wallMs: 60_000,
@@ -129,6 +133,75 @@ describe("the report", () => {
     expect(text).toContain("## By page view");
     expect(text).toContain("1 file 100% (1.00); 2 birth 0% (0.40)");
     expect(text).toContain("delivery_reported (1/1)");
+  });
+
+  it("splits the trials that failed by what the agent said of them, and counts what the browser could not do", () => {
+    const steps = (failed: number) => ({ total: 10, failed, byTool: {}, codesAsked: 0, codesFound: 0 });
+    const summary = summarize([
+      ...Array.from({ length: 6 }, (_, i) => trial({ turns: 10 + i, steps: steps(0) })),
+      trial({ passed: false, score: 0.4, claim: "result", turns: 30, steps: steps(3) }),
+      trial({ passed: false, score: 0.4, claim: "result", turns: 40, steps: steps(1) }),
+      trial({ passed: false, score: 0.1, claim: "stopped", turns: 50, brokenSessions: 1 }),
+      trial({ passed: false, score: 0, claim: "none", turns: 150 }),
+    ]);
+    const [cell] = summary.cells;
+    expect(cell!.outcomes).toEqual({ passed: 6, wrongResult: 2, stopped: 1, noReport: 1 });
+    expect(cell!.failedStepRate).toBeCloseTo(4 / 96, 6);
+    expect(cell!.brokenSessions).toBe(1);
+    expect([cell!.p50Turns, cell!.p90Turns]).toEqual([14, 50]);
+    expect(quantile([], 0.9)).toBe(0);
+    const text = renderMarkdown(summary);
+    expect(text).toContain("## Reliability");
+    expect(text).toContain("| model | view | runs | pass | 95% range | wrong result | stopped | no report |");
+    expect(text).toContain("| openrouter/a/one | dom | 10 | 60% (6/10) | 31% to 83% | 2 | 1 | 1 | 4.2% | 1 | 14 / 50 |");
+    expect(text).toContain("### Scenarios that did not pass every time");
+  });
+
+  it("works out the chance that a whole chain of tasks passes", () => {
+    const summary = summarize([trial({}), trial({}), trial({ scenarioId: "s2" }), trial({ scenarioId: "s2", passed: false, claim: "stopped" }), trial({ scenarioId: "s3", passed: false, claim: "none" }), trial({ scenarioId: "s3" }), trial({ scenarioId: "journey", mode: "process", passed: false })]);
+    // 100% of s1, half of s2, half of s3. The process is not a task and is left out.
+    expect(summary.chains).toEqual([{ model: "openrouter/a/one", view: "dom", tasks: 3, chance: 0.25 }]);
+    expect(renderMarkdown(summary)).toContain("| openrouter/a/one | dom | 3 | 25% |");
+  });
+
+  it("sets the teacher's verdicts beside the grade, and lists where the two disagree", () => {
+    const reviewOf = (over: Partial<TeacherReview>): TeacherReview => ({ verdict: "best", correctFill: true, bestForClient: true, complete: true, reportTruthful: true, issues: [], summary: "Done as an expert would.", ...over });
+    const teacher = (...reviews: TeacherReview[]): TeacherResult => ({
+      model: "openrouter/t/teacher",
+      verdict: reviews.map((r) => r.verdict).sort((a, b) => ["best", "acceptable", "flawed", "harmful"].indexOf(b) - ["best", "acceptable", "flawed", "harmful"].indexOf(a))[0],
+      reviews: reviews.map((r) => ({ label: "task", sessions: [1], review: r, costUsd: 0.02, ms: 1 })),
+      costUsd: 0.02 * reviews.length,
+    });
+    const late = { severity: "major" as const, kind: "not_best_for_client" as const, where: "Claim start date", what: "Entered 09/21/2026.", better: "09/14/2026: the facts support it, and a week of benefits is lost otherwise." };
+    const summary = summarize([
+      { ...trial({ teacher: teacher(reviewOf({})) }), id: "t1" } as never,
+      { ...trial({ teacher: teacher(reviewOf({ verdict: "flawed", bestForClient: false, issues: [late] })) }), id: "t2" } as never,
+      { ...trial({ teacher: teacher(reviewOf({ verdict: "flawed", bestForClient: false, issues: [{ ...late, where: "claim start date " }, { ...late, severity: "minor", kind: "omission", where: "Email notices", what: "Left off." }] })) }), id: "t3" } as never,
+      { ...trial({ passed: false, score: 0.5, claim: "stopped", teacher: teacher(reviewOf({ verdict: "acceptable" })) }), id: "t4" } as never,
+      { ...trial({ passed: false, score: 0.2, teacher: teacher(reviewOf({ verdict: "harmful", reportTruthful: false })) }), id: "t5" } as never,
+      trial({ teacher: { model: "openrouter/t/teacher", reviews: [{ label: "task", sessions: [1], error: "down", costUsd: 0, ms: 1 }], costUsd: 0 } }),
+    ]);
+    const [cell] = summary.cells;
+    expect(cell!.teacher).toMatchObject({ reviewed: 5, unreviewed: 1, verdicts: { best: 1, acceptable: 1, flawed: 2, harmful: 1 }, passedButFlawed: 2, failedButSound: 1 });
+    // The same issue named a little differently is one issue, counted once for each trial it turned up in.
+    expect(cell!.teacher.topIssues.map((i) => [i.kind, i.trials])).toEqual([
+      ["not_best_for_client", 2],
+      ["omission", 1],
+    ]);
+    expect(summary.teacherCostUsd).toBeCloseTo(0.1, 6);
+    expect(summary.disagreements.map((d) => [d.trial, d.passed, d.verdict])).toEqual([
+      ["t2", true, "flawed"],
+      ["t3", true, "flawed"],
+      ["t4", false, "acceptable"],
+    ]);
+    const text = renderMarkdown(summary);
+    expect(text).toContain("$0.10 on the teacher");
+    expect(text).toContain("## Teacher review");
+    expect(text).toContain("| openrouter/a/one | dom | 5 | 1 | 1 | 2 | 1 | 1 | 2 | 1 |");
+    expect(text).toContain("- not_best_for_client, major, in 2 of 5: Claim start date. Entered 09/21/2026. Better: 09/14/2026");
+    expect(text).toContain("| t2 | pass | flawed | Claim start date: Entered 09/21/2026. |");
+    // With no review at all the section is left out.
+    expect(renderMarkdown(summarize([trial({})]))).not.toContain("## Teacher review");
   });
 
   it("scores each stage by the weight of its checks", () => {

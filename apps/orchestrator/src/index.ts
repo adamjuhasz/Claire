@@ -2,4 +2,4 @@ export { intakeFrom, runGymProcess, runGymTask, saveDocuments, type GymProcessOp
 export { handle, serveApi, type ApiOptions } from "./http.ts";
 export { createOrchestrator, describeEvent, type OrchestratorOptions, type SentNotice } from "./orchestrator.ts";
 export { readTriage, TRIAGE_ROLE, triageActivity, triageMessage, type TriageCall, type TriageOptions } from "./triage.ts";
-export { browserTaskActivity, verificationFromMail, type SessionRecord, type WorkerOptions } from "./worker.ts";
+export { browserTaskActivity, noReportReason, runTaskSession, verificationFromMail, verificationFromMailbox, type SessionRecord, type SessionSettings, type SessionStart, type TaskSessionOptions, type WorkerOptions } from "./worker.ts";

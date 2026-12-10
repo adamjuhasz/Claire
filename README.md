@@ -23,7 +23,7 @@ gyms/             One folder per simulated site.
 apps/             The agent and what runs it.
   agent/          One session of the browser agent, on Pi Durable, with a browser tool plugin.
   orchestrator/   Runs the workflows: browser sessions for tasks, triage, messages, an HTTP API.
-  trial-runner/   Scores models on the gym: task trials, whole processes, reports.
+  trial-runner/   Scores models on the gym: task trials, whole processes, reliability runs, a teacher's review and a video of each.
 scripts/          Repo tooling: the boundary check.
 ```
 
@@ -93,7 +93,10 @@ pnpm list                                                        # scenarios, an
 pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5      # one defined task
 pnpm trial --scenario journey-pregnancy-leave --model openrouter/anthropic/claude-haiku-5.5    # 80 days, driven by the workflow
 pnpm eval  --scenarios tasks --models default --runs 3
+pnpm eval  --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017                 # every task 100 times
 ```
+
+A task trial hands the task straight to the browser agent, with no workflow in between. Every trial is then read by a teacher model, which says whether the fill-out was correct and the best that could be done for the person, and is kept as a time-lapse MP4. See [apps/trial-runner/README.md](apps/trial-runner/README.md).
 
 To run the workflows as a service, see [apps/orchestrator/README.md](apps/orchestrator/README.md).
 

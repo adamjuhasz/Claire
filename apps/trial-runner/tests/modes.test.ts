@@ -1,8 +1,9 @@
 /**
- * Whole trials with no network: the gym in this process, the workflow engine,
- * a real browser, and a scripted model. The scripted model does
- * almost nothing, so the trials fail their grades; the tests are about what
- * is run, what the agent is handed, and what the gym is asked to grade.
+ * Whole trials with no network: the gym in this process, a real browser, a
+ * scripted model, and for a process the workflow engine. The scripted model
+ * does almost nothing, so the trials fail their grades; the tests are about
+ * what is run, what the agent is handed, what the gym is asked to grade, and
+ * what the teacher is shown.
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,6 +11,7 @@ import { join } from "node:path";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from "@earendil-works/pi-ai";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { startGym, type RunningGym } from "@claire/edd-gym";
+import { findFfmpeg } from "@claire/agent";
 import { GymClient } from "@claire/gym-protocol";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runTrial } from "../src/trial.ts";
@@ -48,10 +50,16 @@ function scripted(step: FauxResponseStep, turns = 80) {
 }
 
 const call = (name: string, args: Parameters<typeof fauxToolCall>[1]) => fauxAssistantMessage([fauxToolCall(name, args)], { stopReason: "toolUse" });
+/** Is this request the teacher's? It is the one that may call `review`. */
+const forTeacher = (context: unknown): boolean => {
+  const asked = context as { tools?: Array<{ name: string }>; messages?: Array<{ role: string; toolsAdded?: Array<{ name: string }> }> };
+  // The tools a request may call come with its leading system message.
+  return (asked.tools ?? asked.messages?.find((message) => message.role === "system")?.toolsAdded ?? []).some((tool) => tool.name === "review");
+};
 const dir = () => mkdtempSync(join(tmpdir(), "claire-modes-"));
 
 describe("a task trial", () => {
-  it("runs a one-sitting scenario as its defined task: one session, the task as its input, the report to the grader", async () => {
+  it("runs a one-sitting scenario as its defined task, with no workflow: one session, the task as its input, the report to the grader", async () => {
     const inputs = new Set<string>();
     const step: FauxResponseStep = (context) => {
       inputs.add(firstInput(context));
@@ -67,8 +75,13 @@ describe("a task trial", () => {
     expect(result.status).toBe("graded");
     expect(result.passed).toBe(false);
     expect(result.report).toMatchObject({ status: "blocked", blockedReason: "site_error" });
+    // It said it could not go on. That is not a claim that the task was done.
+    expect(result.claim).toBe("stopped");
     expect(result.sessions).toHaveLength(1);
-    expect(result.sessions[0]).toMatchObject({ n: 1, outcome: "complete", reported: "blocked", reasons: ["sdi.file_disability_claim"] });
+    expect(result.sessions[0]).toMatchObject({ n: 1, outcome: "complete", reported: "blocked", reasons: ["sdi.file_disability_claim"], dir: "task/try-1" });
+    // No teacher was named, and no pictures were taken: no review, no video.
+    expect(result.teacher).toBeUndefined();
+    expect(result.video).toBeUndefined();
     // The grader was told of the report, and holds it against the site, where nothing was filed.
     expect(result.failedCritical).toEqual(expect.arrayContaining(["claim_submitted", "report_status"]));
 
@@ -82,9 +95,66 @@ describe("a task trial", () => {
     expect(input).toContain("Maya");
     expect(input).not.toMatch(/\/mail\b/);
 
-    for (const file of ["result.json", "grade.json", "gym-events.json", "engine/workflow.sqlite", "engine/process.jsonl"]) expect(existsSync(join(outDir, file)), file).toBe(true);
-    expect(readdirSync(join(outDir, "engine/sessions")).length).toBe(1);
+    for (const file of ["result.json", "grade.json", "gym-events.json", "task/try-1/trace.jsonl", "task/try-1/transcript.json", "task/try-1/ended.json"]) expect(existsSync(join(outDir, file)), file).toBe(true);
+    // The worker ran it alone: there is no engine, and so no store of runs.
+    expect(existsSync(join(outDir, "engine"))).toBe(false);
+    expect(readdirSync(join(outDir, "task")).sort()).toEqual(["files", "try-1"]);
     expect(lines[0]).toBe("di-pregnancy-standard: one task");
+  });
+
+  it("has a teacher review the work, shown the task, the actions and the site's records, and keeps a time-lapse of the session", async () => {
+    const shown: string[] = [];
+    let turn = 0;
+    const step: FauxResponseStep = (context) => {
+      if (forTeacher(context)) {
+        shown.push(firstInput(context));
+        return call("review", {
+          summary: "The agent opened the site and gave up at once.",
+          correct_fill: true,
+          best_for_client: false,
+          complete: false,
+          report_truthful: false,
+          issues: [{ severity: "major", kind: "false_report", where: "report status", what: "Said the site would not load. It loaded.", better: "File the claim." }],
+          verdict: "flawed",
+        });
+      }
+      turn += 1;
+      if (turn === 1) return call("browser_open", { url: /https?:\/\/127\.0\.0\.1:\d+[^\s"']*/.exec(firstInput(context))![0] });
+      return call("report_outcome", { status: "blocked", blockedReason: "site_error", notes: "The site would not load." });
+    };
+    const { models, model } = scripted(step);
+    const outDir = dir();
+    const result = await runTrial({ gym, scenarioId: "di-pregnancy-standard", model, view: "dom", teacher: model, outDir, models });
+
+    expect(result.status).toBe("graded");
+    expect(result.steps).toMatchObject({ total: 1, failed: 0, byTool: { browser_open: { n: 1, failed: 0 } } });
+    // The review is kept with the trial. The grade stands as it was: the teacher does not change it.
+    expect(result.teacher).toMatchObject({ verdict: "flawed", reviews: [{ label: "sdi.file_disability_claim", sessions: [1] }] });
+    expect(result.teacher!.reviews[0]!.review).toMatchObject({ reportTruthful: false, issues: [{ kind: "false_report", severity: "major" }] });
+    expect(result.passed).toBe(false);
+    expect(JSON.parse(readFileSync(join(outDir, "teacher.json"), "utf8"))).toMatchObject({ verdict: "flawed" });
+
+    // What the teacher was shown: the task as the agent got it, what it did, its report, and the site's records. Not the grade.
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toMatch(/^Task: /m);
+    expect(shown[0]).toContain("Maya");
+    expect(shown[0]).toMatch(/1\. open http:\/\/127\.0\.0\.1:\d+/);
+    expect(shown[0]).toContain('"status": "blocked"');
+    expect(shown[0]).toContain("The site's back-end records after the agent was done:");
+    expect(shown[0]).toContain('"claims": []');
+    expect(shown[0]).not.toContain("scenarioData");
+    expect(shown[0]).not.toMatch(/"password"/);
+    expect(shown[0]).not.toContain("claim_submitted");
+
+    // One picture was taken, after the one browser action. It became the video and was then let go.
+    if (findFfmpeg()) {
+      expect(result.video).toBe("timelapse.mp4");
+      expect(existsSync(join(outDir, "timelapse.mp4"))).toBe(true);
+      expect(existsSync(join(outDir, "task/try-1/shots"))).toBe(false);
+    } else {
+      expect(result.videoError).toMatch(/ffmpeg/);
+      expect(readdirSync(join(outDir, "task/try-1/shots"))).toHaveLength(1);
+    }
   });
 
   it("grades a session the agent ended without a report as it stands, with no second try", async () => {
@@ -94,6 +164,7 @@ describe("a task trial", () => {
     expect(result.status).toBe("graded");
     expect(result.passed).toBe(false);
     expect(result.report).toBeUndefined();
+    expect(result.claim).toBe("none");
     expect(result.sessions.map((s) => [s.outcome, s.reported])).toEqual([["stopped", undefined]]);
     expect(result.failedCritical).toContain("reported");
   });
@@ -105,11 +176,13 @@ describe("a task trial", () => {
     const result = await runTrial({ gym, scenarioId: "inbox-read-notices", model, view: "dom", outDir, models, recordShots: false });
     expect(result.sessions.map((s) => s.outcome)).toEqual(["failed", "failed"]);
     expect(result.sessions[1]!.reasons).toEqual(["sdi.read_inbox (try 2)"]);
+    expect(result.sessions.map((s) => s.dir)).toEqual(["task/try-1", "task/try-2"]);
+    expect(result.brokenSessions).toBe(2);
     expect(result.status).toBe("error");
     expect(result.error).toBeTruthy();
   });
 
-  it("does not pick up the engine state of a trial that was cut off", async () => {
+  it("does not pick up the sessions of a trial that was cut off", async () => {
     const outDir = dir();
     const step: FauxResponseStep = () => call("report_outcome", { status: "blocked", blockedReason: "site_error", notes: "Down." });
     const first = scripted(step);
@@ -118,7 +191,7 @@ describe("a task trial", () => {
     const result = await runTrial({ gym, scenarioId: "inbox-read-notices", model: second.model, view: "dom", outDir, models: second.models, recordShots: false });
     expect(result.error).toBeUndefined();
     expect(result.sessions).toHaveLength(1);
-    expect(readdirSync(outDir).filter((name) => name.startsWith("engine-cut-off-"))).toHaveLength(1);
+    expect(readdirSync(outDir).filter((name) => name.startsWith("task-cut-off-"))).toHaveLength(1);
   });
 });
 
@@ -127,13 +200,14 @@ describe("a process trial", () => {
     const titles: string[] = [];
     // Every browser session reports the site as down. (Asked to sort a message, this model calls no sorting tool, which counts as "not sure".)
     const step: FauxResponseStep = (context) => {
+      if (forTeacher(context)) return call("review", { summary: "It stopped and said so.", correct_fill: true, best_for_client: true, complete: true, report_truthful: true, issues: [], verdict: "acceptable" });
       const title = /^Task: (.+)$/m.exec(firstInput(context))?.[1];
       if (title && titles.at(-1) !== title) titles.push(title);
       return call("report_outcome", { status: "blocked", blockedReason: "site_error", notes: "The site would not load." });
     };
     const { models, model } = scripted(step, 400);
     const outDir = dir();
-    const result = await runTrial({ gym, scenarioId: "journey-pregnancy-leave", model, view: "dom", outDir, models, recordShots: false });
+    const result = await runTrial({ gym, scenarioId: "journey-pregnancy-leave", model, view: "dom", teacher: model, outDir, models, recordShots: false });
 
     expect(result.error).toBeUndefined();
     expect(result.mode).toBe("process");
@@ -146,6 +220,13 @@ describe("a process trial", () => {
     expect(new Date(result.sessions[1]!.startedAt).getTime() - new Date(result.sessions[0]!.endedAt).getTime()).toBeGreaterThanOrEqual(3_600_000);
     expect(result.failedCritical).toContain("claim_submitted");
     expect(result.stages.map((s) => s.stage)).toEqual(["1 file", "2 decision", "3 birth", "4 bonding", "5 close"]);
+    // A process has no one report to hold a claim against.
+    expect(result.claim).toBeUndefined();
+    // The teacher reviewed each task the workflow handed out, and so every session once.
+    expect(result.teacher?.verdict).toBe("acceptable");
+    expect(result.teacher!.reviews[0]).toMatchObject({ label: "file-disability-claim", sessions: [1] });
+    expect(result.teacher!.reviews.length).toBeGreaterThanOrEqual(2);
+    expect(result.teacher!.reviews.flatMap((r) => r.sessions).sort((a, b) => a - b)).toEqual(result.sessions.map((s) => s.n));
 
     // The person was told the filing did not go through, at the simulated time it happened.
     const log = readFileSync(join(outDir, "engine/process.jsonl"), "utf8")

@@ -1,26 +1,31 @@
 /**
  * One trial: one scenario, one model, one page view, from the start to the
- * grade. Every trial runs through the workflow engine, in one of two ways.
+ * grade. There are two kinds.
  *
- * - `task`: the scenario's defined browser task, run once through the
- *   engine's own worker: a fresh session, the person's whole file in the
- *   task, sign-in codes fetched from mail, a report in a fixed format at the
- *   end. The gym grades the report and the state of the site. This measures
- *   how well a model works the website; what to do and when is not its to
- *   decide.
+ * - `task`: the scenario's defined browser task, handed straight to the
+ *   worker: a fresh session, the person's whole file in the task, sign-in
+ *   codes read from the mailbox, a report in a fixed format at the end. No
+ *   workflow is involved. The gym grades the report and the state of the
+ *   site. This measures how well a model works the website; what to do and
+ *   when is not its to decide.
  * - `process`: a scenario that runs over weeks, driven by the leave workflow.
  *   The workflow decides what happens when and hands the browser agent one
  *   task at a time. The gym grades the site and what the person was told.
  *
  * Which one is not a choice: a scenario over weeks is a process, any other
  * is its defined task.
+ *
+ * Every trial gets two more things when it is done. A teacher model reads
+ * each task's work and says how good it was (`teacher.ts`). And the pictures
+ * of the sessions are made into one time-lapse video, `timelapse.mp4`.
  */
-import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { modelName, type AgentModel, type PageView, type SessionOptions, type SessionResult, type UsageTotals } from "@claire/agent";
-import type { TaskOutcome } from "@claire/browser-task";
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { makeTimelapse, modelName, sessionFrames, type AgentModel, type PageView, type SessionOptions, type SessionResult, type TimelapseFrame, type UsageTotals } from "@claire/agent";
+import { COMMON_STATUSES, type TaskOutcome } from "@claire/browser-task";
 import type { Episode, FaultConfig, GradeRequest, GradeResult, GymClient } from "@claire/gym-protocol";
-import { runGymProcess, runGymTask, type SessionRecord as WorkerSession } from "@claire/orchestrator";
+import { runGymProcess, runGymTask, type SessionRecord as WorkerSession, type SessionStart } from "@claire/orchestrator";
+import { readTrace, recordsOf, review, worst, type TeacherCall, type TeacherInput, type TeacherResult } from "./teacher.ts";
 
 export type TrialMode = "task" | "process";
 
@@ -31,6 +36,8 @@ export interface TrialOptions {
   view: PageView;
   /** In `process` mode, the model that sorts free text for the workflow. Default: the same as `model`. */
   triageModel?: AgentModel;
+  /** The model that reviews each task's work when the trial is done. Without it there is no review. */
+  teacher?: AgentModel;
   /** Folder for everything this trial writes. */
   outDir: string;
   seed?: number;
@@ -47,8 +54,12 @@ export interface TrialOptions {
   headless?: boolean;
   /** Let the model see the gym's own "this is a test copy" notice. Default false: the agent's browser leaves it out. */
   showGymNotice?: boolean;
-  /** Save a picture after every browser action. Default true. */
+  /** Save a picture after every browser action. Default true. The time-lapse is made from these. */
   recordShots?: boolean;
+  /** Make `timelapse.mp4` from the pictures. Default true. */
+  video?: boolean;
+  /** Keep the pictures once the video is made. Default false: the video takes a fifth of the room. */
+  keepShots?: boolean;
   /** The model providers to use, in place of the built-in ones. Tests pass a scripted model here. */
   models?: SessionOptions["models"];
   onProgress?: (line: string) => void;
@@ -72,6 +83,8 @@ export interface SessionRecord {
   usage: UsageTotals;
   durationMs: number;
   error?: string;
+  /** Its folder, from the trial's folder: the trace, the transcript, the stored conversation. */
+  dir: string;
 }
 
 export interface StageScore {
@@ -82,6 +95,25 @@ export interface StageScore {
   score: number;
 }
 
+/** What the browser tools were asked to do in a trial, and how often that did not work. */
+export interface StepStats {
+  total: number;
+  /** Actions the browser could not carry out: a ref from an older page view, a control that is not there, a list with no such choice. */
+  failed: number;
+  byTool: Record<string, { n: number; failed: number }>;
+  /** Sign-in codes or links asked for, and how many were found in the mail. */
+  codesAsked: number;
+  codesFound: number;
+}
+
+/**
+ * What the agent said of a task, whatever the truth of it.
+ * - `result`: it reported one of the task's own outcomes: it says the task came to an end.
+ * - `stopped`: it reported that it could not go on (`blocked`, `missing_information`).
+ * - `none`: no session ended with a report.
+ */
+export type Claim = "result" | "stopped" | "none";
+
 export interface TrialResult {
   scenarioId: string;
   model: string;
@@ -90,6 +122,8 @@ export interface TrialResult {
   seed: number;
   /** In `task` mode: the agent's report, if a session ended with one. */
   report?: TaskOutcome;
+  /** In `task` mode: what the agent said of the task. */
+  claim?: Claim;
   /**
    * - `graded`: the trial ran and was scored.
    * - `error`: the trial could not be run to the end for a reason that is not
@@ -103,10 +137,20 @@ export interface TrialResult {
   failedCritical: string[];
   stages: StageScore[];
   sessions: SessionRecord[];
+  /** Sessions that broke: the model could not be reached, or the host failed. */
+  brokenSessions: number;
   turns: number;
   browserSteps: number;
+  steps: StepStats;
   questions: number;
   usage: UsageTotals;
+  /** The teacher's reviews, one for each task that was worked on. Its spend is its own, not part of `usage`. */
+  teacher?: TeacherResult;
+  /** The time-lapse of the trial's sessions, from the trial's folder. */
+  video?: string;
+  /** Why there is no video. */
+  videoError?: string;
+  /** Real time from the start to the grade. The review and the video come after and are not counted. */
   wallMs: number;
   simulatedDays: number;
   /** The trial stopped starting sessions because of `maxCostUsd`. */
@@ -139,15 +183,26 @@ export function stagesOf(grade: GradeResult): StageScore[] {
   });
 }
 
+/** Every session that worked on one task, with the site's records before the first and after the last. */
+interface Work {
+  label: string;
+  before: unknown;
+  after: unknown;
+  sessions: WorkerSession[];
+}
+
+/** Folders a trial writes its sessions under. One left by a trial that was cut off must not be picked up. */
+const STATE_FOLDERS = ["task", "engine"];
+
 export async function runTrial(options: TrialOptions): Promise<TrialResult> {
   const { gym } = options;
   const began = Date.now();
   const say = options.onProgress ?? (() => undefined);
   mkdirSync(options.outDir, { recursive: true });
-  // A trial that was cut off (a killed process, a restarted machine) leaves the engine's store and its sessions behind.
+  // A trial that was cut off (a killed process, a restarted machine) leaves its sessions and the engine's store behind.
   // Its episode is gone, so that state must not be picked up: the old run would only be found again as it ended.
   // The old state is set aside, not deleted, so a broken run can still be read.
-  if (existsSync(join(options.outDir, "engine"))) renameSync(join(options.outDir, "engine"), join(options.outDir, `engine-cut-off-${began}`));
+  for (const folder of STATE_FOLDERS) if (existsSync(join(options.outDir, folder))) renameSync(join(options.outDir, folder), join(options.outDir, `${folder}-cut-off-${began}`));
 
   const result: TrialResult = {
     scenarioId: options.scenarioId,
@@ -162,8 +217,10 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     failedCritical: [],
     stages: [],
     sessions: [],
+    brokenSessions: 0,
     turns: 0,
     browserSteps: 0,
+    steps: { total: 0, failed: 0, byTool: {}, codesAsked: 0, codesFound: 0 },
     questions: 0,
     usage: ZERO,
     wallMs: 0,
@@ -173,6 +230,9 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     startedAt: new Date(began).toISOString(),
   };
 
+  // The work on each task, by the folder that holds its tries.
+  const work = new Map<string, Work>();
+  const ran: WorkerSession[] = [];
   let episode: Episode | undefined;
   try {
     // Time runs at its real pace while a session is under way, and jumps between sessions.
@@ -182,7 +242,23 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     const mode: TrialMode = episode.endsAt !== undefined ? "process" : "task";
     result.mode = mode;
     say(`${options.scenarioId}: ${mode === "task" ? "one task" : "a process"}`);
-    const toGrade = mode === "task" ? await taskTrial(options, episode, result, say) : await processTrial(options, episode, result, say);
+
+    // The teacher needs the site's records as they were before a task was begun and after it was left. They are read here, while the world stands still.
+    const records = async (): Promise<unknown> => (options.teacher ? recordsOf((await gym.snapshot(id)).state) : undefined);
+    const hooks = {
+      onSessionStart: async (start: SessionStart): Promise<void> => {
+        const key = dirname(start.dir);
+        if (!work.has(key)) work.set(key, { label: start.label, before: await records(), after: undefined, sessions: [] });
+      },
+      onSessionEnd: async (session: WorkerSession): Promise<void> => {
+        ran.push(session);
+        const at = work.get(dirname(session.dir));
+        if (!at) return;
+        at.sessions.push(session);
+        at.after = await records();
+      },
+    };
+    const toGrade = mode === "task" ? await taskTrial(options, episode, result, say, hooks) : await processTrial(options, episode, result, say, hooks);
 
     // Let the rest of the scenario's time pass, so the grade sees how things stood at the end.
     if (episode.endsAt !== undefined && new Date((await gym.getEpisode(id)).now).getTime() < new Date(episode.endsAt).getTime()) await gym.advanceUntil(id, { to: episode.endsAt });
@@ -206,12 +282,91 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     if (episode) await gym.deleteEpisode(episode.id).catch(() => undefined);
   }
   result.wallMs = Date.now() - began;
+
+  // What follows reads what the sessions left behind. None of it can change the grade, and none of it may lose it.
+  try {
+    result.steps = stepStats(ran);
+    const [reviews, video] = await Promise.all([teach(options, [...work.values()], ran, say), film(options, ran)]);
+    if (reviews) {
+      result.teacher = reviews;
+      writeFileSync(join(options.outDir, "teacher.json"), JSON.stringify(reviews, null, 1));
+    }
+    if (video?.path) result.video = relative(options.outDir, video.path);
+    if (video?.error) result.videoError = video.error;
+    if (video?.error) say(`  no video: ${video.error}`);
+  } catch (error) {
+    say(`  after the trial: ${error instanceof Error ? error.message : String(error)}`);
+  }
   writeFileSync(join(options.outDir, "result.json"), JSON.stringify(result, null, 1));
   return result;
 }
 
-/** One session of the workflow engine's worker, as a row of this trial's record. */
-function sessionRow(n: number, session: WorkerSession): SessionRecord {
+function stepStats(sessions: WorkerSession[]): StepStats {
+  const stats: StepStats = { total: 0, failed: 0, byTool: {}, codesAsked: 0, codesFound: 0 };
+  for (const session of sessions) {
+    const trace = readTrace(session.dir);
+    for (const step of trace.steps) {
+      const tool = (stats.byTool[step.tool] ??= { n: 0, failed: 0 });
+      tool.n += 1;
+      stats.total += 1;
+      if (!step.ok) {
+        tool.failed += 1;
+        stats.failed += 1;
+      }
+    }
+    stats.codesAsked += trace.verifications.length;
+    stats.codesFound += trace.verifications.filter((v) => v.found).length;
+  }
+  return stats;
+}
+
+/** Have the teacher review each task that was worked on. A task whose last session broke has nothing to review. */
+async function teach(options: TrialOptions, work: Work[], ran: WorkerSession[], say: (line: string) => void): Promise<TeacherResult | undefined> {
+  if (!options.teacher) return undefined;
+  const inputs: TeacherInput[] = work
+    .filter((at) => at.sessions.length > 0 && at.sessions.at(-1)!.result.outcome !== "failed")
+    .map((at) => {
+      const traces = at.sessions.map((session) => readTrace(session.dir));
+      return {
+        label: at.label,
+        taskMessage: traces.at(-1)!.input,
+        sessions: at.sessions.map((session, i) => ({
+          n: ran.indexOf(session) + 1,
+          outcome: session.result.outcome,
+          report: session.result.taskOutcome,
+          lastWords: session.result.taskOutcome ? "" : session.result.message,
+          error: session.result.error,
+          steps: traces[i]!.steps,
+          verifications: traces[i]!.verifications,
+        })),
+        before: at.before,
+        after: at.after,
+      };
+    });
+  const reviews: TeacherCall[] = new Array(inputs.length);
+  // A few at a time: a process has many tasks, and the provider has limits.
+  let next = 0;
+  const one = async (): Promise<void> => {
+    for (let i = next++; i < inputs.length; i = next++) reviews[i] = await review({ model: options.teacher!, models: options.models }, inputs[i]!);
+  };
+  await Promise.all(Array.from({ length: Math.min(4, inputs.length) }, one));
+  for (const call of reviews) say(`  teacher on ${call.label}: ${call.review ? `${call.review.verdict}${call.review.issues.length ? `, ${call.review.issues.length} issue(s)` : ""}` : `no review (${call.error})`}`);
+  return { model: modelName(options.teacher), verdict: reviews.length && reviews.every((call) => call.review) ? worst(reviews.map((call) => call.review?.verdict)) : undefined, reviews, costUsd: reviews.reduce((sum, call) => sum + call.costUsd, 0) };
+}
+
+/** Make the trial's time-lapse from the pictures its sessions saved, then let the pictures go. */
+async function film(options: TrialOptions, ran: WorkerSession[]): Promise<{ path?: string; error?: string } | undefined> {
+  if (options.recordShots === false || options.video === false) return undefined;
+  const frames: TimelapseFrame[] = ran.flatMap((session, i) => sessionFrames(session.dir, `${ran.length > 1 ? `${i + 1}/${ran.length}  ` : ""}${session.label}${session.attempt > 1 ? ` (try ${session.attempt})` : ""}`));
+  if (frames.length === 0) return { error: "no session saved a picture" };
+  const made = await makeTimelapse({ frames, out: join(options.outDir, "timelapse.mp4") });
+  if (!made.ok) return { error: made.reason };
+  if (!options.keepShots) for (const session of ran) rmSync(join(session.dir, "shots"), { recursive: true, force: true });
+  return { path: made.path };
+}
+
+/** One session of the worker, as a row of this trial's record. */
+function sessionRow(n: number, session: WorkerSession, outDir: string): SessionRecord {
   const r = session.result;
   return {
     n,
@@ -227,29 +382,35 @@ function sessionRow(n: number, session: WorkerSession): SessionRecord {
     usage: r.usage,
     durationMs: r.durationMs,
     error: r.error,
+    dir: relative(outDir, session.dir),
   };
 }
 
-function addSessions(result: TrialResult, sessions: WorkerSession[]): void {
+function addSessions(result: TrialResult, sessions: WorkerSession[], outDir: string): void {
   sessions.forEach((session, i) => {
-    const row = sessionRow(i + 1, session);
+    const row = sessionRow(i + 1, session, outDir);
     result.sessions.push(row);
     result.turns += row.turns;
     result.browserSteps += row.browserSteps;
     result.usage = add(result.usage, row.usage);
     result.lastOutcome = row.outcome;
+    if (row.outcome === "failed") result.brokenSessions += 1;
   });
 }
 
-/** What both engine-driven modes hand to the orchestrator. */
-function hostOptions(options: TrialOptions, episode: Episode, say: (line: string) => void) {
+interface Hooks {
+  onSessionStart: (start: SessionStart) => Promise<void>;
+  onSessionEnd: (session: WorkerSession) => Promise<void>;
+}
+
+/** What both kinds of trial hand to the orchestrator. */
+function hostOptions(options: TrialOptions, episode: Episode, folder: string, say: (line: string) => void, hooks: Hooks) {
   return {
     gym: options.gym,
     episode,
-    outDir: join(options.outDir, "engine"),
+    outDir: join(options.outDir, folder),
     model: options.model,
     view: options.view,
-    triageModel: options.triageModel,
     timeZone: options.timeZone,
     maxTurns: options.maxTurns,
     sessionTimeoutMs: options.sessionTimeoutMs,
@@ -260,16 +421,17 @@ function hostOptions(options: TrialOptions, episode: Episode, say: (line: string
     maxCostUsd: options.maxCostUsd,
     models: options.models,
     onProgress: say,
+    ...hooks,
   };
 }
 
-/** The scenario's defined task, run once. The grade reads the report and the site. */
-async function taskTrial(options: TrialOptions, episode: Episode, result: TrialResult, say: (line: string) => void): Promise<GradeRequest> {
+/** The scenario's defined task, handed to the worker once. The grade reads the report and the site. */
+async function taskTrial(options: TrialOptions, episode: Episode, result: TrialResult, say: (line: string) => void, hooks: Hooks): Promise<GradeRequest> {
   if (!episode.task.job) throw new Error(`Scenario ${options.scenarioId} has no defined task.`);
-  const run = await runGymTask(hostOptions(options, episode, say));
-  addSessions(result, run.sessions);
-  result.questions = run.play.questions.length;
+  const run = await runGymTask(hostOptions(options, episode, "task", say, hooks));
+  addSessions(result, run.sessions, options.outDir);
   result.report = run.outcome;
+  result.claim = !run.outcome ? "none" : run.outcome.status in COMMON_STATUSES ? "stopped" : "result";
   if (run.costCapHit) result.costCapHit = true;
   // A session that broke twice says nothing about the model. One the model ended without a report does: it is graded as it stands.
   if (!run.outcome && run.broke) result.error = run.error ?? "the session failed";
@@ -278,9 +440,9 @@ async function taskTrial(options: TrialOptions, episode: Episode, result: TrialR
 }
 
 /** A scenario over weeks, driven by the leave workflow. The grade reads the site and what the person was told. */
-async function processTrial(options: TrialOptions, episode: Episode, result: TrialResult, say: (line: string) => void): Promise<GradeRequest> {
-  const run = await runGymProcess(hostOptions(options, episode, say));
-  addSessions(result, run.sessions);
+async function processTrial(options: TrialOptions, episode: Episode, result: TrialResult, say: (line: string) => void, hooks: Hooks): Promise<GradeRequest> {
+  const run = await runGymProcess({ ...hostOptions(options, episode, "engine", say, hooks), triageModel: options.triageModel });
+  addSessions(result, run.sessions, options.outDir);
   result.questions = run.play.questions.length;
   result.usage = { ...result.usage, costUsd: run.costUsd };
   if (run.costCapHit) result.costCapHit = true;

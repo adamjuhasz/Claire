@@ -17,7 +17,7 @@ await engine.ingest(userMessageEvent("maya", { text: "She's here!" }));
 | --- | --- | --- |
 | `edd.maternity-leave` | `leave.requested`, kind `maternity` | Pregnancy disability, then bonding, for one mother. Weeks to months. |
 | `edd.bonding-leave` | `leave.requested`, kind `bonding` | Paid Family Leave bonding alone: a father, an adoptive or foster parent. |
-| `edd.single-task` | `task.requested` | One browser task to its report. For a task asked for by itself, and for evals. |
+| `edd.single-task` | `task.requested` | One browser task to its report, with the engine's retries. For a task asked for by itself. |
 
 ### Maternity, step by step
 

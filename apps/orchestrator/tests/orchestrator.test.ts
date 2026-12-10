@@ -1,18 +1,19 @@
 /**
- * The orchestrator's own parts, each with the model scripted: the browser
- * task activity and how a sign-in code reaches it, triage, and the HTTP API.
+ * The orchestrator's own parts, each with the model scripted: the worker with
+ * and without the engine, how a sign-in code reaches it, triage, and the HTTP
+ * API.
  */
 import { existsSync, mkdtempSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { outcomes, type BrowserTask } from "@claire/browser-task";
-import { mailEvent, type TaskReport, type TaskRequest, type TriageRequest } from "@claire/edd-process";
+import { mailEvent, type MailItem, type TaskReport, type TaskRequest, type TriageRequest } from "@claire/edd-process";
 import { defineWorkflow, WorkflowEngine } from "@claire/workflow";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from "@earendil-works/pi-ai";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { browserTaskActivity, handle, readTriage, serveApi, triageActivity, triageMessage, type SessionRecord } from "../src/index.ts";
+import { browserTaskActivity, handle, readTriage, runTaskSession, serveApi, triageActivity, triageMessage, verificationFromMailbox, type SessionRecord, type SessionStart } from "../src/index.ts";
 
 let server: Server;
 let origin = "";
@@ -215,6 +216,75 @@ describe("the browser task activity", () => {
     expect(sessions[1]!.dir).toBe(`${sessions[0]!.dir}-2`);
     expect(inputs[1]).toContain("An earlier try at this task was cut off");
     await engine.close();
+  });
+});
+
+describe("the worker with no engine", () => {
+  it("runs one session for a task, reads the code straight from a mailbox, and says how it ended", async () => {
+    const seen: string[] = [];
+    const step: FauxResponseStep = (context) => {
+      seen.push(lastText(context));
+      if (seen.length === 1) return call("browser_open", { url: `${origin}/login` });
+      if (seen.length === 2) return call("get_verification", { kind: "code", about: "a code to the email on file" });
+      const code = /The code is: (\d+)/.exec(seen.at(-1)!)?.[1] ?? "none";
+      return call("report_outcome", { status: "signed_in", codeUsed: code, notes: "In." });
+    };
+    const { models, model } = scripted([step, step, step]);
+    const dir = join(mkdtempSync(join(tmpdir(), "claire-orch-")), "try-1");
+    const now = Date.parse("2026-10-14T16:30:00.000Z");
+    const order: string[] = [];
+    let started: SessionStart | undefined;
+    // The mailbox holds an old code. The new one is there only from the second look on.
+    let looks = 0;
+    const mail = async (): Promise<MailItem[]> => {
+      looks += 1;
+      const letter = (id: string, code: string, at: number): MailItem => ({ id, at: new Date(at).toISOString(), mail: { channel: "email", from: "noreply@edd.ca.gov", subject: "myEDD Verification Code", body: `Your verification code is ${code}.` } });
+      return [letter("m1", "111111", now - 3_600_000), ...(looks >= 2 ? [letter("m2", "771204", now + 1000)] : [])];
+    };
+    const record = await runTaskSession({
+      task: task(),
+      label: "sign-in",
+      dir,
+      runId: "task:one",
+      subject: "maya",
+      attempt: 1,
+      now: () => new Date(now),
+      verification: (since) => verificationFromMailbox({ since, mail, pollMs: 10 }),
+      model,
+      view: "dom",
+      models,
+      recordShots: false,
+      onSessionStart: (start) => {
+        started = start;
+        order.push("start");
+      },
+      onSession: () => order.push("end"),
+    });
+
+    expect(record.result.outcome).toBe("complete");
+    expect(record.result.taskOutcome).toEqual({ status: "signed_in", codeUsed: "771204", notes: "In." });
+    expect(record).toMatchObject({ runId: "task:one", subject: "maya", label: "sign-in", kind: "test.sign_in", attempt: 1, dir });
+    expect(seen[0]).toContain("Task: Sign in");
+    expect(seen[0]).not.toContain("An earlier try");
+    expect(looks).toBe(2);
+    expect(started).toEqual({ runId: "task:one", subject: "maya", label: "sign-in", kind: "test.sign_in", attempt: 1, dir });
+    expect(order).toEqual(["start", "end"]);
+    for (const file of ["session.sqlite", "trace.jsonl", "transcript.json", "ended.json"]) expect(existsSync(join(dir, file)), file).toBe(true);
+  });
+
+  it("tells the session when no code comes, for there is no person to ask", async () => {
+    const answer = await verificationFromMailbox({ since: new Date("2026-10-14T16:30:00.000Z"), mail: async () => [], waitMs: 30, pollMs: 10 })({ kind: "code" });
+    expect(answer.value).toBeUndefined();
+    expect(answer.note).toMatch(/Nothing has arrived/);
+  });
+
+  it("does not throw when the session breaks: the record says so", async () => {
+    const { models, model } = scripted([]);
+    const dir = join(mkdtempSync(join(tmpdir(), "claire-orch-")), "try-1");
+    const record = await runTaskSession({ task: task(), label: "sign-in", dir, runId: "task:two", subject: "maya", attempt: 1, now: () => new Date(), verification: (since) => verificationFromMailbox({ since, mail: async () => [], waitMs: 0 }), model, view: "dom", models, recordShots: false });
+    expect(record.result.outcome).toBe("failed");
+    expect(record.result.taskOutcome).toBeUndefined();
+    expect(existsSync(join(dir, "ended.json"))).toBe(true);
   });
 });
 

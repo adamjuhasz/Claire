@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Runs the agent through gym scenarios: one trial, or a matrix of scenarios, models and page views over many runs, with a report.",
+  "description": "Runs the agent through gym scenarios: one trial, or a matrix of scenarios, models and page views over many runs, with a teacher's review and a time-lapse of each, and a report.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -20,10 +20,10 @@
     "@claire/browser-task": "workspace:*",
     "@claire/edd-gym": "workspace:*",
     "@claire/gym-protocol": "workspace:*",
-    "@claire/orchestrator": "workspace:*"
+    "@claire/orchestrator": "workspace:*",
+    "@earendil-works/pi-ai": "1.9.0"
   },
   "devDependencies": {
-    "@earendil-works/pi-ai": "1.9.0",
     "@types/node": "^22.20.7",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
