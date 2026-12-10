@@ -1,0 +1,48 @@
+# trial-runner
+
+Scores models on the scenarios of the [EDD eval](../../evals/edd), run on the [EDD gym](../../gyms/edd). One trial, or an eval: scenarios by models by page views, several runs each, with a report.
+
+```sh
+cd apps/trial-runner
+pnpm list                                   # scenarios, model sets, page views
+pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5
+pnpm eval  --scenarios tasks --models default --runs 5 --out ../../runs/first
+pnpm eval  --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017 --out ../../runs/reliability
+pnpm review --out ../../runs/first          # the teacher again, with no agent run
+pnpm report --out ../../runs/first          # write summary.md again
+```
+
+`pnpm trial` with no arguments lists every option. Models named `openrouter/...` need `OPENROUTER_API_KEY`. Each trial starts its own headless Chromium, and the gym runs in-process unless `--gym <url>` names one.
+
+## What is measured
+
+What to do in EDD's process, and when, is decided by the [workflow](../../packages/edd-process), in code. So the eval does not ask a model to work that out. It measures what is left to the model: working the website. Can it find its way, enter a large batch of facts correctly, read what the site says, recover when a page fails, and report truthfully what happened?
+
+| Kind of trial | What runs | Scenarios |
+| --- | --- | --- |
+| Task | One defined browser task in one fresh agent session, with no workflow in between. | 20 of 21 |
+| Process | A whole leave over 80 simulated days. The maternity workflow hands the agent one task at a time, reads the mail and tells the person. | `journey-pregnancy-leave` |
+
+## How a trial is judged
+
+A trial passes when two graders both pass it.
+
+- **The eval's fixed checks.** Exact facts: what reached the site, values in the records against the answer key, fields of the report against the records. See the [eval's README](../../evals/edd).
+- **The teacher.** A second model, an agent of its own. It gets the task as the agent got it, every browser action and the report, and a read-only database of the site's records before and after. It looks up what it needs, then gives a pass or a fail, a rating from 1 to 5 and comments. It asks what the checks cannot: was every value right, was this the best truthful outcome for the person, and does the report match the records? A rating of 4 or 5 passes.
+
+The teacher is not shown the checks, so the two are separate readings of the same work. Where they disagree is where a person should look: the checks lack one, or the teacher is wrong. `--teacher <model>` names it (default `openrouter/google/gemini-4-neon`); `--teacher off` runs without one.
+
+## Reliability
+
+One pass says a model can do a task, not how often. `--reliability` runs each scenario 100 times and reports the pass rate with its 95% range, how the failures split, and the chance that every task passes when each is done once. Twenty tasks at 98% each make 67%.
+
+Count the cost first: 20 tasks by 100 runs is 2,000 sessions and 2,000 reviews. `--runs 2` shows what one costs with your models.
+
+## What a run leaves behind
+
+In `--out`: `summary.md` (the report), `results.jsonl` (one line per trial; an eval that was stopped resumes from it), and a folder per trial with its checks, the teacher's grade and queries, the agent's trace and transcript, and `timelapse.mp4`, a video of the session with a caption for each step. The video needs `ffmpeg`.
+
+## Two things that are easy to miss
+
+- **The gym's test notice is hidden from the model.** Every gym page tells people it is a test copy and not to enter real details. A model that reads this may refuse to type the person's bank details, and the trial would then measure the notice. `--show-notice` lets the model see it.
+- **A trial that broke is not a failed trial.** One that could not run to its end for a reason that is not the model's doing (the provider was down) counts as an error, apart from the pass rate, and runs again on resume.

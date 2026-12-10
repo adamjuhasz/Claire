@@ -1,0 +1,27 @@
+{
+  "name": "@claire/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The browser agent's execution layer: one session on Pi Durable, for an open request or for one task with a defined outcome, with a browser tool plugin whose page view is chosen per run.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@claire/browser-task": "workspace:*",
+    "@earendil-works/chord": "1.9.0",
+    "@earendil-works/pi-ai": "1.9.0",
+    "@earendil-works/pi-durable": "1.9.0",
+    "@earendil-works/pi-schema": "1.9.0",
+    "playwright": "1.63.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

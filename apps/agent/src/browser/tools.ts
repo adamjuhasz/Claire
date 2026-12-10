@@ -1,0 +1,246 @@
+/**
+ * The browser tools, as a Pi extension. The tool list is the same for every
+ * page view; only the way a tool names its target changes (a ref, pixel
+ * coordinates, or either), and what comes back after each action.
+ */
+import { defineExtension, defineTool, type Extension, type ToolExecutionResult } from "@earendil-works/pi-durable";
+import { bool, int, num, obj, oneOf, opt, str, type Properties } from "@earendil-works/pi-schema";
+import { BrowserActionError, type BrowserDriver, StaleRefError, type Observation, type PageView, type Target, viewTakesCoordinates, viewTakesRefs } from "./driver.ts";
+
+export interface BrowserStep {
+  tool: string;
+  args: unknown;
+  ms: number;
+  ok: boolean;
+  /** What the model was told, without the page view. */
+  note: string;
+  address?: string;
+  /** What the action was aimed at, in a few words: the kind of control and its label. For the run's records; the model never sees it. */
+  target?: string;
+}
+
+export interface BrowserToolsOptions {
+  driver: BrowserDriver;
+  view: PageView;
+  /** Called after every browser tool call, for the run's records. */
+  onStep?: (step: BrowserStep) => void | Promise<void>;
+}
+
+type TargetArgs = { ref?: string; x?: number; y?: number };
+
+function targetFields(view: PageView, what: string, optional = false): Properties {
+  const refs = viewTakesRefs(view);
+  const points = viewTakesCoordinates(view);
+  const refText = view === "marks" ? `The number on ${what} in the last picture.` : `The ref of ${what} from the last page view, such as e42.`;
+  const ref = str({ description: refs && points ? `${refText} Give this, or x and y.` : refText });
+  const x = num({ description: refs ? "Pixels from the left edge of the last picture. Give x and y together, in place of ref." : `Pixels from the left edge of the last picture, at the middle of ${what}.` });
+  const y = num({ description: "Pixels from the top edge of the last picture." });
+  if (refs && points) return { ref: opt(ref), x: opt(x), y: opt(y) };
+  if (refs) return { ref: optional ? opt(ref) : ref };
+  return optional ? { x: opt(x), y: opt(y) } : { x, y };
+}
+
+function readTarget(args: TargetArgs): Target | undefined {
+  if (typeof args.ref === "string" && args.ref.trim() !== "") return { ref: args.ref };
+  if (typeof args.x === "number" && typeof args.y === "number") return { x: args.x, y: args.y };
+  return undefined;
+}
+
+function needTarget(args: TargetArgs, view: PageView): Target {
+  const target = readTarget(args);
+  if (target) return target;
+  throw new BrowserActionError(viewTakesRefs(view) && viewTakesCoordinates(view) ? "Give a ref, or both x and y." : viewTakesRefs(view) ? "Give a ref." : "Give both x and y.");
+}
+
+/** Starts the page view inside a tool result, so older views can be cut out of the model's context later. */
+export const PAGE_VIEW_MARK = "--- page ---";
+
+function content(note: string | undefined, observation: Observation | undefined): ToolExecutionResult["output"] {
+  const text = [note, observation ? `${PAGE_VIEW_MARK}\n${observation.text}` : undefined].filter((part) => part !== undefined && part !== "").join("\n\n");
+  const out: Array<{ type: "text"; text: string } | { type: "image"; data: string; mimeType: string }> = [{ type: "text", text: text || "Done." }];
+  if (observation?.image) out.push({ type: "image", data: observation.image.data, mimeType: observation.image.mimeType });
+  return out;
+}
+
+export function createBrowserExtension(options: BrowserToolsOptions): Extension {
+  const { driver, view } = options;
+
+  /**
+   * True after an action failed because its target came from an older page
+   * view, until an action works again. A model often sends several actions in
+   * one turn; when the first one reloads the page, the rest name things that
+   * are gone. The first such failure shows the page as it is now, the ones
+   * right after it point back to that view.
+   */
+  let staleShown = false;
+
+  /** Run one action, then show the page as the view has it. */
+  const act = async (tool: string, args: unknown, action: () => Promise<string | undefined | void>, look = true): Promise<ToolExecutionResult> => {
+    const started = Date.now();
+    let note = "";
+    let ok = true;
+    let result: ToolExecutionResult;
+    // Read before the action: a click may leave the page the control was on.
+    const aim = readTarget((args ?? {}) as TargetArgs);
+    const target = aim ? await driver.labelOf(aim) : undefined;
+    try {
+      const said = await action();
+      note = typeof said === "string" ? said : "";
+      result = { output: content(note || undefined, look ? await driver.observe(view) : undefined) };
+      staleShown = false;
+    } catch (error) {
+      ok = false;
+      if (error instanceof StaleRefError) {
+        const named = view === "marks" ? "number" : "ref";
+        if (staleShown) {
+          note = `Nothing was done. This ${named} is from an older view of the page too. Use the page view you got with the last failed action.`;
+          result = { output: [{ type: "text", text: note }], isError: true };
+        } else {
+          note = `Nothing was done. The page changed after an earlier action, and this ${named} is from an older view of it. Here is the page as it is now. Act again with what this view shows.`;
+          let now: Observation | undefined;
+          try {
+            now = await driver.observe(view);
+          } catch {
+            now = undefined;
+          }
+          result = { output: content(now ? note : `${note}\nCall browser_look to see the page.`, now), isError: true };
+          staleShown = now !== undefined;
+        }
+      } else {
+        note = error instanceof BrowserActionError ? error.message : `The browser failed: ${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)}`;
+        result = { output: [{ type: "text", text: `${note}\nCall browser_look to see the page as it is now.` }], isError: true };
+      }
+    }
+    await options.onStep?.({ tool, args, ms: Date.now() - started, ok, note, address: driver.address(), target });
+    return result;
+  };
+
+  const where = view === "marks" ? "its number" : viewTakesRefs(view) && viewTakesCoordinates(view) ? "its ref or its place in the picture" : viewTakesRefs(view) ? "its ref" : "its place in the picture";
+
+  const tools = [
+    defineTool({
+      name: "browser_open",
+      description:
+        "Go to a web address. Returns the page. By default the active tab goes there and the page it held is left. With new_tab the address opens in a new tab, which becomes the active one, and the other tabs keep their pages as they are: " +
+        "use it to look something up without losing a page you are in the middle of.",
+      parameters: obj({
+        url: str({ description: "The full address, starting with http:// or https://." }),
+        new_tab: opt(bool({ description: "Open in a new tab. Default false." })),
+      }),
+      executionMode: "sequential",
+      execute: (args) => act("browser_open", args, () => driver.open(args.url, { newTab: args.new_tab === true })),
+    }),
+    defineTool({
+      name: "browser_look",
+      description: "Look at the page in the active tab as it is now. Use it when the page may have changed without an action of yours.",
+      parameters: obj({}),
+      executionMode: "sequential",
+      execute: (args) => act("browser_look", args, async () => undefined),
+    }),
+    defineTool({
+      name: "browser_click",
+      description: `Click something on the page, named by ${where}. Use it for links, buttons, radio buttons and tick boxes. Returns the page after the click.`,
+      parameters: obj(targetFields(view, "the thing to click")),
+      executionMode: "sequential",
+      execute: (args) => act("browser_click", args, () => driver.click(needTarget(args as TargetArgs, view))),
+    }),
+    defineTool({
+      name: "browser_type",
+      description: `Type text into a field, named by ${where}. The field's old text is replaced unless clear is false. Returns the page afterwards.`,
+      parameters: obj({
+        ...targetFields(view, "the field"),
+        text: str({ description: "The text to type." }),
+        clear: opt(bool({ description: "Replace what the field holds. Default true." })),
+        submit: opt(bool({ description: "Press Enter after typing. Default false." })),
+      }),
+      executionMode: "sequential",
+      execute: (args) => {
+        const a = args as TargetArgs & { text: string; clear?: boolean; submit?: boolean };
+        return act("browser_type", { ...a, text: a.text }, () => driver.type(needTarget(a, view), a.text, { clear: a.clear, submit: a.submit }));
+      },
+    }),
+    defineTool({
+      name: "browser_select",
+      description: `Pick a choice from a drop-down list, named by ${where}. Returns the page afterwards.`,
+      parameters: obj({ ...targetFields(view, "the drop-down list"), option: str({ description: "The text of the choice, as the list shows it." }) }),
+      executionMode: "sequential",
+      execute: (args) => {
+        const a = args as TargetArgs & { option: string };
+        return act("browser_select", a, async () => `Chose "${await driver.select(needTarget(a, view), a.option)}".`);
+      },
+    }),
+    defineTool({
+      name: "browser_press",
+      description: "Press a key, or keys together, in the active tab. Examples: Enter, Tab, Escape, ArrowDown, Control+A. Returns the page afterwards.",
+      parameters: obj({ key: str() }),
+      executionMode: "sequential",
+      execute: (args) => act("browser_press", args, () => driver.press(args.key)),
+    }),
+    defineTool({
+      name: "browser_scroll",
+      description: "Scroll the page up or down. Returns the page afterwards.",
+      parameters: obj({ direction: oneOf(["down", "up"]), pixels: opt(int({ minimum: 1, description: "How far. Default: most of one screen." })) }),
+      executionMode: "sequential",
+      execute: (args) => act("browser_scroll", args, () => driver.scroll(args.direction, args.pixels)),
+    }),
+    defineTool({
+      name: "browser_back",
+      description: "Go back one page in the active tab, as the browser's Back button does. Returns the page.",
+      parameters: obj({}),
+      executionMode: "sequential",
+      execute: (args) => act("browser_back", args, () => driver.back()),
+    }),
+    defineTool({
+      name: "browser_upload",
+      description: "Put one of the user's files into a file field. Name the field, or leave it out when a file chooser is already open. list_user_files gives the file names. Returns the page afterwards.",
+      parameters: obj({
+        file: str({ description: "The file's name, from list_user_files." }),
+        ...targetFields(view, "the file field", true),
+      }),
+      executionMode: "sequential",
+      execute: (args) => {
+        const a = args as TargetArgs & { file: string };
+        return act("browser_upload", a, () => driver.upload(readTarget(a), a.file));
+      },
+    }),
+    defineTool({
+      name: "browser_wait",
+      description: "Wait a few seconds for the page to finish something, then return the page.",
+      parameters: obj({ seconds: num({ minimum: 0, maximum: 15 }) }),
+      executionMode: "sequential",
+      execute: (args) => act("browser_wait", args, () => driver.wait(args.seconds)),
+    }),
+    defineTool({
+      name: "browser_tabs",
+      description: "List the open tabs, make another tab the active one, or close a tab. A tab that is not active keeps its page, with whatever was typed into it.",
+      parameters: obj({
+        switch_to: opt(int({ minimum: 0, description: "The number of the tab to make active." })),
+        close: opt(int({ minimum: 0, description: "The number of a tab to close." })),
+      }),
+      executionMode: "sequential",
+      execute: (args) =>
+        act(
+          "browser_tabs",
+          args,
+          async () => {
+            if (args.close !== undefined) await driver.closeTab(args.close);
+            if (args.switch_to !== undefined) await driver.switchTab(args.switch_to);
+            const tabs = await driver.tabs();
+            return tabs.map((t) => `${t.index}${t.active ? " (active)" : ""}: ${t.title || "(no title)"} ${t.url}`).join("\n");
+          },
+          args.switch_to !== undefined || args.close !== undefined,
+        ),
+    }),
+    defineTool({
+      name: "list_user_files",
+      description: "List the files the user gave you. They can be uploaded with browser_upload.",
+      parameters: obj({}),
+      execute: async () => {
+        const files = driver.listFiles();
+        return { output: [{ type: "text", text: files.length ? files.join("\n") : "The user gave no files." }] };
+      },
+    }),
+  ];
+
+  return defineExtension({ name: "claire.browser", tools });
+}

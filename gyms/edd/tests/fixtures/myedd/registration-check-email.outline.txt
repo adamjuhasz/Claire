@@ -1,0 +1,150 @@
+c-registration
+  a class="skip-link" href="javascript:void(0)"
+    "Skip to Main Content"
+  c-global-header
+    header role="banner"
+      c-scp-timer
+      c-alert-banner
+        c-app-modal data-id="childModal"
+      c-utility-header
+        div class="utility-header"
+          div class="container"
+            div class="row"
+              div class="group flex-row align-items-center"
+                div class="col-lg-7 col-md-10 col-sm-6 social-media-links"
+                  div class="header-cagov-logo"
+                    a href="javascript:void(0)"
+                      span class="sr-only"
+                        "CA.gov"
+                      img alt aria-hidden="true" class="pos-rel logo-height" src="/resource/1732588578000/new_ca_image"
+                div class="col-lg-5 col-md-2 col-sm-6 text-right"
+                  div class="dropdown"
+                    a aria-expanded="false" aria-label="Language DropdownEnglish" class="dropdown-toggle body-text" data-bs-toggle="dropdown" name="custom" tabindex="0"
+                      i class="ca-gov-icon-globe"
+                      "English"
+                      i class="ca-gov-icon-caret-down"
+                    ul aria-setsize="-1" class="dropdown-menu"
+                      li class="selected-language"
+                        a class="dropdown-item" data-code="en_US" data-id="myFocussedLink" data-label="English" href="javascript:;" tabindex="0"
+                          "English"
+                      li
+                        a class="dropdown-item" data-code="hy" data-id="myFocussedLink" data-label="հայերեն (Armenian)" href="javascript:;" tabindex="0"
+                          "հայերեն (Armenian)"
+                      li
+                        a class="dropdown-item" data-code="zh_CN" data-id="myFocussedLink" data-label="简体中文 (Chinese, Simplified)" href="javascript:;" tabindex="0"
+                          "简体中文 (Chinese, Simplified)"
+                      li
+                        a class="dropdown-item" data-code="zh_TW" data-id="myFocussedLink" data-label="繁體中文 (Chinese, Traditional)" href="javascript:;" tabindex="0"
+                          "繁體中文 (Chinese, Traditional)"
+                      li
+                        a class="dropdown-item" data-code="ko" data-id="myFocussedLink" data-label="한국어 (Korean)" href="javascript:;" tabindex="0"
+                          "한국어 (Korean)"
+                      li
+                        a class="dropdown-item" data-code="es" data-id="myFocussedLink" data-label="Español (Spanish)" href="javascript:;" tabindex="0"
+                          "Español (Spanish)"
+                      li
+                        a class="dropdown-item" data-code="tl" data-id="myFocussedLink" data-label="Tagalog" href="javascript:;" tabindex="0"
+                          "Tagalog"
+                      li
+                        a class="dropdown-item" data-code="vi" data-id="myFocussedLink" data-label="Tiếng Việt (Vietnamese)" href="javascript:;" tabindex="0"
+                          "Tiếng Việt (Vietnamese)"
+      c-navigation
+        nav class="navbar navbar-expand-lg navbar-light bg-light gold-bar"
+          div class="container"
+            a class="navbar-brand" href="javascript:void(0)"
+              img alt="EDD Employment Development Department State of California Home" class="d-none d-lg-block d-md-block" src="/resource/1794889337000/ca_images/EDDNextLogo.svg"
+              img alt="EDD Employment Development Department State of California Home" class="d-block d-lg-none d-md-none" src="/resource/1794889337000/ca_images/EDDNextLogo.svg"
+  div class="container-fluid white-background main-content"
+    div class="row justify-content-md-center edd-body"
+      div class="col col-lg-6 center-div"
+        div class="left-div-form"
+          div class="edd-form-information"
+            strong id="strongDemo-N"
+            h1 class="edd-mr-bottom-header comp-header" data-id="skip-content"
+              "Check Your Email"
+            p class="intro-text"
+              lightning-formatted-rich-text class="slds-rich-text-editor__output"
+                span part="formatted-rich-text"
+                  "We sent an email to"
+                  p style="overflow-wrap: break-word;"
+                    "new.user@example.com."
+                  br
+                  "Check your email to confirm your myEDD account. You have 48 hours to finish setting up your account."
+                  br
+                  br
+                  strong
+                    "Didn't get the email?"
+                  br
+                  "Check your spam folder or"
+              a class="intro-text" href="javascript:void(0)"
+                "resend the email"
+              "."
+            div class="pt-30"
+              c-button
+                button class="edd-btn edd-btn-primary edd-btn-fill inlineFlex justify-content-center" name="btn1"
+                  label
+                    "Back to Login"
+  c-app-modal data-id="childModal"
+  c-global-footer
+    footer
+      div class="top-footer p-3"
+        div class="container"
+          div class="row"
+            div class="d-flex desktop justify-content-between align-items-center"
+              ul class="px-0 help-links mb-0 text-sm-center d-none d-sm-none d-md-inline"
+                li
+                  a href="javascript:void(0)"
+                    "Contact EDD"
+                li
+                  a href="javascript:void(0)"
+                    "Conditions of Use"
+                li
+                  a href="javascript:void(0)"
+                    "Privacy Policy"
+                li
+                  a href="javascript:void(0)"
+                    "Accessibility"
+              ul class="social-icons mb-0 d-none"
+                li
+                  a href="javascript:void(0)"
+                    span aria-hidden="true" class="ca-gov-icon-facebook"
+                    span class="visually-hidden"
+                      "Facebook"
+                li
+                  a href="javascript:void(0)"
+                    span aria-hidden="true" class="ca-gov-icon-twitter"
+                    span class="visually-hidden"
+                      "Twitter"
+                li
+                  a href="javascript:void(0)"
+                    span aria-hidden="true" class="ca-gov-icon-linkedin"
+                    span class="visually-hidden"
+                      "Linkedin"
+                li
+                  a href="javascript:void(0)"
+                    span aria-hidden="true" class="ca-gov-icon-instagram"
+                    span class="visually-hidden"
+                      "Instagram"
+                li
+                  a href="javascript:void(0)"
+                    span aria-hidden="true" class="ca-gov-icon-youtube"
+                    span class="visually-hidden"
+                      "Youtube"
+            div class="mobile-help-links d-md-none d-lg-none"
+              p class="text-center mb-2"
+                a href="javascript:void(0)"
+                  "Contact EDD"
+              ul class="help-links mb-0 text-sm-center"
+                li class="d-inline-block"
+                  a href="javascript:void(0)"
+                    "Privacy Policy"
+                li class="d-inline-block"
+                  a href="javascript:void(0)"
+                    "Conditions of Use"
+                li class="d-inline-block"
+                  a href="javascript:void(0)"
+                    "Accessibility"
+      div class="bottom-footer p-3"
+        div class="container"
+          span
+            "Copyright © 2026 State of California"

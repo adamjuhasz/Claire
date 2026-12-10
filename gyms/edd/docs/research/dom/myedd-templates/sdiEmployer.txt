@@ -1,0 +1,17 @@
+# c/sdiEmployer  <c-sdi-employer>  source=cmpdef_validate-password-recovery_20260617.js
+deps: exports, lwc, c/globalStyles, c/card, lightning/navigation
+labels: Need_more_Info_to_verify_identity_note, WrongAnswerHeader, Invalid_Employer_Account_Number_Error_Message, Invalid_Zip_Code_Error_Message, Register_Reqiured, Employer_Account_Number_Field_Label, ZIP_Code_Field_Label, Cancel_Button, Change_Email_Next_Btn
+FRAG: <div class="edd-mr-bottom"><p class="intro-text"> {t2}</p></div>
+FRAG: <div class="edd-mr-bottom req-text"><span class="required-label edd-mr-bottom">*</span> {t3}</div>
+FRAG: <label class="form-control-label" {a0:for}><span class="required-label">*</span> {t3}</label>
+FRAG: <p class="edd-alert-text text-danger d-flex pt-1" {a0:id}><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <label class="form-control-label" {a0:for}><span class="required-label">*</span> {t3}</label>
+FRAG: <p class="edd-alert-textzip text-danger d-flex pt-1" {a0:id}><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <div class="edd-mr-bottom"><div class="btn-row"><button class="edd-btn edd-btn-secondary"> {t3}</button><button type="submit" class="edd-btn edd-btn-primary"> {t5}</button></div></div>
+RENDER: function j(e,t,r,i){const{c:l,h:a,d:s,sp:o,st:n,gid:d,b:c}=e,{_m0:u,_m1:p,_m2:m,_m3:h}=i;return[a("div",D,[t.showError?a("div",I,[l("c-card",g.default,{props:{type:t.cardType,header:t.errorHeader,body:t.errorMessage,enableAutoScroll:!0},key:2})]):null,n(k,4,[o(2,null,s(t.label.Need_more_Info_to_verify_identity_note))]),n(M,6,[o(3,null,s(t.label.required))]),a("div",q,[n(x,9,[o(0,{attrs:{for:d("employerAccountNumber")}},null),o(3,null,s(t.label.Employer_Account_Number_Field_Label))]),a("input",{classMap:z,attrs:{type:"text",id:d("employerAccountNumber"),name:"employerAccountNumber","data-comp":"employerAccountNumber","data-id":"employerAccountNumber",variant:"label-hidden","aria-describedby":d("eanAlert")},props:{value:t.userDetails.employerAccountNumber},key:10,on:u||(i._m0={input:c(t.handleInputChange)})}),t.invalidEAN?n(L,12,[o(0,{attrs:{id:d("eanAlert")}},null),o(2,null,s(t.label.Invalid_Employer_Account_Number_Error_Message))]):null]),a("div",T,[n(O,15,[o(0,{attrs:{for:d("zipCode")}},null),o(3,null,s(t.label.ZIP_Code_Field_Label))]),a("input",{classMap:z,attrs:{type:"text",id:d("zipCode"),name:"zipCode","data-comp":"zipCode","data-id":"zipCode",variant:"label-hidden","aria-describedby":d("zipCodeAlert")},props:{value:t.userDetails.zipCode},key:16,on:p||(i._m1={input:c(t.handleInputChange)})}),t.invalidZipCode?n(P,18,[o(0,{attrs:{id:d("zipCodeAlert")}},null),o(2,null,s(t.label.Invalid_Zip_Code_Error_Message))]):null]),n(S,20,[o(2,{on:m||(i._m2={click:c(t.handleCancel)})},null),o(3,null,s(t.label.Cancel_Button)),o(4,{on:h||(i._m3={click:c(t.handleNext)})},null),o(5,null,s(t.label.Change_Email_Next_Btn))])])]}var F=t.
+OBJ: D={classMap:{"edd-form-information":!0},key:0}
+OBJ: I={classMap:{"edd-mr-bottom":!0},key:1}
+OBJ: q={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:7}
+OBJ: T={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:13}
+stylesheetToken: c-sdiEmployer_sdiEmployer
+querySelectors: ".edd-alert-text" | ".edd-alert-textzip" | '[data-id="employerAccountNumber"]' | '[data-id="zipCode"]' | 'button[type="submit"]'

@@ -1,0 +1,67 @@
+=== login (/s/login, fetched 2026-12-10)
+<div class="slds-assistive-text" data-id="srAnnouncer" role="status"> 
+<h1 class="comp-header" data-id="skip-content"> Welcome to myEDD
+<p class="help-text edd-mr-bottom white-font"> myEDD connects you to unemployment, disability, paid family leave, and benefit o
+<h1 class="comp-header d-lg-none d-md-block d-sm-block" data-id="skip-content"> Welcome to myEDD
+<p class="help-text edd-mr-bottom d-lg-none d-md-block d-none"> myEDD connects you to unemployment, disability, paid family leave, and benefit o
+<h2 class="login-title d-lg-block d-md-block d-none"> Log In
+<p class="help-text edd-mr-bottom d-md-none"> myEDD connects you to unemployment, disability, paid family leave, and benefit o
+<h2 class="login-title d-md-none"> Log In
+<label class="form-control-label" for="email-input-1-7"> Email
+<input id="email-input-1-7" name="email" type="email" class="form-control edd-input" aria-describedby="emailError-7" placeholder="" autocomplete="off"> 
+<p id="emailError-7" class="edd-alert-text text-danger d-none d-flex"> 
+<label class="form-control-label" for="password-input-1-8"> Password
+<input id="password-input-1-8" name="Login password" type="password" class="form-control password-field" aria-describedby="passwordError-8" maxlength="72" placeholder=""> 
+<p id="passwordError-8" class="edd-alert-text text-danger pb-2 d-none d-flex"> 
+<button type="submit" class="edd-btn edd-btn-primary"> Log In
+<button class="edd-btn edd-btn-secondary"> Create Account
+
+=== registration (/s/scpregistration, fetched 2026-12-10)
+<h1 class="edd-mr-bottom comp-header" data-id="skip-content"> Create Your Account
+<p class="edd-mr-bottom intro-text"> Enter your information to create your myEDD account.
+<p class="edd-mr-bottom"> 
+<label class="form-control-label" for="email-input-1-7"> 
+<input id="email-input-1-7" name="email" type="email" class="form-control edd-input" aria-describedby="emailError-7" maxlength="128" placeholder="" autocomplete="off"> 
+<p id="emailError-7" class="edd-alert-text text-danger d-none d-flex"> 
+<label class="form-control-label" for="confirm-email-input-1-8"> 
+<input id="confirm-email-input-1-8" name="confirm-email" type="email" class="form-control edd-input" aria-describedby="emailError-8" maxlength="128" placeholder="" autocomplete="off"> 
+<p id="emailError-8" class="edd-alert-text text-danger d-none d-flex"> 
+<label class="form-control-label" for="password-input-1-9"> 
+<input id="password-input-1-9" name="password" type="password" class="form-control password-field" aria-describedby="passwordError-9" maxlength="72" placeholder=""> 
+<p class="toAddCss d-flex" data-id="length"> 
+<p class="toAddCss d-flex" data-id="letter"> 
+<p class="toAddCss d-flex" data-id="number"> 
+<p class="toAddCss d-flex" data-id="sym"> 
+<p id="passwordError-9" class="edd-alert-text text-danger pb-2 d-none d-flex"> 
+<label class="form-control-label" for="confirm-password-input-1-11"> 
+<input id="confirm-password-input-1-11" name="confirm-password" type="password" class="form-control password-field" aria-describedby="passwordError-11" maxlength="72" placeholder=""> 
+<p id="passwordError-11" class="edd-alert-text text-danger pb-2 d-none d-flex"> 
+<div class="slds-assistive-text" data-id="srAnnouncer" role="status"> 
+<label id="edd-label-ejzrbaka7if-12" class="form-control-label pb-2"> 
+<p class="body-text edd-mr-bottom"> The language you select will be used for your myEDD account, emails, and texts.
+<div id="edd-combo-ejzrbaka7if-12" class="slds-input_faux slds-combobox__input" role="combobox"> 
+<div id="edd-listbox-ejzrbaka7if-12" class="slds-dropdown slds-dropdown_fluid slds-dropdown_length-7 dropdown-custom" role="listbox"> 
+<div id="edd-opt-ejzrbaka7if-en_US-12" class="listboxoption-state focusn" role="option"> 
+<div id="edd-opt-ejzrbaka7if-hy-12" class="listboxoption-state focusn" role="option"> 
+<div id="edd-opt-ejzrbaka7if-zh_CN-12" class="listboxoption-state focusn" role="option"> 
+<div id="edd-opt-ejzrbaka7if-zh_TW-12" class="listboxoption-state focusn" role="option"> 
+<div id="edd-opt-ejzrbaka7if-ko-12" class="listboxoption-state focusn" role="option"> 
+<div id="edd-opt-ejzrbaka7if-es-12" class="listboxoption-state focusn" role="option"> 
+<div id="edd-opt-ejzrbaka7if-tl-12" class="listboxoption-state focusn" role="option"> 
+<div id="edd-opt-ejzrbaka7if-vi-12" class="listboxoption-state focusn" role="option"> 
+<input id="flexCheckDefault-1" type="checkbox" class="edd-checkbox__input" aria-describedby="checkBoxError-1" autocomplete="off"> 
+<label class="edd-checkbox__label body-text" for="flexCheckDefault-1"> I agree to keep my contact information updated, accept emails about this account
+<p id="checkBoxError-1" class="edd-alert-text text-danger alert-margin d-none d-flex terms-conditions"> 
+<button type="submit" class="edd-btn edd-btn-primary"> Submit
+<div role="status"> 
+
+=== forgot password (/s/scpforgotpassword, fetched 2026-12-10)
+<h1 class="edd-mr-bottom comp-header" data-id="skip-content"> Forgot Password?
+<p class="help-text edd-mr-bottom intro-text"> Enter your email, and we will send you instructions to reset your password.
+<label class="form-control-label" for="email-input-1-7"> 
+<input id="email-input-1-7" name="email" type="email" class="form-control edd-input" aria-describedby="emailError-7" maxlength="128" placeholder="" autocomplete="off"> 
+<p id="emailError-7" class="edd-alert-text text-danger d-none d-flex"> 
+<button class="edd-btn edd-btn-secondary"> Cancel
+<button type="submit" class="edd-btn edd-btn-primary"> Submit
+<div role="status"> 
+

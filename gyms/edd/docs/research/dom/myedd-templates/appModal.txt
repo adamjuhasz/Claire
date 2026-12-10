@@ -1,0 +1,12 @@
+# c/appModal  <c-app-modal>  source=cmpdef_login_20261209.js
+deps: exports, lwc, c/globalStyles, lightning/icon, lightning/formattedRichText
+labels: 
+FRAG: <span class="slds-assistive-text">Close</span>
+FRAG: <div class="slds-backdrop slds-backdrop_open"></div>
+RENDER: function S(e,t,s,i){const{gid:n,b:l,c:o,st:d,h:S,s:w}=e,{_m0:M,_m1:C,_m2:F}=i;return[t.showModal?S("div",c,[S("section",{className:t.wrapperStyle,attrs:{role:"dialog",tabindex:"-1","aria-modal":"true","aria-labelledby":n("modalHeader"),"aria-describedby":n("modalBody"),"data-id":"modalWrapper"},key:1},[S("div",p,[S("header",{className:t.headerStyle,key:3},[t.isCloseButtonHidden?null:S("button",{classMap:u,attrs:f,key:4,on:M||(i._m0={click:l(t.hide)})},[o("lightning-icon",a.default,y),d(h,7)]),S("h2",{classMap:g,attrs:{id:n("modalHeader"),tabindex:"-1"},key:8},[o("lightning-formatted-rich-text",r.default,{classMap:v,props:{value:t.headerName},key:9})])]),S("div",{classMap:x,attrs:{"data-id":"content",id:n("modalBody"),tabindex:"-1"},key:10},[w("content",{attrs:E,key:11,on:C||(i._m1={slotchange:l(t.handleSlotContentChange)})},b,s)]),S("footer",k,[w("footer",{attrs:_,key:13,on:F||(i._m2={slotchange:l(t.handleSlotFooterChange)})},b,s)])])]),t.shouldHideBackdrop?null:d(m,15)]):null]}var w=t.
+OBJ: c={classMap:{"slds-is-absolute":!0},key:0}
+OBJ: p={classMap:{"slds-modal-container-margin":!0,"slds-modal__container":!0,"slds-clearfix":!0},key:2}
+OBJ: y={classMap:{"icon-style":!0},props:{iconName:"utility:close",size:"small"},key:5}
+OBJ: k={classMap:{"slds-modal__footer":!0},attrs:{"data-id":"footer"},key:12}
+stylesheetToken: c-appModal_appModal
+querySelectors: "#modalHeader" | "button.edd-btn-primary" | "button.edd-btn-secondary" | '[data-id="content"]' | '[data-id="footer"]' | '[data-id="modalWrapper"]' | '[data-id="normalAddress"]' | 'button[title="Close"]'

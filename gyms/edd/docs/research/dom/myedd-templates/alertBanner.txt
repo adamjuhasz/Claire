@@ -1,0 +1,13 @@
+# c/alertBanner  <c-alert-banner>  source=cmpdef_login_20261209.js
+deps: exports, lwc, c/globalStyles, lightning/formattedRichText, c/appModal, @salesforce/apex/BannerController.getBannerDetails
+labels: English_Chosen, Spanish_Chosen, More_Information, Close
+FRAG: <div class="d-lg-none d-md-none"><a href="javascript:void(0)"${"a1:data-id"} data-in="true"><span class="ca-gov-icon-close-mark close-icon alert-close"></span></a></div>
+FRAG: <div class="alert-buttons d-none d-md-flex d-lg-flex align-items-start"><button class="alert-link" {a1:value}> {t2}</button><a href="javascript:void(0)"${"a3:data-id"} class="alert-close text-decoration-none"><span class="ca-gov-icon-close-mark"></span></a></div>
+FRAG: <div class="mobile-close-button d-lg-none d-md-none"><button class="alert-link" data-out="true" {a1:value}> {t2}</button></div>
+FRAG: <div class="slds-text-align--right"><button data-id="closeButton" class="edd-btn edd-btn-primary slds-p-around_xx-small"> {t2}</button></div>
+RENDER: function S(e,t,a,l){const{k:r,c:n,h:o,b:s,sp:i,st:d,d:c,i:p,gid:f,f:m}=e,{_m0:b,_m1:h,_m2:y,_m3:v,_m4:S}=l;return m([p(t.alertBannerDetails,function(e,a){return o("div",{key:r(0,e.id)},[o("div",{className:e.alertClass,key:1},[o("div",D,[o("p",O,[n("lightning-formatted-rich-text",u.default,{props:{value:e.displayHeaderContent},key:4})]),d(w,6,[i(1,{on:b||(l._m0={click:s(t.closeAlert)}),attrs:{"data-id":e.id}},null)]),d(k,8,[i(1,{on:h||(l._m1={click:s(t.moreInformation)}),attrs:{value:a}},null),i(2,null,c(t.label.More_Information)),i(3,{on:y||(l._m2={click:s(t.closeAlert)}),attrs:{"data-id":e.id}},null)])]),d(x,10,[i(1,{on:v||(l._m3={click:s(t.moreInformation)}),attrs:{value:a}},null),i(2,null,c(t.label.More_Information))])])])}),n("c-app-modal",g.default,{attrs:$,props:{headerName:t.modalHeader,modalSize:"small"},key:11},[o("div",C,[o("div",{classMap:_,attrs:{id:f("modal-content-id-1")},key:13},[o("div",B,[o("p",j,[n("lightning-formatted-rich-text",u.default,{props:{value:t.modalBody},key:16})])])])]),o("div",P,[d(M,19,[i(1,{on:S||(l._m4={click:s(t.handleCloseModal)})},null),i(2,null,c(t.label.Close))])])])])}var F=t.
+OBJ: D={classMap:{"d-flex":!0,container:!0,"justify-content-between":!0},key:2}
+OBJ: O={classMap:{"alert-text":!0},key:3}
+OBJ: j={classMap:{"body-text":!0},key:15}
+stylesheetToken: c-alertBanner_alertBanner
+querySelectors: 'c-app-modal[data-id="childModal"]'

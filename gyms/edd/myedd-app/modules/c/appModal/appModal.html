@@ -1,0 +1,30 @@
+<template>
+  <template if:true={showModal}>
+    <div class="slds-is-absolute">
+      <section class={wrapperStyle} role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="modalHeader" aria-describedby="modalBody" data-id="modalWrapper">
+        <div class="slds-modal-container-margin slds-modal__container slds-clearfix">
+          <header class={headerStyle}>
+            <template if:false={isCloseButtonHidden}>
+              <button class="slds-button slds-button_icon slds-modal__close custom-margin-top-right" title="Close" onclick={hide}>
+                <lightning-icon class="icon-style" icon-name="utility:close" size="small"></lightning-icon>
+                <span class="slds-assistive-text">Close</span>
+              </button>
+            </template>
+            <h2 class="slds-left-alignment slds-modal__title slds-hyphenate slds-float_left" id="modalHeader" tabindex="-1">
+              <lightning-formatted-rich-text class="header-size" value={headerName}></lightning-formatted-rich-text>
+            </h2>
+          </header>
+          <div class="slds-modal__content" data-id="content" id="modalBody" tabindex="-1">
+            <slot name="content" onslotchange={handleSlotContentChange}></slot>
+          </div>
+          <footer class="slds-modal__footer" data-id="footer">
+            <slot name="footer" onslotchange={handleSlotFooterChange}></slot>
+          </footer>
+        </div>
+      </section>
+    </div>
+    <template if:false={shouldHideBackdrop}>
+      <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+  </template>
+</template>

@@ -1,0 +1,22 @@
+# c/mfaChallengeFactorType  <c-mfa-challenge-factor-type>  source=cmpdef_scpmfachallenge_20261209.js
+deps: exports, lwc, c/globalStyles, lightning/spinner, lightning/navigation, @salesforce/apex/MFAChallenge.findFactor, @salesforce/apex/MFAChallenge.mfaChallenge
+labels: EDD_Contact_EDD_EN, EDD_Contact_EDD_ES, English_Chosen, Spanish_Chosen, Protect_Your_Account, Protect_Factor_Subtitle, Protect_Factor_Email, Verify_your_Identity_Error_Header, MFAChallengeFailed, Authentication_Factor_Resend_Code_Call, Authentication_Factor_Resend_Code_Email_Text, Authentication_Factor_Resend_Code_Email, Authentication_Factor_Resend_Code_Text, Authentication_Email_Factor_Question, Protect_VoiceFactor_Subtitle, Protect_EmailFactor_Subtitle, Authentication_Text_Factor_Question, Protect_voice_call_button, Protect_Email_Button, Protect_Factor_Text, Registration_ContactUs, ForgotPassword_Failed, Unknown_Error_Screen_Msg, Go_Back, SessionTimeOut
+FRAG: <h1 class="edd-mr-bottom comp-header" data-id="skip-content"> {t1}</h1>
+FRAG: <p class="intro-text edd-mr-bottom"> {t1}</p>
+FRAG: <h1 class="edd-mr-bottom comp-header" data-id="skip-content"> {t1}</h1>
+FRAG: <p class="intro-text edd-mr-bottom"> {t1}</p>
+FRAG: <h1 class="edd-mr-bottom comp-header" data-id="skip-content"> {t1}</h1>
+FRAG: <p class="intro-text edd-mr-bottom"> {t1}</p>
+FRAG: <button class="edd-btn edd-mr-bottom edd-btn-primary"><div class="d-flex align-items-center justify-content-center"><i class="ca-gov-icon-phone edd-icon edd-icon"></i> <label> {t5}</label></div></button>
+FRAG: <div><button class="edd-btn edd-mr-bottom edd-btn-primary"><div class="d-flex align-items-center justify-content-center"><i class="ca-gov-icon-email edd-icon"></i> <label> {t6}</label></div></button></div>
+FRAG: <button class="edd-btn edd-mr-bottom edd-btn-primary"><div class="d-flex align-items-center justify-content-center"><i class="ca-gov-icon-chat edd-icon"></i> <label> {t5}</label></div></button>
+FRAG: <a href="javascript:void(0)" class="body-text"> {t1}</a>
+RENDER: function Ce(e,t,a,o){const{c:r,h:l,d:n,sp:i,st:s,b:c}=e,{_m0:d,_m1:h,_m2:u,_m3:f,_m4:g,_m5:_,_m6:m}=o;return[t.showSpinner?l("div",Fe,[r("lightning-spinner",A.default,ye)]):null,t.showSpinner?null:l("div",we,[t.isSMSFactor?s(ce,4,[i(1,null,n(t.label.Protect_Your_Account))]):null,t.isSMSFactor?s(de,6,[i(1,null,n(t.label.Protect_Factor_Subtitle))]):null,t.isVoiceFactor?s(he,8,[i(1,null,n(t.label.Protect_Your_Account))]):null,t.isVoiceFactor?s(ue,10,[i(1,null,n(t.label.Protect_VoiceFactor_Subtitle))]):null,t.isEmailFactor?s(fe,12,[i(1,null,n(t.label.Protect_Your_Account))]):null,t.isEmailFactor?s(ge,14,[i(1,null,n(t.label.Protect_EmailFactor_Subtitle))]):null]),t.showSpinner?null:l("div",Se,[t.isVoiceFactor?s(_e,17,[i(0,{on:h||(o._m1={click:c(t.handleAllFactors)})},null),i(5,null,n(t.label.Protect_voice_call_button))]):null,t.isEmailFactor?s(me,19,[i(1,{on:u||(o._m2={click:c(t.handleAllFactors)})},null),i(6,null,n(t.label.Protect_Email_Button))]):null,t.isSMSFactor?s(pe,21,[i(0,{on:g||(o._m4={click:c(t.handleAllFactors)})},null),i(5,null,n(t.label.Protect_Factor_Text))]):null]),t.showSpinner?null:l("div",Ee,[l("div",ve,[t.isVoiceOrSMSFactor?s(be,25,[i(0,{on:m||(o._m6={click:c(t.handleEmailFactors)})},null),i(1,null,n(t.label.Protect_Factor_Email))]):null])])]}var Te=t.
+OBJ: Fe={classMap:{container:!0},key:0}
+OBJ: ye={classMap:{"absolute-full":!0},props:{variant:"brand",alternativeText:"Loading...",size:"medium"},key:1}
+OBJ: we={classMap:{"edd-form-information":!0},key:2}
+OBJ: Se={classMap:{"edd-form-information":!0},key:15}
+OBJ: Ee={classMap:{"edd-form-information":!0},key:22}
+OBJ: ve={classMap:{"edd-mr-bottom":!0},key:23}
+stylesheetToken: c-mfaChallengeFactorType_mfaChallengeFactorType
+querySelectors: ".comp-header" | 'h1[data-id="skip-content"]'

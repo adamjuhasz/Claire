@@ -5,6 +5,7 @@ import type { Address, MyEddAccount, SdioProfile } from "../domain/types.ts";
 import type { Checker } from "../domain/validate.ts";
 import { field, type Ctx } from "../http/context.ts";
 import { SelectQ, TextQ, type Errors, type Option, type Values } from "../views/layout.tsx";
+import { challengeAddress } from "./myedd.tsx";
 
 export const COUNTRIES: readonly Option[] = [
   ["United States", "United States"],
@@ -20,7 +21,7 @@ export function requireAccount(c: Ctx): MyEddAccount | Response {
   const account = c.get("account");
   const session = c.get("session");
   if (!account) return c.redirect("/myedd/s/login", 303);
-  if (!session.verified) return c.redirect("/myedd/s/verify", 303);
+  if (!session.verified) return c.redirect(challengeAddress(account, session.data.stateToken), 303);
   return account;
 }
 
@@ -28,7 +29,7 @@ export function requireAccount(c: Ctx): MyEddAccount | Response {
 export function requireProfile(c: Ctx): { account: MyEddAccount; profile: SdioProfile } | Response {
   const account = requireAccount(c);
   if (account instanceof Response) return account;
-  if (!account.sdio) return c.redirect("/sdio/register", 303);
+  if (!account.sdio) return c.redirect("/DIAE/Pages/Public/ExternalUser/NewAccountRegOptions.aspx", 303);
   return { account, profile: account.sdio };
 }
 

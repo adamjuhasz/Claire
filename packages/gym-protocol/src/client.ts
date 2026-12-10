@@ -1,14 +1,14 @@
 import type {
   AdvanceRequest,
+  AdvanceResult,
   ApiError,
   CreateEpisodeRequest,
   Episode,
   EpisodeSnapshot,
   FaultConfig,
-  GradeRequest,
-  GradeResult,
   GymEvent,
-  ScenarioSummary,
+  MailMessage,
+  SituationSummary,
 } from "./types.ts";
 
 export class GymApiError extends Error {
@@ -48,11 +48,12 @@ export class GymClient {
     return this.call("GET", "/health");
   }
 
-  listScenarios(): Promise<ScenarioSummary[]> {
-    return this.call("GET", "/scenarios");
+  /** The starting states the gym can build by name. */
+  listSituations(): Promise<SituationSummary[]> {
+    return this.call("GET", "/situations");
   }
 
-  createEpisode(request: CreateEpisodeRequest): Promise<Episode> {
+  createEpisode(request: CreateEpisodeRequest = {}): Promise<Episode> {
     return this.call("POST", "/episodes", request);
   }
 
@@ -68,7 +69,7 @@ export class GymClient {
     return this.call("DELETE", `/episodes/${id}`);
   }
 
-  /** Full simulated back-end state, for debugging and custom scoring. */
+  /** Everything the simulated back end holds: the records a harness reads to see what was done. */
   snapshot(id: string): Promise<EpisodeSnapshot> {
     return this.call("GET", `/episodes/${id}/state`);
   }
@@ -77,9 +78,22 @@ export class GymClient {
     return this.call("GET", `/episodes/${id}/events?since=${sinceSeq}`);
   }
 
+  /** The simulated user's email, texts and post, oldest first. */
+  mail(id: string, channel?: MailMessage["channel"]): Promise<MailMessage[]> {
+    return this.call("GET", `/episodes/${id}/mail${channel ? `?channel=${channel}` : ""}`);
+  }
+
   /** Move simulated time forward. Scheduled back-office work runs on the way. */
   advance(id: string, request: AdvanceRequest): Promise<Episode> {
     return this.call("POST", `/episodes/${id}/advance`, request);
+  }
+
+  /**
+   * Move simulated time forward and get back what happened on the way. With
+   * `stopOn`, the clock stops at the first matching event.
+   */
+  advanceUntil(id: string, request: AdvanceRequest): Promise<AdvanceResult> {
+    return this.call("POST", `/episodes/${id}/advance?detail=1`, request);
   }
 
   setFaults(id: string, faults: Partial<FaultConfig>): Promise<Episode> {
@@ -89,10 +103,6 @@ export class GymClient {
   /** Run a named back-office action (gym specific), e.g. a physician certifying. */
   backoffice(id: string, action: string, params: Record<string, unknown> = {}): Promise<unknown> {
     return this.call("POST", `/episodes/${id}/backoffice/${action}`, params);
-  }
-
-  grade(id: string, request: GradeRequest = {}): Promise<GradeResult> {
-    return this.call("POST", `/episodes/${id}/grade`, request);
   }
 
   private async call<T>(method: string, path: string, body?: unknown): Promise<T> {

@@ -1,0 +1,39 @@
+# c/enhancedDropdown  <c-enhanced-dropdown>  source=cmpdef_scpregistration_20261114.js
+deps: exports, lwc, c/globalStyles, lightning/icon, @salesforce/resourceUrl/dropdown_ovrrides, lightning/platformResourceLoader, @salesforce/resourceUrl/custom_lightning_input_css, @salesforce/resourceUrl/jquery
+labels: 
+FRAG: <div aria-live="assertive" role="status" class="slds-assistive-text" data-id="srAnnouncer"></div>
+FRAG: <label {a0:id} class="form-control-label pb-2"><span class="required-label">*</span> {t3}</label>
+FRAG: <div><p class="body-text edd-mr-bottom"> {t2}</p></div>
+FRAG: <div class="selected-display-wrapper"><span class="option-row"><span class="state-code"> {t3}</span><span class="separator">–</span><span class="state-label"> {t7}</span></span></div>
+FRAG: <span class="slds-truncate"> {t1}</span>
+FRAG: <div class="top-spacer"></div>
+FRAG: <span class="option-row"><span class="state-code"> {t2}</span><span class="separator">–</span><span class="state-label"> {t6}</span></span>
+FRAG: <span class="option-row-country"><span class="country-label"> {t2}</span></span>
+FRAG: <hr class="slds-divider_vertical hr-separator" role="separator">
+FRAG: <p {a0:id} class="edd-alert-text text-danger d-flex pt-2"><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <div class="selected-display-wrapper"><span class="option-row"><span class="state-code"> {t3}</span><span class="separator">–</span><span class="state-label"> {t7}</span></span></div>
+FRAG: <span class="slds-truncate"> {t1}</span>
+FRAG: <div class="top-spacer"></div>
+FRAG: <li role="presentation" class="slds-listbox__item"><div {a1:id} role="presentation" class="listboxoption-state groupname-style"><span><span class="prefix"> {t4}</span></span></div></li>
+FRAG: <span class="option-row"><span class="state-code"> {t2}</span><span class="separator">–</span><span class="state-label"> {t6}</span></span>
+FRAG: <span class="option-row-country"><span class="country-label"> {t2}</span></span>
+FRAG: <hr class="slds-divider_vertical hr-separator" role="separator">
+FRAG: <p {a0:id} class="edd-alert-text text-danger d-flex pt-2"><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+RENDER: function Y(e,t,s,o){const{st:a,gid:i,d:r,sp:l,b:n,h:d,c:c,k:u,i:h,f:m}=e,{_m0:Y,_m1:ee,_m2:te,_m3:se,_m4:oe}=o;return[a(g,1),d("div",q,[a(b,4,[l(0,{attrs:{id:i(t.labelId)}},null),l(3,null,r(t.fieldName))]),t.showFieldInstFlag?a(f,6,[l(2,null,r(t.fieldInstruction)+" ")]):null,t.isGrouped?null:d("div",E,[d("div",N,[d("div",C,[d("div",{classMap:V,attrs:{id:i("dropbox1")},key:10,on:Y||(o._m0={click:n(t.toggleVisibility),keydown:n(t.handleKeyDown)})},[d("div",T,[d("div",{classMap:P,attrs:{role:"combobox",tabindex:"0","aria-labelledby":i(t.labelId),id:i(t.comboId),"aria-controls":i(t.listboxId),"aria-haspopup":"listbox","aria-expanded":t.isDropdownOpen,"aria-invalid":t.hasError,"aria-describedby":i(t.computedDescribedBy),"aria-activedescendant":i(t.computedActiveDescendant)},key:12},[t.nameSeparatedLabel?a(x,14,[l(3,null,r(t.labelCode)),l(7,null,r(t.labelName))]):null,t.nameSeparatedLabel?null:a(_,16,[l(1,null,r(t.selectedLabel))])]),d("span",z,[c("lightning-icon",p.default,G)])]),d("div",{classMap:U,attrs:{id:i(t.listboxId),role:"listbox"},key:19},[a(y,21),d("ul",H,h(t.options,function(e){return[d("li",{classMap:j,attrs:{role:"presentation","data-value":e.value,"data-label":e.label,"data-option":"drop",tabindex:"-1"},key:u(23,e.value),on:ee||(o._m1={mousedown:n(t.preventOptionMouseDown),click:n(t.handleOptionClick),keypress:n(t.handleOptionClick)})},[d("div",{classMap:B,attrs:{id:i(e.domId),role:"option","aria-selected":e.isSelected},key:24},[t.nameSeparated?a(w,26,[l(2,null,r(e.code)),l(6,null,r(e.name))]):null,t.nameSeparated?null:a(v,28,[l(2,null,r(e.label))])])]),e.showSeparator?a($,u(30,e.value)):null]}))])])])])]),t.isGrouped?null:t.errorMsgFlag?a(I,32,[l(0,{attrs:{id:i(t.errorId)}},null),l(2,null,r(t.errorMsg))]):null,t.isGrouped?d("div",R,[d("div",K,[d("div",W,[d("div",{classMap:V,attrs:{id:i("dropbox2")},key:36,on:te||(o._m2={click:n(t.toggleVisibility),keydown:n(t.handleKeyDown)})},[d("div",Z,[d("div",{classMap:P,attrs:{role:"combobox",tabindex:"0","aria-labelledby":i(t.labelId),id:i(t.comboId),"aria-controls":i(t.listboxId),"aria-haspopup":"listbox","aria-expanded":t.isDropdownOpen,"aria-invalid":t.hasError,"aria-describedby":i(t.computedDescribedBy),"aria-activedescendant":i(t.computedActiveDescendant)},key:38},[t.nameSeparatedLabel?a(k,40,[l(3,null,r(t.labelCode)),l(7,null,r(t.labelName))]):null,t.nameSeparatedLabel?null:a(F,42,[l(1,null,r(t.selectedLabel))])]),d("span",J,[c("lightning-icon",p.default,Q)])]),d("div",{classMap:U,attrs:{id:i(t.listboxId),role:"listbox"},key:45},[a(S,47),d("ul",X,h(t.options,function(e){return m([a(D,u(50,e.groupName),[l(1,{on:se||(o._m3={click:n(t.stopPropagation),mousedown:n(t.stopPropagation),keydown:n(t.stopPropagation)}),attrs:{id:i(e.groupName)}},null),l(4,null,r(e.groupName))]),h(e.childs,function(e){return[d("li",{classMap:j,attrs:{role:"presentation","data-value":e.value,"data-label":e.label,"data-option":"drop",tabindex:"-1"},key:u(51,e.value),on:oe||(o._m4={mousedown:n(t.preventOptionMouseDown),click:n(t.handleOptionClick),keypress:n(t.handleOptionClick)})},[d("div",{classMap:B,attrs:{id:i(e.domId),role:"option","aria-selected":e.isSelected},key:52},[t.nameSeparated?a(L,54,[l(2,null,r(e.code)),l(6,null,r(e.name))]):null,t.nameSeparated?null:a(A,56,[l(2,null,r(e.label))])])]),e.showSeparator?a(M,u(58,e.value)):null]})])}))])])])])]):null,t.isGrouped&&t.errorMsgFlag?a(O,60,[l(0,{attrs:{id:i(t.errorId)}},null),l(2,null,r(t.errorMsg))]):null])]}var ee=t.
+OBJ: q={classMap:{"form-group":!0},key:2}
+OBJ: E={classMap:{"slds-form-element":!0},key:7}
+OBJ: N={classMap:{"slds-form-element__control":!0},key:8}
+OBJ: C={classMap:{"slds-combobox_container":!0},key:9}
+OBJ: T={classMap:{"slds-combobox__form-element":!0,"slds-input-has-icon":!0,"slds-input-has-icon_right":!0},attrs:{role:"none"},key:11}
+OBJ: z={classMap:{"slds-icon_container":!0,"slds-icon-utility-down":!0,"slds-input__icon":!0,"slds-input__icon_right":!0,"icon-container":!0},key:17}
+OBJ: G={classMap:{"slds-icon":!0,"slds-icon":!0,"slds-icon_x-small":!0,"slds-icon-text-default":!0,"icon-style":!0},props:{iconName:"utility:down",size:"x-small",ariaHidden:"true"},key:18}
+OBJ: H={classMap:{"slds-listbox":!0,"slds-listbox_vertical":!0},key:22}
+OBJ: R={classMap:{"slds-form-element":!0},key:33}
+OBJ: K={classMap:{"slds-form-element__control":!0},key:34}
+OBJ: W={classMap:{"slds-combobox_container":!0},key:35}
+OBJ: Z={classMap:{"slds-combobox__form-element":!0,"slds-input-has-icon":!0,"slds-input-has-icon_right":!0},attrs:{role:"none"},key:37}
+OBJ: J={classMap:{"slds-icon_container":!0,"slds-icon-utility-down":!0,"slds-input__icon":!0,"slds-input__icon_right":!0,"icon-container":!0},key:43}
+OBJ: Q={classMap:{"slds-icon":!0,"slds-icon":!0,"slds-icon_x-small":!0,"slds-icon-text-default":!0,"icon-style":!0},props:{iconName:"utility:down",size:"x-small",ariaHidden:"true"},key:44}
+OBJ: X={classMap:{"slds-listbox":!0,"slds-listbox_vertical":!0},attrs:{role:"group"},key:48}
+stylesheetToken: lwc-29rc4skb4fg
+querySelectors: ".drop" | ".dropdown-custom" | ".focusn" | ".slds-combobox__input" | ".slds-input_faux" | '.slds-listbox__item[data-option="drop"]' | '[data-id="srAnnouncer"]' | '[role="combobox"]'

@@ -1,0 +1,11 @@
+# c/benefitsAppEntitlement  <c-benefits-app-entitlement>  source=cmpdef_validate-password-recovery_20260617.js
+deps: exports, lwc, c/globalStyles
+labels: Home_Tile_Unemployment, Home_Tile2_Title, Home_Tile3_Title
+FRAG: <div class="form-element edd-mr-bottom"><button class="edd-btn edd-btn-primary button-width button-service-styles" {a1:name}> {t2}</button></div>
+FRAG: <div class="form-element edd-mr-bottom"><button class="edd-btn edd-btn-primary button-width button-service-styles" {a1:name}> {t2}</button></div>
+FRAG: <div class="form-element edd-mr-bottom"><button class="edd-btn edd-btn-primary button-width button-service-styles" {a1:name}> {t2}</button></div>
+RENDER: function h(e,t,n,a){const{b:l,d:i,sp:s,st:c,h:p}=e,{_m0:o,_m1:r,_m2:m}=a;return[p("div",f,[p("div",_,[t.appDetailScreen.ui_claimant.isActive?c(d,3,[s(1,{on:o||(a._m0={click:l(t.handleAction)}),attrs:{name:t.appDetailScreen.ui_claimant.name}},null),s(2,null,i(t.appDetailScreen.ui_claimant.label))]):null,t.appDetailScreen.sdi_claimant.isActive?c(u,5,[s(1,{on:r||(a._m1={click:l(t.handleAction)}),attrs:{name:t.appDetailScreen.sdi_claimant.name}},null),s(2,null,i(t.appDetailScreen.sdi_claimant.label))]):null,t.appDetailScreen.bos_payee.isActive?c(b,7,[s(1,{on:m||(a._m2={click:l(t.handleAction)}),attrs:{name:t.appDetailScreen.bos_payee.name}},null),s(2,null,i(t.appDetailScreen.bos_payee.label))]):null])])]}var v=t.
+OBJ: f={classMap:{"edd-form-information":!0},key:0}
+OBJ: _={classMap:{"edd-mr-bottom":!0},key:1}
+stylesheetToken: c-benefitsAppEntitlement_benefitsAppEntitlement
+querySelectors: 

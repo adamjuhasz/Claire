@@ -1,0 +1,16 @@
+# c/scpSessionTimeout  <c-scp-session-timeout>  source=cmpdef_scpsessiontimeout_20261029.js
+deps: exports, lwc, c/globalStyles, c/globalHeader, lightning/formattedRichText, c/globalFooter, lightning/navigation
+labels: Session_Timeout, Session_Timeout_Content, English_Chosen, Spanish_Chosen, Back_To_Login
+FRAG: <a href="javascript:void(0)" class="skip-link">Skip to Main Content</a>
+FRAG: <div class="edd-mr-bottom"><h1 class="edd-mr-bottom comp-header" data-id="skip-content"> {t2}</h1></div>
+FRAG: <div class="edd-mr-bottom"><button class="edd-btn edd-btn-primary"> {t2}</button></div>
+RENDER: function P(e,t,n,o){const{b:a,sp:l,st:s,c:i,d:c,h:r}=e,{_m0:d,_m1:u,_m2:h}=o;return[s(T,1,[l(0,{on:u||(o._m1={click:a(t.handleSkipLink)})},null)]),i("c-global-header",m.default,M),r("div",$,[r("div",L,[r("div",x,[r("div",j,[r("div",F,[s(C,9,[l(2,null,c(t.label.Session_Timeout))]),r("div",q,[r("p",B,[i("lightning-formatted-rich-text",p.default,{props:{value:t.label.Session_Timeout_Content},key:12})])]),s(w,14,[l(1,{on:h||(o._m2={click:a(t.handleSessionTimeout)})},null),l(2,null,c(t.label.Back_To_Login))])])])])])]),i("c-global-footer",f.default,E)]}var U=t.
+OBJ: $={classMap:{"container-fluid":!0,"white-background":!0,"main-content":!0},key:3}
+OBJ: L={classMap:{row:!0,"justify-content-md-center":!0,"edd-body":!0},key:4}
+OBJ: x={classMap:{col:!0,"col-lg-6":!0,"center-div":!0},key:5}
+OBJ: j={classMap:{"left-div-form":!0},key:6}
+OBJ: F={classMap:{"edd-form-information":!0},key:7}
+OBJ: q={classMap:{"edd-mr-bottom":!0},key:10}
+OBJ: B={classMap:{"help-text":!0,"edd-mr-bottom":!0},key:11}
+stylesheetToken: c-scpSessionTimeout_scpSessionTimeout
+querySelectors: ".comp-header" | ".main-content" | 'h1[data-id="skip-content"]'

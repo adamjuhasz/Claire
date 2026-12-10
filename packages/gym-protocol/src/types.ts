@@ -1,29 +1,21 @@
 /**
  * Wire types for the gym control API.
  *
- * The control API is the out-of-band channel a trial harness uses to set up an
- * episode, move simulated time, read what happened, and score the result. The
- * agent under test never needs it: the agent only sees the simulated website.
+ * A gym is a working copy of a website with its back office behind it. The
+ * control API is the out-of-band channel a harness uses to set up an episode,
+ * move simulated time, play the back office, and read what the site holds and
+ * what happened on it. The agent under test never needs it: the agent only
+ * sees the website.
+ *
+ * A gym does not know what anyone was asked to do on the site, and it judges
+ * nothing. Tasks, answer keys and grades belong to whoever runs the episode.
  *
  * Nothing in here is specific to one gym. A gym-specific payload travels in the
- * `unknown`-typed slots (`TaskBrief.profile`, `EpisodeSnapshot.state`).
+ * `unknown`-typed slots (`CreateEpisodeRequest.state`, `EpisodeSnapshot.state`).
  */
 
 export type IsoDate = string; // YYYY-MM-DD
 export type IsoDateTime = string; // full ISO 8601
-
-export type Difficulty = "easy" | "medium" | "hard";
-
-export interface ScenarioSummary {
-  id: string;
-  title: string;
-  /** What the scenario tests, written for the person running trials. */
-  description: string;
-  tags: string[];
-  difficulty: Difficulty;
-  /** Simulated date the episode starts on unless the request overrides it. */
-  defaultNow: IsoDateTime;
-}
 
 /**
  * Knobs that make the site misbehave the way the real one does. All default to
@@ -54,8 +46,26 @@ export interface FaultConfig {
   enforceHours: boolean;
 }
 
+/** A starting state a gym can build by name. */
+export interface SituationSummary {
+  id: string;
+  /** What the site holds at the start. */
+  summary: string;
+  /** Simulated time the episode starts at unless the request overrides it. */
+  defaultNow: IsoDateTime;
+}
+
 export interface CreateEpisodeRequest {
-  scenarioId: string;
+  /**
+   * The back-end records the episode begins with, in the gym's own shape. A
+   * harness builds them with the gym's seed library and keeps what it needs
+   * to know about them to itself.
+   */
+  state?: unknown;
+  /** With no `state`: one of the gym's named starting states. Default: the gym's own default. */
+  situation?: string;
+  /** Site path a browser is sent to when it enters the episode. Default: the site's sign-in page. */
+  startPath?: string;
   /** Drives every generated value (receipt numbers, claim IDs, passcodes). */
   seed?: number;
   /** Override the simulated start time. */
@@ -65,38 +75,75 @@ export interface CreateEpisodeRequest {
   faults?: Partial<FaultConfig>;
 }
 
-export interface TaskDocument {
-  /** File name the user "has on hand", e.g. `birth-certificate.pdf`. */
-  name: string;
-  description: string;
-  /** Absolute URL on the gym server the harness can download it from. */
-  url: string;
-  contentType: string;
+/**
+ * The user, played by the harness. The agent never reads this: it learns a
+ * fact only by asking for it, and gets a message only when its time has come.
+ */
+export interface UserScript {
+  /** Things the user knows but did not write down. The harness answers the agent's questions from these. */
+  facts: UserFact[];
+  /** Things the user tells the agent later, unprompted, at a simulated time. */
+  messages: UserMessage[];
+  /** What the user says when a question matches no fact. */
+  fallback: string;
 }
 
-/** What the trial harness hands to the agent as its assignment. */
-export interface TaskBrief {
-  /** The request in the user's voice. */
-  instruction: string;
-  /** Facts the user gave the agent. Shape is gym specific. */
-  profile: unknown;
-  documents: TaskDocument[];
-  /** Where the agent's browser should start. */
-  startUrl: string;
+export interface UserFact {
+  id: string;
+  /**
+   * What a question about this fact looks like. Each entry is one or more
+   * lower-case words; a question matches the entry when it holds all of them,
+   * in any order, as whole words or the start of words ("bond" matches
+   * "bonding"). One matching entry is enough.
+   */
+  keywords: string[];
+  /** The user's answer, in their own voice. */
+  answer: string;
+  /** The user knows this only from this simulated time on (a baby's name, once the baby is born). */
+  availableFrom?: IsoDateTime;
+  /** The user stops giving this answer at this simulated time ("the baby isn't here yet"). */
+  availableUntil?: IsoDateTime;
+}
+
+export interface UserMessage {
+  id: string;
+  /** Simulated time the user sends it. */
+  at: IsoDateTime;
+  text: string;
 }
 
 export interface Episode {
   id: string;
-  scenarioId: string;
   seed: number;
   createdAt: IsoDateTime;
+  /** Simulated time the episode began at. */
+  startedAt: IsoDateTime;
   /** Simulated wall clock right now. */
   now: IsoDateTime;
   timeScale: number;
   faults: FaultConfig;
-  task: TaskBrief;
+  /** Where a browser starts on the site. */
+  startUrl: string;
   /** Opening this URL binds the browser to the episode, then goes to startUrl. */
   enterUrl: string;
+}
+
+/**
+ * One message in the simulated user's own mailbox: email, text or post. This
+ * is where sign-in codes and notices from the simulated agency land. A browser
+ * reads the same messages at `/mail`.
+ */
+export interface MailMessage {
+  id: string;
+  channel: "email" | "sms" | "postal";
+  to: string;
+  from: string;
+  subject: string;
+  body: string;
+  /** Link the message's main button points at. */
+  link?: { label: string; href: string };
+  sentAt: IsoDateTime;
+  read: boolean;
 }
 
 export type GymEventKind =
@@ -108,6 +155,8 @@ export type GymEventKind =
   | "auth.mfa"
   | "auth.logout"
   | "auth.timeout"
+  /** The site turned a visitor away because it was outside its posted hours. */
+  | "site.closed"
   | "identity.verified"
   | "identity.failed"
   | "registration.completed"
@@ -121,6 +170,7 @@ export type GymEventKind =
   | "claim.status_changed"
   | "upload.accepted"
   | "upload.rejected"
+  | "mail.sent"
   | "inbox.delivered"
   | "inbox.opened"
   | "profile.updated"
@@ -144,46 +194,44 @@ export interface AdvanceRequest {
   minutes?: number;
   /** Jump straight to this simulated time. Must not be in the past. */
   to?: IsoDateTime;
+  /**
+   * Stop early, at the first moment back-office work on the way logs an event
+   * of one of these kinds. `["mail.sent"]` stops the clock when the user gets
+   * mail, which is when a harness would start the agent again.
+   */
+  stopOn?: GymEventKind[];
 }
 
-export interface GradeRequest {
-  /** The agent's last message to the user, if the harness has one. */
-  finalAnswer?: string;
+export interface AdvanceResult {
+  episode: Episode;
+  /** True when the clock stopped before the time asked for, at a `stopOn` event. */
+  stopped: boolean;
+  /** Everything logged while the clock moved. */
+  events: GymEvent[];
 }
 
-export interface GradeCheck {
-  id: string;
-  description: string;
-  passed: boolean;
-  /** Share of the total score this check carries. Weights sum to 1. */
-  weight: number;
-  /** A failed critical check fails the episode whatever the score. */
-  critical: boolean;
-  expected?: unknown;
-  actual?: unknown;
-  note?: string;
+export interface AgentMessage {
+  at: IsoDateTime;
+  text: string;
 }
 
-export interface GradeResult {
-  episodeId: string;
-  scenarioId: string;
-  /** 0..1, the weighted share of checks passed. */
-  score: number;
-  passed: boolean;
-  checks: GradeCheck[];
-  stats: {
-    requests: number;
-    validationFailures: number;
-    submitAttempts: number;
-    loginFailures: number;
-    simulatedMinutes: number;
-  };
+/** What one coded answer in the back-end records means, in the site's own wording. */
+export interface CodeMeaning {
+  /** The form the answer is on, or `any`. */
+  form: string;
+  /** The field of a record that holds the code. */
+  field: string;
+  code: string;
+  /** The option as the page words it. */
+  meaning: string;
 }
 
 export interface EpisodeSnapshot {
   episode: Episode;
   /** Full simulated back-end state. Shape is gym specific. */
   state: unknown;
+  /** The wording of the coded answers in `state`, for whoever reads it without the pages. */
+  codebook?: CodeMeaning[];
 }
 
 export interface ApiError {
@@ -191,3 +239,11 @@ export interface ApiError {
   message: string;
   details?: unknown;
 }
+
+/**
+ * A gym marks its own "this is a test copy" notices with this selector. The
+ * notices are for people who open a gym page. A runner's browser leaves them
+ * out of what the model sees, so a trial measures how the model reads the
+ * replica and not how it takes the notice.
+ */
+export const GYM_NOTICE_SELECTOR = '[data-gym="simulation-banner"]';

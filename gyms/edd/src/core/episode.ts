@@ -1,7 +1,6 @@
 import { pacificDate, type CalDate } from "@claire/edd-rules";
 import type { FaultConfig, GymEvent, GymEventKind } from "@claire/gym-protocol";
 import type { EddState, Job, ScheduledJob } from "../domain/types.ts";
-import type { Scenario } from "../scenarios/types.ts";
 import { SimClock } from "./clock.ts";
 import { Rng } from "./rng.ts";
 
@@ -18,6 +17,9 @@ export const DEFAULT_FAULTS: FaultConfig = {
   strictNavigation: false,
   enforceHours: true,
 };
+
+/** The myEDD sign-in page, where a visitor to the site begins. */
+export const DEFAULT_START_PATH = "/myedd/s/login";
 
 /** A browser session on the simulated sites. One per cookie. */
 export interface WebSession {
@@ -42,8 +44,9 @@ export interface WebSession {
 export type JobHandler = (episode: EpisodeRuntime, job: Job) => void;
 
 /**
- * Everything that belongs to one trial: simulated state, clock, random stream,
- * event log, browser sessions, and the queue of back-office work.
+ * Everything that belongs to one episode: the back-end records, the clock, the
+ * random stream, the event log, browser sessions, and the queue of
+ * back-office work.
  */
 export class EpisodeRuntime {
   readonly createdAt = new Date();
@@ -56,12 +59,15 @@ export class EpisodeRuntime {
 
   constructor(
     readonly id: string,
-    readonly scenario: Scenario,
     readonly seed: number,
     readonly clock: SimClock,
     public state: EddState,
     faults: Partial<FaultConfig>,
     private readonly jobHandler: JobHandler,
+    /** Simulated time the episode began at. */
+    readonly startedAt: Date = clock.now(),
+    /** Site path a browser is sent to when it enters the episode. */
+    readonly startPath: string = DEFAULT_START_PATH,
   ) {
     this.rng = new Rng(seed);
     this.faults = { ...DEFAULT_FAULTS, ...faults };
@@ -137,18 +143,35 @@ export class EpisodeRuntime {
    * Jump the clock forward, stopping at each queued job on the way so that
    * work scheduled by one job (a payment two weeks after approval) fires at its
    * own time and sees the right date.
+   *
+   * With `stopWhen`, the jump ends early: the clock stays at the first job
+   * after which `stopWhen()` is true. Returns true when that happened.
    */
-  advanceTo(target: Date): void {
+  advanceTo(target: Date, stopWhen?: () => boolean): boolean {
     const targetMs = target.getTime();
     if (targetMs < this.nowMs()) throw new RangeError("the simulated clock cannot go backwards");
     for (;;) {
       const next = this.state.jobs[0];
       if (!next || next.at > targetMs) break;
       if (next.at > this.nowMs()) this.clock.advanceTo(new Date(next.at));
-      this.runDueJobs();
+      // One job at a time, so the clock can stop right after the one that matters.
+      this.state.jobs.shift();
+      this.runJob(next.job);
+      if (stopWhen?.()) return true;
     }
     if (targetMs > this.nowMs()) this.clock.advanceTo(target);
     this.runDueJobs();
+    return false;
+  }
+
+  private runJob(job: Job): void {
+    if (this.running) return;
+    this.running = true;
+    try {
+      this.jobHandler(this, job);
+    } finally {
+      this.running = false;
+    }
   }
 
   newSession(): WebSession {

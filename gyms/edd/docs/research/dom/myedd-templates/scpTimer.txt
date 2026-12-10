@@ -1,0 +1,5 @@
+# c/scpTimer  <c-scp-timer>  source=cmpdef_login_20261209.js
+deps: exports, lwc, lightning/navigation, @salesforce/apex/MFAChallenge.closeSessionWithId
+labels: Timeout_Count
+stylesheetToken: c-scpTimer_scpTimer
+querySelectors: 

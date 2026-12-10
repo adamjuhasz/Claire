@@ -32,6 +32,7 @@ import {
   pflClaimStart,
   purgeExpiredDrafts,
   setPhase,
+  type Records,
 } from "./claims.ts";
 import type {
   Claim,
@@ -72,7 +73,7 @@ function findClaim(ep: EpisodeRuntime, claimId: string): Claim | undefined {
   return ep.state.claims.find((c) => c.id === claimId);
 }
 
-function profileOf(ep: EpisodeRuntime, claim: Claim): SdioProfile | undefined {
+function profileOf(ep: Records, claim: Claim): SdioProfile | undefined {
   return accountById(ep, claim.accountId)?.sdio;
 }
 
@@ -85,7 +86,8 @@ export function certify(ep: EpisodeRuntime, claimId: string, overrides: Partial<
   if (!claim || claim.program !== "DI") return;
   const app = claim.application as DiApplication;
   const start = app.disabilityStart ?? claim.submittedOn;
-  const merged = { ...ep.state.policy.certification, ...overrides };
+  // A later certificate builds on the one already on file.
+  const merged = { ...ep.state.policy.certification, ...claim.medical, ...overrides };
   const cert: MedicalCertification = {
     receivedAt: ep.nowIso(),
     practitionerName: merged.practitionerName ?? app.healthProfessionalName ?? "Treating Physician",
@@ -101,6 +103,11 @@ export function certify(ep: EpisodeRuntime, claimId: string, overrides: Partial<
     expectedRelease: merged.expectedRelease ?? addDays(start, 42),
     submittedVia: merged.submittedVia ?? "SDI Online",
   };
+  // Once the baby is born the usual recovery period sets the return date:
+  // six weeks after a vaginal delivery, eight after a cesarean.
+  if (cert.pregnancy && cert.actualDelivery && !overrides.expectedRelease) {
+    cert.expectedRelease = addDays(cert.actualDelivery, cert.deliveryType === "cesarean" ? 56 : 42);
+  }
   const first = !claim.medical;
   claim.medical = cert;
   ep.log("backoffice.action", { action: "medical_certification_received", claimId, certification: cert });
@@ -112,11 +119,24 @@ export function certify(ep: EpisodeRuntime, claimId: string, overrides: Partial<
   }
 }
 
-/** A supplementary certificate (DE 2525XX) moves the return-to-work date. */
+/** A supplementary certificate (DE 2525XX) moves the return-to-work date, later or earlier, but never to before what was already paid. */
 function extendBenefits(ep: EpisodeRuntime, claim: Claim, expectedRelease: CalDate): void {
-  const newEnd = addDays(expectedRelease, -1);
-  if (claim.benefitEnd && compareDates(newEnd, claim.benefitEnd) <= 0) return;
+  let newEnd = addDays(expectedRelease, -1);
+  if (claim.paidThrough && compareDates(newEnd, claim.paidThrough) < 0) newEnd = claim.paidThrough;
+  if (claim.benefitEnd && newEnd === claim.benefitEnd) return;
+  const longer = !claim.benefitEnd || compareDates(newEnd, claim.benefitEnd) > 0;
   claim.benefitEnd = newEnd;
+  if (!longer) {
+    deliverInbox(ep, {
+      accountId: claim.accountId,
+      claimId: claim.id,
+      subject: "Your Disability Insurance claim was updated",
+      body:
+        `We received a supplementary certificate from your physician/practitioner. ` +
+        `Your expected return to work date is now ${showDate(expectedRelease)}.`,
+    });
+    return;
+  }
   if (claim.phase === "payments_stopped") {
     setPhase(ep, claim, "active", "Claim Active");
     ep.schedule(0, { type: "issue_payment", claimId: claim.id });
@@ -608,7 +628,7 @@ const DOC_PROBLEMS: Record<string, string> = {
     "The name on the document does not match the name on your claim. Send a document that shows your name, or tell us about your name change through Get Claim Help.",
 };
 
-export function assessDocument(ep: EpisodeRuntime, claim: Claim, doc: UploadedDocument): NonNullable<UploadedDocument["assessedAs"]> {
+export function assessDocument(ep: Records, claim: Claim, doc: UploadedDocument): NonNullable<UploadedDocument["assessedAs"]> {
   const known = ep.state.knownFiles[doc.sha256];
   if (!known) return "illegible";
   if (known.assess !== "acceptable") return known.assess;
@@ -688,6 +708,27 @@ export function reviewRequest(ep: EpisodeRuntime, claimId: string, requestId: st
     return;
   }
 
+  // A delivery date the claimant reports goes on the medical record, and the
+  // usual recovery period then sets the return date: six weeks, or eight after
+  // a cesarean. The real office checks with the physician first; here it takes
+  // the claimant's word.
+  if (request.type === "Report Pregnancy Delivery Date" && claim.program === "DI" && claim.medical?.pregnancy) {
+    const delivery = deliveryDateIn(request.explanation, ep.today());
+    if (!delivery) {
+      deliverInbox(ep, {
+        accountId: claim.accountId,
+        claimId,
+        subject: "We Still Need Information",
+        body: `Claim ID: ${claim.id}\nRequest Type: ${request.type}\n\nYour request did not give the date of delivery. Send the request again with the full date (MM/DD/YYYY) and the type of delivery (vaginal or cesarean).`,
+      });
+      return;
+    }
+    const deliveryType = /c-?\s?section|cesarean|caesarean/i.test(request.explanation) ? "cesarean" : "vaginal";
+    if (claim.medical.actualDelivery !== delivery || claim.medical.deliveryType !== deliveryType) {
+      certify(ep, claimId, { actualDelivery: delivery, deliveryType });
+    }
+  }
+
   if (request.type === "Report Pregnancy Delivery Date" || request.type === "Report You Have Returned to Work" || request.type === "Report Return to Work" || request.type === "Report You Have Recovered") {
     deliverInbox(ep, {
       accountId: claim.accountId,
@@ -703,6 +744,37 @@ export function reviewRequest(ep: EpisodeRuntime, claimId: string, requestId: st
     subject: "We Received Your Claim Update Request",
     body: `Claim ID: ${claim.id}\nRequest Type: ${request.type}\n\nWe reviewed your request. No change was made to your claim. If we need more information we will contact you.`,
   });
+}
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+/**
+ * The date in a claimant's own words: "10/26/2026", "10/26", "Oct 26" or
+ * "October 26, 2026". Without a year, the latest such date that is not after
+ * today. Undefined when the text holds no date, or one in the future.
+ */
+export function deliveryDateIn(text: string, today: CalDate): CalDate | undefined {
+  const lower = text.toLowerCase();
+  let month: number | undefined;
+  let day: number | undefined;
+  let year: number | undefined;
+  const numeric = /\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}|\d{2}))?\b/.exec(lower);
+  const named = new RegExp(`\\b(${MONTHS.map((m) => `${m}|${m.slice(0, 3)}`).join("|")})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?`).exec(lower);
+  if (numeric) {
+    month = Number(numeric[1]);
+    day = Number(numeric[2]);
+    if (numeric[3]) year = numeric[3].length === 2 ? 2000 + Number(numeric[3]) : Number(numeric[3]);
+  } else if (named) {
+    month = MONTHS.findIndex((m) => m.startsWith(named[1]!.slice(0, 3))) + 1;
+    day = Number(named[2]);
+    if (named[3]) year = Number(named[3]);
+  }
+  if (!month || !day || month > 12 || day > 31) return undefined;
+  const iso = (y: number): CalDate => `${y}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}` as CalDate;
+  const thisYear = Number(today.slice(0, 4));
+  const date = year !== undefined ? iso(year) : compareDates(iso(thisYear), today) <= 0 ? iso(thisYear) : iso(thisYear - 1);
+  if (Number.isNaN(new Date(`${date}T00:00:00Z`).getTime())) return undefined;
+  return compareDates(date, today) <= 0 ? date : undefined;
 }
 
 /* ------------------------------------------------------------------ */

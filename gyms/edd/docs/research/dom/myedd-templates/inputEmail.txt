@@ -1,0 +1,16 @@
+# c/inputEmail  <c-input-email>  source=cmpdef_login_20261209.js
+deps: exports, lwc, c/globalStyles, @salesforce/apex/SelfRegistration.getEmailDomain
+labels: Email, Email_Required, Email_Address_Validation, Validate_Email_Address, Gmail_Validation, Email_Space_Validation, Invalid_Email_Error_Note, Confirm_Email_Validation, Email_Length_Validation, Dot_Change
+FRAG: <span class="required-label">*</span>
+FRAG: <input type="email" class="form-control edd-input" {a0:name} {a0:id}${"a0:aria-describedby"} {a0:placeholder} autocomplete="off" {a0:maxlength}>
+FRAG: <span class="ca-gov-icon-warning-circle edd-required pe-2"></span>
+FRAG: <span class="errorColor"> {t1}</span>
+FRAG: <strong class="errorColor lh-sm"> {t1}</strong>
+FRAG: <strong class="errorColor lh-sm"> {t1}</strong>
+RENDER: function O(e,a,t,l){const{gid:i,st:r,d:s,t:o,h:n,b:h,sp:d}=e,{_m0:u,_m1:c}=l;return[n("div",F,[n("label",{classMap:I,attrs:{for:i(a.id)},key:1},[a.required?r(A,3):null,o(s(a.label))]),r($,5,[d(0,{on:c||(l._m1={input:h(a.handleChange)}),attrs:{name:a.name,id:i(a.id),"aria-describedby":i("emailError"),placeholder:a.placeholder,maxlength:a.maxLength}},null)]),n("p",{classMap:M,attrs:{id:i("emailError")},key:6},[r(S,8),n("span",z,[a.showLA?r(q,11,[d(1,null,s(a.spanishText)+" ")]):null,a.showTA?null:n("span",N,[a.showBoldError?r(B,14,[d(1,null,s(a.emailErrorTxt))]):null,o(s(a.alertText))]),a.showTA?n("span",D,[o(s(a.alertText)+" "),a.showBoldError?r(k,17,[d(1,null,s(a.emailErrorTxt)+s(a.labels.Dot_Change))]):null]):null])])])]}var R=a.
+OBJ: F={classMap:{"form-group":!0},key:0}
+OBJ: z={classMap:{errorColor:!0},key:9}
+OBJ: N={classMap:{errorColor:!0},key:12}
+OBJ: D={classMap:{errorColor:!0},key:15}
+stylesheetToken: c-inputEmail_inputEmail
+querySelectors: ".edd-alert-text" | ".edd-input" | "input"

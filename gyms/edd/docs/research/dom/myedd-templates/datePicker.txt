@@ -1,0 +1,11 @@
+# c/datePicker  <c-date-picker>  source=cmpdef_validate-password-recovery_20260617.js
+deps: exports, lwc, c/globalStyles, lightning/platformResourceLoader, @salesforce/resourceUrl/jquery, @salesforce/resourceUrl/bootstrap_datepicker
+labels: Date_Picker_Format
+FRAG: <span class="required-label">*</span>
+FRAG: <div class="input-group"><input type="text" class="form-control edd-input datepicker" {a1:name} {a1:id} {a1:placeholder}${"a1:aria-labelledby"}${"a1:aria-describedby"}${"a1:aria-invalid"}><div class="input-group-append" aria-hidden="true"><span class="input-group-text datepicker-toggle" {a3:id}><i class="ca-gov-icon-calendar"></i></span></div></div>
+FRAG: <span {a0:id} class="form-text text-muted body-text"> {t1}</span>
+FRAG: <span class="ca-gov-icon-warning-circle edd-required pe-2"></span>
+RENDER: function y(e,t,r,a){const{gid:o,st:s,d:i,t:l,h:d,b:c,sp:n}=e,{_m0:p,_m1:h}=a;return[d("div",k,[d("label",{classMap:v,attrs:{id:o(t.labelId),for:o(t.id)},key:1},[t.required?s(u,3):null,l(i(t.label))]),s(g,5,[n(1,{on:p||(a._m0={focus:c(t.handleFoucs),click:c(t.handleFoucs),focusout:c(t.handleFoucsOut),change:c(t.handleChange)}),attrs:{name:t.name,id:o(t.id),placeholder:t.placeholder,"aria-labelledby":o(t.labelId),"aria-describedby":o(t.errorId),"aria-invalid":t.hasError}},null),n(2,{on:h||(a._m1={click:c(t.toggleDatepicker)})},null),n(3,{attrs:{id:o("basic-addon2")}},null)]),s(m,7,[n(0,{attrs:{id:o("dateFormat")}},null),n(1,null,i(t.labels.Date_Picker_Format))]),d("p",{className:t.errorClass,attrs:{id:o(t.errorId),role:"alert","aria-live":"assertive"},key:8},[t.showIcon?s(b,10):null,l(i(t.alertText))])])]}var f=t.
+OBJ: k={classMap:{"form-group":!0},key:0}
+stylesheetToken: c-datePicker_datePicker
+querySelectors: ".datepicker" | ".datepicker-toggle" | ".edd-input" | "input" | "lightning-input"

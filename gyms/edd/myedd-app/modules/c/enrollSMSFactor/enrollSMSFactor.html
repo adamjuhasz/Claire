@@ -1,0 +1,32 @@
+<template>
+  <template if:true={showSpinner}>
+    <div class="container">
+      <lightning-spinner class="absolute-full" variant="brand" alternative-text="Loading..." size="medium"></lightning-spinner>
+    </div>
+  </template>
+  <template if:true={showSms}>
+    <div class="edd-form-information">
+      <div class="edd-mr-bottom">
+        <c-message header={label.enroll_setup_header} body={label.enroll_setup_body}></c-message>
+        <span class="required-label edd-mr-bottom">*</span>
+        <span class="req-text">{label.required}</span>
+      </div>
+    </div>
+    <div class="edd-form-information"><div class="edd-mr-bottom"><label for="smsPhoneInput" class="form-control-label"><span class="required-label">*</span>{label.Phone_Number}</label><input id="smsPhoneInput" aria-describedby="smsFactorError" class="form-control edd-input user-phone-number" maxlength="14" name="phone" placeholder="(___) ___ - ____" oninput={handlePhoneChange} /><p id="smsFactorError" class="edd-alert-text text-danger d-none d-flex phone-field-error"><span class="ca-gov-icon-warning-circle edd-required pe-2"></span>{alertText}</p></div></div>
+    <div class="edd-form-information"><div class="edd-mr-bottom"><button data-type="submit" class="edd-btn edd-btn-primary" name="smsButton" onclick={textButtonClicked}><div class="d-flex align-items-center justify-content-center"><i class={textButtonIcon}></i>&nbsp; <label>{label.verification_text_button}</label></div></button></div></div>
+  </template>
+  <template if:true={showCall}>
+    <div class="edd-form-information">
+      <div class="edd-mr-bottom">
+        <c-message header={label.Enroll_Set_Up_By_Voice_Call} body={label.Enroll_voice_body_msg}></c-message>
+        <span class="required-label edd-mr-bottom">*</span>
+        <span class="req-text">{label.required}</span>
+      </div>
+      <div class="edd-mr-bottom"><label for="callPhoneInput" class="form-control-label"><span class="required-label">*</span>{label.Phone_Number}</label><input id="callPhoneInput" aria-describedby="phoneFactorError" class="form-control edd-input user-phone-number" maxlength="14" name="phone" placeholder="(___) ___ - ____" oninput={handlePhoneChange} /><p id="phoneFactorError" class="edd-alert-text text-danger d-none d-flex phone-field-error"><span class="ca-gov-icon-warning-circle edd-required pe-2"></span>{alertText}</p></div>
+    </div>
+    <div class="edd-form-information"><div class="edd-mr-bottom"><button data-type="submit" class="edd-btn edd-btn-primary" name="callButton" onclick={sndVoiceClicked}><div class="d-flex align-items-center justify-content-center"><i class={textButtonIconCall}></i>&nbsp; <label>{label.Enroll_voice_call_button}</label></div></button></div></div>
+  </template>
+  <template if:true={showOtherOption}>
+    <a href="javascript:void(0)" class="body-text" onclick={navigateToAuthentication}>{label.verification_option}</a>
+  </template>
+</template>

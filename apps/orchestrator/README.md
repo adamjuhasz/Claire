@@ -1,0 +1,31 @@
+# orchestrator
+
+Runs the workflows as a service. It hosts the [engine](../../packages/workflow) with the [EDD process](../../packages/edd-process) and does the three things the workflows need done:
+
+| Activity | Does |
+| --- | --- |
+| `browser.task` | Runs one fresh [agent](../agent) session for one task and returns its report. Sign-in codes come from the person's ingested mail; only if none arrives is the person asked. |
+| `triage` | One model call that sorts free text (a message, an unknown notice) into the branches the workflow offers. An unsure answer goes to a person. |
+| `user.notify` | Sends the person a message. |
+
+The workflow holds the knowledge of the process. A browser session gets one task and reports one outcome. It never decides what comes next, and it never sees another session's conversation: what a later task needs from an earlier one, the workflow puts in the task.
+
+## Run it
+
+```sh
+cd apps/orchestrator
+pnpm orchestrator serve --store data/workflows.sqlite --model openrouter/anthropic/claude-sonnet-5.5
+
+# in another shell
+pnpm orchestrator event leave.requested maya --file intake.json   # starts her maternity or bonding run
+pnpm orchestrator runs maya
+pnpm orchestrator questions                                       # what is waiting for a person
+```
+
+`pnpm orchestrator` with no arguments lists every command. `serve` picks up unfinished runs from the store, so it can be stopped and started at any time. Messages for the person go to `outbox.jsonl` beside the store; a real service would hand them to email or text.
+
+The HTTP API behind these commands (`src/http.ts`) listens on `127.0.0.1` only and has no authentication. It is for a process on the same machine.
+
+## Against a gym
+
+`src/gym.ts` runs the same machinery against a gym episode, where the gym's clock is the clock and its mailbox is the person's mail. `runGymProcess` drives a whole leave through the engine. `runGymTask` hands one task straight to the worker with no engine, so it measures the agent alone. The [trial runner](../trial-runner) uses both.

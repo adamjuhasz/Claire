@@ -3,9 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Local simulation of California EDD myEDD + SDI Online for testing browser agents on DI pregnancy and PFL bonding claims.",
+  "description": "Local simulation of California EDD myEDD + SDI Online: the sites, the back office behind them and a control API. A working site for browser agents to be tested on; it holds no tasks and grades nothing.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
   },
   "bin": {
     "edd-gym": "./src/server.ts"
@@ -13,6 +14,8 @@
   "scripts": {
     "start": "tsx src/server.ts",
     "dev": "tsx watch src/server.ts",
+    "episode": "tsx scripts/episode.ts",
+    "build:myedd": "node myedd-app/build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -20,11 +23,16 @@
     "@claire/edd-rules": "workspace:*",
     "@claire/gym-protocol": "workspace:*",
     "@hono/node-server": "^2",
-    "hono": "^5"
+    "hono": "^5",
+    "node-html-parser": "^9.0.16"
   },
   "devDependencies": {
+    "@lwc/compiler": "9.7.1",
+    "@lwc/engine-dom": "9.7.1",
+    "@lwc/engine-server": "9.7.1",
+    "@lwc/synthetic-shadow": "9.7.1",
     "@types/node": "^22.20.7",
-    "node-html-parser": "^9.0.16",
+    "esbuild": "0.28.2",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"

@@ -1,0 +1,43 @@
+.slds-has-error .slds-input:focus,
+.slds-has-error .slds-input:active {
+    --slds-c-input-color-border-focus: none;
+    --slds-c-input-shadow: var(--slds-g-color-error-base-40, var(--lwc-colorBorderError, rgb(234, 0, 30))) 0 0 0 var(--lwc-borderWidthThin, 1px) inset, var(--lwc-shadowButtonFocus, 0 0 3px #0176d3);
+    border: 2px solid var(--edd-danger-color) !important;
+    outline: none !important;
+}
+
+.slds-input:focus,
+.slds-input:active {
+    border: 2px solid #9746FF;
+    outline: unset !important;
+    --slds-c-input-color-border: var(--slds-c-input-color-border-focus, var(--sds-c-input-color-border-focus, var(--slds-g-color-brand-base-60, var(--lwc-colorBorderInputActive, rgb(27, 150, 255)))));
+    --slds-c-input-background-color: var(--slds-c-input-color-background-focus, var(--sds-c-input-color-background-focus, var(--slds-g-color-neutral-base-100, var(--lwc-colorBackgroundInputActive, rgb(255, 255, 255)))));
+    --slds-c-input-text-color: var(--slds-c-input-text-color-focus, var(--sds-c-input-text-color-focus));
+    --slds-c-input-shadow: 0;
+    outline: 0;
+}
+
+.slds-has-error .slds-input {
+    --slds-c-input-color-border: var(--slds-g-color-error-base-40, var(--lwc-colorBorderError, rgb(234, 0, 30)));
+    --slds-c-input-shadow: 0 !important;
+    --slds-c-input-color-background: var(--sds-c-input-color-background, var(--sds-c-input-color-background, var(--slds-g-color-neutral-base-100, var(--lwc-colorBackgroundInput, rgb(255, 255, 255)))));
+    --slds-c-input-text-color: var(--slds-c-input-text-color, var(--sds-c-input-text-color));
+    background-clip: padding-box;
+    border: 2px solid var(--edd-danger-color) !important;
+    border-color: var(--slds-g-color-error-base-40, #ea001e) !important;
+    box-shadow: var(--slds-g-color-error-base-40, #ea001e) inset !important;
+}
+
+.custominputfield .slds-input {
+    line-height: 1.5rem;
+}
+
+.custominputfield .slds-form-element__help {
+    padding-left: 25px !important;
+    font-size: 19px;
+    line-height: 30px;
+    letter-spacing: 0.3px;
+    display: inline-block;
+    --bs-text-opacity: 1;
+    color: #D24532 !important;
+}

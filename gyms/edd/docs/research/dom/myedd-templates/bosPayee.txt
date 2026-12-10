@@ -1,0 +1,19 @@
+# c/bosPayee  <c-bos-payee>  source=cmpdef_validate-password-recovery_20260617.js
+deps: exports, lwc, c/globalStyles, c/card, lightning/formattedRichText, c/datePicker, lightning/navigation
+labels: Need_more_Info_to_verify_identity_note, Boss_Payee_Information_Message, WrongAnswerHeader, Invalid_Claimant_Id_Error_Message, Invalid_Date_of_birth_format_Error_Message, Invalid_Lettter_Id_Error_Message, Register_Reqiured, Claimant_ID_Field_Label, Letter_ID_Field_Label, Date_of_Birth_Field_Label, Cancel_Button, Change_Email_Next_Btn
+FRAG: <div class="edd-mr-bottom"><p class="intro-text"> {t2}</p></div>
+FRAG: <div class="edd-mr-bottom req-text"><span class="required-label edd-mr-bottom">*</span> {t3}</div>
+FRAG: <label class="form-control-label" {a0:for}><span class="required-label">*</span> {t3}</label>
+FRAG: <p class="edd-alert-textPlanNumber text-danger d-flex pt-1" {a0:id}><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <label class="form-control-label" {a0:for}><span class="required-label">*</span> {t3}</label>
+FRAG: <p class="edd-alert-textPlanNumber text-danger d-flex pt-1" {a0:id}><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <div class="edd-mr-bottom"><div class="btn-row"><button class="edd-btn edd-btn-secondary"> {t3}</button><button type="submit" class="edd-btn edd-btn-primary"> {t5}</button></div></div>
+RENDER: function Y(e,t,a,r){const{c:l,h:i,d:s,sp:n,st:o,gid:d,b:c}=e,{_m0:u,_m1:p,_m2:h,_m3:m,_m4:g}=r;return[i("div",R,[t.showError?i("div",U,[l("c-card",I.default,{props:{type:t.cardType,header:t.errorHeader,body:t.errorMessage,enableAutoScroll:!0},key:2})]):null,o(N,4,[n(2,null,s(t.label.Need_more_Info_to_verify_identity_note))]),i("div",W,[l("lightning-formatted-rich-text",w.default,{props:{value:t.label.Boss_Payee_Information_Message},key:6})]),o(j,8,[n(3,null,s(t.label.required))]),i("div",z,[o(V,11,[n(0,{attrs:{for:d("claimantId")}},null),n(3,null,s(t.label.Claimant_ID_Field_Label))]),i("input",{classMap:J,attrs:{type:"text",id:d("claimantId"),name:"claimantId","data-comp":"claimantId","data-id":"claimantId",variant:"label-hidden","aria-describedby":d("claimantIdAlert")},props:{value:t.userDetails.claimantId},key:12,on:u||(r._m0={input:c(t.handleInputChange)})}),t.invalidClaimantId?o(B,14,[n(0,{attrs:{id:d("claimantIdAlert")}},null),n(2,null,s(t.label.Invalid_Claimant_Id_Error_Message))]):null]),i("div",K,[o(A,17,[n(0,{attrs:{for:d("letterId")}},null),n(3,null,s(t.label.Letter_ID_Field_Label))]),i("input",{classMap:J,attrs:{type:"text",id:d("letterId"),name:"letterId","data-comp":"letterId","data-id":"letterId",variant:"label-hidden","aria-describedby":d("letterIdAlert")},props:{value:t.userDetails.letterId},key:18,on:p||(r._m1={input:c(t.handleInputChange)})}),t.invalidLetterId?o(H,20,[n(0,{attrs:{id:d("letterIdAlert")}},null),n(2,null,s(t.label.Invalid_Lettter_Id_Error_Message))]):null]),i("div",Q,[l("c-date-picker",$.default,{attrs:X,props:{label:t.label.Date_of_Birth_Field_Label,showIcon:!0,required:!0,name:"dob",id:d("dob")},key:22,on:h||(r._m2={change:c(t.handleDatePicker)})})]),o(G,24,[n(2,{on:m||(r._m3={click:c(t.handleCancel)})},null),n(3,null,s(t.label.Cancel_Button)),n(4,{on:g||(r._m4={click:c(t.handleNext)})},null),n(5,null,s(t.label.Change_Email_Next_Btn))])])]}var Z=t.
+OBJ: R={classMap:{"edd-form-information":!0},key:0}
+OBJ: U={classMap:{"edd-mr-bottom":!0},key:1}
+OBJ: W={classMap:{"edd-mr-bottom":!0,"help-text":!0},key:5}
+OBJ: z={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:9}
+OBJ: K={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:15}
+OBJ: Q={classMap:{"edd-mr-bottom":!0},key:21}
+stylesheetToken: c-bosPayee_bosPayee
+querySelectors: "c-date-picker" | "input[data-id=claimantId]" | 'button[type="submit"]' | 'c-date-picker[data-id="dob"]' | 'input[data-id="claimantId"]' | 'input[data-id="letterId"]'

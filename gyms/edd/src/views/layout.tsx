@@ -9,110 +9,39 @@ export type Values = Record<string, string | string[] | undefined>;
 const SIM_NOTE =
   "Simulation for testing software agents. This is not the Employment Development Department. Do not enter real personal information.";
 
-const Head: FC<{ title: string }> = ({ title }) => (
+/**
+ * `myeddFonts` adds the two font stylesheets the myEDD Lightning pages link, so
+ * that "Bree Serif" and "Public Sans" are real fonts on the server-rendered myEDD
+ * pages too. They come before the page styles, as on the live site.
+ */
+export const Head: FC<{ title: string; myeddFonts?: boolean }> = ({ title, myeddFonts }) => (
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <title>{title}</title>
+    {myeddFonts ? <link rel="stylesheet" href="/sfsites/c/resource/edd_fonts/bree_serif.css" /> : null}
+    {myeddFonts ? <link rel="stylesheet" href="/sfsites/c/resource/edd_fonts/public_sans.css" /> : null}
     <link rel="stylesheet" href="/static/site.css" />
   </head>
 );
 
-const SimBanner: FC = () => (
+export const SimBanner: FC = () => (
   <div class="sim-banner" role="note" data-gym="simulation-banner">
     {SIM_NOTE}
   </div>
 );
 
-const Footer: FC<{ backToTop?: boolean; copyright?: boolean }> = ({ backToTop, copyright }) => (
-  <>
-    <footer class="site-footer">
-      <div class="wrap">
-        {backToTop ? <a href="#top">Back to Top</a> : null}
-        <a href="/static/info/contact">Contact EDD</a>
-        <a href="/static/info/conditions">Conditions of Use</a>
-        <a href="/static/info/privacy">Privacy Policy</a>
-        <a href="/static/info/accessibility">Accessibility</a>
-      </div>
-    </footer>
-    {copyright ? (
-      <div class="copyright">
-        <div class="wrap">Copyright © 2026 State of California</div>
-      </div>
-    ) : null}
-  </>
-);
-
-const Flash: FC<{ session?: WebSession }> = ({ session }) => {
-  const flash = session?.flash;
-  if (!flash) return null;
-  session.flash = undefined;
-  const cls = flash.kind === "error" ? "banner error" : "banner";
-  return (
-    <div class={cls} role={flash.kind === "error" ? "alert" : "status"}>
-      {flash.title ? <strong>{flash.title}</strong> : null}
-      {flash.text}
+const Footer: FC<{ backToTop?: boolean }> = ({ backToTop }) => (
+  <footer class="site-footer">
+    <div class="wrap">
+      {backToTop ? <a href="#top">Back to Top</a> : null}
+      <a href="/static/info/contact">Contact EDD</a>
+      <a href="/static/info/conditions">Conditions of Use</a>
+      <a href="/static/info/privacy">Privacy Policy</a>
+      <a href="/static/info/accessibility">Accessibility</a>
     </div>
-  );
-};
-
-/* ------------------------------------------------------------------ */
-/* myEDD (EDD Next)                                                    */
-/* ------------------------------------------------------------------ */
-
-export const MyEddPage: FC<{
-  title: string;
-  session?: WebSession;
-  loggedIn?: boolean;
-  /** White background instead of the pale blue gradient. */
-  plain?: boolean;
-  narrow?: boolean;
-  children?: Child;
-}> = ({ title, session, loggedIn, plain, narrow, children }) => (
-  <html lang="en">
-    <Head title={`${title} | myEDD`} />
-    <body class={plain ? "next plain" : "next"} id="top">
-      <SimBanner />
-      <a class="skip" href="#main">
-        Skip to Main Content
-      </a>
-      <div class="gov-bar">
-        <div class="wrap">
-          <span class="gov-mark" aria-label="CA.gov">
-            CA<small>.GOV</small>
-          </span>
-          <div class="util">
-            <a href="?language=es" lang="es">
-              English ⌄
-            </a>
-          </div>
-        </div>
-      </div>
-      <div class="brand-bar">
-        <div class="wrap">
-          <a class="eddnext-logo" href="/myedd/s/" aria-label="EDD Next">
-            EDD<span>Next</span>
-          </a>
-          {loggedIn ? (
-            <nav class="topnav" aria-label="myEDD">
-              <a href="/myedd/s/">myEDD Home</a>
-              <a href="/myedd/s/profile">My Profile</a>
-              <a href="/myedd/s/logout">Log Out</a>
-            </nav>
-          ) : null}
-        </div>
-      </div>
-      <main id="main">
-        <div class={narrow ? "wrap narrow" : "wrap"}>
-          <Flash session={session} />
-          {children}
-        </div>
-      </main>
-      <Footer copyright />
-      <script src="/static/site.js" defer></script>
-    </body>
-  </html>
+  </footer>
 );
 
 /* ------------------------------------------------------------------ */

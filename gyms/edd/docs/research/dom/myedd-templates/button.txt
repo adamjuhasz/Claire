@@ -1,0 +1,8 @@
+# c/button  <c-button>  source=cmpdef_unknown-error_20261209.js
+deps: exports, lwc, c/globalStyles
+labels: 
+FRAG: <div class="d-flex align-items-center justify-content-center"><i {c1}></i><label> {t3}</label></div>
+FRAG: <label> {t1}</label>
+RENDER: function r(t,e,n,i){const{b:o,d:r,sp:a,st:d,h:c}=t,{_m0:u}=i;return[c("button",{className:e.buttonClassList,attrs:{name:e.name},key:0,on:u||(i._m0={click:o(e.onClickhandler)})},[e.icon?d(s,2,[a(1,{className:e.icon},null),a(3,null,r(e.label))]):null,e.icon?null:d(l,4,[a(1,null,r(e.label))])])]}var a=e.
+stylesheetToken: c-button_button
+querySelectors: "button"

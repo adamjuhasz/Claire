@@ -1,0 +1,18 @@
+# c/sdiMedicalProvider  <c-sdi-medical-provider>  source=cmpdef_validate-password-recovery_20260617.js
+deps: exports, lwc, c/globalStyles, c/card, c/datePicker, lightning/navigation
+labels: Need_more_Info_to_verify_identity_note, WrongAnswerHeader, Invalid_Medical_License_Error_Message, Invalid_four_digit_SSN_Error_Message, Invalid_Date_of_birth_format_Error_Message, Register_Reqiured, Medical_License_Number_Field_Label, Last_4_Digits_SSN_Field_Label, Date_of_Birth_Field_Label, Cancel_Button, Change_Email_Next_Btn
+FRAG: <div class="edd-mr-bottom"><p class="intro-text"> {t2}</p></div>
+FRAG: <div class="edd-mr-bottom req-text"><span class="required-label edd-mr-bottom">*</span> {t3}</div>
+FRAG: <label class="form-control-label" {a0:for}><span class="required-label">*</span> {t3}</label>
+FRAG: <p class="edd-alert-textPlanNumber text-danger d-flex pt-1" {a0:id}><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <label class="form-control-label" {a0:for}><span class="required-label">*</span> {t3}</label>
+FRAG: <p class="edd-alert-textPlanNumber text-danger d-flex pt-1" {a0:id}><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <div class="edd-mr-bottom"><div class="btn-row"><button class="edd-btn edd-btn-secondary"> {t3}</button><button type="submit" class="edd-btn edd-btn-primary"> {t5}</button></div></div>
+RENDER: function U(e,t,r,i){const{c:a,h:l,d:s,sp:n,st:o,gid:d,b:c}=e,{_m0:u,_m1:p,_m2:m,_m3:h,_m4:_}=i;return[l("div",A,[t.showError?l("div",B,[a("c-card",v.default,{props:{type:t.cardType,header:t.errorHeader,body:t.errorMessage,enableAutoScroll:!0},key:2})]):null,o(x,4,[n(2,null,s(t.label.Need_more_Info_to_verify_identity_note))]),o(q,6,[n(3,null,s(t.label.required))]),l("div",H,[o(C,9,[n(0,{attrs:{for:d("medicalLicenseNumber")}},null),n(3,null,s(t.label.Medical_License_Number_Field_Label))]),l("input",{classMap:W,attrs:{type:"text",id:d("medicalLicenseNumber"),name:"medicalLicenseNumber","data-comp":"medicalLicenseNumber","data-id":"medicalLicenseNumber",variant:"label-hidden","aria-describedby":d("medLicenseNumAlert")},props:{value:t.userDetails.medicalLicenseNumber},key:10,on:u||(i._m0={input:c(t.handleInputChange)})}),t.invalidLicenseNo?o(F,12,[n(0,{attrs:{id:d("medLicenseNumAlert")}},null),n(2,null,s(t.label.Invalid_Medical_License_Error_Message))]):null]),l("div",z,[o(T,15,[n(0,{attrs:{for:d("ssn")}},null),n(3,null,s(t.label.Last_4_Digits_SSN_Field_Label))]),l("input",{classMap:W,attrs:{type:"text",id:d("ssn"),name:"ssn","data-comp":"ssn","data-id":"ssn",variant:"label-hidden","aria-describedby":d("ssnAlert")},props:{value:t.userDetails.ssn},key:16,on:p||(i._m1={input:c(t.handleInputChange)})}),t.invalidSSN?o(j,18,[n(0,{attrs:{id:d("ssnAlert")}},null),n(2,null,s(t.label.Invalid_four_digit_SSN_Error_Message))]):null]),l("div",G,[a("c-date-picker",y.default,{attrs:R,props:{label:t.label.Date_of_Birth_Field_Label,showIcon:!0,required:!0,name:"dob",id:d("dob")},key:20,on:m||(i._m2={change:c(t.handleDatePicker)})})]),o(V,22,[n(2,{on:h||(i._m3={click:c(t.handleCancel)})},null),n(3,null,s(t.label.Cancel_Button)),n(4,{on:_||(i._m4={click:c(t.handleNext)})},null),n(5,null,s(t.label.Change_Email_Next_Btn))])])]}var J=t.
+OBJ: A={classMap:{"edd-form-information":!0},key:0}
+OBJ: B={classMap:{"edd-mr-bottom":!0},key:1}
+OBJ: H={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:7}
+OBJ: z={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:13}
+OBJ: G={classMap:{"edd-mr-bottom":!0},key:19}
+stylesheetToken: c-sdiMedicalProvider_sdiMedicalProvider
+querySelectors: "c-date-picker" | "input[data-id=medicalLicenseNumber]" | 'button[type="submit"]' | 'c-date-picker[data-id="dob"]' | 'input[data-id="medicalLicenseNumber"]' | 'input[data-id="ssn"]'

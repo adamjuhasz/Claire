@@ -1,0 +1,22 @@
+<template>
+  <a href="javascript:void(0)" class="skip-link" onclick={handleSkipLink}>Skip to Main Content</a>
+  <c-global-header></c-global-header>
+  <div class="container-fluid white-background main-content">
+    <div class="row justify-content-md-center edd-body">
+      <div class="col col-lg-6 center-div">
+        <div class="left-div-form">
+          <div class="edd-form-information">
+            <div class="edd-mr-bottom"><h1 class="edd-mr-bottom comp-header" data-id="skip-content">{label.Session_Timeout}</h1></div>
+            <div class="edd-mr-bottom">
+              <p class="help-text edd-mr-bottom">
+                <lightning-formatted-rich-text value={label.Session_Timeout_Content}></lightning-formatted-rich-text>
+              </p>
+            </div>
+            <div class="edd-mr-bottom"><button class="edd-btn edd-btn-primary" onclick={handleSessionTimeout}>{label.Back_To_Login}</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <c-global-footer></c-global-footer>
+</template>

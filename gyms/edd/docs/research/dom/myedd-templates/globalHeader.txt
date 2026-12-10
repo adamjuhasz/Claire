@@ -1,0 +1,7 @@
+# c/globalHeader  <c-global-header>  source=cmpdef_login_20261209.js
+deps: exports, lwc, c/scpTimer, c/alertBanner, c/utilityHeader, c/navigation, @salesforce/apex/SelfRegistration.sessionTimerDetails
+labels: Timeout_Count
+RENDER: function T(e,a,t,r){const{c:n,h:i}=e;return[i("header",p,[a.hasPageName&&a.showTimer?n("c-scp-timer",c.default,{props:{count:a.counter,pageName:a.pageName},key:1}):null,n("c-alert-banner",u.default,f),n("c-utility-header",g.default,b),n("c-navigation",m.default,{props:{navbar:a.navbar,languageChosen:a.defaultLanguage},key:4})])]}var _=a.
+OBJ: p={attrs:{role:"banner"},key:0}
+stylesheetToken: c-globalHeader_globalHeader
+querySelectors: 

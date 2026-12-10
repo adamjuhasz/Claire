@@ -1,0 +1,23 @@
+<template>
+  <template if:false={showTemplate}>
+    <a href="javascript:void(0)" class="skip-link" onclick={handleSkipLink}>Skip to Main Content</a>
+    <c-global-header page-name="scpmfachallenge" ontrackmodal={handleModal}></c-global-header>
+    <div class="container-fluid main-content">
+      <div class="row justify-content-md-center edd-body">
+        <div class="col col-lg-6 center-div">
+          <div class="left-div-form">
+            <div class="edd-form-information">
+              <template if:true={screens.factorTypeScreen.isActive}>
+                <c-mfa-challenge-factor-type show-spinner={showSpinner} decoded-email={decodedEmail} user-id={userId} language-chosen={languageChosen} onfactortype={handlefactorType}></c-mfa-challenge-factor-type>
+              </template>
+              <template if:true={screens.factorChallenge.isActive}>
+                <c-mfa-factor-challenge statetoken={stateToken} passcodescreen={passcodescreen} factor={factor} factorid={factorid} expire={expire} invalid={invalid} decoded-email={decodedEmail} factor-challenge-detail={factorChallengeDetail} hash-email={hashingEmail} is-modal-active={isModalActive} onsendnewcode={handleNewCode} ontrackmodal={handleModal}></c-mfa-factor-challenge>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <c-global-footer ontrackmodal={handleModal}></c-global-footer>
+  </template>
+</template>

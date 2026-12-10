@@ -1,0 +1,16 @@
+# c/accountLockedOut  <c-account-locked-out>  source=cmpdef_scpaccountlocked_20261108.js
+deps: exports, lwc, c/globalStyles, c/globalHeader, lightning/formattedRichText, c/globalFooter, lightning/navigation, @salesforce/apex/SelfRegistration.decodeUserEmail, @salesforce/apex/Utility.createUserLockedOutTransaction
+labels: Account_Locked_Content, Account_Locked, English_Chosen, Spanish_Chosen, Reset_Password_Title_Header
+FRAG: <a href="javascript:void(0)" class="skip-link">Skip to Main Content</a>
+FRAG: <div class="edd-mr-bottom"><h1 class="edd-mr-bottom comp-header" data-id="skip-content"> {t2}</h1></div>
+FRAG: <div class="edd-mr-bottom"><button class="edd-btn edd-btn-primary"> {t2}</button></div>
+RENDER: function F(e,t,n,a){const{b:o,sp:l,st:c,c:s,d:i,h:r}=e,{_m0:d,_m1:u,_m2:h}=a;return[c($,1,[l(0,{on:u||(a._m1={click:o(t.handleSkipLink)})},null)]),s("c-global-header",f.default,O),r("div",U,[r("div",A,[r("div",P,[r("div",R,[r("div",E,[c(M,9,[l(2,null,i(t.label.Account_Locked))]),r("div",N,[r("p",j,[s("lightning-formatted-rich-text",k.default,{props:{value:t.label.Account_Locked_Content},key:12})])]),c(T,14,[l(1,{on:h||(a._m2={click:o(t.handleAccountLocked)})},null),l(2,null,i(t.label.Reset_Password_Title_Header))])])])])])]),s("c-global-footer",b.default,H)]}var I=t.
+OBJ: U={classMap:{"container-fluid":!0,"white-background":!0,"main-content":!0},key:3}
+OBJ: A={classMap:{row:!0,"justify-content-md-center":!0,"edd-body":!0},key:4}
+OBJ: P={classMap:{col:!0,"col-lg-6":!0,"center-div":!0},key:5}
+OBJ: R={classMap:{"left-div-form":!0},key:6}
+OBJ: E={classMap:{"edd-form-information":!0},key:7}
+OBJ: N={classMap:{"edd-mr-bottom":!0},key:10}
+OBJ: j={classMap:{"help-text":!0,"edd-mr-bottom":!0},key:11}
+stylesheetToken: c-accountLockedOut_accountLockedOut
+querySelectors: ".comp-header" | ".main-content" | 'h1[data-id="skip-content"]'

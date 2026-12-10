@@ -1,0 +1,196 @@
+<template>
+  <a href="javascript:void(0)" class="skip-link" onclick={handleSkipLink}>Skip to Main Content</a>
+  <c-global-header page-name="scpregistration" ontrackmodal={handleModal}></c-global-header>
+  <template if:true={showModalPopup}>
+    <c-modal-popup navigate={navigate} content={content} modal-size="small" onmodalclose={modelPopupClicked}></c-modal-popup>
+  </template>
+  <div class="container-fluid white-background main-content">
+    <div class="row justify-content-md-center edd-body">
+      <div class="col col-lg-6 center-div">
+        <div class="left-div-form">
+          <div class="edd-form-information">
+            <template if:true={registrationSuccessful}><strong id="strongDemo"></strong></template>
+            <template if:true={registrationSuccessful}>
+              <h1 class="edd-mr-bottom-header comp-header" data-id="skip-content">{label.successHeader}</h1>
+            </template>
+            <template if:true={registrationSuccessful}>
+              <p class="intro-text">
+                <lightning-formatted-rich-text value={successMessageWithEmail} disable-linkify></lightning-formatted-rich-text>
+                <a href="javascript:void(0)" class="intro-text" onclick={sendEmailAfterEvent}>{label.successCardEmail}</a>
+                {label.Dot_Change}
+              </p>
+            </template>
+            <template if:true={registrationSuccessful}>
+              <div class="pt-30">
+                <c-button type="primary" name="btn1" label={label.successCardButton} onbuttonclick={redirectToLogin}></c-button>
+              </div>
+            </template>
+            <template if:true={registrationFailed}>
+              <h1 class="edd-mr-bottom-header comp-header" data-id="skip-content">{label.failureHeader}</h1>
+            </template>
+            <template if:true={registrationFailed}>
+              <p class="intro-text">
+                <lightning-formatted-rich-text value={messages.failureMessage}></lightning-formatted-rich-text>
+              </p>
+            </template>
+            <template if:true={registrationFailed}>
+              <div class="pt-30">
+                <c-button type="primary" name="btn1" label={label.failureCardButton} onbuttonclick={redirectToRegister}></c-button>
+              </div>
+            </template>
+            <template if:true={showSystemMaintenance}>
+              <div class="edd-mr-top-bottom" data-id="systemMaintCard">
+                <c-card type={cardType} header={label.myEDDMaintenance} body={label.myEDDMaintenance_Content}></c-card>
+              </div>
+            </template>
+          </div>
+          <template if:true={showRegistrationComponent}>
+            <div class="edd-form-information">
+              <h1 class="edd-mr-bottom comp-header" data-id="skip-content">{label.registerAccount}</h1>
+              <p class="edd-mr-bottom intro-text">{enterInformationText}</p>
+              <p class="edd-mr-bottom"><span class="edd-required fw-bold">*</span>{label.required}</p>
+            </div>
+          </template>
+          <template if:true={showRegistrationComponent}>
+            <div class="edd-form-information">
+              <div class="form-element edd-mr-bottom">
+                <c-input-email
+                  data-comp="email-input"
+                  name="email"
+                  label={label.email}
+                  id="email-input"
+                  placeholder=""
+                  required={requiredField}
+                  alert-text={emailAlertText}
+                  language-selected={languageSpanish}
+                  max-length={maxLength}
+                  onchange={handleEmailChange}
+                ></c-input-email>
+              </div>
+              <div class="form-element edd-mr-bottom">
+                <c-input-email
+                  data-comp="confirm-email-input"
+                  name="confirm-email"
+                  label={label.confirmEmail}
+                  exclude={passwordTrue}
+                  id="confirm-email-input"
+                  placeholder=""
+                  required={requiredField}
+                  max-length={maxLength}
+                  onchange={handleConfirmEmailChange}
+                ></c-input-email>
+              </div>
+              <div class="form-element edd-mr-bottom">
+                <c-input-password
+                  data-comp="password-input"
+                  name="password"
+                  label={label.password}
+                  id="password-input"
+                  placeholder=""
+                  validate-set={passwordTrue}
+                  required={requiredField}
+                  user-email={userEmail}
+                  onchange={handlePasswordChange}
+                ></c-input-password>
+              </div>
+              <div class="form-element edd-mr-bottom">
+                <c-input-password
+                  data-comp="confirm-password-input"
+                  name="confirm-password"
+                  label={label.confirmPassword}
+                  exclude={passwordTrue}
+                  id="confirm-password-input"
+                  placeholder=""
+                  validate-set={passwordFalse}
+                  required={requiredField}
+                  onchange={handleConfirmPasswordChange}
+                ></c-input-password>
+              </div>
+              <template if:true={showLanguageOption}>
+                <div class="form-element edd-mr-bottom">
+                  <div class="form-group">
+                    <template if:true={loadDropdown}>
+                      <div class="form-element edd-mr-bottom selectQuestion-combo">
+                        <c-enhanced-dropdown
+                          show-field-inst-flag="true"
+                          field-instruction={label.Registration_Written_Language_Instruction}
+                          selected-value={selectedLanguage}
+                          selected-label={selectedLanguageLabel}
+                          field-name={label.languagePreference}
+                          options={supportedLanguage}
+                          ondropdownchange={handleLanguageChange}
+                        ></c-enhanced-dropdown>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+              </template>
+              <template if:true={showAgreement}>
+                <div class="form-element edd-mr-bottom">
+                  <div class="d-flex">
+                    <span class="required-label">*</span>
+                    <div class="edd-checkbox">
+                      <input
+                        class="edd-checkbox__input"
+                        type="checkbox"
+                        id="flexCheckDefault"
+                        required
+                        autocomplete="off"
+                        aria-label={checkboxAriaLabel}
+                        aria-describedby="checkBoxError"
+                        onchange={checkboxChange}
+                        onkeydown={handleCheckboxKeydown}
+                      />
+                      <label class="edd-checkbox__label body-text" for="flexCheckDefault">{label.agreement}</label>
+                    </div>
+                  </div>
+                  <div>
+                    <p id="checkBoxError" class="edd-alert-text text-danger alert-margin d-none d-flex terms-conditions">
+                      <span class="ca-gov-icon-warning-circle edd-required pe-2"></span>{alertText}
+                    </p>
+                  </div>
+                </div>
+              </template>
+              <div class="form-element edd-mr-bottom">
+                <button type="submit" class="edd-btn edd-btn-primary" onclick={handleSubmit}>{label.submit}</button>
+              </div>
+            </div>
+          </template>
+        </div>
+        <template if:true={showLoader}>
+          <section role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="modal-heading-01" class="slds-modal slds-fade-in-open">
+            <div class="slds-modal__container modal_container_loader">
+              <div class="slds-modal__content slds-p-around_medium">
+                <div class="demo-only" style="height: 6rem; position: relative;">
+                  <div class="slds-spinner_container">
+                    <div role="status" class="slds-spinner slds-spinner_medium slds-spinner_brand">
+                      <span class="slds-assistive-text">Loading</span>
+                      <div class="slds-spinner__dot-a"></div>
+                      <div class="slds-spinner__dot-b"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </template>
+        <template if:true={showLoader}>
+          <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
+        </template>
+      </div>
+    </div>
+  </div>
+  <c-app-modal data-id="childModal" header-name={modalHeader} modal-size="small">
+    <div slot="content">
+      <div class="slds-modal__content slds-p-around_medium" id="modal-content-id-1">
+        <div class="body-text">{modalBodyMsg}</div>
+      </div>
+    </div>
+    <div slot="footer">
+      <div class="slds-text-align--center slds-clearfix">
+        <button data-id="closeButton" class="edd-btn edd-btn-primary slds-p-around_xx-small slds-float_right" onclick={closeModal}>{label.Close}</button>
+      </div>
+    </div>
+  </c-app-modal>
+  <c-global-footer ontrackmodal={handleModal}></c-global-footer>
+</template>

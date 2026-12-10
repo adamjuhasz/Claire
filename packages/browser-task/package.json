@@ -1,0 +1,9 @@
+{
+  "name": "@claire/browser-task",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The format of one task for the browser agent: a goal, rules, facts to work from, and the outcomes it may report. Shared by whatever issues tasks, the agent that does them, and a gym that grades them.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" }
+}

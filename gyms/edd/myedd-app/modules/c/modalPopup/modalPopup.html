@@ -1,0 +1,24 @@
+<template>
+  <div class="slds-is-absolute">
+    <section class={wrapperStyle} role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="modalHeader" aria-describedby="modalBody" data-id="modalWrapper">
+      <div class="slds-modal-container-margin slds-modal__container slds-clearfix">
+        <header class={headerStyle}>
+          <button class="slds-button slds-modal__close" onclick={closeModal}>
+            <span class="slds-assistive-text">Close</span>
+          </button>
+          <h2 id="modalHeader">{label.leaving_Popup_Header}</h2>
+        </header>
+        <div class="slds-modal__content slds-p-around_medium" id="modalBody" tabindex="-1">
+          <p>{content}</p>
+        </div>
+        <div class="slds-modal__footer modal-btn-row">
+          <button class="edd-btn edd-btn-secondary" tabindex="-1" onclick={closeModal}>{label.Cancel_Button}</button>
+          <button class="edd-btn edd-btn-primary" tabindex="-1" onclick={handleContinue}>{label.Continue_Button}</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <template if:false={shouldHideBackdrop}>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+  </template>
+</template>

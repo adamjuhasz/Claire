@@ -1,0 +1,12 @@
+# c/mfaChallenge  <c-mfa-challenge>  source=cmpdef_scpmfachallenge_20261209.js
+deps: exports, lwc, c/globalStyles, c/globalHeader, c/mfaChallengeFactorType, c/mfaFactorChallenge, c/globalFooter, lightning/navigation, @salesforce/apex/MFAChallenge.findFactor, @salesforce/apex/MFAChallenge.mfaChallenge, @salesforce/apex/SelfRegistration.getUserId, @salesforce/apex/SelfRegistration.decodeUserEmail
+labels: EDD_Contact_EDD_EN, EDD_Contact_EDD_ES, English_Chosen, Spanish_Chosen, Verify_your_Identity_Error_Header, MFAChallengeFailed, Registration_ContactUs, ForgotPassword_Failed, Unknown_Error_Screen_Msg, Go_Back
+FRAG: <a href="javascript:void(0)" class="skip-link">Skip to Main Content</a>
+RENDER: function W(e,t,a,n){const{b:o,sp:l,st:i,c:r,h:s}=e,{_m0:c,_m1:d,_m2:h,_m3:f,_m4:g,_m5:u}=n;return[t.showTemplate?null:i(V,1,[l(0,{on:d||(n._m1={click:o(t.handleSkipLink)})},null)]),t.showTemplate?null:r("c-global-header",E.default,{props:$,key:2,on:h||(n._m2={trackmodal:o(t.handleModal)})}),t.showTemplate?null:s("div",B,[s("div",z,[s("div",J,[s("div",K,[s("div",Q,[t.screens.factorTypeScreen.isActive?r("c-mfa-challenge-factor-type",k.default,{props:{showSpinner:t.showSpinner,decodedEmail:t.decodedEmail,userId:t.userId,languageChosen:t.languageChosen},key:8,on:f||(n._m3={factortype:o(t.handlefactorType)})}):null,t.screens.factorChallenge.isActive?r("c-mfa-factor-challenge",T.default,{props:{statetoken:t.stateToken,passcodescreen:t.passcodescreen,factor:t.factor,factorid:t.factorid,expire:t.expire,invalid:t.invalid,decodedEmail:t.decodedEmail,factorChallengeDetail:t.factorChallengeDetail,hashEmail:t.hashingEmail,isModalActive:t.isModalActive},key:9,on:g||(n._m4={sendnewcode:o(t.handleNewCode)})}):null])])])])]),t.showTemplate?null:r("c-global-footer",D.default,{key:10,on:u||(n._m5={trackmodal:o(t.handleModal)})})]}var X=t.
+OBJ: B={classMap:{"container-fluid":!0,"main-content":!0},key:3}
+OBJ: z={classMap:{row:!0,"justify-content-md-center":!0,"edd-body":!0},key:4}
+OBJ: J={classMap:{col:!0,"col-lg-6":!0,"center-div":!0},key:5}
+OBJ: K={classMap:{"left-div-form":!0},key:6}
+OBJ: Q={classMap:{"edd-form-information":!0},key:7}
+stylesheetToken: c-mfaChallenge_mfaChallenge
+querySelectors: ".main-content" | "c-mfa-challenge-factor-type" | "c-mfa-factor-challenge"

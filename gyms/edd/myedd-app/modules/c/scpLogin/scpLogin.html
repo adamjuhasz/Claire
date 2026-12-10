@@ -1,0 +1,102 @@
+<template>
+  <div aria-live="assertive" role="status" class="slds-assistive-text" data-id="srAnnouncer"></div>
+  <a href="javascript:void(0)" class="skip-link" onclick={handleSkipLink}>Skip to Main Content</a>
+  <c-global-header ontrackmodal={handleModal}></c-global-header>
+  <div class={loginBgClass}>
+    <div class="container">
+      <div class="row justify-content-md-center edd-body">
+        <template if:true={showLogin}>
+          <div class="col col-lg-6 col-content left-section d-none d-lg-block">
+            <div>
+              <div class="edd-form-information">
+                <template if:true={showLogin}>
+                  <div class="login-image-container"><img class="loginleftimg" src={loginleftimg} alt /><img class="swoosh" src={whiteSwoosh} alt /><div class="login-text-overlay"><div class="message-container"><div class="welcome-message-container"><h1 class="comp-header" data-id="skip-content">{label.Benefits_Portal}</h1></div><div class="body-message-container"><p class="help-text edd-mr-bottom white-font">{label.Welcome_Message}</p></div></div></div></div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </template>
+        <template if:true={showLogin}>
+          <div class="col col-lg-6 col-sm-12 col-md-12 col-content right-section">
+            <h1 class="comp-header d-lg-none d-md-block d-sm-block" data-id="skip-content">{label.Benefits_Portal}</h1>
+            <p class="help-text edd-mr-bottom d-lg-none d-md-block d-none">{label.Welcome_Message}</p>
+            <div>
+              <h2 class="login-title d-lg-block d-md-block d-none">{label.Login}</h2>
+              <div class="edd-form-information error-info-desktop">
+                <template if:true={showError}>
+                  <div class="edd-mr-top-bottom" data-id="errorCard">
+                    <c-card type={cardType} header={label.Login_Failed_Header} body={label.Invalid_Login_Error_Note}></c-card>
+                  </div>
+                </template>
+                <template if:true={showSuccess}>
+                  <div class="edd-mr-top-bottom" data-id="successCard">
+                    <c-card type={cardType} header={label.successHeader} body={label.successMsg}></c-card>
+                  </div>
+                </template>
+                <template if:true={showAlreadyRegister}>
+                  <div class="edd-mr-top-bottom" data-id="alreadyRegCard">
+                    <c-card type={cardType} header={label.alreadyRegHeader} body={label.alreadyRegMsg}></c-card>
+                  </div>
+                </template>
+                <template if:true={showSystemMaintenance}>
+                  <div class="edd-mr-top-bottom" data-id="systemMaintCard">
+                    <c-card type={cardType} header={label.myEDDMaintenance} body={label.myEDDMaintenance_Content}></c-card>
+                  </div>
+                </template>
+              </div>
+              <p class="help-text edd-mr-bottom d-md-none">{label.Welcome_Message}</p>
+              <h2 class="login-title d-md-none">{label.Login}</h2>
+              <div class="edd-form">
+                <div class="form-element edd-mr-bottom">
+                  <c-input-email data-comp="email-input" name="email" label={label.Email} id="email-input" placeholder="" alert-text={emailAlertText} required={booleanFalse} exclude={booleanTrue} onchange={handleChange}></c-input-email>
+                </div>
+                <div class="form-element edd-mr-bottom">
+                  <c-input-password data-comp="password-input" name="Login password" label={label.Password} id="password-input" placeholder="" validate-set={booleanFalse} required={booleanFalse} exclude={booleanTrue} onchange={handleChange}></c-input-password>
+                  <a href="javascript:void(0)" class="language-link forget-pwd" onclick={handleForgotPasswordPage}>{label.Forgot_your_password}</a>
+                </div>
+                <div class="form-element edd-mr-bottom"><button type="submit" class="edd-btn edd-btn-primary" onclick={handleLogin}>{label.Login}</button></div>
+                <p class="text-size">{label.Don_t_have_an_account}</p>
+                <div class="form-element"><button class="edd-btn edd-btn-secondary" onclick={handleSubmit}>{label.Create_Account}</button></div>
+                <div class="illustration-height"></div>
+              </div>
+            </div>
+          </div>
+        </template>
+        <template if:false={showLogin}>
+          <div class="col col-lg-5 offset-lg-1">
+            <div class="edd-form-information">
+              <template if:true={showExpiryMsg}>
+                <div class="edd-mr-bottom language-link-div"><a class="language-link fw-bold" href="javascript:void(0)" onclick={changeLanguage}>{displayLanguage}</a></div>
+              </template>
+              <template if:true={showExpiryMsg}>
+                <h1 class="edd-mr-bottom error-or-email-expired comp-header" tabindex="0">{label.Security_Question_Error_Message_Header}</h1>
+              </template>
+              <template if:true={showExpiryMsg}>
+                <p class="edd-mr-bottom intro-text"><lightning-formatted-rich-text value={label.registration_failure_card}></lightning-formatted-rich-text></p>
+              </template>
+              <template if:true={showExpiryMsg}>
+                <c-card type={cardTypeExp} header={label.expiredHeader} body={cardMessageExp}></c-card>
+              </template>
+              <template if:true={showExpired}>
+                <div class="edd-mr-bottom language-link-div"><a class="language-link fw-bold" href="javascript:void(0)" onclick={changeLanguage}>{displayLanguage}</a></div>
+              </template>
+              <template if:true={showExpired}>
+                <h1 class="edd-mr-bottom error-or-email-expired comp-header" tabindex="0">{label.Exp_Email_Confirmation_Email_Expired}</h1>
+              </template>
+              <template if:true={showExpired}>
+                <p class="edd-mr-bottom intro-text">{label.ExpMsg}</p>
+              </template>
+              <template if:true={showRegistration}>
+                <div class="form-element"><button class="edd-btn edd-btn-primary" onclick={handleSubmit}>{label.Create_Account}</button></div>
+              </template>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+    <template if:true={showLogin}>
+      <div class="mobile-image-container d-block d-md-block d-lg-none"><img class="loginleftimg-sm d-block d-md-block d-lg-none" src={loginleftimg} alt /><img class="swoosh-sm d-block d-md-block d-lg-none" src={whiteSwoosh} alt /></div>
+    </template>
+  </div>
+  <c-global-footer ontrackmodal={handleModal}></c-global-footer>
+</template>

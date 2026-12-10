@@ -1,0 +1,18 @@
+<template>
+  <a href="javascript:void(0)" class="skip-link" onclick={handleSkipLink}>Skip to Main Content</a>
+  <c-global-header page-name="unknownError"></c-global-header>
+  <div class="container-fluid white-background main-content">
+    <div class="row justify-content-md-center edd-body">
+      <div class="col col-lg-6 center-div">
+        <div class="left-div-form">
+          <div class="edd-form-information">
+            <div class="edd-mr-bottom-header">
+              <c-message anchor-label={label.Registration_ContactUs} header={label.ForgotPassword_Failed} body={label.Unknown_Error_Screen_Msg} type="primary" label={label.Go_Back} name={label.Go_Back} onredirecttooptionscreen={handleContactUs} onsubmit={redirectToHome}></c-message>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <c-global-footer></c-global-footer>
+</template>

@@ -1,0 +1,44 @@
+# c/scpLogin  <c-scp-login>  source=cmpdef_login_20261209.js
+deps: exports, lwc, c/globalStyles, c/globalHeader, c/card, c/inputEmail, c/inputPassword, lightning/formattedRichText, c/globalFooter, lightning/navigation, @salesforce/apex/SelfRegistration.getExpiryDate, @salesforce/apex/SelfRegistration.decodeUserEmail, @salesforce/apex/SelfRegistration.dologin, @salesforce/apex/MFAChallenge.homePageRedirection, @salesforce/apex/SelfRegistration.byPassGmailValidation, @salesforce/apex/MFAChallenge.closeSessionWithId, @salesforce/resourceUrl/ca_images, @salesforce/resourceUrl/ca_images_login, @salesforce/apex/SelfRegistration.getSupportedLanguageList, @salesforce/apex/Utility.encodePassword
+labels: Email, Password, Login, Forgot_your_password, Don_t_have_an_account, Welcome_Message, Benefits_Portal, Create_Account, English_Chosen, Spanish_Chosen, Login_Failed_Header, Invalid_Login_Error_Note, Registration_Expired_Header, Registration_Expired, Registration_Success_Header, Registration_Success, Registration_Expired_Note, Registration_Expired_Note_Header, Registration_Registered, Registration_Registered_Header, Security_Question_Error_Message_Header, registration_failure_card, Exp_Email_Confirmation_Email_Expired, myEDDMaintenance, myEDDMaintenance_Content
+FRAG: <div aria-live="assertive" role="status" class="slds-assistive-text" data-id="srAnnouncer"></div>
+FRAG: <a href="javascript:void(0)" class="skip-link">Skip to Main Content</a>
+FRAG: <div class="login-image-container"><img class="loginleftimg" {a1:src} alt><img class="swoosh" {a2:src} alt><div class="login-text-overlay"><div class="message-container"><div class="welcome-message-container"><h1 class="comp-header" data-id="skip-content"> {t7}</h1></div><div class="body-message-container"><p class="help-text edd-mr-bottom white-font"> {t10}</p></div></div></div></div>
+FRAG: <h1 class="comp-header d-lg-none d-md-block d-sm-block" data-id="skip-content"> {t1}</h1>
+FRAG: <p class="help-text edd-mr-bottom d-lg-none d-md-block d-none"> {t1}</p>
+FRAG: <h2 class="login-title d-lg-block d-md-block d-none"> {t1}</h2>
+FRAG: <p class="help-text edd-mr-bottom d-md-none"> {t1}</p>
+FRAG: <h2 class="login-title d-md-none"> {t1}</h2>
+FRAG: <a href="javascript:void(0)" class="language-link forget-pwd"> {t1}</a>
+FRAG: <div class="form-element edd-mr-bottom"><button type="submit" class="edd-btn edd-btn-primary"> {t2}</button></div>
+FRAG: <p class="text-size"> {t1}</p>
+FRAG: <div class="form-element"><button class="edd-btn edd-btn-secondary"> {t2}</button></div>
+FRAG: <div class="illustration-height"></div>
+FRAG: <div class="edd-mr-bottom language-link-div"><a class="language-link fw-bold" href="javascript:void(0)"> {t2}</a></div>
+FRAG: <h1 class="edd-mr-bottom error-or-email-expired comp-header" tabindex="0"> {t1}</h1>
+FRAG: <div class="edd-mr-bottom language-link-div"><a class="language-link fw-bold" href="javascript:void(0)"> {t2}</a></div>
+FRAG: <h1 class="edd-mr-bottom error-or-email-expired comp-header" tabindex="0"> {t1}</h1>
+FRAG: <p class="edd-mr-bottom intro-text"> {t1}</p>
+FRAG: <div class="form-element"><button class="edd-btn edd-btn-primary"> {t2}</button></div>
+FRAG: <div class="mobile-image-container d-block d-md-block d-lg-none"><img class="loginleftimg-sm d-block d-md-block d-lg-none" {a1:src} alt><img class="swoosh-sm d-block d-md-block d-lg-none" {a2:src} alt></div>
+RENDER: function xt(e,t,a,o){const{st:i,b:s,sp:n,c:r,d:l,h:d,gid:c}=e,{_m0:g,_m1:h,_m2:p,_m3:u,_m4:m,_m5:f,_m6:w,_m7:b,_m8:y,_m9:x,_m10:_,_m11:v,_m12:S}=o;return[i(Fe,1),i(Pe,3,[n(0,{on:h||(o._m1={click:s(t.handleSkipLink)})},null)]),r("c-global-header",V.default,{key:4,on:p||(o._m2={trackmodal:s(t.handleModal)})}),d("div",{className:t.loginBgClass,key:5},[d("div",et,[d("div",tt,[t.showLogin?d("div",at,[d("div",ot,[d("div",it,[t.showLogin?i(Ue,12,[n(1,{attrs:{src:t.loginleftimg}},null),n(2,{attrs:{src:t.whiteSwoosh}},null),n(7,null,l(t.label.Benefits_Portal)),n(10,null,l(t.label.Welcome_Message))]):null])])]):null,t.showLogin?d("div",st,[i(Ae,15,[n(1,null,l(t.label.Benefits_Portal))]),i(De,17,[n(1,null,l(t.label.Welcome_Message))]),d("div",nt,[i(je,20,[n(1,null,l(t.label.Login))]),d("div",rt,[t.showError?d("div",lt,[r("c-card",W.default,{props:{type:t.cardType,header:t.label.Login_Failed_Header,body:t.label.Invalid_Login_Error_Note},key:23})]):null,t.showSuccess?d("div",dt,[r("c-card",W.default,{props:{type:t.cardType,header:t.label.successHeader,body:t.label.successMsg},key:25})]):null,t.showAlreadyRegister?d("div",ct,[r("c-card",W.default,{props:{type:t.cardType,header:t.label.alreadyRegHeader,body:t.label.alreadyRegMsg},key:27})]):null,t.showSystemMaintenance?d("div",gt,[r("c-card",W.default,{props:{type:t.cardType,header:t.label.myEDDMaintenance,body:t.label.myEDDMaintenance_Content},key:29})]):null]),i(He,31,[n(1,null,l(t.label.Welcome_Message))]),i(Ne,33,[n(1,null,l(t.label.Login))]),d("div",ht,[d("div",pt,[r("c-input-email",Y.default,{attrs:ut,props:{name:"email",label:t.label.Email,id:c("email-input"),placeholder:"",alertText:t.emailAlertText,required:t.booleanFalse,exclude:!0},key:36,on:u||(o._m3={change:s(t.handleChange)})})]),d("div",mt,[r("c-input-password",K.default,{attrs:ft,props:{name:"Login password",label:t.label.Password,id:c("password-input"),placeholder:"",validateSet:t.booleanFalse,required:t.booleanFalse,exclude:!0},key:38,on:m||(o._m4={change:s(t.handleChange)})}),i(ze,40,[n(0,{on:w||(o._m6={click:s(t.handleForgotPasswordPage)})},null),n(1,null,l(t.label.Forgot_your_password))])]),i(qe,42,[n(1,{on:b||(o._m7={click:s(t.handleLogin)})},null),n(2,null,l(t.label.Login))]),i(Be,44,[n(1,null,l(t.label.Don_t_have_an_account))]),i(Ge,46,[n(1,{on:y||(o._m8={click:s(t.handleSubmit)})},null),n(2,null,l(t.label.Create_Account))]),i(Qe,48)])])]):null,t.showLogin?null:d("div",wt,[d("div",bt,[t.showExpiryMsg?i(Ve,52,[n(1,{on:x||(o._m9={click:s(t.changeLanguage)})},null),n(2,null,l(t.displayLanguage))]):null,t.showExpiryMsg?i(We,54,[n(1,null,l(t.label.Security_Question_Error_Message_Header))]):null,t.showExpiryMsg?d("p",yt,[r("lightning-formatted-rich-text",X.default,{props:{value:t.label.registration_failure_card},key:56})]):null,t.showExpiryMsg?r("c-card",W.default,{props:{type:t.cardTypeExp,header:t.label.expiredHeader,body:t.cardMessageExp},key:57}):null,t.showExpired?i(Ye,59,[n(1,{on:_||(o._m10={click:s(t.changeLanguage)})},null),n(2,null,l(t.displayLanguage))]):null,t.showExpired?i(Ke,61,[n(1,null,l(t.label.Exp_Email_Confirmation_Email_Expired))]):null,t.showExpired?i(Xe,63,[n(1,null,l(t.label.ExpMsg))]):null,t.showRegistration?i(Je,65,[n(1,{on:v||(o._m11={click:s(t.handleSubmit)})},null),n(2,null,l(t.label.Create_Account))]):null])])])]),t.showLogin?i(Ze,67,[n(1,{attrs:{src:t.loginleftimg}},null),n(2,{attrs:{src:t.whiteSwoosh}},null)]):null]),r("c-global-footer",J.default,{key:68,on:S||(o._m12={trackmodal:s(t.handleModal)})})]}var _t=t.
+OBJ: et={classMap:{container:!0},key:6}
+OBJ: tt={classMap:{row:!0,"justify-content-md-center":!0,"edd-body":!0},key:7}
+OBJ: at={classMap:{col:!0,"col-lg-6":!0,"col-content":!0,"left-section":!0,"d-none":!0,"d-lg-block":!0},key:8}
+OBJ: ot={classMap:{},key:9}
+OBJ: it={classMap:{"edd-form-information":!0},key:10}
+OBJ: st={classMap:{col:!0,"col-lg-6":!0,"col-sm-12":!0,"col-md-12":!0,"col-content":!0,"right-section":!0},key:13}
+OBJ: nt={classMap:{},key:18}
+OBJ: rt={classMap:{"edd-form-information":!0,"error-info-desktop":!0},key:21}
+OBJ: lt={classMap:{"edd-mr-top-bottom":!0},attrs:{"data-id":"errorCard"},key:22}
+OBJ: dt={classMap:{"edd-mr-top-bottom":!0},attrs:{"data-id":"successCard"},key:24}
+OBJ: ct={classMap:{"edd-mr-top-bottom":!0},attrs:{"data-id":"alreadyRegCard"},key:26}
+OBJ: gt={classMap:{"edd-mr-top-bottom":!0},attrs:{"data-id":"systemMaintCard"},key:28}
+OBJ: ht={classMap:{"edd-form":!0},key:34}
+OBJ: pt={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:35}
+OBJ: mt={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:37}
+OBJ: wt={classMap:{col:!0,"col-lg-5":!0,"offset-lg-1":!0},key:49}
+OBJ: bt={classMap:{"edd-form-information":!0},key:50}
+OBJ: yt={classMap:{"edd-mr-bottom":!0,"intro-text":!0},key:55}
+stylesheetToken: c-scpLogin_scpLogin
+querySelectors: ".comp-header" | ".main-content" | "c-input-email" | "c-input-password" | '[data-id="errorCard"]' | '[data-id="srAnnouncer"]' | '[data-id="systemMaintCard"]' | 'button[type="submit"]' | 'h1[data-id="skip-content"]'

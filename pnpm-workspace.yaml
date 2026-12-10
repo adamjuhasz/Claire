@@ -1,6 +1,25 @@
 packages:
   - "packages/*"
   - "gyms/*"
+  - "evals/*"
   - "apps/*"
 allowBuilds:
   esbuild: true
+  protobufjs: set this to true or false
+minimumReleaseAgeExclude:
+  - '@lwc/babel-plugin-component@9.7.1'
+  - '@lwc/compiler@9.7.1'
+  - '@lwc/engine-dom@9.7.1'
+  - '@lwc/engine-server@9.7.1'
+  - '@lwc/errors@9.7.1'
+  - '@lwc/shared@9.7.1'
+  - '@lwc/ssr-compiler@9.7.1'
+  - '@lwc/style-compiler@9.7.1'
+  - '@lwc/synthetic-shadow@9.7.1'
+  - '@lwc/template-compiler@9.7.1'
+  - '@earendil-works/chord@1.9.0'
+  - '@earendil-works/pi-ai@1.9.0'
+  - '@earendil-works/pi-codemode@1.9.0'
+  - '@earendil-works/pi-durable@1.9.0'
+  - '@earendil-works/pi-schema@1.9.0'
+  - '@earendil-works/pi-telemetry@1.9.0'

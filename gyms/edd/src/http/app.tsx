@@ -7,9 +7,14 @@ import type { EpisodeStore } from "../core/store.ts";
 import { accountById, purgeExpiredDrafts } from "../domain/claims.ts";
 import { mailSite } from "../sites/mail.tsx";
 import { myEddSite } from "../sites/myedd.tsx";
+import { myEddLwcSite, myEddResources } from "../sites/myedd-lwc.tsx";
+import { pflAttachmentSite } from "../sites/pfl.tsx";
 import { registerSite } from "../sites/register.tsx";
-import { sdioSite } from "../sites/sdio.tsx";
-import { MyEddPage } from "../views/layout.tsx";
+import { registrationPages } from "../sites/registration.tsx";
+import { claimFormSite, claimantPages, hostedPaymentSite, profilePages, sdioSite } from "../sites/sdio.tsx";
+import { diaeAssets } from "../sites/diae-assets.ts";
+import { IMAGES } from "../public/images.ts";
+import { MyEddPage } from "../views/myedd.tsx";
 import { EPISODE_COOKIE, page, SESSION_COOKIE, type Ctx, type SiteEnv } from "./context.ts";
 
 const asset = (name: string) => readFileSync(new URL(`../public/${name}`, import.meta.url), "utf8");
@@ -32,6 +37,11 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
 
   app.get("/static/site.css", (c) => c.body(css, 200, { "content-type": "text/css; charset=utf-8", "cache-control": "no-cache" }));
   app.get("/static/site.js", (c) => c.body(js, 200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" }));
+  app.get("/static/img/:name", (c) => {
+    const svg = IMAGES[c.req.param("name")];
+    if (!svg) return c.notFound();
+    return c.body(svg, 200, { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "max-age=3600" });
+  });
   app.get("/static/info/:name", (c) => {
     const info = INFO[c.req.param("name")] ?? INFO.contact!;
     return page(
@@ -67,7 +77,7 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
             <a href="/mail">Simulated mailbox</a> (verification codes and notices land here)
           </li>
           <li>
-            <a href="/__gym/scenarios">Scenarios</a> and <a href="/__gym/health">control API</a>
+            <a href="/__gym/situations">Starting states</a> and <a href="/__gym/health">control API</a>
           </li>
         </ul>
       </MyEddPage>,
@@ -155,15 +165,29 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
     });
   });
 
+  site.route("/myedd", myEddLwcSite());
+  site.route("/resource", myEddResources());
+  site.route("/sfsites/c/resource", myEddResources());
   site.route("/myedd/s", myEddSite());
+  site.route("/DIAE", diaeAssets());
+  site.route("/DIAE/Pages/Public", registrationPages());
+  site.route("/DIAE/Pages/ExternalUser", claimantPages);
+  site.route("/DIAE/Pages/ExternalUser", profilePages);
+  // Ahead of the application pages, which answer for every other page of this folder.
+  site.route("/DIAE/Pages/ExternalUser/PFLForm", pflAttachmentSite());
+  site.route("/DIAE/Pages/ExternalUser", claimFormSite);
+  // The direct deposit page, which the payment processor hosts on the live site.
+  site.route("/moneynetwork", hostedPaymentSite);
   site.route("/sdio", registerSite());
   site.route("/sdio", sdioSite());
   site.route("/mail", mailSite());
   site.get("/myedd", (c) => c.redirect("/myedd/s/"));
-  site.get("/sdio/", (c) => c.redirect("/sdio/home"));
+  site.get("/sdio/", (c) => c.redirect("/DIAE/Pages/ExternalUser/ClaimantHome.aspx?__NodeID=200"));
 
-  site.notFound((c) =>
-    page(
+  // Hono keeps only the top-level app's not-found handler, so it answers for the control API too.
+  app.notFound((c) => {
+    if (c.req.path.startsWith("/__gym")) return c.json({ error: "not_found", message: "No such control API route." }, 404);
+    return page(
       c as Ctx,
       <MyEddPage title="Page Not Found" plain narrow>
         <h1>Page Not Found</h1>
@@ -173,8 +197,8 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
         </p>
       </MyEddPage>,
       404,
-    ),
-  );
+    );
+  });
 
   app.route("/", site);
 

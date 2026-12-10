@@ -1,0 +1,34 @@
+<template>
+  <div class="utility-header">
+    <div class="container">
+      <div class="row">
+        <div class="group flex-row align-items-center">
+          <div class="col-lg-7 col-md-10 col-sm-6 social-media-links">
+            <div class="header-cagov-logo">
+              <a href="javascript:void(0)">
+                <span class="sr-only">CA.gov</span>
+                <img src={caGovLogoGold} class="pos-rel logo-height" alt aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+          <div class="col-lg-5 col-md-2 col-sm-6 text-right">
+            <template if:true={hasLanguageOptions}>
+              <div class="dropdown">
+                <a aria-label={languageAriaLabel} tabindex="0" name="custom" class="dropdown-toggle body-text" data-bs-toggle="dropdown" aria-expanded="false" onclick={toggleDropdown} onkeyup={handleEnterDropdown}>
+                  <i class="ca-gov-icon-globe"></i>&nbsp; {displayLanguage} &nbsp;<i class="ca-gov-icon-caret-down"></i>
+                </a>
+                <ul class="dropdown-menu" aria-setsize="-1">
+                  <template for:each={languageOptions} for:item="o">
+                    <li key={o.value}>
+                      <a data-id="myFocussedLink" href="javascript:;" tabindex="0" class="dropdown-item" data-code={o.value} data-label={o.label} onclick={handleClick}>{o.label}</a>
+                    </li>
+                  </template>
+                </ul>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

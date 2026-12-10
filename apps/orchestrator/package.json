@@ -1,0 +1,29 @@
+{
+  "name": "@claire/orchestrator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs the EDD workflows: takes in events, keeps timers, starts a browser session for each task, reads sign-in codes from mail, and asks a person when it must.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "orchestrator": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@claire/agent": "workspace:*",
+    "@claire/browser-task": "workspace:*",
+    "@claire/edd-process": "workspace:*",
+    "@claire/gym-protocol": "workspace:*",
+    "@claire/workflow": "workspace:*",
+    "@earendil-works/pi-ai": "1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

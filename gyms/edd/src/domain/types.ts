@@ -1,4 +1,5 @@
 import type { CalDate } from "@claire/edd-rules";
+import type { MailMessage } from "@claire/gym-protocol";
 
 /* ------------------------------------------------------------------ */
 /* People, accounts, profiles                                          */
@@ -34,7 +35,8 @@ export interface MyEddAccount {
   id: string;
   email: string;
   password: string;
-  language: "en" | "es";
+  /** Written language preference, as a Salesforce language code (`en_US`, `es`, ...). */
+  language: string;
   emailConfirmed: boolean;
   /** Token in the confirmation email link. */
   confirmToken?: string;
@@ -377,7 +379,7 @@ export interface UploadedDocument {
   contentType: string;
   size: number;
   sha256: string;
-  /** Document type picked on the upload page. */
+  /** The kind of proof the application named when this file was uploaded. The upload page does not ask. */
   proofType?: string;
   receiptNumber: string;
   uploadedAt: string;
@@ -468,19 +470,8 @@ export interface InboxMessage {
   actionDone?: boolean;
 }
 
-/** Simulated personal email and SMS, where codes and notices land. */
-export interface MailMessage {
-  id: string;
-  channel: "email" | "sms" | "postal";
-  to: string;
-  from: string;
-  subject: string;
-  body: string;
-  /** Link the message's main button points at. */
-  link?: { label: string; href: string };
-  sentAt: string;
-  read: boolean;
-}
+/** Simulated personal email, SMS and post. Part of the control API, so the shape lives in the protocol. */
+export type { MailMessage } from "@claire/gym-protocol";
 
 /* ------------------------------------------------------------------ */
 /* Back office                                                         */
@@ -502,7 +493,7 @@ export interface ScheduledJob {
   job: Job;
 }
 
-/** How the simulated physician and EDD staff behave for a scenario. */
+/** How the simulated physician and EDD staff behave in an episode. */
 export interface BackOfficePolicy {
   /** Simulated days after submission before the physician certifies. null = never, unless the harness does it. */
   physicianCertifiesAfterDays: number | null;
@@ -533,8 +524,6 @@ export interface EddState {
    * upload that is not listed here is treated as unreadable.
    */
   knownFiles: Record<string, KnownFile>;
-  /** Whatever the scenario wants to remember from build time (its answer key). */
-  scenarioData: Record<string, unknown>;
   counters: Record<string, number>;
 }
 

@@ -1,0 +1,76 @@
+<template>
+  <a href="javascript:void(0)" class="skip-link" onclick={handleSkipLink}>Skip to Main Content</a>
+  <c-global-header navbar={securityQuestionUpdate} page-name="securityquestion" ontrackmodal={handleModal}></c-global-header>
+  <div class="container-fluid main-content">
+    <div class="row justify-content-md-center edd-body">
+      <div class="col col-lg-6 center-div">
+        <div class="left-div-form">
+          <template if:true={isLoading}>
+            <div class="container">
+              <lightning-spinner class="absolute-full" variant="brand" alternative-text="Loading..." size="medium"></lightning-spinner>
+            </div>
+          </template>
+          <template if:true={showSuccessMsg}>
+            <c-message header={label.Security_Question_Success_Header_Message} body={label.Security_Question_Success_Message_Body} name={label.Security_Question_Continue_Button} type="primary" label={label.Security_Question_Continue_Button} onsubmit={continueButtonClicked}></c-message>
+          </template>
+          <template if:true={showErrorMsg}>
+            <c-message header={label.Security_Question_Error_Message_Header} body={label.Security_Question_Error_Message_Body} name={label.Security_Question_Error_Button} type="primary" label={label.Security_Question_Error_Button} onsubmit={backtoSecQuestion}></c-message>
+          </template>
+          <template if:true={secquestionVerify}>
+            <div class="edd-form-information">
+              <template if:true={securityQuestionInitial}>
+                <div><h1 class="edd-mr-bottom comp-header" data-id="skip-content">{label.Security_Layer_Security_Question}</h1></div>
+              </template>
+              <template if:true={securityQuestionUpdate}>
+                <div><h1 class="edd-mr-bottom comp-header" data-id="skip-content">{label.SecurityQuestionUpdate}</h1></div>
+              </template>
+              <p class="intro-text edd-mr-bottom">{label.Security_Question_Title}</p>
+              <p class="req-text edd-mr-bottom"><span class="edd-required fw-bold">*</span>{label.requiredField}</p>
+            </div>
+          </template>
+          <template if:true={secquestionVerify}>
+            <div class="edd-form-information">
+              <div class="form-element edd-mr-bottom">
+                <div class="form-group">
+                  <template if:true={loadDropdown}>
+                    <div class="form-element edd-mr-bottom selectQuestion-combo">
+                      <c-enhanced-dropdown
+                        data-id="dropdown"
+                        selected-value={selectedValue}
+                        selected-label={selectedLabel}
+                        error-msg={alertText}
+                        error-msg-flag={questionHasError}
+                        field-name={label.Security_Question}
+                        options={showSecQuestionList}
+                        ondropdownchange={selectedValueHandler}
+                      ></c-enhanced-dropdown>
+                    </div>
+                  </template>
+                </div>
+              </div>
+              <div class="form-element edd-mr-bottom">
+                <label class="form-control-label" for="secQuestInput">
+                  <template if:true={required}><span class="required-label">*</span></template>{label.Answer_Field_Label}
+                </label>
+                <input class="form-control edd-input" id="secQuestInput" type="text" name="answer" data-comp="text-input" aria-describedby="secQuestAlert" value={answerValue} oninput={handleAnswerChange} />
+                <p class="edd-alert-texts text-danger d-flex d-none" id="secQuestAlert"><span class="ca-gov-icon-warning-circle edd-required pe-2"></span>{alertTextAnswer}</p>
+              </div>
+              <div class="form-element edd-mr-bottom"><button type="submit" class="edd-btn edd-btn-primary btn-sm" onclick={handleSubmit}>{label.submit}</button></div>
+            </div>
+          </template>
+          <template if:true={showAuthenticationScreen}>
+            <div class="edd-form-information">
+              <c-message header={label.authentication_header} body={label.authentication_message}></c-message>
+              <div class="btn-row edd-mr-bottom w-max-content">
+                <c-button class="edd-btn p-0" name={authenticationButtonTextName} type={authenticationButtonType} label={label.authentication_text_Button} icon={authenticationButtonTextIcon} set-margin-bottom={booleanTrue} onbuttonclick={textButtonClicked}></c-button>
+                <c-button class="edd-btn button-padding p-0" name={authenticationButtonPhoneName} type={authenticationButtonType} label={label.authentication_phone_button} icon={authenticationButtonPhoneIcon} onbuttonclick={phoneButtonClicked}></c-button>
+              </div>
+              <a href="javascript:void(0)" class="body-text" onclick={navigateToHome}>{label.authentication_setup_later_button}</a>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+  <c-global-footer ontrackmodal={handleModal}></c-global-footer>
+</template>

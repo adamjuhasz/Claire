@@ -1,0 +1,14 @@
+# c/modalPopup  <c-modal-popup>  source=cmpdef_login_20261209.js
+deps: exports, lwc, c/globalStyles, lightning/icon, lightning/navigation
+labels: EDD_Contact_EDD_EN, EDD_Contact_EDD_ES, EDD_CA_GOV, EDD_CA_GOV_EDD, EDD_COND_USE_POLICY_EN, EDD_COND_USE_POLICY_ES, EDD_PRIVACY_POLICY_EN, EDD_PRIVACY_POLICY_ES, EDD_ACCESSIBILITY_EN, EDD_ACCESSIBILITY_ES, EDD_ABOUT_EDD, Cancel_Button, Security_Question_Continue_Button, leaving_Popup_Header
+FRAG: <span class="slds-assistive-text">Close</span>
+FRAG: <h2 class="slds-left-alignment slds-modal__title slds-hyphenate slds-float_left" {a0:id} tabindex="-1"> {t1}</h2>
+FRAG: <div class="slds-modal__content slds-p-around_medium" {a0:id} tabindex="-1"><p> {t2}</p></div>
+FRAG: <div class="slds-modal__footer modal-btn-row"><button class="edd-btn edd-btn-secondary" tabindex="-1"> {t2}</button><button class="edd-btn edd-btn-primary" tabindex="-1"> {t4}</button></div>
+FRAG: <div class="slds-backdrop slds-backdrop_open"></div>
+RENDER: function K(e,t,a,i){const{gid:l,b:s,c:n,st:o,h:d,d:r,sp:c}=e,{_m0:h,_m1:u,_m2:m}=i;return[d("div",V,[d("section",{className:t.wrapperStyle,attrs:{role:"dialog",tabindex:"-1","aria-modal":"true","aria-labelledby":l("modalHeader"),"aria-describedby":l("modalBody"),"data-id":"modalWrapper"},key:1},[d("div",z,[d("header",{className:t.headerStyle,key:3},[t.isCloseButtonHidden?null:d("button",{classMap:R,attrs:G,key:4,on:h||(i._m0={click:s(t.ifStayOnPageClicked)})},[n("lightning-icon",C.default,q),o(Y,7)]),o($,9,[c(0,{attrs:{id:l("modalHeader")}},null),c(1,null,r(t.label.leaving_Popup_Header))])]),o(F,11,[c(0,{attrs:{id:l("modalBody")}},null),c(2,null,r(t.content))]),o(M,13,[c(1,{on:u||(i._m1={click:s(t.ifStayOnPageClicked)})},null),c(2,null,r(t.label.Cancel_Button)),c(3,{on:m||(i._m2={click:s(t.ifButtonClicked)})},null),c(4,null,r(t.label.Security_Question_Continue_Button))])])]),t.shouldHideBackdrop?null:o(U,15)])]}var j=t.
+OBJ: V={classMap:{"slds-is-absolute":!0},key:0}
+OBJ: z={classMap:{"slds-modal-container-margin":!0,"slds-modal__container":!0,"slds-clearfix":!0},key:2}
+OBJ: q={props:{iconName:"utility:close",size:"small"},key:5}
+stylesheetToken: c-modalPopup_modalPopup
+querySelectors: "#modalHeader" | "button.edd-btn-primary" | "button.edd-btn-secondary" | '[data-id="modalWrapper"]' | 'button[title="Close"]'

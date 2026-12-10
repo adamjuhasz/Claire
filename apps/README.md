@@ -1,0 +1,11 @@
+# apps
+
+What runs. One folder per app.
+
+| App | Does |
+| --- | --- |
+| [agent](agent) | One session of the browser agent: one task in, one report out |
+| [orchestrator](orchestrator) | Runs the EDD workflows and gives the agent its tasks |
+| [trial-runner](trial-runner) | Scores models on the EDD eval, run on the gym |
+
+The agent imports only `packages/*`. It has to work the same on the real site, where there is no gym and no answer key, so it must not be able to see either. The other two apps may import anything. `pnpm check:boundaries` enforces this.

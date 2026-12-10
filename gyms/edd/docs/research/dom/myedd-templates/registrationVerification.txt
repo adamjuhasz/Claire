@@ -1,0 +1,8 @@
+# c/registrationVerification  <c-registration-verification>  source=cmpdef_registrationconfirm_20261114.js
+deps: exports, lwc, @salesforce/apex/SelfRegistration.verifyActivationToken, @salesforce/apex/SelfRegistration.getCommunityUrl, @salesforce/apex/SelfRegistration.decodeUserEmail, lightning/navigation, @salesforce/apex/SelfRegistration.byPassGmailValidation
+labels: 
+FRAG: <section role="dialog" tabindex="-1" aria-modal="true"${"a0:aria-labelledby"} class="slds-modal slds-fade-in-open"><div class="slds-modal__container modal_container_loader"><div class="slds-modal__content slds-p-around_medium"><div class="demo-only" style="height: 6rem; position: relative;"><div class="slds-spinner_container"><div role="status" class="slds-spinner slds-spinner_medium slds-spinner_brand"><span class="slds-assistive-text">Loading</span><div class="slds-spinner__dot-a"></div><div class="slds-spinner__dot-b"></div></div></div></div></div></div></section>
+FRAG: <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
+RENDER: function w(e,i,o,t){const{gid:n,sp:a,st:s}=e;return[s(h,1,[a(0,{attrs:{"aria-labelledby":n("modal-heading-01")}},null)]),s(u,3)]}var v=i.
+stylesheetToken: c-registrationVerification_registrationVerification
+querySelectors: 

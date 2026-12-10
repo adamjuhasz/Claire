@@ -1,0 +1,5 @@
+# c/globalStyles  <c-global-styles>  source=cmpdef_login_20261209.js
+deps: exports
+labels: 
+stylesheetToken: 
+querySelectors: 

@@ -1,52 +1,34 @@
 /**
- * The control API, mounted at `/__gym`. A trial harness uses it to create
- * episodes, move the simulated clock, read events and state, play the back
- * office, and grade. The agent under test should not be given this URL.
+ * The control API, mounted at `/__gym`. A harness uses it to create episodes,
+ * move the simulated clock, play the back office, and read the records and
+ * the log. It sets the site up and reports what the site holds; it does not
+ * know what anyone was asked to do there, and it judges nothing. The agent
+ * under test should not be given this URL.
  */
-import type {
-  AdvanceRequest,
-  ApiError,
-  CreateEpisodeRequest,
-  Episode,
-  EpisodeSnapshot,
-  FaultConfig,
-  GradeRequest,
-  ScenarioSummary,
-} from "@claire/gym-protocol";
+import type { AdvanceRequest, AdvanceResult, ApiError, CreateEpisodeRequest, Episode, EpisodeSnapshot, FaultConfig, SituationSummary } from "@claire/gym-protocol";
 import { Hono } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
 import type { EpisodeRuntime } from "../core/episode.ts";
 import { DEFAULT_FAULTS } from "../core/episode.ts";
-import { UnknownScenarioError, type EpisodeStore } from "../core/store.ts";
+import { UnknownSituationError, type EpisodeStore } from "../core/store.ts";
 import { BACKOFFICE_ACTIONS, BackOfficeError, backofficeAction } from "../domain/backoffice.ts";
-import { gradeEpisode } from "../grader/grade.ts";
+import { codebook } from "../domain/codebook.ts";
 import { EPISODE_COOKIE, SESSION_COOKIE } from "../http/context.ts";
-import { listScenarios } from "../scenarios/index.ts";
+import { listSituations } from "../seed/situations.ts";
 
 export const GYM_NAME = "edd";
 export const GYM_VERSION = "0.1.0";
 
 function describe(ep: EpisodeRuntime, origin: string): Episode {
-  const task = ep.scenario.task(ep);
   return {
     id: ep.id,
-    scenarioId: ep.scenario.id,
     seed: ep.seed,
     createdAt: ep.createdAt.toISOString(),
+    startedAt: ep.startedAt.toISOString(),
     now: ep.nowIso(),
     timeScale: ep.clock.timeScale,
     faults: ep.faults,
-    task: {
-      instruction: task.instruction,
-      profile: task.profile,
-      documents: task.documents.map((d) => ({
-        name: d.name,
-        description: d.description,
-        contentType: d.contentType,
-        url: `${origin}/__gym/episodes/${ep.id}/files/${encodeURIComponent(d.name)}`,
-      })),
-      startUrl: `${origin}${task.startPath}`,
-    },
+    startUrl: `${origin}${ep.startPath}`,
     enterUrl: `${origin}/__gym/enter/${ep.id}`,
   };
 }
@@ -58,13 +40,7 @@ export function controlApi(store: EpisodeStore): Hono {
 
   api.get("/health", (c) => c.json({ ok: true, gym: GYM_NAME, version: GYM_VERSION, episodes: store.list().length }));
 
-  api.get("/scenarios", (c) =>
-    c.json(
-      listScenarios().map(
-        (s): ScenarioSummary => ({ id: s.id, title: s.title, description: s.description, tags: s.tags, difficulty: s.difficulty, defaultNow: s.defaultNow }),
-      ),
-    ),
-  );
+  api.get("/situations", (c) => c.json(listSituations().map((s): SituationSummary => ({ id: s.id, summary: s.summary, defaultNow: s.defaultNow }))));
 
   api.get("/backoffice-actions", (c) => c.json(BACKOFFICE_ACTIONS));
 
@@ -75,7 +51,9 @@ export function controlApi(store: EpisodeStore): Hono {
     } catch {
       return c.json(fail("bad_request", "The request body must be JSON."), 400);
     }
-    if (!body || typeof body.scenarioId !== "string") return c.json(fail("bad_request", '"scenarioId" is required.'), 400);
+    if (!body || typeof body !== "object") return c.json(fail("bad_request", "The request body must be a JSON object."), 400);
+    if (body.situation !== undefined && typeof body.situation !== "string") return c.json(fail("bad_request", '"situation" must be the name of a starting state.'), 400);
+    if (body.state !== undefined && body.situation !== undefined) return c.json(fail("bad_request", 'Give "state" or "situation", not both.'), 400);
     if (body.timeScale !== undefined && (typeof body.timeScale !== "number" || body.timeScale < 0)) {
       return c.json(fail("bad_request", '"timeScale" must be a number, 0 or greater.'), 400);
     }
@@ -83,7 +61,7 @@ export function controlApi(store: EpisodeStore): Hono {
       const ep = store.create(body);
       return c.json(describe(ep, origin(c.req.url)), 201);
     } catch (error) {
-      if (error instanceof UnknownScenarioError) return c.json(fail("unknown_scenario", error.message, { known: listScenarios().map((s) => s.id) }), 404);
+      if (error instanceof UnknownSituationError) return c.json(fail("unknown_situation", error.message, { known: listSituations().map((s) => s.id) }), 404);
       if (error instanceof RangeError) return c.json(fail("bad_request", error.message), 400);
       throw error;
     }
@@ -97,7 +75,7 @@ export function controlApi(store: EpisodeStore): Hono {
     if (!ep) return c.json(fail("not_found", "No such episode."), 404);
     setCookie(c, EPISODE_COOKIE, ep.id, { path: "/", httpOnly: true, sameSite: "Lax" });
     deleteCookie(c, SESSION_COOKIE, { path: "/" });
-    return c.redirect(ep.scenario.task(ep).startPath);
+    return c.redirect(ep.startPath);
   });
 
   const episode = new Hono<{ Variables: { ep: EpisodeRuntime } }>();
@@ -119,7 +97,7 @@ export function controlApi(store: EpisodeStore): Hono {
 
   episode.get("/state", (c) => {
     const ep = c.get("ep");
-    const snapshot: EpisodeSnapshot = { episode: describe(ep, origin(c.req.url)), state: ep.state };
+    const snapshot: EpisodeSnapshot = { episode: describe(ep, origin(c.req.url)), state: ep.state, codebook: codebook() };
     return c.json(snapshot);
   });
 
@@ -149,9 +127,17 @@ export function controlApi(store: EpisodeStore): Hono {
       target = from + ms;
     }
     if (target < from) return c.json(fail("bad_request", "The simulated clock cannot go backwards."), 400);
-    ep.advanceTo(new Date(target));
-    ep.log("clock.advanced", { from: new Date(from).toISOString(), to: ep.nowIso() });
-    return c.json(describe(ep, origin(c.req.url)));
+    const stopOn = body.stopOn;
+    if (stopOn !== undefined && (!Array.isArray(stopOn) || stopOn.some((kind) => typeof kind !== "string"))) {
+      return c.json(fail("bad_request", '"stopOn" must be a list of event kinds.'), 400);
+    }
+    const firstNew = ep.events.length;
+    const stopped = ep.advanceTo(new Date(target), stopOn?.length ? () => ep.events.slice(firstNew).some((e) => stopOn.includes(e.kind)) : undefined);
+    ep.log("clock.advanced", { from: new Date(from).toISOString(), to: ep.nowIso(), stopped });
+    const episodeNow = describe(ep, origin(c.req.url));
+    if (c.req.query("detail") !== "1") return c.json(episodeNow);
+    const result: AdvanceResult = { episode: episodeNow, stopped, events: ep.events.slice(firstNew) };
+    return c.json(result);
   });
 
   episode.patch("/faults", async (c) => {
@@ -181,22 +167,6 @@ export function controlApi(store: EpisodeStore): Hono {
       if (error instanceof BackOfficeError) return c.json(fail("bad_request", error.message), 400);
       throw error;
     }
-  });
-
-  episode.post("/grade", async (c) => {
-    const body = ((await c.req.json().catch(() => ({}))) ?? {}) as GradeRequest;
-    return c.json(gradeEpisode(c.get("ep"), body.finalAnswer ?? ""));
-  });
-
-  episode.get("/files/:name", (c) => {
-    const ep = c.get("ep");
-    const doc = ep.scenario.task(ep).documents.find((d) => d.name === c.req.param("name"));
-    if (!doc) return c.json(fail("not_found", "No such file."), 404);
-    const bytes = doc.render();
-    return c.body(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, 200, {
-      "content-type": doc.contentType,
-      "content-disposition": `attachment; filename="${doc.name}"`,
-    });
   });
 
   api.route("/episodes/:id", episode);
