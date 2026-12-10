@@ -25,7 +25,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { dirname, join, relative } from "node:path";
 import { makeTimelapse, modelName, sessionFrames, type AgentModel, type PageView, type SessionOptions, type SessionResult, type TimelapseFrame, type UsageTotals } from "@claire/agent";
 import { COMMON_STATUSES, type TaskOutcome } from "@claire/browser-task";
-import type { Episode, FaultConfig, GradeRequest, GradeResult, GymClient } from "@claire/gym-protocol";
+import type { CodeMeaning, Episode, FaultConfig, GradeRequest, GradeResult, GymClient } from "@claire/gym-protocol";
 import { runGymProcess, runGymTask, type SessionRecord as WorkerSession, type SessionStart } from "@claire/orchestrator";
 import { overall, readTrace, recordsOf, review, type SiteLogLine, type TeacherCall, type TeacherInput, type TeacherResult } from "./teacher.ts";
 
@@ -259,6 +259,8 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
   const work = new Map<string, Work>();
   const ran: WorkerSession[] = [];
   let episode: Episode | undefined;
+  // What the coded answers in the site's records mean. The gym hands it out with the records.
+  let codebook: CodeMeaning[] | undefined;
   try {
     // Time runs at its real pace while a session is under way, and jumps between sessions.
     episode = await gym.createEpisode({ scenarioId: options.scenarioId, seed: options.seed, timeScale: 1, faults: options.faults });
@@ -269,7 +271,12 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     say(`${options.scenarioId}: ${mode === "task" ? "one task" : "a process"}`);
 
     // The teacher needs the site's records as they were before a task was begun and after it was left. They are read here, while the world stands still.
-    const records = async (): Promise<unknown> => (options.teacher ? recordsOf((await gym.snapshot(id)).state) : undefined);
+    const records = async (): Promise<unknown> => {
+      if (!options.teacher) return undefined;
+      const snapshot = await gym.snapshot(id);
+      codebook ??= snapshot.codebook;
+      return recordsOf(snapshot.state);
+    };
     const hooks = {
       onSessionStart: async (start: SessionStart): Promise<void> => {
         const key = dirname(start.dir);
@@ -313,7 +320,7 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
   // What follows reads what the sessions left behind. A failure in it must not lose what the trial found.
   try {
     result.steps = stepStats(ran);
-    const [reviews, video] = await Promise.all([teach(options, [...work.values()], ran, say), film(options, ran)]);
+    const [reviews, video] = await Promise.all([teach(options, [...work.values()], ran, codebook, say), film(options, ran)]);
     if (reviews) withGrade(result, reviews);
     if (video?.path) result.video = relative(options.outDir, video.path);
     if (video?.error) result.videoError = video.error;
@@ -348,7 +355,7 @@ function stepStats(sessions: WorkerSession[]): StepStats {
 export const TEACHER_INPUT = "teacher-input.json";
 
 /** Have the teacher grade each task that was worked on. A task whose last session broke has nothing to grade. */
-async function teach(options: TrialOptions, work: Work[], ran: WorkerSession[], say: (line: string) => void): Promise<TeacherResult | undefined> {
+async function teach(options: TrialOptions, work: Work[], ran: WorkerSession[], codebook: CodeMeaning[] | undefined, say: (line: string) => void): Promise<TeacherResult | undefined> {
   if (!options.teacher) return undefined;
   const inputs: TeacherInput[] = work
     .filter((at) => at.sessions.length > 0 && at.sessions.at(-1)!.result.outcome !== "failed")
@@ -369,6 +376,7 @@ async function teach(options: TrialOptions, work: Work[], ran: WorkerSession[], 
         before: at.before,
         after: at.after,
         siteLog: at.log,
+        codebook,
       };
     });
   writeFileSync(join(options.outDir, TEACHER_INPUT), JSON.stringify(inputs, null, 1));
@@ -400,10 +408,15 @@ async function reviewInputs(dir: string, inputs: TeacherInput[], teacher: { mode
  * nothing when the trial kept no input for a teacher. The trial's
  * `result.json` and `teacher.json` are written anew.
  */
-export async function reviewTrial(dir: string, teacher: { model: AgentModel; models?: SessionOptions["models"] }, say: (line: string) => void = () => undefined): Promise<TeacherResult | undefined> {
+export async function reviewTrial(
+  dir: string,
+  teacher: { model: AgentModel; models?: SessionOptions["models"]; /** For a trial kept before the gym handed out its codebook: the one to grade it with. */ codebook?: CodeMeaning[] },
+  say: (line: string) => void = () => undefined,
+): Promise<TeacherResult | undefined> {
   const path = join(dir, TEACHER_INPUT);
   if (!existsSync(path)) return undefined;
-  const reviews = await reviewInputs(dir, JSON.parse(readFileSync(path, "utf8")) as TeacherInput[], teacher, say);
+  const inputs = (JSON.parse(readFileSync(path, "utf8")) as TeacherInput[]).map((input) => ({ ...input, codebook: input.codebook ?? teacher.codebook }));
+  const reviews = await reviewInputs(dir, inputs, teacher, say);
   const resultPath = join(dir, "result.json");
   if (existsSync(resultPath)) writeFileSync(resultPath, JSON.stringify(withGrade(JSON.parse(readFileSync(resultPath, "utf8")) as TrialResult, reviews), null, 1));
   return reviews;

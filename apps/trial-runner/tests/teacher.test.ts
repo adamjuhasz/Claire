@@ -115,6 +115,11 @@ describe("the database the teacher queries", () => {
       ["http.error", { method: "POST", path: "/sdio/apply", status: 500 }],
       ["fault.injected", { fault: "maintenance" }],
     ]);
+    // A coded answer comes with its meaning, so "illness" is not read as "not a pregnancy".
+    const coded = openRecords(input({ codebook: [{ form: "Disability Insurance application", field: "whyStopped", code: "illness", meaning: "Illness, injury, pregnancy, surgery" }] }));
+    expect(coded.schema).toContain("codes (1 rows): what the coded answers in the records mean");
+    expect(coded.query("SELECT meaning FROM codes WHERE field = 'whyStopped' AND code = 'illness'").text).toBe('1 row\n{"meaning":"Illness, injury, pregnancy, surgery"}');
+    coded.close();
     // The teacher is told what the log covers, so that a failure with no line can be called false.
     const db = openRecords(input());
     expect(db.schema).toContain("The site logs every time it failed, was closed or turned something away");

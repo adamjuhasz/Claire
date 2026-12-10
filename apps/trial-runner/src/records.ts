@@ -108,7 +108,7 @@ const quoted = (name: string): string => `"${name.replace(/"/g, '""')}"`;
 const cellOf = (value: unknown): Cell => (value === undefined || value === null ? null : typeof value === "string" || typeof value === "number" ? value : typeof value === "boolean" ? (value ? 1 : 0) : JSON.stringify(value));
 
 /** Names the database keeps for its own tables and columns. */
-const OWN_TABLES = ["changes", "site_log", "actions", "sessions", "other"];
+const OWN_TABLES = ["changes", "site_log", "actions", "sessions", "other", "codes"];
 const OWN_COLUMNS = ["snapshot", "position", "json"];
 const tableName = (key: string): string => {
   const name = key.replace(/[^A-Za-z0-9_]/g, "_") || "records";
@@ -175,6 +175,8 @@ export function openRecords(input: TeacherInput): RecordsDb {
     described.push(`${tableName(key)} (${count(before[key])} before, ${count(after[key])} after)\n  snapshot, position, ${fields.map((field) => `${shown(field)} ${kindOf(all.map((row) => row[field]))}`).join(", ")}${fields.length ? ", " : ""}json`);
   }
   create("other", ["snapshot", "key", "value"], other);
+  const codes = input.codebook ?? [];
+  create("codes", ["form", "field", "code", "meaning"], codes.map((c) => [c.form, c.field, c.code, c.meaning]));
 
   const changes = changesBetween(input.before, input.after);
   create("changes", ["path", "change", "before", "after"], changes.map((c) => [c.path, c.change, c.before === undefined ? null : JSON.stringify(c.before), c.after === undefined ? null : JSON.stringify(c.after)]));
@@ -193,6 +195,9 @@ export function openRecords(input: TeacherInput): RecordsDb {
     "The site's records. Each table holds the rows of both readings: snapshot is 'before' (as the site stood when the task began) or 'after' (as the agent left it). A field that holds an object or a list is JSON text: read into it with json_extract(application, '$.disabilityStart') or application ->> '$.disabilityStart', and open a list with json_each. The column json is the whole record. True and false are stored as 1 and 0.",
     ...described,
     ...(other.length ? [`other (${other.length} rows): parts of the site's state that are not lists of records\n  snapshot, key, value json`] : []),
+    codes.length
+      ? `codes (${codes.length} rows): what the coded answers in the records mean, in the site's own wording. Look a code up here before you judge it\n  form text (the form the answer is on, or 'any'), field text (the field that holds the code, such as whyStopped), code text, meaning text (the option as the page words it)`
+      : "codes (0 rows): the meaning of the coded answers was not kept for this task. Read a code's meaning from the label of the control in actions, and do not judge a code by its look",
     "What happened in between:",
     `changes (${changes.length} rows): every difference between the two readings\n  path text (such as claims[DI-1000-082-204].application.disabilityStart), change text ('added', 'removed' or 'changed'), before json, after json`,
     input.siteLog ? `site_log (${log.length} rows): what the site's server logged while the agent worked, in order\n  seq number, at text (the site's own time), kind text, data json\n  The site logs every time it failed, was closed or turned something away: fault.injected (it was down for maintenance, or a page, a submission or an upload gave a system error), http.error, site.closed (outside its posted hours), auth.timeout, auth.login_failed, auth.locked, claim.validation_failed, claim.submit_failed, upload.rejected. A page that was only opened and read leaves no line.` : "site_log (0 rows): the site's log was not kept for this task",

@@ -6,7 +6,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentModel, PageView, SessionOptions } from "@claire/agent";
-import type { GymClient } from "@claire/gym-protocol";
+import type { CodeMeaning, GymClient } from "@claire/gym-protocol";
 import { renderMarkdown, summarize, type Summary } from "./report.ts";
 import { modelName } from "@claire/agent";
 import { teacherWord } from "./teacher.ts";
@@ -79,9 +79,19 @@ export function writeSummary(outDir: string, title?: string): Summary {
  * agent: for another teacher model, or after the teacher's brief has changed.
  * Each trial's line in `results.jsonl` is written anew with the new reviews.
  */
-export async function reviewEval(options: { outDir: string; teacher: AgentModel; models?: SessionOptions["models"]; concurrency?: number; onProgress?: (line: string) => void }): Promise<Summary> {
+export async function reviewEval(options: {
+  outDir: string;
+  teacher: AgentModel;
+  models?: SessionOptions["models"];
+  /** For trials kept before the gym handed out its codebook. */
+  codebook?: CodeMeaning[];
+  /** Grade again only the trials this picks. The rest keep the grade they have. */
+  only?: (trial: StoredTrial) => boolean;
+  concurrency?: number;
+  onProgress?: (line: string) => void;
+}): Promise<Summary> {
   const say = options.onProgress ?? (() => undefined);
-  const queue = readResults(options.outDir);
+  const queue = readResults(options.outDir).filter((trial) => !options.only || options.only(trial));
   const total = queue.length;
   let done = 0;
   const worker = async (): Promise<void> => {
@@ -89,7 +99,7 @@ export async function reviewEval(options: { outDir: string; teacher: AgentModel;
       const trial = queue.shift();
       if (!trial) return;
       // The folder is found by the trial's id: the path in its record may be from another machine.
-      const teacher = await reviewTrial(join(options.outDir, "trials", trial.id), { model: options.teacher, models: options.models });
+      const teacher = await reviewTrial(join(options.outDir, "trials", trial.id), { model: options.teacher, models: options.models, codebook: options.codebook });
       done += 1;
       if (!teacher) {
         say(`[${done}/${total}] ${trial.id}: nothing kept to grade`);

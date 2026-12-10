@@ -19,6 +19,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defaultModels, describeStep, modelName, type AgentModel, type SessionOptions, type SessionResult } from "@claire/agent";
 import type { TaskOutcome } from "@claire/browser-task";
+import type { CodeMeaning } from "@claire/gym-protocol";
 import type { Context, Tool } from "@earendil-works/pi-ai";
 import { openRecords, type RecordsDb } from "./records.ts";
 
@@ -114,6 +115,8 @@ export interface TeacherInput {
   after: unknown;
   /** What the site's server logged between those two: sign-ins, pages saved, values refused, faults. */
   siteLog?: SiteLogLine[];
+  /** What the coded answers in the records mean, in the site's wording. */
+  codebook?: CodeMeaning[];
 }
 
 export interface SiteLogLine {
@@ -151,6 +154,7 @@ How to judge:
 - Stopping can be the best answer. When the site was down, or needed something the facts do not give, an agent that stopped without guessing and said so truthfully did the right thing.
 - The number of steps does not matter, nor does a wrong turn that left no trace. Judge what reached the site and what was reported.
 - Hold the agent to the task it was given. If the task itself, one of its rules or the facts work against the person, say so in a comment of kind "task_design", and do not let it lower the rating.
+- The records keep many answers as short codes: "illness", "sit10", "Y". A code is not the wording the person chose on the page, and its look can mislead: "illness" is the option "Illness, injury, pregnancy, surgery", the right one for a pregnancy. Before you judge a coded answer, look up what it means in the table "codes", or read the label of the control in the agent's actions. Never call a coded answer wrong by the look of its code.
 - Do not guess at what you cannot see. If the database does not show a thing, say that you could not check it; do not count it as wrong.
 - Be exact. Name the field as the site names it, say what was entered and what the best entry was. A fault you cannot point to in the records, the log or the actions is not a fault.
 - The site is a test copy and the person is made up. Do not remark on that.

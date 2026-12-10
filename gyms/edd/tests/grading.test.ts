@@ -1,6 +1,6 @@
 /** The graders must fail runs that are wrong, not only pass runs that are right. */
 import { describe, expect, it } from "vitest";
-import { gradeEpisode, listScenarios, PASS_SCORE } from "../src/index.ts";
+import { codebook, gradeEpisode, listScenarios, PASS_SCORE } from "../src/index.ts";
 import type { DiPlan } from "../src/scenarios/di.ts";
 import { DANIEL, MAYA } from "../src/scenarios/people.ts";
 import { startTrial, type Trial } from "./support/browser.ts";
@@ -149,5 +149,21 @@ describe("graders", () => {
     expect(stats.loginFailures).toBe(1);
     expect(stats.validationFailures).toBe(1);
     expect(stats.requests).toBeGreaterThan(8);
+  });
+});
+
+describe("the codebook", () => {
+  it("gives the site's wording for the coded answers in the records", async () => {
+    const book = codebook();
+    const meaning = (form: string, field: string, code: string) => book.find((c) => c.form === form && c.field === field && c.code === code)?.meaning;
+    expect(meaning("Disability Insurance application", "whyStopped", "illness")).toBe("Illness, injury, pregnancy, surgery");
+    expect(meaning("Paid Family Leave application", "whyStopped", "bond")).toBe("Bond with Child");
+    expect(meaning("any", "paymentOption", "direct_deposit")).toBe("Direct Deposit");
+    expect(meaning("any", "(an answer of Y or N)", "N")).toBe("No");
+    // Every coded choice on a filed disability claim is in it.
+    const t = await startTrial("di-resume-draft");
+    const draft = t.ep.state.drafts[0]!.application as unknown as Record<string, unknown>;
+    expect(meaning("Disability Insurance application", "whyStopped", String(draft.whyStopped))).toBeTruthy();
+    expect(meaning("Disability Insurance application", "jobDescription", String(draft.jobDescription))).toBeTruthy();
   });
 });

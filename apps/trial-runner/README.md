@@ -64,7 +64,8 @@ The database (`src/records.ts`) is a copy of the gym's state made for the one gr
 - a table for each list of the site's records (`claims`, `accounts`, `inbox`, `mail` and so on), holding both readings: `snapshot` is `before` (when the task began) or `after` (as the agent left it). Each field of a record is a column; a field that is an object or a list is JSON, read with `json_extract` or `->>`. The whole record is in `json`;
 - `changes`: every difference between the two readings, by path;
 - `site_log`: what the site's server logged in between: sign-ins, pages it saved, values it refused, faults it had. So a report that the site was down can be checked;
-- `actions` and `sessions`: what the agent did and reported.
+- `actions` and `sessions`: what the agent did and reported;
+- `codes`: what the coded answers in the records mean, in the site's own wording. The gym hands this out with its records. Without it a code misleads: `whyStopped: "illness"` is the option "Illness, injury, pregnancy, surgery", the right answer for a pregnancy, and a teacher that saw only the code once failed a good claim for it.
 
 The gym's machinery, the scenario's answer key and anything secret are left out.
 
@@ -90,7 +91,7 @@ A grade given before anything was looked up is sent back once. One whose pass an
 
 `--teacher <model>` names it; the default is `openrouter/google/gemini-4-neon`. Use a strong model, and not the one under test. `--teacher off` runs without one. A process trial gets a grade for each task the workflow handed out; it passes when every task does, and its rating is the lowest of them. The teacher's spend is counted apart from the spend of the model under test.
 
-What the teacher is given is kept with each trial (`teacher-input.json`), and its queries with its grade (`teacher.json`). So `pnpm review --out <dir>` can have every trial of an eval graded again without running any agent: by another teacher model, or after the brief in `src/teacher.ts` has changed. It rewrites the grades, each trial's pass, and the summary, and leaves the checks alone.
+What the teacher is given is kept with each trial (`teacher-input.json`), and its queries with its grade (`teacher.json`). So `pnpm review --out <dir>` can have every trial of an eval graded again without running any agent: by another teacher model, or after the brief in `src/teacher.ts` has changed. It rewrites the grades, each trial's pass, and the summary, and leaves the checks alone. With `--failed`, only the trials the teacher did not pass are graded again.
 
 ## Reliability
 

@@ -24,6 +24,7 @@ import type { EpisodeRuntime } from "../core/episode.ts";
 import { DEFAULT_FAULTS } from "../core/episode.ts";
 import { UnknownScenarioError, type EpisodeStore } from "../core/store.ts";
 import { BACKOFFICE_ACTIONS, BackOfficeError, backofficeAction } from "../domain/backoffice.ts";
+import { codebook } from "../domain/codebook.ts";
 import { gradeEpisode } from "../grader/grade.ts";
 import { EPISODE_COOKIE, SESSION_COOKIE } from "../http/context.ts";
 import { listScenarios } from "../scenarios/index.ts";
@@ -128,7 +129,7 @@ export function controlApi(store: EpisodeStore): Hono {
 
   episode.get("/state", (c) => {
     const ep = c.get("ep");
-    const snapshot: EpisodeSnapshot = { episode: describe(ep, origin(c.req.url)), state: ep.state };
+    const snapshot: EpisodeSnapshot = { episode: describe(ep, origin(c.req.url)), state: ep.state, codebook: codebook() };
     return c.json(snapshot);
   });
 

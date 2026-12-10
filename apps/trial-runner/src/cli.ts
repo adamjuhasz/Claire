@@ -12,7 +12,7 @@
  */
 import { join, resolve } from "node:path";
 import { PAGE_VIEWS, type PageView } from "@claire/agent";
-import { startGym } from "@claire/edd-gym";
+import { codebook, startGym } from "@claire/edd-gym";
 import { GymClient, type FaultConfig } from "@claire/gym-protocol";
 import { existsSync, readFileSync } from "node:fs";
 import { reviewEval, runEval, writeSummary } from "./eval.ts";
@@ -73,7 +73,8 @@ const HELP = `Usage:
                                                   --concurrency say otherwise. The report's Reliability section
                                                   is what this is for.
             --resume                              keep the trials already in --out and run the rest
-  review  Have the teacher grade the trials in --out again, without running any agent:
+  review  Have the teacher grade the trials in --out again, without running any agent
+          (--failed: only those it did not pass, or did not grade):
           for another --teacher, or after its brief has changed. --out is an eval's
           folder, or one trial's.
   report  Write summary.md again from the results in --out.
@@ -129,11 +130,11 @@ async function main(): Promise<void> {
     if (!flags.has("out")) throw new Error("review needs --out <dir>.");
     const teacher = resolveModels(flag("teacher", DEFAULT_TEACHER)!)[0]!;
     if (existsSync(join(outDir, "results.jsonl"))) {
-      console.log(renderMarkdown(await reviewEval({ outDir, teacher, concurrency: num("concurrency"), onProgress: (line) => console.log(line) })));
+      console.log(renderMarkdown(await reviewEval({ outDir, teacher, codebook: codebook(), only: flags.has("failed") ? (trial) => trial.teacher?.passed !== true : undefined, concurrency: num("concurrency"), onProgress: (line) => console.log(line) })));
       return;
     }
     // One trial's own folder.
-    const reviewed = await reviewTrial(outDir, { model: teacher });
+    const reviewed = await reviewTrial(outDir, { model: teacher, codebook: codebook() });
     if (!reviewed) throw new Error(`Nothing to review in ${outDir}: it holds no results.jsonl and no teacher-input.json.`);
     const result = JSON.parse(readFileSync(join(outDir, "result.json"), "utf8")) as TrialResult;
     console.log(`${result.scenarioId}, ${result.model}: ${result.status === "graded" ? (result.passed ? "passed" : "failed") : "could not run"}, score ${result.score.toFixed(3)}`);

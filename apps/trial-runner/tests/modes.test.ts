@@ -158,6 +158,8 @@ describe("a task trial", () => {
     expect(shown[0]).toContain('"status": "blocked"');
     expect(shown[0]).toMatch(/accounts \(1 before, 1 after\)/);
     expect(shown[0]).toContain("changes (0 rows)");
+    // The gym's wording of its coded answers came with the records.
+    expect(shown[0]).toMatch(/codes \(\d\d+ rows\): what the coded answers in the records mean/);
     // The agent opened a page and did no more, so the site had nothing to log.
     expect(shown[0]).toContain("site_log (0 rows): what the site's server logged");
     expect(shown[0]).not.toContain("scenarioData");

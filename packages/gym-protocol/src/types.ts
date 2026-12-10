@@ -294,10 +294,23 @@ export interface GradeResult {
   };
 }
 
+/** What one coded answer in the back-end records means, in the site's own wording. */
+export interface CodeMeaning {
+  /** The form the answer is on, or `any`. */
+  form: string;
+  /** The field of a record that holds the code. */
+  field: string;
+  code: string;
+  /** The option as the page words it. */
+  meaning: string;
+}
+
 export interface EpisodeSnapshot {
   episode: Episode;
   /** Full simulated back-end state. Shape is gym specific. */
   state: unknown;
+  /** The wording of the coded answers in `state`, for whoever reads it without the pages. */
+  codebook?: CodeMeaning[];
 }
 
 export interface ApiError {
