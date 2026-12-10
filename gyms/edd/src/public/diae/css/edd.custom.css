@@ -167,12 +167,24 @@ form#form {
 
 /* Application Instructions: the first heading sits close under the title, and a list is followed at paragraph distance. */
 .main-content .instructions {
-  margin-bottom: -5px;
+  margin-bottom: -3.2px;
   margin-top: -21px;
 }
 
 .main-content .instructions ul {
-  margin-bottom: 10px;
+  margin-bottom: 8.9px;
+}
+
+.main-content .instructions ul ~ ul {
+  margin-bottom: 10.9px;
+}
+
+.main-content .instructions h2 {
+  margin-bottom: 24.5px;
+}
+
+.main-content .instructions li {
+  margin-bottom: 3.7px;
 }
 
 .main-content .instructions p + ul {
@@ -613,10 +625,10 @@ a.button {
   display: inline-block;
   font-size: 16px;
   font-weight: 400;
-  height: 31px;
-  line-height: 27px;
+  height: 30px;
+  line-height: 26px;
   min-width: 160px;
-  padding: 0 14px;
+  padding: 0 14px 2px;
   text-align: center;
   text-decoration: none;
   vertical-align: middle;
@@ -635,7 +647,7 @@ input[type="submit"].button.button-width-auto,
 input[type="button"].button.button-width-auto,
 a.button.button-width-auto {
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 10px 2px;
   width: auto;
 }
 
@@ -2201,10 +2213,10 @@ table.grid-view tr.GridEmptyRow td {
 
 /* ---------- disability claim steps, refitted to the 2026 tutorial pictures ---------- */
 
-/* The note under the step line sits a pixel lower than its box. */
+/* The note under the step line sits two pixels lower than its box. */
 .main-content .processbar-status + .required-note {
   position: relative;
-  top: 1px;
+  top: 2px;
 }
 
 /* Employer Search. */
@@ -2249,42 +2261,335 @@ table.grid-view tr.GridEmptyRow td {
   top: -3.5px;
 }
 
-/* Employer Details. Text rows are 35px boxes 50px apart. */
+/* Employer Details. Text boxes are 36px high and 51px apart, as on the Paid Family Leave employment page. Of the two
+   pictures of this page, the one with the employer already chosen is squashed about 2% top to bottom, so the row
+   spacing follows the other one. */
 .main-content:has([id^="main_frmAddNewEmployer_"]) p.lead-in {
-  margin-bottom: 5.8px;
-  margin-top: 41.7px;
+  margin-bottom: 9.4px;
+  margin-top: 45.1px;
+}
+
+.main-content:has([id^="main_frmAddNewEmployer_"]) p.lead-in + .row.form-group:has(.form-value) {
+  margin-bottom: 9px;
+  margin-top: -3.6px;
+}
+
+.main-content:has([id^="main_frmAddNewEmployer_"]) .form-control-col .form-control {
+  height: 36px;
 }
 
 .main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group {
   margin-bottom: 15px;
 }
 
-.main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group:has(.form-value) {
-  margin-bottom: 10.3px;
+.main-content:has([id^="main_frmAddNewEmployer_"]) p.lead-in + .row.form-group {
+  margin-bottom: 15.3px;
 }
 
 .main-content:has([id^="main_frmAddNewEmployer_"]) .radio-list.radio-list-below {
-  padding-top: 24.3px;
+  padding-top: 25.8px;
 }
 
 .main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group:has(.radio-list-below) {
-  margin-bottom: 13.7px;
+  margin-bottom: 14.4px;
+}
+
+/* "Mailing Address" stands alone on the line above its two choices. */
+.main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group:has(.radio-list-below) > .form-label > * {
+  top: -2px;
 }
 
 .main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group.phone-row {
-  margin-bottom: 20.2px;
-  margin-top: 23.5px;
+  margin-bottom: 22.1px;
+  margin-top: 25.5px;
 }
 
 .main-content:has([id^="main_frmAddNewEmployer_"]) .phone-row .checkbox-row {
-  padding-top: 8px;
+  padding-top: 7.4px;
 }
 
 .main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group:has(.help-text) {
-  margin-bottom: 12.3px;
+  margin-bottom: 13.6px;
 }
 
 .main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group.btn-row-wizard {
   margin-bottom: 0;
-  margin-top: 27.1px;
+  margin-top: 28.3px;
+}
+
+/* Employer Information (the list of employers). */
+.main-content:has(#main_gvEmployers) .processbar-status + p {
+  margin-bottom: 20.6px;
+  margin-top: 40px;
+}
+
+.main-content:has(#main_gvEmployers) h2 {
+  margin-bottom: 24.7px;
+}
+
+.main-content:has(#main_gvEmployers) table.grid-view tr.GridHeader th {
+  padding-bottom: 8.6px;
+}
+
+/* Address lines are 22.86px apart; a four-line row is 107.7px high in the picture. */
+.main-content:has(#main_gvEmployers) table.grid-view tr:not(.GridHeader, .GridEmptyRow) td {
+  line-height: 22.857px;
+  padding-bottom: 6.3px;
+  padding-top: 8px;
+}
+
+.main-content:has(#main_gvEmployers) .btn-group-center.m-t-16 {
+  margin-bottom: -13px;
+  margin-top: 11.4px;
+}
+
+/* Benefit Payment Options. */
+.main-content:has([id^="main_frmBenefitPaymentOptions_"]) .required-note {
+  margin-bottom: 26.9px;
+}
+
+.main-content:has([id^="main_frmBenefitPaymentOptions_"]) .required-note + p {
+  margin-bottom: 26.1px;
+}
+
+.main-content:has([id^="main_frmBenefitPaymentOptions_"]) .radio-list {
+  padding-top: 0;
+}
+
+.main-content:has([id^="main_frmBenefitPaymentOptions_"]) .radio-list-described .radio-item {
+  line-height: 22.857px;
+  margin-bottom: 0.4px;
+}
+
+.main-content:has([id^="main_frmBenefitPaymentOptions_"]) .row.form-group:has(.radio-list) {
+  margin-bottom: 10.6px;
+}
+
+.main-content:has([id^="main_frmBenefitPaymentOptions_"]) .row.form-group.btn-row-wizard {
+  margin-top: 35.1px;
+}
+
+.main-content:has([id^="main_frmBenefitPaymentOptions_"]) .radio-list-described .radio-item input {
+  top: 3.6px;
+}
+
+/* Medical Authorization. The paragraphs after "Taking Back the Authorization" sit closer than those above it. */
+.main-content:has([id^="main_frmMedicalAuthorization_"]) .required-note {
+  margin-bottom: 27.7px;
+}
+
+.main-content:has([id^="main_frmMedicalAuthorization_"]) .required-note + p {
+  margin-bottom: 13.9px;
+}
+
+.main-content:has([id^="main_frmMedicalAuthorization_"]) .form-inline-row label {
+  position: relative;
+  top: -6.2px;
+}
+
+.main-content:has([id^="main_frmMedicalAuthorization_"]) .form-inline-row .form-control {
+  height: 36px;
+  margin-left: 8px;
+  width: 379px;
+}
+
+.main-content:has([id^="main_frmMedicalAuthorization_"]) h2 {
+  margin-bottom: 24.4px;
+}
+
+.main-content:has([id^="main_frmMedicalAuthorization_"]) h2 ~ p {
+  margin-bottom: 23px;
+}
+
+.main-content:has([id^="main_frmMedicalAuthorization_"]) p:has(+ ul) {
+  margin-bottom: 20px;
+}
+
+.main-content:has([id^="main_frmMedicalAuthorization_"]) ul {
+  margin-bottom: 40.2px;
+  padding-left: 36px;
+}
+
+.main-content:has([id^="main_frmMedicalAuthorization_"]) h3 {
+  font-size: 24.6px;
+}
+
+.main-content:has([id^="main_frmMedicalAuthorization_"]) h3 + p {
+  margin-bottom: 14.1px;
+}
+
+.main-content:has([id^="main_frmMedicalAuthorization_"]) p.indent {
+  margin-bottom: 13.7px;
+}
+
+.main-content:has([id^="main_frmMedicalAuthorization_"]) p.indent + p {
+  margin-bottom: 8.3px;
+}
+
+.main-content:has([id^="main_frmMedicalAuthorization_"]) .row.form-group.btn-row-wizard {
+  margin-top: 40.8px;
+}
+
+/* Declaration. */
+.main-content:has([id^="main_frmDeclaration_"]) .required-note {
+  margin-bottom: 26.2px;
+}
+
+.main-content:has([id^="main_frmDeclaration_"]) .required-note + p {
+  margin-bottom: 24.7px;
+}
+
+.main-content:has([id^="main_frmDeclaration_"]) ul {
+  margin-bottom: 37.1px;
+  margin-top: -12.1px;
+}
+
+.main-content:has([id^="main_frmDeclaration_"]) ul ~ ul {
+  margin-top: -8.4px;
+}
+
+.main-content:has([id^="main_frmDeclaration_"]) li {
+  margin-bottom: 3.4px;
+}
+
+.main-content:has([id^="main_frmDeclaration_"]) ul + .row.form-group {
+  margin-top: -11.3px;
+}
+
+.main-content:has([id^="main_frmDeclaration_"]) h2 {
+  margin-bottom: 24.8px;
+  margin-top: 30.5px;
+}
+
+.main-content:has([id^="main_frmDeclaration_"]) .row.form-group.btn-row-wizard {
+  margin-top: 29.9px;
+}
+
+/* Survey (the disability form's; the Paid Family Leave one has its own rules). */
+.main-content:has([id^="main_frmQuestionnairePage_"]):not(:has(.pfl-survey)) .section.section-auto + p.required-note {
+  margin-bottom: 53.3px;
+  margin-top: -6.4px;
+}
+
+.main-content:has([id^="main_frmQuestionnairePage_"]):not(:has(.pfl-survey)) .checkbox-list .checkbox-item {
+  margin-bottom: 7.25px;
+}
+
+.main-content:has([id^="main_frmQuestionnairePage_"]):not(:has(.pfl-survey)) .row.form-group:has(.col-md-12 .checkbox-list) + .btn-group-right.m-t-16 {
+  margin-top: 29.5px;
+}
+
+/* Eligibility. Its three pictures are small and squashed about 6% top to bottom; the scale used here makes a text box
+   36px high and a line of text 22.86px, as on the pages with sharper pictures. */
+.main-content:has([id^="main_frmInitialQuestions_"]) .required-note + h2 {
+  margin-top: 0.1px;
+}
+
+.main-content:has([id^="main_frmInitialQuestions_"]) h2 + .row.form-group {
+  margin-top: -1.2px;
+}
+
+.main-content:has([id^="main_frmInitialQuestions_"]) h2 + p {
+  margin-bottom: 23px;
+}
+
+.main-content:has([id^="main_frmInitialQuestions_"]) h2 + p + p {
+  margin-bottom: 12.6px;
+}
+
+.main-content:has([id^="main_frmInitialQuestions_"]) .form-control-col .form-control {
+  height: 36px;
+}
+
+.main-content:has([id^="main_frmInitialQuestions_"]) .row.form-group {
+  margin-bottom: 15px;
+}
+
+.main-content:has([id^="main_frmInitialQuestions_"]) .row.form-group:has(.radio-list) {
+  margin-bottom: 14.2px;
+}
+
+.main-content:has([id^="main_frmInitialQuestions_"]) .row.form-group:has(#main_frmInitialQuestions_prtOccupation) {
+  margin-bottom: 11.3px;
+}
+
+.main-content:has([id^="main_frmInitialQuestions_"]) .form-label .help-text {
+  line-height: 22.857px;
+  margin-bottom: -3.5px;
+  margin-top: 2.7px;
+}
+
+.main-content:has([id^="main_frmInitialQuestions_"]) .radio-list:not(.radio-list-inline) .radio-item:not(:last-child) {
+  margin-bottom: 7.5px;
+}
+
+/* A question that wraps keeps the 22.86px line of the page's body text (one wrapped label is in the pictures). */
+.main-content .form-label .label-text:has(#main_frmInitialQuestions_lblCustody) {
+  display: inline-block;
+  line-height: 22.857px;
+  margin-top: -1px;
+}
+
+.main-content:has([id^="main_frmInitialQuestions_"]) .row.form-group.btn-row-wizard {
+  margin-bottom: 0;
+  margin-top: 28px;
+}
+
+/* Employer address check on the disability form, refitted to its 2026 picture (sharp, at 1:1). The red star has a
+   space after it on this page. */
+.main-content .address-validation:not(.pfl-address-validation) {
+  margin-top: -2px;
+}
+
+.main-content .address-validation:not(.pfl-address-validation) > h2:first-child {
+  margin-bottom: 24px;
+}
+
+.main-content .address-validation:not(.pfl-address-validation) > h2:first-child + p {
+  margin-bottom: 22px;
+}
+
+.main-content .address-validation:not(.pfl-address-validation) h2 + p.address-block {
+  margin-top: -3.5px;
+}
+
+.main-content .address-validation:not(.pfl-address-validation) .btn-group-center.m-t-16 {
+  margin-top: 31px;
+}
+
+.main-content p.required-note:has(~ .address-validation:not(.pfl-address-validation)) .required-indicator {
+  margin-right: 3px;
+}
+
+/* Personal Information. The 2026 tutorial shows only this page's header; the body follows the older picture. Text
+   boxes are 36px as on the other steps, with the row pitch kept at 56px. */
+.main-content .personal-information .form-control-col .form-control {
+  height: 36px;
+}
+
+.main-content .personal-information .form-block > .row.form-group {
+  margin-bottom: 20px;
+}
+
+/* Additional Information. There is no picture of this page: it takes the row sizes measured on Employer Details
+   (36px boxes 51px apart, more room above a phone row). */
+.main-content:has([id^="main_frmAdditionalInformation_"]) .form-control-col input.form-control,
+.main-content:has([id^="main_frmAdditionalInformation_"]) .form-control-col select.form-control {
+  height: 36px;
+}
+
+.main-content:has([id^="main_frmAdditionalInformation_"]) .row.form-group {
+  margin-bottom: 15px;
+}
+
+.main-content:has([id^="main_frmAdditionalInformation_"]) .row.form-group.phone-row {
+  margin-top: 25.5px;
+}
+
+.main-content:has([id^="main_frmAdditionalInformation_"]) .form-label .help-text {
+  line-height: 22.857px;
+}
+
+.main-content:has([id^="main_frmAdditionalInformation_"]) .row.form-group.btn-row-wizard {
+  margin-bottom: 0;
 }
