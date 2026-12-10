@@ -1675,8 +1675,9 @@ const beforeYouStartNewMother: Page = {
   ),
 };
 
+// Copied from the picture (New Mother tutorial p14), "a denial benefits" and "withhold of a material fact" included.
 const NEW_MOTHER_AGREEMENT =
-  "I have read and understand the instructions above. I understand that failure to supply any or all information may cause delay in issuing benefit checks or may cause a denial of benefits. If I make any false statement or misrepresentation or knowingly withhold a material fact to obtain or increase any benefit or payment, EDD will disqualify me from receiving benefits and/or services and may initiate criminal prosecution against me.";
+  "I have read and understand the instructions above. I understand that failure to supply any or all information may cause delay in issuing benefit checks or may cause a denial benefits. If I make any false statement or misrepresentation or knowingly withhold of a material fact to obtain or increase any benefit or payment, EDD will disqualify me from receiving benefits and/or services and may initiate criminal prosecution against me.";
 
 const instructionsNewMother: Page = {
   key: "instructions",
