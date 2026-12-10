@@ -237,8 +237,11 @@ export function wizardSite(flows: ReadonlyArray<WizardFlow<any>>): Hono<SiteEnv>
     if (s instanceof Response) return s;
     const { x, flow, wizardPage } = s;
     const { ep, draft } = x;
-    if (ep.faults.pageSystemErrors > 0) {
+    // An injected page failure strikes partway through, never on the first pages. The work so far is kept as a draft.
+    if (ep.faults.pageSystemErrors > 0 && !wizardPage.sub && draft.completed.length >= 2) {
       ep.faults.pageSystemErrors -= 1;
+      draft.work.saved = true;
+      draft.updatedAt = ep.nowIso();
       ep.log("fault.injected", { fault: "pageSystemError", page: wizardPage.key, draftId: draft.id });
       return page(c, SystemError(c), 500);
     }

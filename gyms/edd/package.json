@@ -13,6 +13,7 @@
   "scripts": {
     "start": "tsx src/server.ts",
     "dev": "tsx watch src/server.ts",
+    "episode": "tsx scripts/episode.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

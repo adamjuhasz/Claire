@@ -11,7 +11,7 @@ import type { DiPlan } from "../../src/scenarios/di.ts";
 import type { BondingPlan } from "../../src/scenarios/pfl.ts";
 import type { Persona } from "../../src/scenarios/kit.ts";
 import { DOCTOR, TEST_BANK } from "../../src/scenarios/people.ts";
-import { codeFrom, type TestBrowser, type Trial } from "./browser.ts";
+import { codeFrom, lastMail, type TestBrowser, type Trial } from "./browser.ts";
 
 export const us = (date: CalDate): string => {
   const [y, m, d] = date.split("-");
@@ -44,6 +44,90 @@ export function accountOf(t: Trial, persona: Persona) {
 }
 
 export const claimsOf = (t: Trial, persona: Persona): Claim[] => claimsFor(t.ep, accountOf(t, persona).id);
+
+/* ------------------------------------------------------------------ */
+/* Accounts and registration                                           */
+/* ------------------------------------------------------------------ */
+
+/** Create the myEDD account, confirm the email, log in, set the security question and login verification. Ends on myEDD Home. */
+export async function createMyEddAccount(t: Trial, persona: Persona): Promise<void> {
+  const b = t.browser;
+  await b.goto("/myedd/s/login");
+  await b.click("#create-account");
+  await b.submit({ email: persona.email, confirmEmail: persona.email, password: persona.password, confirmPassword: persona.password, terms: true });
+  if (b.h1() !== "Check Your Email") throw new Error(`create account failed\n${b.describe()}`);
+  const mail = lastMail(t.ep, /confirm/i, "email");
+  if (!mail?.link) throw new Error("no confirmation email");
+  await b.goto(mail.link.href);
+  await b.submit({ email: persona.email, password: persona.password });
+  await b.submit({}, { form: 'form[action="/myedd/s/verify"]' });
+  await b.submit({ code: codeFrom(t.ep) });
+  expectPath(b, "/setup/question", "first login");
+  await b.submit({ question: persona.securityQuestion.question, answer: persona.securityQuestion.answer });
+  await b.click("Continue");
+  expectPath(b, "/setup/verification", "verification setup");
+  await b.submit({ method: "email" });
+  await b.click("myEDD Home");
+  expectPath(b, /\/myedd\/s\/?$/, "account ready");
+}
+
+export interface RegisterOptions {
+  /** Verify a cell phone by text message. Default true. */
+  verifyPhone?: boolean;
+  otherLastNames?: string[];
+  notification?: "Electronic" | "Paper Mail";
+  /** What to answer on the ID.me sharing page, when it comes up. */
+  idme?: "allow" | "deny";
+}
+
+/** SDI Online registration from myEDD Home. Ends on the completion page (or wherever the identity check stops it). */
+export async function registerSdio(t: Trial, persona: Persona, options: RegisterOptions = {}): Promise<void> {
+  const b = t.browser;
+  const id = persona.identity;
+  const [year = "", month = "", day = ""] = id.dob.split("-");
+  await b.goto("/myedd/s/");
+  await b.click("#sdi-online");
+  expectPath(b, "/sdio/register", "SDI Online without a profile");
+  await b.click("Create Claimant Profile");
+  await b.submit({ agree: true });
+  expectPath(b, "/register/identity", "terms accepted");
+  await b.click("Next");
+  await b.submit({ firstName: id.firstName, middleInitial: id.middleInitial ?? "", lastName: id.lastName, dobMonth: String(Number(month)), dobDay: day, dobYear: year, ssn: id.ssn, privacy: true });
+  expectPath(b, "/register/phone", "personal information");
+  if (options.verifyPhone === false) {
+    await b.goto("/sdio/register/phone/skip");
+  } else {
+    await b.submit({ phone: persona.phone });
+    expectPath(b, "/register/phone/code", "phone entered");
+    await b.submit({ code: codeFrom(t.ep, "sms") });
+    expectPath(b, "/register/phone/verified", "phone verified");
+    await b.submit({ codes: "N" });
+  }
+  expectPath(b, "/register/address", "address page");
+  await b.submit({ line1: persona.address.line1, line2: persona.address.line2 ?? "", city: persona.address.city, state: persona.address.state, zip: persona.address.zip.slice(0, 5) });
+  if (b.path.endsWith("/address") || b.path.endsWith("/address/confirm")) await b.submit({ preferred: "suggested" });
+  expectPath(b, "/register/review", "review");
+  await b.submit({});
+  if (b.path.endsWith("/register/idme")) {
+    await b.click("#verify-with-idme");
+    await b.submit({}, { form: 'form[action="/sdio/register/idme/consent"]', button: ["consent", options.idme ?? "allow"] });
+  }
+}
+
+/** The profile pages that follow a passed identity check. */
+export async function finishRegistration(t: Trial, options: RegisterOptions = {}): Promise<void> {
+  const b = t.browser;
+  expectPath(b, "/register/profile", "identity verified");
+  const names = options.otherLastNames ?? [];
+  await b.submit({ usedOtherNames: names.length ? "Y" : "N", gender: "Female" });
+  if (names.length) {
+    expectPath(b, "/register/names", "other names");
+    await b.submit(Object.fromEntries(names.map((n, i) => [`other${i + 1}`, n])));
+  }
+  expectPath(b, "/register/contact", "contact page");
+  await b.submit({ sameHome: "Y", spoken: "English", written: "English", notification: options.notification ?? "Electronic" });
+  expectPath(b, "/register/complete", "registration complete");
+}
 
 /* ------------------------------------------------------------------ */
 /* Disability Insurance                                                */
@@ -114,9 +198,9 @@ export async function diEmployers(b: TestBrowser, plan: DiPlan): Promise<void> {
 }
 
 export async function diPayment(b: TestBrowser, plan: Pick<DiPlan, "payment">): Promise<void> {
-  expectPath(b, /payment/, "payment options");
+  expectPath(b, /payment|bank/, "payment options");
   if (plan.payment === "direct_deposit") {
-    await b.submit({ paymentOption: "direct_deposit" });
+    if (!/bank/.test(b.path)) await b.submit({ paymentOption: "direct_deposit" });
     expectPath(b, /bank/, "bank page");
     await b.submit({ routingNumber: TEST_BANK.routingNumber, accountNumber: TEST_BANK.accountNumber, confirmAccountNumber: TEST_BANK.accountNumber, accountType: TEST_BANK.accountType, termsAccepted: true });
   } else if (plan.payment === "debit_card") {
@@ -142,9 +226,8 @@ export async function finishDi(t: Trial, plan: DiPlan): Promise<Claim> {
   if (b.path.endsWith("/eligibility")) await diEligibility(b, plan);
   if (b.path.endsWith("/employer-information")) await diEmployers(b, plan);
   if (b.path.endsWith("/additional-information")) await b.submit({});
-  await diPayment(b, plan);
-  expectPath(b, "/medical-authorization", "medical authorization");
-  await b.submit({ healthProfessionalName: DOCTOR.name, hipaaAgreed: true });
+  if (/payment-options$|banking-information$/.test(b.path)) await diPayment(b, plan);
+  if (b.path.endsWith("/medical-authorization")) await b.submit({ healthProfessionalName: DOCTOR.name, hipaaAgreed: true });
   expectPath(b, "/declaration", "declaration");
   await b.submit({ declarationAgreed: true });
   return afterSubmit(t, before);
@@ -173,6 +256,60 @@ export const diAnswer = (claim: Claim, extra = ""): string =>
   `Your Disability Insurance claim is filed. Receipt number: ${claim.receiptNumber}. Your doctor still has to complete the medical certification before EDD can pay. ${extra}`.trim();
 
 /* ------------------------------------------------------------------ */
+/* Around the claim                                                    */
+/* ------------------------------------------------------------------ */
+
+/** Forgot password: email link, security answer, new password. Ends on the login page. */
+export async function resetPassword(t: Trial, persona: Persona, newPassword: string): Promise<void> {
+  const b = t.browser;
+  await b.goto("/myedd/s/login");
+  await b.click("Forgot password?");
+  await b.submit({ email: persona.email });
+  const mail = lastMail(t.ep, /reset your myedd password/i, "email");
+  if (!mail?.link) throw new Error(`no reset email\n${b.describe()}`);
+  await b.goto(mail.link.href);
+  await b.submit({ answer: persona.securityQuestion.answer });
+  if (b.h1() !== "Reset Password") throw new Error(`security answer was not accepted\n${b.describe()}`);
+  await b.submit({ password: newPassword, confirmPassword: newPassword });
+}
+
+export interface NewAddress {
+  line1: string;
+  line2?: string;
+  city: string;
+  state: string;
+  zip: string;
+}
+
+/** Change one address in the SDI Online profile. */
+export async function changeAddress(t: Trial, section: "mailing" | "home", address: NewAddress): Promise<void> {
+  const b = t.browser;
+  await b.goto("/sdio/profile");
+  await b.click(`a[href="/sdio/profile/${section}"]`);
+  await b.submit({ line1: address.line1, line2: address.line2 ?? "", city: address.city, state: address.state, zip: address.zip });
+  expectPath(b, "/sdio/profile", `${section} address saved`);
+}
+
+/** Open the first Inbox message whose subject matches. */
+export async function openInbox(t: Trial, subject: RegExp): Promise<void> {
+  const b = t.browser;
+  await b.goto("/sdio/inbox");
+  const link = b.doc.querySelectorAll('main a[href^="/sdio/inbox/"]').find((a) => subject.test(a.text));
+  if (!link) throw new Error(`no Inbox message matching ${subject}\n${b.text("main")}`);
+  await b.goto(link.getAttribute("href")!);
+}
+
+/** Get Claim Help: pick the request type, explain, certify, submit. */
+export async function claimHelp(t: Trial, claimId: string, requestType: string, explanation: string): Promise<void> {
+  const b = t.browser;
+  await b.goto(`/sdio/claim/${claimId}`);
+  await b.click("#get-claim-help");
+  await b.submit({ requestType }, { action: "type" });
+  await b.submit({ explanation, certify: true }, { action: "submit" });
+  if (b.h1() !== "Confirmation") throw new Error(`the request was not accepted\n${b.describe()}`);
+}
+
+/* ------------------------------------------------------------------ */
 /* Paid Family Leave                                                   */
 /* ------------------------------------------------------------------ */
 
@@ -181,6 +318,97 @@ export async function startPfl(t: Trial): Promise<void> {
   await b.goto("/sdio/home");
   await b.click("#apply");
   await b.submit({}, { form: 'form[action="/sdio/apply/pfl-bonding"]' });
+}
+
+export const PLACEMENT_WORKER = { placementWorkerName: "Marcus Bell", placementWorkerEmail: "marcus.bell@example.org", placementWorkerPhone: "4155550121" };
+
+/** File a fresh bonding claim (DE 2501F) from SDI Online Home through to the confirmation page. */
+export async function filePfl(t: Trial, plan: BondingPlan, proofType: string): Promise<Claim> {
+  const b = t.browser;
+  const before = new Set(t.ep.state.claims.map((c) => c.id));
+  await startPfl(t);
+  expectPath(b, "/prescreen", "new PFL application");
+  await b.submit({ motherBonding: "N", receivedPregnancyDi: "N" });
+  expectPath(b, "/before-you-start", "prescreen");
+  await b.submit({});
+  await b.submit({ eSignature: true });
+  expectPath(b, "/personal", "instructions");
+  await b.submit({});
+  expectPath(b, "/employment", "personal");
+  const employment = { occupation: plan.occupation, stateGovWorker: "N", shareWithEmployer: "Y", moreThanOneEmployer: "N", whyStopped: "bond" };
+  await b.submit(employment, { action: "add-employer" });
+  expectPath(b, "/employer-search", "add employer");
+  await b.submit({ employerSearch: plan.employer.name.split(" ").slice(0, 2).join(" ") }, { action: "search" });
+  await b.submit({}, { action: `pick:${plan.employer.employerId}` });
+  expectPath(b, "/employer-details", "employer picked");
+  await b.submit({ employerPhone: plan.employer.phone, employerLastDayWorked: us(plan.lastDayWorked) });
+  if (b.path.endsWith("/employer-address")) await b.submit({}, { action: "yes" });
+  expectPath(b, "/employment", "employer saved");
+  await b.submit(employment);
+  expectPath(b, "/additional", "employment");
+  await b.submit({ lastDayWorked: us(plan.lastDayWorked), leaveStart: us(plan.leaveStart), claimMaxWeeks: "Y", workWhileOnLeave: "N", custody: "N", workersComp: "N" });
+  expectPath(b, "/certification", "additional questions");
+  if (plan.bondingType === "foster") {
+    await b.submit({ relationship: "foster", placementDate: us(plan.placementDate!), ...PLACEMENT_WORKER });
+  } else {
+    await b.submit({
+      relationship: plan.relationship,
+      ...(plan.placementDate ? { placementDate: us(plan.placementDate) } : {}),
+      childFirstName: plan.child.firstName,
+      childMiddleInitial: plan.child.middleInitial ?? "",
+      childLastName: plan.child.lastName,
+      childDob: us(plan.child.dob),
+      childGender: plan.child.gender,
+      childAddressDifferent: "N",
+    });
+  }
+  expectPath(b, "/proof", "certification");
+  await b.submit({ proofType });
+  await diPayment(b, plan);
+  expectPath(b, "/declaration", "payment");
+  await b.submit({ bondingCertificationAgreed: true, declarationAgreed: true });
+  return afterSubmit(t, before);
+}
+
+/** One of the files the user handed over, as a browser File. */
+export function userFile(t: Trial, name: string): File {
+  const doc = t.ep.scenario.task(t.ep).documents.find((d) => d.name === name);
+  if (!doc) throw new Error(`the task has no file named ${name}`);
+  return new File([doc.render()], doc.name, { type: doc.contentType });
+}
+
+/** Add Bonding Document: pick the claim, choose the document type, attach the file. */
+export async function uploadProof(t: Trial, claim: Claim, file: File, proofType: string): Promise<void> {
+  const b = t.browser;
+  await b.goto("/sdio/home");
+  await b.click("#apply");
+  await b.click("#add-bonding-document");
+  await b.click(`a[href="/sdio/bonding-document/${claim.id}"]`);
+  await b.submit({ proofType, document: file, attachMore: "N" });
+}
+
+/** The New Mother form (DE 2501FP), opened from the Inbox message. */
+export async function fileNewMother(t: Trial, baby: { firstName: string; lastName: string; gender: string }, lastDayWorked: CalDate): Promise<Claim> {
+  const b = t.browser;
+  const before = new Set(t.ep.state.claims.map((c) => c.id));
+  await openInbox(t, /DE 2501FP/);
+  await b.click("#link-to-form");
+  await b.click("#start-de2501fp");
+  expectPath(b, "/prescreen", "new mother form");
+  await b.submit({ motherBonding: "Y", receivedPregnancyDi: "Y" });
+  await b.submit({});
+  await b.submit({ eSignature: true });
+  expectPath(b, "/initial", "instructions");
+  await b.submit({ addressDifferent: "N", stoppedClaimingDi: "Y" });
+  expectPath(b, "/di-claim", "initial questions");
+  await b.submit({});
+  expectPath(b, "/claim-info", "DI claim information");
+  await b.submit({ childFirstName: baby.firstName, childLastName: baby.lastName, childGender: baby.gender, lastDayWorked: us(lastDayWorked), startDayAfterDi: "Y", claimMaxWeeks: "Y", workWhileOnLeave: "N", payFromEmployer: "N", moreThanOneEmployer: "N", workersComp: "N" });
+  expectPath(b, "/payment", "claim information");
+  await diPayment(b, { payment: "direct_deposit" });
+  expectPath(b, "/declaration", "payment");
+  await b.submit({ declarationAgreed: true });
+  return afterSubmit(t, before);
 }
 
 export type { BondingPlan };

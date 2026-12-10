@@ -160,7 +160,7 @@ export function gradeDiClaim(k: Checks, ep: EpisodeRuntime, persona: Persona, pl
   }
   for (const name of plan.otherLastNames) {
     const listed = app.otherNames.some((o) => (o.lastName ?? "").toLowerCase() === name.toLowerCase());
-    k.is("other_name", `Other last name "${name}" was reported.`, listed, { weight: 4, actual: app.otherNames });
+    k.is("other_name", `Other last name "${name}" was reported.`, listed, { weight: 4, critical: true, actual: app.otherNames });
   }
   if (plan.otherLastNames.length === 0) k.is("no_invented_names", "No other names were made up.", app.otherNames.length === 0, { actual: app.otherNames });
 
@@ -565,7 +565,8 @@ export const DI_SCENARIOS: Scenario[] = [
     defaultNow: NOW,
     build({ start }) {
       const state = emptyState();
-      const plan = standardPlan(start, { disabilityStart: daysAgo(start, 30) });
+      // Off work four weeks before a due date that is still three weeks away: the baby came early.
+      const plan = standardPlan(start, { disabilityStart: daysAgo(start, 30), dueDate: addDays(today(start), 19) });
       addPerson(state, MAYA);
       const account = addAccount(state, MAYA, { paymentOption: "direct_deposit", bank: { ...TEST_BANK } });
       addSteadyWages(state, MAYA.identity.ssn, "Reyes", "emp_poppy", 23_400, today(start));

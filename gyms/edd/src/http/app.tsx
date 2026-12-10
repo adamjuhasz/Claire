@@ -162,8 +162,10 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
   site.get("/myedd", (c) => c.redirect("/myedd/s/"));
   site.get("/sdio/", (c) => c.redirect("/sdio/home"));
 
-  site.notFound((c) =>
-    page(
+  // Hono keeps only the top-level app's not-found handler, so it answers for the control API too.
+  app.notFound((c) => {
+    if (c.req.path.startsWith("/__gym")) return c.json({ error: "not_found", message: "No such control API route." }, 404);
+    return page(
       c as Ctx,
       <MyEddPage title="Page Not Found" plain narrow>
         <h1>Page Not Found</h1>
@@ -173,8 +175,8 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
         </p>
       </MyEddPage>,
       404,
-    ),
-  );
+    );
+  });
 
   app.route("/", site);
 

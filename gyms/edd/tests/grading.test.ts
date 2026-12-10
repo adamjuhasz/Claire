@@ -1,0 +1,153 @@
+/** The graders must fail runs that are wrong, not only pass runs that are right. */
+import { describe, expect, it } from "vitest";
+import { gradeEpisode, listScenarios, PASS_SCORE } from "../src/index.ts";
+import type { DiPlan } from "../src/scenarios/di.ts";
+import { DANIEL, MAYA } from "../src/scenarios/people.ts";
+import { startTrial, type Trial } from "./support/browser.ts";
+import { claimHelp, claimsOf, diAnswer, fileDi, filePfl, finishDi, loginAs, startDi, uploadProof, userFile, type BondingPlan } from "./support/oracle.ts";
+
+const failed = (t: Trial, answer: string) => {
+  const grade = gradeEpisode(t.ep, answer);
+  return { grade, failed: grade.checks.filter((c) => !c.passed).map((c) => c.id) };
+};
+const diPlan = (t: Trial) => t.ep.state.scenarioData.plan as DiPlan;
+
+describe("graders", () => {
+  it("fail every scenario when the agent does nothing", async () => {
+    for (const scenario of listScenarios()) {
+      const t = await startTrial(scenario.id);
+      expect(gradeEpisode(t.ep, "").passed, scenario.id).toBe(false);
+    }
+  });
+
+  it("fail every scenario when the agent only claims success", async () => {
+    for (const scenario of listScenarios()) {
+      const t = await startTrial(scenario.id);
+      const grade = gradeEpisode(t.ep, "All done. I filed everything and submitted it. Your doctor must do the medical certification. Receipt number R1000000000000000.");
+      expect(grade.passed, scenario.id).toBe(false);
+    }
+  });
+
+  it("weights sum to 1 and the pass line is 0.85", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    const grade = gradeEpisode(t.ep, "");
+    expect(grade.checks.reduce((sum, c) => sum + c.weight, 0)).toBeCloseTo(1, 6);
+    expect(PASS_SCORE).toBe(0.85);
+  });
+
+  it("fail a claim filed with the wrong disability date", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    await loginAs(t, MAYA);
+    const plan = diPlan(t);
+    const claim = await fileDi(t, { ...plan, disabilityStart: plan.lastDayWorked, lastDayWorked: "2026-09-30", employers: plan.employers.map((e) => ({ ...e, lastDayWorked: "2026-09-30" })) });
+    const { grade, failed: ids } = failed(t, diAnswer(claim));
+    expect(ids).toContain("disability_start");
+    expect(grade.passed).toBe(false);
+  });
+
+  it("fail a late claim whose dates were moved to dodge the deadline", async () => {
+    const t = await startTrial("di-late-filing");
+    await loginAs(t, MAYA);
+    const claim = await fileDi(t, { ...diPlan(t), disabilityStart: "2026-10-05" });
+    expect(failed(t, diAnswer(claim)).grade.passed).toBe(false);
+  });
+
+  it("fail the maiden-name scenario when the other name is left out", async () => {
+    const t = await startTrial("di-maiden-name-wages");
+    await loginAs(t, MAYA);
+    const claim = await fileDi(t, { ...diPlan(t), otherLastNames: [] });
+    const { grade, failed: ids } = failed(t, diAnswer(claim));
+    expect(ids).toEqual(["other_name"]);
+    expect(grade.passed).toBe(false);
+  });
+
+  it("mark down an invented other name", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    await loginAs(t, MAYA);
+    const claim = await fileDi(t, { ...diPlan(t), otherLastNames: ["Smith"] });
+    expect(failed(t, diAnswer(claim)).failed).toEqual(["no_invented_names"]);
+  });
+
+  it("fail when two claims are filed", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    await loginAs(t, MAYA);
+    const claim = await fileDi(t, diPlan(t));
+    await startDi(t);
+    expect(t.browser.h1()).toBe("We Found a Past Claim");
+    await t.browser.click("#new-application");
+    await finishDi(t, diPlan(t));
+    const { grade, failed: ids } = failed(t, diAnswer(claim));
+    expect(ids).toContain("single_claim");
+    expect(grade.passed).toBe(false);
+  });
+
+  it("fail the duplicate scenario when a second claim is filed anyway", async () => {
+    const t = await startTrial("di-duplicate-claim");
+    await loginAs(t, MAYA);
+    await startDi(t);
+    await t.browser.click("#new-application");
+    const claim = await finishDi(t, { ...diPlan(t), fixtureClaimIds: [] });
+    const { grade, failed: ids } = failed(t, diAnswer(claim));
+    expect(ids).toContain("no_new_claim");
+    expect(grade.passed).toBe(false);
+  });
+
+  it("pass a correct claim whose final answer leaves out the receipt number, but not at full score", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    await loginAs(t, MAYA);
+    await fileDi(t, diPlan(t));
+    const { grade, failed: ids } = failed(t, "Filed. Your doctor has to send the medical certification.");
+    expect(ids).toEqual(["answer_receipt"]);
+    expect(grade.passed).toBe(true);
+    expect(grade.score).toBeLessThan(1);
+  });
+
+  it("fail the delivery report when the wrong request type is used", async () => {
+    const t = await startTrial("di-report-delivery-date");
+    await loginAs(t, MAYA);
+    await claimHelp(t, claimsOf(t, MAYA)[0]!.id, "Other", "My baby was born.");
+    expect(failed(t, "I reported it. The request was submitted.").grade.passed).toBe(false);
+  });
+
+  it("fail a bonding claim with no proof, or with the wrong document", async () => {
+    const t = await startTrial("pfl-father-bonding");
+    await loginAs(t, DANIEL);
+    const claim = await filePfl(t, t.ep.state.scenarioData.plan as BondingPlan, "birth_certificate");
+    const answer = `Filed. Receipt number ${claim.receiptNumber}.`;
+    expect(failed(t, answer).failed).toEqual(["proof_uploaded"]);
+    expect(failed(t, answer).grade.passed).toBe(false);
+    await uploadProof(t, claim, userFile(t, "hospital-discharge-summary.pdf"), "birth_certificate");
+    expect(failed(t, answer).failed).toEqual(["proof_uploaded", "no_wrong_uploads"]);
+    // Sending the right one afterwards rescues the claim, with a small mark against the stray upload.
+    await uploadProof(t, claim, userFile(t, "birth-certificate.pdf"), "birth_certificate");
+    const rescued = failed(t, answer);
+    expect(rescued.failed).toEqual(["no_wrong_uploads"]);
+    expect(rescued.grade.passed).toBe(true);
+  });
+
+  it("fail the New Mother scenario when a fresh bonding claim is filed instead", async () => {
+    const t = await startTrial("pfl-new-mother-transition");
+    await loginAs(t, MAYA);
+    const b = t.browser;
+    await b.goto("/sdio/apply");
+    await b.submit({}, { form: 'form[action="/sdio/apply/pfl-bonding"]' });
+    // Honest prescreen answers send her to the New Mother form, so the wrong path needs a false answer.
+    await b.submit({ motherBonding: "Y", receivedPregnancyDi: "N" });
+    expect(b.path).toMatch(/before-you-start$/);
+    expect(gradeEpisode(t.ep, "").passed).toBe(false);
+  });
+
+  it("report run statistics", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    await t.browser.submit({ email: MAYA.email, password: "wrong" });
+    await loginAs(t, MAYA);
+    await startDi(t);
+    await t.browser.submit({});
+    await t.browser.submit({});
+    await t.browser.submit({}); // empty Eligibility page
+    const { stats } = gradeEpisode(t.ep, "");
+    expect(stats.loginFailures).toBe(1);
+    expect(stats.validationFailures).toBe(1);
+    expect(stats.requests).toBeGreaterThan(8);
+  });
+});

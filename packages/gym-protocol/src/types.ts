@@ -121,6 +121,7 @@ export type GymEventKind =
   | "claim.status_changed"
   | "upload.accepted"
   | "upload.rejected"
+  | "mail.sent"
   | "inbox.delivered"
   | "inbox.opened"
   | "profile.updated"

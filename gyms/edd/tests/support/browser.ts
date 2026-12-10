@@ -17,6 +17,8 @@ export interface SubmitOptions {
   action?: string;
   /** CSS selector of the form. Default: the first form in <main> that has every named field. */
   form?: string;
+  /** Press a submit button that is not an `action` button: its name and value. */
+  button?: [name: string, value: string];
 }
 
 const ORIGIN = "http://gym.test";
@@ -25,6 +27,8 @@ export class TestBrowser {
   readonly cookies = new Map<string, string>();
   url = "";
   status = 0;
+  /** The last response was a form sent back with errors. */
+  invalid = false;
   html = "";
   doc: HTMLElement = parse("");
   /** Every page seen, in order: status and path. */
@@ -64,6 +68,7 @@ export class TestBrowser {
       }
       this.url = next;
       this.status = response.status;
+      this.invalid = response.headers.get("x-gym-form") === "invalid";
       const type = response.headers.get("content-type") ?? "";
       this.html = type.includes("html") || type.includes("text") || type.includes("json") ? await response.text() : "";
       this.doc = parse(this.html);
@@ -181,7 +186,13 @@ export class TestBrowser {
       }
     }
     const action = options.action ?? (hasAction(form, "next") ? "next" : undefined);
-    if (action !== undefined) pairs.push(["action", action]);
+    if (options.button) {
+      const [name, value] = options.button;
+      if (!form.querySelectorAll("button").some((e) => e.getAttribute("name") === name && e.getAttribute("value") === value)) {
+        throw new Error(`no button ${name}=${value} on ${this.path}\n${this.describe()}`);
+      }
+      pairs.push([name, value]);
+    } else if (action !== undefined) pairs.push(["action", action]);
     else {
       const only = form.querySelectorAll("button[name]").filter((b) => (b.getAttribute("type") ?? "submit") === "submit");
       if (only.length === 1) pairs.push([only[0]!.getAttribute("name")!, only[0]!.getAttribute("value") ?? ""]);

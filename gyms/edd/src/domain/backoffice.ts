@@ -85,7 +85,8 @@ export function certify(ep: EpisodeRuntime, claimId: string, overrides: Partial<
   if (!claim || claim.program !== "DI") return;
   const app = claim.application as DiApplication;
   const start = app.disabilityStart ?? claim.submittedOn;
-  const merged = { ...ep.state.policy.certification, ...overrides };
+  // A later certificate builds on the one already on file.
+  const merged = { ...ep.state.policy.certification, ...claim.medical, ...overrides };
   const cert: MedicalCertification = {
     receivedAt: ep.nowIso(),
     practitionerName: merged.practitionerName ?? app.healthProfessionalName ?? "Treating Physician",
@@ -101,6 +102,11 @@ export function certify(ep: EpisodeRuntime, claimId: string, overrides: Partial<
     expectedRelease: merged.expectedRelease ?? addDays(start, 42),
     submittedVia: merged.submittedVia ?? "SDI Online",
   };
+  // Once the baby is born the usual recovery period sets the return date:
+  // six weeks after a vaginal delivery, eight after a cesarean.
+  if (cert.pregnancy && cert.actualDelivery && !overrides.expectedRelease) {
+    cert.expectedRelease = addDays(cert.actualDelivery, cert.deliveryType === "cesarean" ? 56 : 42);
+  }
   const first = !claim.medical;
   claim.medical = cert;
   ep.log("backoffice.action", { action: "medical_certification_received", claimId, certification: cert });
@@ -112,11 +118,24 @@ export function certify(ep: EpisodeRuntime, claimId: string, overrides: Partial<
   }
 }
 
-/** A supplementary certificate (DE 2525XX) moves the return-to-work date. */
+/** A supplementary certificate (DE 2525XX) moves the return-to-work date, later or earlier, but never to before what was already paid. */
 function extendBenefits(ep: EpisodeRuntime, claim: Claim, expectedRelease: CalDate): void {
-  const newEnd = addDays(expectedRelease, -1);
-  if (claim.benefitEnd && compareDates(newEnd, claim.benefitEnd) <= 0) return;
+  let newEnd = addDays(expectedRelease, -1);
+  if (claim.paidThrough && compareDates(newEnd, claim.paidThrough) < 0) newEnd = claim.paidThrough;
+  if (claim.benefitEnd && newEnd === claim.benefitEnd) return;
+  const longer = !claim.benefitEnd || compareDates(newEnd, claim.benefitEnd) > 0;
   claim.benefitEnd = newEnd;
+  if (!longer) {
+    deliverInbox(ep, {
+      accountId: claim.accountId,
+      claimId: claim.id,
+      subject: "Your Disability Insurance claim was updated",
+      body:
+        `We received a supplementary certificate from your physician/practitioner. ` +
+        `Your expected return to work date is now ${showDate(expectedRelease)}.`,
+    });
+    return;
+  }
   if (claim.phase === "payments_stopped") {
     setPhase(ep, claim, "active", "Claim Active");
     ep.schedule(0, { type: "issue_payment", claimId: claim.id });

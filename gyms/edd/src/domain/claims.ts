@@ -165,6 +165,7 @@ export function newEddcan(ep: EpisodeRuntime): string {
 export function sendMail(ep: EpisodeRuntime, message: Omit<MailMessage, "id" | "sentAt" | "read">): MailMessage {
   const mail: MailMessage = { ...message, id: ep.nextId("mail"), sentAt: ep.nowIso(), read: false };
   ep.state.mail.push(mail);
+  ep.log("mail.sent", { mailId: mail.id, channel: mail.channel, to: mail.to, subject: mail.subject });
   return mail;
 }
 

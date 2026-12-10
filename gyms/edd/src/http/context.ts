@@ -39,9 +39,19 @@ export function checked(c: Ctx, name: string): boolean {
   return v === "on" || v === "true" || v === "1" || v === "Y";
 }
 
-/** Send a rendered page. Adds the doctype JSX leaves out. */
+/**
+ * Send a rendered page. Adds the doctype JSX leaves out.
+ *
+ * Callers pass 400 for a form that came back with errors. Like most
+ * server-rendered form sites, the gym answers those with HTTP 200 and the
+ * errors on the page; the `x-gym-form: invalid` header lets a harness tell.
+ */
 export async function page(c: Ctx, node: unknown, status: 200 | 400 | 403 | 404 | 500 | 503 = 200): Promise<Response> {
   const html = await Promise.resolve(String(await node));
+  if (status === 400) {
+    c.header("x-gym-form", "invalid");
+    return c.html(`<!DOCTYPE html>${html}`, 200);
+  }
   return c.html(`<!DOCTYPE html>${html}`, status);
 }
 
