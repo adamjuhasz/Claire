@@ -23,9 +23,9 @@ describe("SDI Online profile", () => {
     const t = await startTrial("di-pregnancy-standard");
     await loginAs(t, MAYA);
     await t.browser.goto("/sdio/profile/mailing");
-    await t.browser.submit({ line1: "", city: "", zip: "9460" });
+    await t.browser.submit({ line1: "", city: "", zip: "9460" }, { action: "save" });
     expect(t.browser.invalid).toBe(true);
-    expect(t.browser.errors().length).toBeGreaterThanOrEqual(3);
+    expect(t.browser.errors()).toEqual(["Address 1 is required.", "City is required.", "ZIP Code must be 5 digits, or 9 digits for ZIP+4."]);
   });
 
   it("cannot be edited outside posted hours, though the claim pages still work", async () => {
@@ -33,7 +33,8 @@ describe("SDI Online profile", () => {
     await loginAs(t, MAYA);
     await t.browser.goto("/sdio/profile/mailing");
     expect(t.browser.text("main")).toMatch(/6 a\.m\./);
-    await t.browser.submit({ line1: "2718 Foothill Boulevard", city: "Oakland", state: "CA", zip: "94601" });
+    await t.browser.submit({ line1: "2718 Foothill Boulevard", city: "Oakland", state: "CA", zip: "94601" }, { action: "save" });
+    expect(t.browser.errors()).toEqual(["You can only make changes Monday-Saturday, 6 a.m. to 6 p.m. and Sunday, 6 a.m. to 5:30 p.m."]);
     expect(t.ep.state.accounts[0]!.sdio!.mailingAddress.line1).toBe("1420 Larkspur Ave");
     await t.browser.goto("/sdio/apply");
     expect(t.browser.h1()).toBe("Apply for Benefits");
@@ -44,9 +45,9 @@ describe("SDI Online profile", () => {
     await loginAs(t, MAYA);
     const b = t.browser;
     await b.goto("/sdio/profile/payment");
-    await b.submit({ paymentOption: "direct_deposit", routingNumber: "111111111", accountNumber: TEST_BANK.accountNumber, confirmAccountNumber: TEST_BANK.accountNumber, accountType: "Checking" });
+    await b.submit({ paymentOption: "direct_deposit", routingNumber: "111111111", accountNumber: TEST_BANK.accountNumber, confirmAccountNumber: TEST_BANK.accountNumber, accountType: "Checking" }, { action: "save" });
     expect(b.errors()).toEqual(["The routing number you entered is not valid. Check the number and try again."]);
-    await b.submit({ paymentOption: "direct_deposit", routingNumber: TEST_BANK.routingNumber, accountNumber: TEST_BANK.accountNumber, confirmAccountNumber: TEST_BANK.accountNumber, accountType: "Savings" });
+    await b.submit({ paymentOption: "direct_deposit", routingNumber: TEST_BANK.routingNumber, accountNumber: TEST_BANK.accountNumber, confirmAccountNumber: TEST_BANK.accountNumber, accountType: "Savings" }, { action: "save" });
     expect(t.ep.state.accounts[0]!.sdio!.bank).toEqual({ ...TEST_BANK, accountType: "Savings" });
     // The account number is never shown in full.
     await b.goto("/sdio/profile");

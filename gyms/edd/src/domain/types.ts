@@ -379,7 +379,7 @@ export interface UploadedDocument {
   contentType: string;
   size: number;
   sha256: string;
-  /** Document type picked on the upload page. */
+  /** The kind of proof the application named when this file was uploaded. The upload page does not ask. */
   proofType?: string;
   receiptNumber: string;
   uploadedAt: string;

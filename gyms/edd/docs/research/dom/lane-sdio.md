@@ -302,7 +302,7 @@ Matched by title and order (grade C). sdio.tsx is mounted at `/sdio`.
 | `InitialClaim/Declaration.aspx` | di.tsx `declaration` (+ `review-application`) |
 | `InitialClaim/Confirmation.aspx` | di.tsx `application-submitted` |
 | `PFLForm/InfoBeforeStartAndAfterFile.aspx` | pfl.tsx `before-you-start` |
-| `PFLForm/PFLFormAttachment.aspx` | pfl.tsx `/sdio/bonding-document*` |
+| `PFLForm/PFLFormAttachment.aspx` | pfl.tsx, the "Attachment" upload page (`/sdio/bonding-document*` redirects there) |
 | (other PFLForm pages; not captured) | pfl.tsx `instructions`, `personal`, `employment`, `employer-*`, `additional`, `certification`, `child-address`, `proof`, `declaration`, `survey`, `confirmation`, and the new-mother flow |
 | `ContinuedClaim/W134/DisabilityStatus.aspx`, `SubmitForm.aspx` | none (closest: `/sdio/inbox/:id/form`) |
 

@@ -155,7 +155,7 @@ export async function registerSdio(t: Trial, persona: Persona, options: Register
   const [year = "", month = "", day = ""] = id.dob.split("-");
   await b.goto("/myedd/s/");
   await b.click(SDI_ONLINE);
-  expectPath(b, "/sdio/register", "SDI Online without a profile");
+  expectPath(b, "/NewAccountRegOptions.aspx", "SDI Online without a profile");
   await b.click("Create Claimant Profile");
   await b.submit({ agree: true });
   expectPath(b, "/register/identity", "terms accepted");
@@ -176,8 +176,8 @@ export async function registerSdio(t: Trial, persona: Persona, options: Register
   if (b.path.endsWith("/address") || b.path.endsWith("/address/confirm")) await b.submit({ preferred: "suggested" });
   expectPath(b, "/register/review", "review");
   await b.submit({});
-  if (b.path.endsWith("/register/idme")) {
-    await b.click("#verify-with-idme");
+  if (b.path.endsWith("/ClaimantIdentityVerification.aspx")) {
+    await b.click("#main_lnkVerifyWithIdme");
     await b.submit({}, { form: 'form[action="/sdio/register/idme/consent"]', button: ["consent", options.idme ?? "allow"] });
   }
 }
@@ -185,16 +185,13 @@ export async function registerSdio(t: Trial, persona: Persona, options: Register
 /** The profile pages that follow a passed identity check. */
 export async function finishRegistration(t: Trial, options: RegisterOptions = {}): Promise<void> {
   const b = t.browser;
-  expectPath(b, "/register/profile", "identity verified");
+  expectPath(b, "/ClaimantAccountVerificationInformation.aspx", "identity verified");
   const names = options.otherLastNames ?? [];
-  await b.submit({ usedOtherNames: names.length ? "Y" : "N", gender: "Female" });
-  if (names.length) {
-    expectPath(b, "/register/names", "other names");
-    await b.submit(Object.fromEntries(names.map((n, i) => [`other${i + 1}`, n])));
-  }
-  expectPath(b, "/register/contact", "contact page");
-  await b.submit({ sameHome: "Y", spoken: "English", written: "English", notification: options.notification ?? "Electronic" });
-  expectPath(b, "/register/complete", "registration complete");
+  // "Yes" redraws the page with the two name boxes.
+  await b.submit({ usedOtherNames: names.length ? "Y" : "N", ...Object.fromEntries(names.slice(0, 2).map((n, i) => [`otherLastName${i + 1}`, n])), gender: "Female" });
+  expectPath(b, "/ClaimantPersonalProfileInformation.aspx", "contact page");
+  await b.submit({ sameHome: "Y", spoken: "English", written: "English", notification: options.notification ?? "Electronic" }, { action: "createProfile" });
+  expectPath(b, "/AccountSetupConfirmation.aspx", "registration complete");
 }
 
 /* ------------------------------------------------------------------ */
@@ -349,13 +346,15 @@ export interface NewAddress {
   zip: string;
 }
 
-/** Change one address in the SDI Online profile. */
+/** Change one address in the SDI Online profile: the button on the Profile page, the address page, Save. */
 export async function changeAddress(t: Trial, section: "mailing" | "home", address: NewAddress): Promise<void> {
   const b = t.browser;
   await b.goto("/sdio/profile");
-  await b.click(`a[href="/sdio/profile/${section}"]`);
-  await b.submit({ line1: address.line1, line2: address.line2 ?? "", city: address.city, state: address.state, zip: address.zip });
-  expectPath(b, "/sdio/profile", `${section} address saved`);
+  await b.click(section === "mailing" ? "#main_cmdChangeMailingAddress" : "#main_cmdChangeHomeAddress");
+  // The ZIP code is typed in two boxes: five digits, then the four of ZIP+4 if there are any.
+  const [zip = "", zip4 = ""] = address.zip.split("-");
+  await b.submit({ addressType: "US", line1: address.line1, line2: address.line2 ?? "", city: address.city, state: address.state, zip, zip4 }, { action: "save" });
+  expectPath(b, "/UpdateClaimantPersonalProfileInformation.aspx", `${section} address saved`);
 }
 
 /** Open the first Inbox message whose subject matches. */
@@ -472,14 +471,17 @@ export function userFile(t: Trial, name: string): File {
   return new File([doc.render()], doc.name, { type: doc.contentType });
 }
 
-/** Add Bonding Document: pick the claim, choose the document type, attach the file. */
-export async function uploadProof(t: Trial, claim: Claim, file: File, proofType: string): Promise<void> {
+/** Add Bonding Document: pick the claim on the list, attach the file, and say there are no more. */
+export async function uploadProof(t: Trial, claim: Claim, file: File): Promise<void> {
   const b = t.browser;
   await b.goto("/sdio/home");
   await b.click("#main_cmdApply");
   await b.click("#main_cmdAddBondingDocument");
-  await b.click(`a[href="/sdio/bonding-document/${claim.id}"]`);
-  await b.submit({ proofType, document: file, attachMore: "N" });
+  // Each Select link posts the grid back with its row number.
+  const row = b.doc.querySelectorAll("#main_gvClaims tr.GridRow, #main_gvClaims tr.GridAlternatingRow").findIndex((tr) => tr.text.includes(claim.receiptNumber));
+  if (row < 0) throw new Error(`claim ${claim.receiptNumber} is not on the Form Attachment list\n${b.text("main")}`);
+  await b.submit({}, { action: `select:${row}` });
+  await b.submit({ document: file, attachMore: "N" });
 }
 
 /** The New Mother form (DE 2501FP), opened from the Inbox message. */

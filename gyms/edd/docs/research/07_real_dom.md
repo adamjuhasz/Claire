@@ -2,7 +2,7 @@
 
 Research date: 2026-12-10. Six agents searched the Wayback Machine, Common Crawl, other archives, GitHub and the open web. Three public myEDD pages were also read live through a hosted browser.
 
-**The gym's myEDD pages now use these names, classes, tags and paths** (under `/myedd/s/...`). The gym-only additions and the guessed parts are listed in [../FIDELITY.md](../FIDELITY.md) under "myEDD markup". The SDI Online pages still use the gym's own markup.
+**The gym's myEDD pages now use these names, classes, tags and paths** (under `/myedd/s/...`). The gym-only additions and the guessed parts are listed in [../FIDELITY.md](../FIDELITY.md) under "myEDD markup". The SDI Online pages use the WebForms frame described under "The 2026 page shell"; the field names and ids inside them are the gym's own.
 
 ## Evidence grades
 
@@ -114,8 +114,10 @@ All under `/DIAE/Pages/`. Flat names, no draft id in the URL. Menu links carry `
 | `ExternalUser/ClaimantFormsAvailableToSubmit.aspx` | served at this address (`/sdio/apply` passes through) |
 | `ExternalUser/ClaimantClaimSummary.aspx` | served at this address (`/sdio/claim/:claimId` passes through); the open claim is held in the session |
 | `ExternalUser/ClaimantPaymentHistory.aspx` | served at this address (`/sdio/claim/:claimId/payments` passes through) |
-| `ExternalUser/ClaimantClaimHistory.aspx`, `ClaimantFormHistory.aspx` | `/sdio/history` |
-| `ExternalUser/UpdateClaimantPersonalProfileInformation.aspx`, `UpdateClaimantPhoneNumber.aspx` | `/sdio/profile` |
+| `ExternalUser/ClaimantClaimHistory.aspx` | History, served at this address (`/sdio/history` passes through). No picture of the page exists |
+| `ExternalUser/ClaimantFormHistory.aspx` | Form History: the forms of the open claim (that this is what the page lists is a guess from its name) |
+| `ExternalUser/UpdateClaimantPersonalProfileInformation.aspx` | SDI Online Profile, served at this address (`/sdio/profile` passes through) |
+| `ExternalUser/UpdateClaimantPhoneNumber.aspx` | the profile's "Phone" edit page (`/sdio/profile/phones` passes through) |
 | `ExternalUser/InitialClaim/InformationBeforeStartAndAfterFile.aspx` | DI `application-instructions` |
 | `ExternalUser/InitialClaim/PersonalInformation.aspx` | DI `personal-information` |
 | `ExternalUser/InitialClaim/InitialQuestions.aspx` | DI `eligibility` (guess) |
@@ -127,9 +129,15 @@ All under `/DIAE/Pages/`. Flat names, no draft id in the URL. Menu links carry `
 | `ExternalUser/InitialClaim/Declaration.aspx` | DI `declaration` |
 | `ExternalUser/InitialClaim/Confirmation.aspx` | DI `application-submitted` |
 | `ExternalUser/PFLForm/InfoBeforeStartAndAfterFile.aspx` | PFL `before-you-start` |
-| `ExternalUser/PFLForm/PFLFormAttachment.aspx` | `/sdio/bonding-document` |
+| `ExternalUser/PFLForm/PFLFormAttachment.aspx` | the "Attachment" upload page of Add Bonding Document (which of the two upload pages owns the name is a guess) |
 | `ExternalUser/ContinuedClaim/W134/DisabilityStatus.aspx`, `SubmitForm.aspx` | none |
-| `Public/ExternalUser/SDIOnlineLandingPage.aspx`, `NewAccountRegOptions.aspx`, `ClaimantTermsAndConditions.aspx` | registration pages |
+| `Public/ExternalUser/NewAccountRegOptions.aspx` | "Create Your SDI Online Profile" (saved live copy, grade A) |
+| `Public/ExternalUser/ClaimantTermsAndConditions.aspx` | registration "Terms and Conditions" |
+| `Public/ExternalUser/ClaimantAccountVerificationInformation.aspx` | registration "Personal Information" (matched by name, a guess) |
+| `Public/ExternalUser/ClaimantPersonalProfileInformation.aspx` | registration "Contact Information" (the tutorial calls this step "the Personal Profile Information screen"; still a guess) |
+| `Public/ExternalUser/AccountSetupConfirmation.aspx` | registration "Profile Complete" (a guess) |
+| `Public/Common/DIACustomError.aspx` | registration "Something Went Wrong" (a guess) |
+| `Public/ExternalUser/SDIOnlineLandingPage.aspx`, `ReturnToLoginWithUserName.aspx`, `AutomatedBotPrevention.aspx` | none |
 
 Not in any index: the Draft page, the Additional Information page, most PFL form pages.
 
@@ -182,7 +190,15 @@ These have no real path in any index. The names follow the style of the known on
 | Get Claim Help, disability | `ClaimUpdateRequest.aspx`, `GeneralInformationRequired.aspx` |
 | Get Claim Help, Paid Family Leave | `UpdateClaim.aspx`, `ClaimUpdateDetails.aspx` |
 | We Found a Past Claim | `PastClaimFound.aspx` |
-| PFL steps other than `InfoBeforeStartAndAfterFile.aspx` and `PFLFormAttachment.aspx` | `PFLForm/PFL<Step>.aspx` and `PFLForm/NewMother<Step>.aspx`; the full list is in `src/sites/pfl.tsx`. The PFL form has no employer search or add-employer page: the employer is typed on `PFLEmploymentInformation.aspx`, and its address check is `PFLEmployerAddressValidation.aspx` |
+| Profile edit pages other than Phone | `UpdateClaimantMailingAddress.aspx`, `UpdateClaimantHomeAddress.aspx`, `UpdateClaimantCommunicationMethod.aspx`, `UpdateClaimantLanguage.aspx`, `UpdateClaimantPaymentOption.aspx` |
+| View Application, from History or a claim | `ClaimantViewApplication.aspx` |
+| The text of a notice, from "Link to Form" on an Inbox message | `ExternalUserActionRequiredForm.aspx` |
+| Utilities, Help | `Utilities.aspx`, `Help.aspx` |
+| Registration: Verify Your Identity (the ID.me button) | `Public/ExternalUser/ClaimantIdentityVerification.aspx` |
+| Registration: We Cannot Verify Your Identity | `Public/ExternalUser/IdentityVerificationFailed.aspx` |
+| Add Bonding Document: the claim list ("Form Attachment") | `PFLForm/PFLSelectClaimToAttachDocument.aspx` |
+| Add Bonding Document: the page after the last Submit (the page itself is made up too) | `PFLForm/PFLFormAttachmentConfirmation.aspx` |
+| PFL steps other than `InfoBeforeStartAndAfterFile.aspx` | `PFLForm/PFL<Step>.aspx` and `PFLForm/NewMother<Step>.aspx`; the full list is in `src/sites/pfl.tsx`. Proof of Relationship is `PFLProofOfRelationship.aspx`: the one other known name in the folder, `PFLFormAttachment.aspx`, belongs to the upload page. The PFL form has no employer search or add-employer page: the employer is typed on `PFLEmploymentInformation.aspx`, and its address check is `PFLEmployerAddressValidation.aspx` |
 
 The survey after Submit is served at `ExternalUser/QuestionnairePage.aspx`. A page of that name exists on the live site (seen in an index from 2022). That it is the survey is a guess.
 

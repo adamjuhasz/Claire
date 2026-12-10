@@ -299,3 +299,65 @@ describe("SDI Online Home in Chromium", () => {
     await context.close();
   });
 });
+
+describe("SDI Online Profile in Chromium", () => {
+  it("draws three boxes to a row, and changes an address by clicks, typing and the Enter key", async (ctx) => {
+    if (!browser) return ctx.skip();
+    const t = await startTrial("di-pregnancy-standard");
+    await loginAs(t, MAYA);
+    const base = await new Promise<string>((resolve) => {
+      const s = serve({ fetch: t.app.fetch, hostname: "127.0.0.1", port: 0 }, (info) => resolve(`http://127.0.0.1:${info.port}`));
+      servers.push(s as unknown as Server);
+    });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await context.addCookies([...t.browser.cookies].map(([name, value]) => ({ name, value, url: base })));
+    const page = await context.newPage();
+    const problems: string[] = [];
+    page.on("pageerror", (e: Error) => problems.push(`script error: ${e.message}`));
+    page.on("response", (r: { status(): number; url(): string }) => {
+      if (r.status() >= 400) problems.push(`${r.status()} ${r.url().replace(base, "")}`);
+    });
+    await page.goto(`${base}/DIAE/Pages/ExternalUser/UpdateClaimantPersonalProfileInformation.aspx?__NodeID=219`);
+    expect(await page.locator("h1").innerText()).toBe("SDI Online Profile");
+    // As in the tutorial picture: each box takes a third of the 1250px page, the first two leave 15px free on
+    // their right, and the boxes of a row start and end on the same lines.
+    const boxes: Array<[number, number, number, number]> = await page.locator(".profile-card").evaluateAll(
+      // Runs in the page.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (els: any[]) => els.map((e) => e.getBoundingClientRect()).map((r) => [Math.round(r.left), Math.round(r.width), Math.round(r.top), Math.round(r.bottom)]),
+    );
+    expect(boxes.map(([left, width]) => [left, width])).toEqual([
+      [15, 402],
+      [432, 402],
+      [848, 417],
+      [15, 402],
+      [432, 402],
+      [848, 417],
+    ]);
+    expect(new Set(boxes.slice(0, 3).map(([, , top, bottom]) => `${top}-${bottom}`)).size).toBe(1);
+    expect(new Set(boxes.slice(3).map(([, , top, bottom]) => `${top}-${bottom}`)).size).toBe(1);
+    expect(boxes[3]![2]).toBeGreaterThan(boxes[0]![3]);
+
+    await page.click('input[value="Change Mailing Address"]');
+    expect(path(page)).toBe("UpdateClaimantMailingAddress.aspx");
+    // A click on International posts the page back: the US fields give way, and what was typed stays.
+    await page.fill('input[name$="prtLine1$ctl00$txtValue"]', "Apartado Postal 123");
+    await Promise.all([page.waitForNavigation(), page.click('.radio-item input[value="International"]')]);
+    expect(await page.locator('select[name$="prtCountry$ctl00$ddlValue"]').count()).toBe(1);
+    expect(await page.locator('select[name$="prtState$ctl00$ddlValue"]').count()).toBe(0);
+    expect(await page.locator('input[name$="prtLine1$ctl00$txtValue"]').inputValue()).toBe("Apartado Postal 123");
+    expect(t.ep.state.accounts[0]!.sdio!.mailingAddress.line1).toBe("1420 Larkspur Ave");
+    await Promise.all([page.waitForNavigation(), page.click('.radio-item input[value="US"]')]);
+    await page.fill('input[name$="prtLine1$ctl00$txtValue"]', "2718 Foothill Blvd");
+    await page.fill('input[name$="prtLine2$ctl00$txtValue"]', "");
+    await page.fill('input[name$="prtZip$ctl00$txtValue"]', "94601");
+    await page.fill('input[name$="prtZip4$ctl00$txtValue"]', "");
+    // Enter in a text box presses Save, not Cancel, the first button of the page.
+    await Promise.all([page.waitForNavigation(), page.press('input[name$="prtZip$ctl00$txtValue"]', "Enter")]);
+    expect(path(page)).toBe("UpdateClaimantPersonalProfileInformation.aspx");
+    expect(t.ep.state.accounts[0]!.sdio!.mailingAddress).toMatchObject({ line1: "2718 Foothill Blvd", city: "Oakland", state: "CA" });
+    expect(await page.locator("#main_lblMailingAddressValue").innerText()).toContain("2718 Foothill Blvd");
+    expect(problems).toEqual([]);
+    await context.close();
+  });
+});

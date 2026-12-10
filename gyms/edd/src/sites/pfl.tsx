@@ -11,14 +11,15 @@
  * page itself, as the tutorial pictures show. There is no employer search.
  *
  * Both applications live under `Pages/ExternalUser/PFLForm/`. Two page names
- * there are known from the live site (InfoBeforeStartAndAfterFile.aspx and
- * PFLFormAttachment.aspx) and the survey shares its name with the DI one; the
- * other names are made up in the same style. A page both applications have
- * carries one name, so the prescreening page can hand a draft from one
- * application to the other.
+ * there are known from the live site: InfoBeforeStartAndAfterFile.aspx, and
+ * PFLFormAttachment.aspx, which is the upload page of "Add Bonding Document".
+ * The survey shares its name with the DI one; the other names are made up in
+ * the same style. A page both applications have carries one name, so the
+ * prescreening page can hand a draft from one application to the other.
  *
- * The "Add Bonding Document" pages at the bottom are still on the old page
- * shell; they use the old building blocks through the `Old` namespace.
+ * The "Add Bonding Document" pages at the bottom are not part of an
+ * application. They are plain pages in the same folder, and the session
+ * remembers which claim the upload is for.
  */
 import { addDays, bondingDeadline, compareDates, formatPhone, isRoutingNumber, maskSsn, US_STATES, type CalDate } from "@claire/edd-rules";
 import { Hono } from "hono";
@@ -37,17 +38,22 @@ import {
 import type { Address, Claim, ClaimEmployer, PaymentOption, PflBondingApplication, UploadedDocument, YesNo } from "../domain/types.ts";
 import { acceptUpload } from "../domain/uploads.ts";
 import { Checker, NAME_HINT, NAME_PATTERN, showDate, toDateInput } from "../domain/validate.ts";
-import { checked, field, fields, flash, formValues, go, page, type Ctx, type SiteEnv } from "../http/context.ts";
-import * as Old from "../views/layout.tsx";
+import { checked, field, fields, page, type Ctx, type SiteEnv } from "../http/context.ts";
 import {
   Button,
+  ButtonBar,
   ButtonRow,
   CellRow,
   CheckGroup,
   CheckQ,
+  DIAE,
   DateCell,
   DateQ,
   ExternalLink,
+  FileQ,
+  FormScope,
+  Grid,
+  GridCommand,
   InfoBox,
   InfoBoxRow,
   Kv,
@@ -62,15 +68,19 @@ import {
   SelectQ,
   TextCell,
   TextQ,
+  WizardButtons,
   YesNoQ,
   ZipQ,
+  controlName,
   lines,
+  readPostback,
   type Errors,
   type Option,
+  type Postback,
   type Values,
 } from "../views/webforms.tsx";
-import { requireProfile, timeoutFor } from "./shared.tsx";
-import { userName, type AfterCtx, type AfterPage, type PageCtx, type WizardFlow, type WizardPage } from "./wizard.tsx";
+import { requireProfile } from "./shared.tsx";
+import { Screen, masterCommand, type AfterCtx, type AfterPage, type PageCtx, type WizardFlow, type WizardPage } from "./wizard.tsx";
 import { BankingForm } from "../views/money-network.tsx";
 
 type App = PflBondingApplication;
@@ -1300,7 +1310,8 @@ const childAddressPage: Page = {
 
 const proofPage: Page = {
   key: "proof",
-  aspx: "PFLFormAttachment.aspx",
+  // Made up. PFLFormAttachment.aspx, the one name known in this area, is the upload page.
+  aspx: "PFLProofOfRelationship.aspx",
   title: "Bonding Certification",
   step: 4,
   buttons: { backLabel: "Previous" },
@@ -1463,7 +1474,7 @@ const HomeButton: FC = () => (
 /** Where the buttons and links of a Confirmation page lead. Both are outside the application pages. */
 function confirmationAction(action: string, x: AfterCtx): string | undefined {
   if (action === "sdiOnlineHome") return "/sdio/home";
-  if (action === "attachProof") return `/sdio/bonding-document/${x.claim.id}`;
+  if (action === "attachProof") return attachTo(x.c, x.claim);
   return undefined;
 }
 
@@ -2031,6 +2042,48 @@ export const newMotherFlow: WizardFlow<App> = {
 /* Add Bonding Document                                                */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The three pages behind "Add Bonding Document". The upload page carries its
+ * live name. The names of the claim list (after its heading) and of the page
+ * that closes the upload are made up.
+ */
+const ATTACH_ASPX = {
+  claims: "PFLSelectClaimToAttachDocument.aspx",
+  upload: "PFLFormAttachment.aspx",
+  confirmation: "PFLFormAttachmentConfirmation.aspx",
+} as const;
+
+const ATTACH_FOLDER = `Pages/ExternalUser/${FOLDER}`;
+
+/** Addresses of the upload pages. */
+export const ATTACHMENT = {
+  claims: `${DIAE}/${ATTACH_FOLDER}/${ATTACH_ASPX.claims}`,
+  upload: `${DIAE}/${ATTACH_FOLDER}/${ATTACH_ASPX.upload}`,
+  confirmation: `${DIAE}/${ATTACH_FOLDER}/${ATTACH_ASPX.confirmation}`,
+} as const;
+
+/** Session keys: the claim picked on the list, and the upload the closing page shows. */
+const S_ATTACH_CLAIM = "attachmentClaim";
+const S_ATTACH_DOC = "attachmentDocument";
+
+const ATTACH_FORM = "frmPFLFormAttachment";
+const ATTACH_MORE = "Do you want to attach more documents?";
+
+const SDI_HOME = `${DIAE}/Pages/ExternalUser/ClaimantHome.aspx?__NodeID=200`;
+
+/** The upload page for one claim. The page address carries no claim, so the session holds it. */
+function attachTo(c: Ctx, claim: Claim): string {
+  c.get("session").data[S_ATTACH_CLAIM] = claim.id;
+  return ATTACHMENT.upload;
+}
+
+/** The account's Paid Family Leave claims, newest first, as the claim list shows them. */
+function attachableClaims(c: Ctx, accountId: string): Claim[] {
+  return claimsFor(c.get("ep"), accountId)
+    .filter((k) => k.program === "PFL")
+    .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+}
+
 const FILE_RULES = (
   <>
     <p>
@@ -2043,232 +2096,258 @@ const FILE_RULES = (
   </>
 );
 
-function proofOptions(claim: Claim): readonly Option[] {
-  const app = claim.application as App;
-  return PROOF_TYPES[app.relationship ?? "biological"] ?? PROOF_TYPES.other!;
-}
+/** The uploads a claim already has. With none there is one grey row and no header, as pictured. */
+const AttachmentGrid: FC<{ docs: readonly UploadedDocument[] }> = ({ docs }) =>
+  docs.length === 0 ? (
+    <div class="table-responsive">
+      <table class="table table-striped grid-view" cellspacing="0" id="main_gvAttachments" style="border-collapse:collapse;">
+        <tbody>
+          <tr class="GridEmptyRow">
+            <td colspan={2}>No Results Found</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <Grid
+      id="gvAttachments"
+      columns={[
+        { header: "File Name", cell: (d: UploadedDocument) => d.fileName },
+        { header: "Receipt Number", cell: (d: UploadedDocument) => d.receiptNumber },
+      ]}
+      rows={docs}
+    />
+  );
 
-function proofLabel(claim: Claim, code: string | undefined): string {
-  return proofOptions(claim).find((o) => o[0] === code)?.[1] ?? "";
-}
-
-export function pflExtras(): Hono<SiteEnv> {
-  const app = new Hono<SiteEnv>();
-
-  const shell = (c: Ctx, title: string, body: Child, status: 200 | 400 = 200) =>
-    page(
-      c,
-      <Old.SdioPage title={title} nav="new" session={c.get("session")} userName={userName(c)} timeout={timeoutFor(c)}>
-        {body}
-      </Old.SdioPage>,
-      status,
-    );
-
-  /** The account's PFL claim named in the URL, or a redirect to the claim list. */
-  function claimFor(c: Ctx): Response | { claim: Claim; who: { account: { id: string }; profile: { ssn: string } } } {
-    const who = requireProfile(c);
-    if (who instanceof Response) return who;
-    const claim = c.get("ep").state.claims.find((k) => k.id === c.req.param("claimId") && k.accountId === who.account.id && k.program === "PFL");
-    if (!claim) return c.redirect("/sdio/bonding-document", 303);
-    return { claim, who };
-  }
-
-  app.get("/bonding-document", (c) => {
-    const who = requireProfile(c);
-    if (who instanceof Response) return who;
-    const claims = claimsFor(c.get("ep"), who.account.id)
-      .filter((k) => k.program === "PFL")
-      .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
-    return shell(
-      c,
-      "Form Attachment",
-      <>
-        <p>
-          To attach a file to your successfully submitted Paid Family Leave claim form, choose the 'Select' link under the Action field. Most claims are
-          processed and a decision is made within two weeks of the date the claim was submitted.
-        </p>
-        <p>
-          <em>If you have not received anything from PFL within 10 days or if you have any questions you may call {PFL_PHONE}.</em>
-        </p>
-        <h2>Select Claim to Attach Document</h2>
-        <table class="grid">
-          <thead>
-            <tr>
-              <th>Form Name</th>
-              <th>Submitted Date</th>
-              <th>Receipt Number</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {claims.length === 0 ? (
-              <tr>
-                <td class="empty" colspan={4}>
-                  No Results Found
-                </td>
-              </tr>
-            ) : (
-              claims.map((k) => (
-                <tr>
-                  <td>{draftFormName(k.application)}</td>
-                  <td>{showDate(k.submittedOn)}</td>
-                  <td>{k.receiptNumber}</td>
-                  <td>
-                    <a href={`/sdio/bonding-document/${k.id}`} data-receipt={k.receiptNumber}>
-                      Select
-                    </a>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-        <div class="btn-row left">
-          <a class="btn" href="/sdio/home">
-            Cancel
-          </a>
-        </div>
-      </>,
-    );
-  });
-
-  const AttachmentView: FC<{ claim: Claim; ssn: string; values: Values; errors: Errors }> = ({ claim, ssn, values, errors }) => (
-    <>
-      <Old.RequiredNote />
-      <Old.ErrorSummary errors={errors} />
-      <div class="panel">
-        <h2>Identifying Information for Previously Submitted Paid Family Leave Initial Bonding Claim</h2>
-        <Old.Kv
+const AttachmentView: FC<{ claim: Claim; ssn: string; values: Values; errors: Errors }> = ({ claim, ssn, values, errors }) => (
+  <FormScope name={ATTACH_FORM}>
+    <div class="pfl-attachment">
+      <RequiredNote />
+      <Panel id="pnlIdentifyingInformation" heading="Identifying Information for Previously Submitted Paid Family Leave Initial Bonding Claim">
+        <Kv
           rows={[
             ["Your Social Security Number", maskSsn(ssn)],
             ["Date you requested to have your Paid Family Leave claim begin", showDate(pflClaimStart(claim.application as App))],
             ["Form Receipt Number", claim.receiptNumber],
           ]}
         />
-      </div>
+      </Panel>
       <h2>Previously Submitted Attachments for Paid Family Leave Initial Bonding Claim</h2>
-      <DocumentTable docs={claim.documents} />
+      <AttachmentGrid docs={claim.documents} />
       <h2>Attachment</h2>
       {FILE_RULES}
-      <form method="post" action={`/sdio/bonding-document/${claim.id}`} enctype="multipart/form-data" novalidate data-page="attachment">
-        <Old.SelectQ name="proofType" label="Document Type:" required options={proofOptions(claim)} values={values} errors={errors} />
-        <Old.Question name="document" label={`Please click the "Browse" button to browse for the document:`} required errors={errors}>
-          <input type="file" id="document" name="document" aria-required="true" />
-        </Old.Question>
-        <Old.YesNoQ name="attachMore" label="Do you want to attach more documents?" required values={values} errors={errors} />
-        <div class="btn-row">
-          <a class="btn" href="/sdio/bonding-document">
-            Previous
-          </a>
-          <div class="mid">
-            <a class="btn" href="/sdio/home">
-              Cancel
-            </a>
+      <FileQ name="document" label={`Please click the "Browse" button to browse for the document:`} required errors={errors} />
+      <YesNoQ name="attachMore" label={ATTACH_MORE} required values={values} errors={errors} />
+      <WizardButtons backLabel="Previous" draft={false} next="Submit" />
+    </div>
+  </FormScope>
+);
+
+type Who = { account: { id: string }; profile: { ssn: string } };
+
+/** The upload pages, mounted at `Pages/ExternalUser/PFLForm` ahead of the application pages. */
+export function pflAttachmentSite(): Hono<SiteEnv> {
+  const app = new Hono<SiteEnv>();
+
+  /** Registers a page: `show` draws it, `receive` handles a post that the master page did not take. */
+  function screen(file: string, show: (c: Ctx, who: Who) => Response | Promise<Response>, receive: (c: Ctx, who: Who, post: Postback) => Response | undefined | Promise<Response | undefined>) {
+    app.get(`/${file}`, (c) => {
+      const who = requireProfile(c);
+      return who instanceof Response ? who : show(c, who);
+    });
+    app.post(`/${file}`, async (c) => {
+      const who = requireProfile(c);
+      if (who instanceof Response) return who;
+      const post = readPostback(c.get("form"));
+      return masterCommand(c, post) ?? (await receive(c, who, post)) ?? c.redirect(new URL(c.req.url).pathname, 302);
+    });
+  }
+
+  const draw = (c: Ctx, p: { title: string; file: string; errors?: Errors; multipart?: boolean; children: Child }) => {
+    const failed = p.errors !== undefined && Object.keys(p.errors).length > 0;
+    return page(
+      c,
+      Screen(c, { title: p.title, path: `${ATTACH_FOLDER}/${p.file}`, menu: "new", errors: p.errors ? Object.values(p.errors) : undefined, multipart: p.multipart, children: p.children }),
+      failed ? 400 : 200,
+    );
+  };
+
+  /** The claim picked on the list, if it is still one of the account's Paid Family Leave claims. */
+  const picked = (c: Ctx, who: Who): Claim | undefined => {
+    const id = c.get("session").data[S_ATTACH_CLAIM];
+    return attachableClaims(c, who.account.id).find((k) => k.id === id);
+  };
+
+  /* ---------------- Form Attachment: the claim list ---------------- */
+
+  screen(
+    ATTACH_ASPX.claims,
+    (c, who) =>
+      draw(c, {
+        title: "Form Attachment",
+        file: ATTACH_ASPX.claims,
+        children: (
+          <div class="pfl-attachment-claims">
+            <p>
+              To attach a file to your successfully submitted Paid Family Leave claim form, choose the ‘Select’ link under the Action
+              field. Most claims are processed and a decision is made within two weeks of the date the claim was submitted.
+            </p>
+            <p>
+              <em>If you have not received anything from PFL within 10 days or if you have any questions you may call {PFL_PHONE}.</em>
+            </p>
+            <h2>Select Claim to Attach Document</h2>
+            <Grid
+              id="gvClaims"
+              columns={[
+                { header: "Form Name", cell: (k: Claim) => draftFormName(k.application) },
+                { header: "Submitted Date", cell: (k: Claim) => showDate(k.submittedOn) },
+                { header: "Receipt Number", cell: (k: Claim) => k.receiptNumber },
+                {
+                  header: "Action",
+                  cell: (_k: Claim, i: number) => (
+                    <GridCommand grid="gvClaims" command="Select" index={i}>
+                      Select
+                    </GridCommand>
+                  ),
+                },
+              ]}
+              rows={attachableClaims(c, who.account.id)}
+              empty="No Results Found"
+            />
+            <ButtonBar center={<Button id="cmdCancel" text="Cancel" />} />
           </div>
-          <button class="btn" type="submit" name="action" value="submit" id="btn-next">
-            Submit
-          </button>
-        </div>
-      </form>
-    </>
+        ),
+      }),
+    (c, who, post) => {
+      if (post.target === "cmdCancel") return c.redirect(SDI_HOME, 302);
+      if (post.target !== "gvClaims") return undefined;
+      const row = /^Select\$(\d+)$/.exec(post.argument);
+      const claim = row ? attachableClaims(c, who.account.id)[Number(row[1])] : undefined;
+      return claim ? c.redirect(attachTo(c, claim), 302) : undefined;
+    },
   );
 
-  const DocumentTable: FC<{ docs: UploadedDocument[] }> = ({ docs }) =>
-    docs.length === 0 ? (
-      <p>No Results Found</p>
-    ) : (
-      <table class="grid">
-        <thead>
-          <tr>
-            <th>File Name</th>
-            <th>Receipt Number</th>
-          </tr>
-        </thead>
-        <tbody>
-          {docs.map((d) => (
-            <tr>
-              <td>{d.fileName}</td>
-              <td>{d.receiptNumber}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
+  /* ---------------- Attachment: the upload page ---------------- */
 
-  app.get("/bonding-document/:claimId", (c) => {
-    const s = claimFor(c);
-    if (s instanceof Response) return s;
-    const { claim, who } = s;
-    const values: Values = { proofType: (claim.application as App).proofType, attachMore: "N" };
-    return shell(c, "Attachment", <AttachmentView claim={claim} ssn={who.profile.ssn} values={values} errors={{}} />);
-  });
+  screen(
+    ATTACH_ASPX.upload,
+    (c, who) => {
+      const claim = picked(c, who);
+      if (!claim) return c.redirect(ATTACHMENT.claims, 302);
+      return draw(c, {
+        title: "Attachment",
+        file: ATTACH_ASPX.upload,
+        multipart: true,
+        children: <AttachmentView claim={claim} ssn={who.profile.ssn} values={{ attachMore: "N" }} errors={{}} />,
+      });
+    },
+    async (c, who, post) => {
+      const claim = picked(c, who);
+      if (!claim) return c.redirect(ATTACHMENT.claims, 302);
+      if (post.target === "cmdBack") return c.redirect(ATTACHMENT.claims, 302);
+      if (post.target === "cmdCancel") return c.redirect(SDI_HOME, 302);
+      if (post.target !== "cmdSubmit") return undefined;
 
-  app.post("/bonding-document/:claimId", async (c) => {
-    const s = claimFor(c);
-    if (s instanceof Response) return s;
-    const { claim, who } = s;
-    const ep = c.get("ep");
-    const chk = new Checker(ep.today());
-    const file = c.get("files")["document"];
-    const more = chk.yesNo("attachMore", field(c, "attachMore"), ask("Do you want to attach more documents?"));
-    const noFile = !file || file.size === 0 || !file.name;
-    // INFERRED: "No" with no new file after earlier uploads finishes, as the tutorial's last Submit does.
-    if (noFile && more === "N" && claim.documents.length > 0) {
-      const lastDoc = claim.documents[claim.documents.length - 1]!;
-      return go(c, `/sdio/bonding-document/${claim.id}/confirmation/${lastDoc.id}`);
-    }
-    const proofType = chk.oneOf("proofType", field(c, "proofType"), codes(proofOptions(claim)), "Document Type");
-    if (chk.ok) {
-      const result = await acceptUpload(ep, claim, file, proofType);
-      if (result.ok) {
-        if (more === "Y") {
-          flash(c, "success", `The document attachment was uploaded. Receipt Number: ${result.document.receiptNumber}. Save the Receipt Number for future reference.`);
-          return go(c, `/sdio/bonding-document/${claim.id}`);
-        }
-        return go(c, `/sdio/bonding-document/${claim.id}/confirmation/${result.document.id}`);
+      const ep = c.get("ep");
+      const session = c.get("session");
+      const chk = new Checker(ep.today());
+      const answer = post.values.attachMore;
+      const more = chk.yesNo("attachMore", (Array.isArray(answer) ? answer[answer.length - 1] : answer) ?? "", ask(ATTACH_MORE));
+      const file = c.get("files")[controlName(ATTACH_FORM, "document", "ful")];
+      const noFile = !file || file.size === 0 || !file.name;
+      // INFERRED: "No" with no new file after earlier uploads finishes, as the tutorial's last Submit does.
+      if (noFile && more === "N" && claim.documents.length > 0) {
+        session.data[S_ATTACH_DOC] = claim.documents[claim.documents.length - 1]!.id;
+        return c.redirect(ATTACHMENT.confirmation, 302);
       }
-      chk.add("document", result.error);
-    }
-    return shell(c, "Attachment", <AttachmentView claim={claim} ssn={who.profile.ssn} values={formValues(c)} errors={chk.errors} />, 400);
-  });
+      if (chk.ok) {
+        // The page does not ask what kind of document this is. The kind named on the application goes on record.
+        const result = await acceptUpload(ep, claim, file, (claim.application as App).proofType);
+        if (result.ok) {
+          // The page comes back with the file in the list above. The picture of it shows no message.
+          if (more === "Y") return c.redirect(ATTACHMENT.upload, 302);
+          session.data[S_ATTACH_DOC] = result.document.id;
+          return c.redirect(ATTACHMENT.confirmation, 302);
+        }
+        chk.add("document", result.error);
+      }
+      return draw(c, {
+        title: "Attachment",
+        file: ATTACH_ASPX.upload,
+        multipart: true,
+        errors: chk.errors,
+        children: <AttachmentView claim={claim} ssn={who.profile.ssn} values={post.values} errors={chk.errors} />,
+      });
+    },
+  );
 
-  app.get("/bonding-document/:claimId/confirmation/:docId", (c) => {
-    const s = claimFor(c);
-    if (s instanceof Response) return s;
-    const { claim } = s;
-    const doc = claim.documents.find((d) => d.id === c.req.param("docId"));
-    if (!doc) return c.redirect(`/sdio/bonding-document/${claim.id}`, 303);
-    return shell(
-      c,
-      "Attachment Confirmation",
-      <>
-        <div class="notice success" role="status">
-          The document attachment was uploaded. Save the Receipt Number for future reference.
-        </div>
-        <div class="panel">
-          <Old.Kv
-            rows={[
-              ["File Name", doc.fileName],
-              ["Document Type", proofLabel(claim, doc.proofType)],
-              ["Receipt Number", <strong id="upload-receipt-number">{doc.receiptNumber}</strong>],
-              ["Form Receipt Number", claim.receiptNumber],
-            ]}
-          />
-        </div>
-        <h2>Previously Submitted Attachments for Paid Family Leave Initial Bonding Claim</h2>
-        <DocumentTable docs={claim.documents} />
-        <p>Your bonding application is now complete! Allow at least 14 days for us to process your application.</p>
-        <div class="btn-row">
-          <a class="btn" href={`/sdio/bonding-document/${claim.id}`} id="attach-another">
-            Attach Another Document
-          </a>
-          <a class="btn" href="/sdio/home">
-            SDI Online Home
-          </a>
-        </div>
-      </>,
-    );
-  });
+  /* ---------------- Attachment Confirmation (made up: no source shows what follows the last Submit) ---------------- */
+
+  screen(
+    ATTACH_ASPX.confirmation,
+    (c, who) => {
+      const claim = picked(c, who);
+      if (!claim) return c.redirect(ATTACHMENT.claims, 302);
+      const doc = claim.documents.find((d) => d.id === c.get("session").data[S_ATTACH_DOC]);
+      if (!doc) return c.redirect(ATTACHMENT.upload, 302);
+      return draw(c, {
+        title: "Attachment Confirmation",
+        file: ATTACH_ASPX.confirmation,
+        children: (
+          <div class="pfl-attachment-confirmation">
+            <p>
+              <Label id="lblUploaded">The document attachment was uploaded. Save the Receipt Number for future reference.</Label>
+            </p>
+            <Panel id="pnlAttachment">
+              <Kv
+                id="Attachment"
+                single
+                rows={[
+                  ["File Name", doc.fileName],
+                  ["Receipt Number", <strong>{doc.receiptNumber}</strong>],
+                  ["Form Receipt Number", claim.receiptNumber],
+                ]}
+              />
+            </Panel>
+            <h2>Previously Submitted Attachments for Paid Family Leave Initial Bonding Claim</h2>
+            <AttachmentGrid docs={claim.documents} />
+            <p>
+              <Label id="lblComplete">Your bonding application is now complete! Allow at least 14 days for us to process your application.</Label>
+            </p>
+            <ButtonBar left={<Button id="cmdAttachAnother" text="Attach Another Document" auto />} right={<Button id="cmdSdiOnlineHome" text="SDI Online Home" auto />} />
+          </div>
+        ),
+      });
+    },
+    (c, _who, post) => {
+      if (post.target === "cmdAttachAnother") return c.redirect(ATTACHMENT.upload, 302);
+      if (post.target === "cmdSdiOnlineHome") return c.redirect(SDI_HOME, 302);
+      return undefined;
+    },
+  );
+
+  return app;
+}
+
+/** The addresses the upload pages had before they moved. Each passes through to its new page. */
+export function pflExtras(): Hono<SiteEnv> {
+  const app = new Hono<SiteEnv>();
+
+  /** Opens the upload page for the claim named in the old address, or the claim list when it is not one of the account's. */
+  const pass = (c: Ctx, docId?: string): Response => {
+    const who = requireProfile(c);
+    if (who instanceof Response) return who;
+    const claim = attachableClaims(c, who.account.id).find((k) => k.id === c.req.param("claimId"));
+    if (!claim) return c.redirect(ATTACHMENT.claims, 302);
+    const upload = attachTo(c, claim);
+    if (!docId || !claim.documents.some((d) => d.id === docId)) return c.redirect(upload, 302);
+    c.get("session").data[S_ATTACH_DOC] = docId;
+    return c.redirect(ATTACHMENT.confirmation, 302);
+  };
+
+  app.all("/bonding-document", (c) => c.redirect(ATTACHMENT.claims, 302));
+  app.all("/bonding-document/:claimId", (c) => pass(c));
+  app.all("/bonding-document/:claimId/confirmation/:docId", (c) => pass(c, c.req.param("docId")));
 
   return app;
 }

@@ -8,8 +8,10 @@ import { accountById, purgeExpiredDrafts } from "../domain/claims.ts";
 import { mailSite } from "../sites/mail.tsx";
 import { myEddSite } from "../sites/myedd.tsx";
 import { myEddLwcSite, myEddResources } from "../sites/myedd-lwc.tsx";
+import { pflAttachmentSite } from "../sites/pfl.tsx";
 import { registerSite } from "../sites/register.tsx";
-import { claimFormSite, claimantPages, hostedPaymentSite, sdioSite } from "../sites/sdio.tsx";
+import { registrationPages } from "../sites/registration.tsx";
+import { claimFormSite, claimantPages, hostedPaymentSite, profilePages, sdioSite } from "../sites/sdio.tsx";
 import { diaeAssets } from "../sites/diae-assets.ts";
 import { IMAGES } from "../public/images.ts";
 import { MyEddPage } from "../views/myedd.tsx";
@@ -168,7 +170,11 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
   site.route("/sfsites/c/resource", myEddResources());
   site.route("/myedd/s", myEddSite());
   site.route("/DIAE", diaeAssets());
+  site.route("/DIAE/Pages/Public", registrationPages());
   site.route("/DIAE/Pages/ExternalUser", claimantPages);
+  site.route("/DIAE/Pages/ExternalUser", profilePages);
+  // Ahead of the application pages, which answer for every other page of this folder.
+  site.route("/DIAE/Pages/ExternalUser/PFLForm", pflAttachmentSite());
   site.route("/DIAE/Pages/ExternalUser", claimFormSite);
   // The direct deposit page, which the payment processor hosts on the live site.
   site.route("/moneynetwork", hostedPaymentSite);

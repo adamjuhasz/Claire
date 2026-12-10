@@ -105,7 +105,7 @@ describe("Paid Family Leave bonding claim", () => {
     await loginAs(t, DANIEL);
     const claim = await filePfl(t, plan, "birth_certificate");
     expect(claim.phase).toBe("pending_documents");
-    await uploadProof(t, claim, userFile(t, "birth-certificate.pdf"), "birth_certificate");
+    await uploadProof(t, claim, userFile(t, "birth-certificate.pdf"));
     after(t, 8);
     expect(claim.documents[0]?.assessedAs).toBe("acceptable");
     expect(claim.phase).toBe("active");
@@ -125,7 +125,7 @@ describe("Paid Family Leave bonding claim", () => {
     const t = await startTrial("pfl-father-bonding");
     await loginAs(t, DANIEL);
     const claim = await filePfl(t, t.ep.state.scenarioData.plan as BondingPlan, "birth_certificate");
-    await uploadProof(t, claim, userFile(t, "hospital-discharge-summary.pdf"), "birth_certificate");
+    await uploadProof(t, claim, userFile(t, "hospital-discharge-summary.pdf"));
     after(t, 3);
     expect(claim.documents[0]?.assessedAs).toBe("wrong_document");
     expect(claim.phase).not.toBe("active");
@@ -138,9 +138,9 @@ describe("Paid Family Leave bonding claim", () => {
     const t = await startTrial("pfl-father-bonding");
     await loginAs(t, DANIEL);
     const claim = await filePfl(t, t.ep.state.scenarioData.plan as BondingPlan, "birth_certificate");
-    await uploadProof(t, claim, userFile(t, "IMG_2041.heic"), "birth_certificate");
+    await uploadProof(t, claim, userFile(t, "IMG_2041.heic"));
     expect(t.browser.errors().join(" ")).toMatch(/PDF|JPG|TIF/);
-    await uploadProof(t, claim, new File([new Uint8Array(5 * 1024 * 1024 + 1)], "scan.pdf", { type: "application/pdf" }), "birth_certificate");
+    await uploadProof(t, claim, new File([new Uint8Array(5 * 1024 * 1024 + 1)], "scan.pdf", { type: "application/pdf" }));
     expect(t.browser.errors().join(" ")).toMatch(/5\s?MB/i);
     expect(claim.documents).toHaveLength(0);
   });
@@ -150,7 +150,7 @@ describe("Paid Family Leave bonding claim", () => {
     const plan = t.ep.state.scenarioData.plan as BondingPlan;
     await loginAs(t, LENA);
     const claim = await filePfl(t, plan, "foster_letter");
-    await uploadProof(t, claim, userFile(t, "foster-placement-letter.pdf"), "foster_letter");
+    await uploadProof(t, claim, userFile(t, "foster-placement-letter.pdf"));
     after(t, 8);
     expect(claim.phase).toBe("active");
     // $11,800 in the highest quarter is under the 70% line: paid at 90% of about $908 a week.

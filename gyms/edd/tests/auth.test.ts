@@ -221,6 +221,8 @@ describe("account creation", () => {
 });
 
 describe("SDI Online registration", () => {
+  const PERSONAL = "/DIAE/Pages/Public/ExternalUser/ClaimantAccountVerificationInformation.aspx";
+
   it("is closed outside posted hours", async () => {
     // 9:30 at night, Pacific time.
     const t = await startTrial("di-new-user-registration", { now: "2026-10-14T21:30:00-07:00" });
@@ -236,14 +238,14 @@ describe("SDI Online registration", () => {
     const t = await startTrial("di-new-user-registration", { now: "2026-10-14T21:30:00-07:00", faults: { enforceHours: false } });
     await createMyEddAccount(t, MAYA);
     await registerSdio(t, MAYA);
-    expect(t.browser.path).toBe("/sdio/register/profile");
+    expect(t.browser.path).toBe(PERSONAL);
   });
 
   it("stops when the name does not match the Social Security record", async () => {
     const t = await startTrial("di-new-user-registration");
     await createMyEddAccount(t, MAYA);
     await registerSdio(t, { ...MAYA, identity: { ...MAYA.identity, lastName: "Reyez" } });
-    expect(t.browser.path).not.toBe("/sdio/register/profile");
+    expect(t.browser.path).not.toBe(PERSONAL);
     expect(t.ep.events.some((e) => e.kind === "identity.failed")).toBe(true);
   });
 
@@ -251,7 +253,7 @@ describe("SDI Online registration", () => {
     const t = await startTrial("di-idme-registration");
     await loginAs(t, MAYA);
     await registerSdio(t, MAYA, { idme: "deny" });
-    expect(t.browser.path).not.toBe("/sdio/register/profile");
+    expect(t.browser.path).not.toBe(PERSONAL);
     expect(t.ep.state.accounts[0]!.sdio).toBeUndefined();
   });
 });

@@ -128,7 +128,7 @@ form#form {
 }
 
 .main-content h1 {
-  font-size: 38px;
+  font-size: 38.4px;
   font-weight: 400;
   line-height: 1.2;
   margin: 22px 0 19px;
@@ -1608,4 +1608,683 @@ table.grid-view tr.GridEmptyRow td {
 .main-content .update-claim select.form-control,
 .main-content .claim-update select.form-control {
   width: 276px;
+}
+
+/* ---------- registration ---------- */
+
+/*
+ * Create Your SDI Online Profile. The class names are the saved live page's.
+ * What they do is fitted to the tutorial picture: four white boxes with a thin
+ * grey line, two to a row and equal in height.
+ */
+.p-l-0 {
+  padding-left: 0 !important;
+}
+.p-r-0 {
+  padding-right: 0 !important;
+}
+.m-b-0 {
+  margin-bottom: 0 !important;
+}
+.m-t-0 {
+  margin-top: 0 !important;
+}
+.main-content .link-underline a {
+  text-decoration: underline !important;
+}
+.whitespace-normal {
+  white-space: normal;
+}
+.main-content .section-auto + .cards-row-container {
+  margin-top: 3px;
+}
+.main-content .cards-row-container {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.main-content .cards-row-container + .cards-row-container {
+  margin-bottom: 34px;
+}
+.main-content .cards-row-outline {
+  display: flex;
+  float: none;
+}
+.main-content .cards-custom-panel {
+  display: flex;
+  width: 100%;
+}
+.main-content .cards-row-outline .panel {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 0;
+  margin: 0;
+  width: 100%;
+}
+.main-content .cards-row-outline .panel .panel-body {
+  padding: 13px 14px 4px !important;
+}
+.main-content .cards-row-outline p,
+.main-content .cards-row-outline li {
+  line-height: 22.857px;
+}
+.main-content .cards-row-outline p {
+  margin: 0 0 10.7px;
+}
+.main-content .cards-row-outline h2 + p {
+  margin-top: 13px;
+}
+.main-content .cards-row-outline p.remov_wrp_cust {
+  margin-bottom: 16px;
+}
+.main-content .cards-row-outline ul.divMarginWithMarginLeft {
+  margin: -15px 0 10.7px;
+  padding-left: 41px;
+}
+.main-content .cards-row-outline li {
+  margin-bottom: 0;
+}
+/* These buttons are about 13px wider than their text in the picture. */
+.main-content .cards-row-outline .button.button-width-auto {
+  padding: 0 6.5px;
+}
+.main-content .cards-row-outline .btn-group {
+  display: block;
+}
+/* Margins of neighbours collapse, so the gap above a button is set whole. */
+.main-content .cards-row-outline .btn-group-left.m-t-16 {
+  margin-top: 27px;
+}
+.main-content .cards-row-outline .btn-overflow-newoptions .button.mb20 {
+  margin-bottom: 0;
+}
+.main-content .cards-row-outline .btn-overflow-newoptions.m-b-1r {
+  margin-bottom: 0;
+}
+.main-content .cards-row-outline .btn-overflow-newoptions.btn-grp-flx {
+  margin-bottom: 20px;
+  margin-top: 15px;
+}
+@media (max-width: 991px) {
+  .main-content .cards-row-outline.mobile-p-0 {
+    padding: 0 !important;
+    width: 100%;
+  }
+  .main-content .cards-row-outline .panel {
+    margin-bottom: 16px;
+  }
+}
+
+/* ---------- SDI Online Profile, its edit pages, History and the small pages ---------- */
+/* Sizes on the Profile page and its edit pages are read off EDD's 2026 tutorial pictures
+   ("manage your online profiles", pages 41 to 52). History, Form History, View Application,
+   the notice text, Utilities and Help have no picture: they use the shared rules above as they are. */
+
+/* SDI Online Profile (pages 41, 45 and 51). Three boxes to a row, each a third of the page wide. The first
+   two leave 15px free on their right, the third fills its third. Boxes of one row are equally tall.
+   The 20px between the two rows is a guess: no picture shows both rows whole. */
+.main-content .sdi-profile {
+  padding-top: 3px;
+}
+.main-content .sdi-profile .profile-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: 0;
+  margin-right: 0;
+}
+.main-content .sdi-profile .profile-row > div {
+  display: flex;
+  padding-left: 0;
+  padding-right: 15px;
+}
+.main-content .sdi-profile .profile-row > div:last-child {
+  padding-right: 0;
+}
+.main-content .sdi-profile .profile-card {
+  border: 1px solid #ddd;
+  margin-bottom: 20px;
+  width: 100%;
+}
+.main-content .sdi-profile .profile-card > .panel-body {
+  padding: 14px 15px 0 !important;
+}
+.main-content .sdi-profile .profile-card h2 {
+  line-height: 1.1;
+  margin: 0 0 26px;
+}
+.main-content .sdi-profile .profile-card p {
+  margin-bottom: 11px;
+}
+.main-content .sdi-profile .profile-field {
+  margin-bottom: 16px;
+}
+.main-content .sdi-profile .profile-field .label-text {
+  display: block;
+  font-weight: 700;
+}
+.main-content .sdi-profile .profile-field .profile-value {
+  display: block;
+}
+.main-content .sdi-profile .profile-card .button {
+  margin-bottom: 24px;
+  margin-top: 1px;
+  padding: 0 6px;
+}
+@media (max-width: 991px) {
+  .main-content .sdi-profile .profile-row > div {
+    padding-right: 0;
+  }
+}
+
+/* The edit pages. What they share: the note sits a little closer to the title than on the claim form,
+   a label stands higher beside its box, and Cancel and Save sit 14px apart in the middle. */
+.main-content .profile-edit {
+  margin-top: -6px;
+}
+.main-content .profile-edit > .required-note {
+  margin-bottom: 26px;
+}
+.main-content .profile-edit .form-label.text-right-md,
+.main-content .profile-edit .form-value {
+  position: relative;
+  top: -5px;
+}
+.main-content .profile-edit > .row.form-group {
+  margin-bottom: 15.5px;
+}
+.main-content .profile-edit .form-value {
+  padding-top: 3px;
+}
+.main-content .profile-edit .profile-buttons {
+  padding-top: 41px;
+}
+.main-content .profile-edit .profile-buttons .button + .button {
+  margin-left: 14px;
+}
+
+/* Mailing Address and Home Address (pages 43 and 44). The buttons sit 11px closer under the Country list
+   of an international address than under the ZIP Code boxes of a US one. */
+.main-content .profile-address > .row.form-group:nth-of-type(1) {
+  margin-bottom: 11px;
+}
+.main-content .profile-address > .row.form-group:nth-of-type(2) {
+  margin-bottom: 15px;
+}
+.main-content .profile-address select.input-tiny {
+  width: 86px;
+}
+.main-content .profile-address-international select.form-control {
+  width: 273px;
+}
+.main-content .profile-address-international .profile-buttons {
+  padding-top: 30px;
+}
+
+/* Phone (page 46). */
+.main-content .profile-phone > .required-note {
+  margin-bottom: 24px;
+}
+.main-content .profile-phone .radio-list {
+  padding-top: 0;
+}
+.main-content .profile-phone .radio-list-inline .radio-item {
+  margin-right: 27px;
+}
+.main-content .profile-phone > .row.form-group {
+  margin-bottom: 21.5px;
+}
+.main-content .profile-phone > .row.form-group:nth-of-type(1) {
+  margin-bottom: 17.5px;
+}
+.main-content .profile-phone .checkbox-row {
+  padding-top: 8.5px;
+}
+.main-content .profile-phone .profile-buttons {
+  padding-top: 16px;
+}
+
+/* Communication Method (page 48). */
+.main-content .profile-communication > .required-note {
+  margin-bottom: 32.5px;
+}
+.main-content .profile-communication .help-text {
+  margin-top: 2.5px;
+}
+.main-content .profile-communication .radio-list {
+  padding-top: 4.5px;
+}
+.main-content .profile-communication .radio-item {
+  margin-bottom: 6.5px;
+}
+.main-content .profile-communication .profile-buttons {
+  padding-top: 15px;
+}
+
+/* Language (page 50). Both lists are equally wide there. */
+.main-content .profile-language > .row.form-group {
+  margin-bottom: 17px;
+}
+.main-content .profile-language select.form-control {
+  width: 124px;
+}
+.main-content .profile-language .profile-buttons {
+  padding-top: 14px;
+}
+
+/* Benefit Payment Option (page 52). The bank fields and the debit card tick box are not pictured. */
+.main-content .profile-payment > .required-note {
+  margin-bottom: 25px;
+}
+.main-content .profile-payment .payment-heading {
+  margin-bottom: 16px;
+}
+.main-content .profile-payment .radio-list {
+  padding-top: 1px;
+}
+.main-content .profile-payment .radio-list-described .radio-item {
+  line-height: 1.4;
+}
+.main-content .profile-payment .radio-list-described .radio-item input {
+  top: 2px;
+}
+.main-content .profile-payment .profile-buttons {
+  padding-top: 30px;
+}
+/* ---------- end of the SDI Online Profile block ---------- */
+
+/* Add Bonding Document. The claim list follows tutorial picture p33 and the upload page p34 and p35.
+   The page that closes the upload is made up; it borrows their spacing. */
+.main-content .pfl-attachment-claims {
+  padding-top: 19px;
+}
+.main-content .pfl-attachment-claims > p {
+  line-height: 22.2px;
+  margin-bottom: 25px;
+}
+.main-content .pfl-attachment-claims > p + p {
+  margin-bottom: 22px;
+}
+.main-content .pfl-attachment-claims > h2 {
+  margin-top: 0;
+}
+.main-content .pfl-attachment-claims .table-responsive,
+.main-content .pfl-attachment .table-responsive,
+.main-content .pfl-attachment-confirmation .table-responsive {
+  padding: 0 2px;
+}
+.main-content .pfl-attachment-claims table.grid-view tr.GridHeader th,
+.main-content .pfl-attachment table.grid-view tr.GridHeader th,
+.main-content .pfl-attachment-confirmation table.grid-view tr.GridHeader th {
+  padding-top: 8px;
+}
+.main-content .pfl-attachment-claims table.grid-view tr.GridRow td,
+.main-content .pfl-attachment-claims table.grid-view tr.GridAlternatingRow td,
+.main-content .pfl-attachment table.grid-view tr.GridRow td,
+.main-content .pfl-attachment table.grid-view tr.GridAlternatingRow td,
+.main-content .pfl-attachment-confirmation table.grid-view tr.GridRow td,
+.main-content .pfl-attachment-confirmation table.grid-view tr.GridAlternatingRow td {
+  padding-bottom: 6px;
+  padding-top: 9px;
+}
+.main-content .pfl-attachment-claims .row.btn-row-wizard {
+  margin-top: 35px;
+}
+
+.main-content .pfl-attachment > .required-note {
+  margin-top: -6px;
+  margin-bottom: 24px;
+}
+.main-content .pfl-attachment .panel.panel-understated {
+  margin: 0 0 25px;
+}
+.main-content .pfl-attachment .panel.panel-understated > .panel-heading {
+  padding: 23px 15px 0;
+}
+.main-content .pfl-attachment .panel.panel-understated > .panel-body {
+  padding: 24px 12px 22px;
+}
+.main-content .pfl-attachment > h2 {
+  margin: 0 0 27px;
+}
+.main-content .pfl-attachment .panel + h2 {
+  margin-bottom: 28px;
+}
+.main-content .pfl-attachment .table-responsive {
+  margin-bottom: 23px;
+}
+.main-content .pfl-attachment ul + .row.form-group {
+  margin-top: -20px;
+  margin-bottom: 23px;
+}
+.main-content .pfl-attachment .row.btn-row-wizard {
+  margin-top: 30px;
+}
+.main-content .pfl-attachment .readonly-form .form-label {
+  line-height: 22.2px;
+}
+.main-content .pfl-attachment .readonly-form .row.form-group {
+  margin-bottom: 15px;
+}
+.main-content .pfl-attachment table.grid-view tr.GridEmptyRow td,
+.main-content .pfl-attachment-confirmation table.grid-view tr.GridEmptyRow td {
+  height: auto;
+  padding: 8px 8px 7px;
+}
+.main-content .pfl-attachment li {
+  line-height: 22.2px;
+  margin-bottom: 1px;
+}
+.main-content .pfl-attachment .file-upload {
+  display: inline-flex;
+  position: relative;
+  vertical-align: top;
+}
+.main-content .pfl-attachment .file-upload .file-upload-name {
+  background: #fff;
+  border: 1px solid #ccc;
+  border-right: 0;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.075);
+  height: 34px;
+  padding: 4px 12px;
+  width: 321px;
+}
+.main-content .pfl-attachment .file-upload .file-upload-name::placeholder {
+  color: #767676;
+  opacity: 1;
+}
+.main-content .pfl-attachment .file-upload-browse {
+  background: #046b99;
+  color: #fff;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 400;
+  height: 34px;
+  line-height: 34px;
+  margin: 0;
+  padding: 0 13px;
+  text-align: center;
+  width: 75px;
+}
+/* The file input is out of sight but still takes the keyboard; the Browse label opens it. */
+.main-content .pfl-attachment .file-upload-input {
+  height: 1px;
+  left: 0;
+  opacity: 0;
+  overflow: hidden;
+  position: absolute;
+  top: 0;
+  width: 1px;
+}
+.main-content .pfl-attachment .file-upload-input:focus + .file-upload-browse,
+.main-content .pfl-attachment .file-upload-input:focus-visible + .file-upload-browse {
+  outline: 2px solid #fdb81e;
+}
+.main-content .pfl-attachment .has-error .file-upload .file-upload-name {
+  border-color: #cd2026;
+}
+
+/*
+ * Terms and Conditions, Personal Information, Contact Information and the
+ * result pages of registration. Fitted to the 2026 registration tutorial
+ * pictures: paragraphs sit one line apart, the grey boxes hold tight rows of
+ * read-only facts, and field labels sit a little higher beside their controls
+ * than on the claim pages' current rules.
+ */
+.main-content .register-terms > .required-note,
+.main-content .register-personal > .required-note,
+.main-content .register-contact > .required-note {
+  margin-top: -5px;
+}
+.main-content .register-terms > p,
+.main-content .register-result > p,
+.main-content .register-idme > p {
+  line-height: 22.857px;
+  margin-bottom: 22.857px;
+}
+.main-content .register-terms > .row.form-group {
+  margin-bottom: 0;
+  margin-top: -10px;
+}
+.main-content .register-terms .row.btn-row-wizard {
+  margin-top: 37px;
+}
+
+.main-content .register-personal .panel,
+.main-content .register-contact .panel {
+  margin-bottom: 15px;
+}
+.main-content .register-personal .panel .panel-body {
+  padding: 39px 15px 27px !important;
+}
+.main-content .register-contact .panel .panel-body {
+  padding: 25px 15px 26px !important;
+}
+.main-content .register-personal .panel-body > p {
+  margin-bottom: 10.3px;
+}
+.main-content .register-contact .panel-body > p {
+  margin-bottom: 15.4px;
+}
+.main-content .register-personal .readonly-form .row.form-group,
+.main-content .register-contact .readonly-form .row.form-group {
+  margin-bottom: 15px;
+}
+.main-content .register-personal .readonly-form .row.form-group.fact-tight,
+.main-content .register-contact .readonly-form .row.form-group.fact-tight {
+  margin-bottom: 0;
+}
+.main-content .register-personal .readonly-form .form-value,
+.main-content .register-contact .readonly-form .form-value {
+  line-height: 20.8px;
+}
+/* The text moves, the row keeps its height. */
+.main-content .register-personal .form-label:has(+ .form-control-col:not(.form-value)) > label,
+.main-content .register-personal .form-label:has(+ .form-control-col:not(.form-value)) > .label-text,
+.main-content .register-contact .form-label:has(+ .form-control-col:not(.form-value)) > label,
+.main-content .register-contact .form-label:has(+ .form-control-col:not(.form-value)) > .label-text {
+  position: relative;
+  top: -3.5px;
+}
+.main-content .register-personal .row.form-group:has(input.form-control),
+.main-content .register-contact .row.form-group:has(select.form-control) {
+  margin-bottom: 16px;
+}
+.main-content .register-personal select.form-control {
+  width: 111px;
+}
+.main-content .register-contact select.form-control {
+  width: 124px;
+}
+.main-content .register-contact h2 {
+  margin-bottom: 22px;
+  margin-top: 42px;
+}
+.main-content .register-contact h2 + .row.form-group {
+  margin-top: 0;
+}
+/* Margins of neighbours collapse, so the wider gap above the language lists is the heading's. */
+.main-content .register-contact h2:has(+ .row.form-group select.form-control) {
+  margin-bottom: 27px;
+}
+.main-content .register-contact .form-control-col.form-value {
+  padding-top: 1px;
+}
+.main-content .register-contact .row.form-group:has(.phone-boxes) {
+  margin-bottom: 24.3px;
+}
+.main-content .register-contact .phone-boxes {
+  display: block;
+}
+.main-content .register-contact .phone-boxes .checkbox-item {
+  display: block;
+  margin: 0;
+  padding-top: 15px;
+}
+.main-content .register-contact .phone-boxes .checkbox-item:first-child {
+  padding-top: 6.6px;
+}
+.main-content .register-contact input.form-control + .phone-boxes .checkbox-item:first-child {
+  padding-top: 4.1px;
+}
+.main-content .register-contact .radio-list:not(.radio-list-inline) .radio-item {
+  margin-bottom: 6.7px;
+}
+.main-content .register-contact .row.btn-row-wizard {
+  margin-top: 33.5px;
+}
+
+.main-content .register-idme,
+.main-content .register-result {
+  padding-top: 20px;
+}
+.main-content .register-idme .btn-group-center.m-t-16,
+.main-content .register-result .btn-group-center.m-t-16,
+.main-content .register-result .btn-group-left.m-t-16 {
+  margin-bottom: 0;
+  margin-top: 0;
+  padding-top: 4px;
+}
+/* Each gap is the one in that page's picture. */
+.main-content .register-complete {
+  padding-top: 29px;
+}
+.main-content .register-complete .btn-group-center.m-t-16 {
+  padding-top: 16.5px;
+}
+.main-content .register-idme > p {
+  margin-bottom: 14.6px;
+}
+.main-content .register-idme .btn-group-center.m-t-16 {
+  padding-bottom: 29px;
+  padding-top: 12px;
+}
+.main-content .register-error .btn-group-center.m-t-16 {
+  padding-top: 0.5px;
+}
+.main-content .register-not-verified .btn-group-left.m-t-16 {
+  padding-top: 5.6px;
+}
+/* ID.me's button on the live page is a picture. This is a stand-in of the same size and colour. */
+.main-content .idme-button {
+  align-items: center;
+  background: #1da86a;
+  border-radius: 2px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 700;
+  height: 35px;
+  text-align: left;
+  text-decoration: none;
+  width: 200px;
+}
+.main-content a.idme-button,
+.main-content a.idme-button:hover,
+.main-content a.idme-button:focus,
+.main-content a.idme-button:visited {
+  color: #fff !important;
+  text-decoration: none !important;
+}
+.main-content .idme-button .idme-shield {
+  box-sizing: content-box;
+  border-right: 1px solid rgba(255, 255, 255, 0.55);
+  flex: none;
+  padding: 0 10px;
+}
+.main-content .idme-button .idme-text {
+  padding-left: 14px;
+}
+.main-content .idme-button .idme-text b {
+  font-size: 16px;
+  font-style: italic;
+}
+
+/* ---------- disability claim steps, refitted to the 2026 tutorial pictures ---------- */
+
+/* The note under the step line sits a pixel lower than its box. */
+.main-content .processbar-status + .required-note {
+  position: relative;
+  top: 1px;
+}
+
+/* Employer Search. */
+.main-content:has([id^="main_frmEmployerSearch_"]) p + .row.form-group > .form-label.col-md-12 {
+  margin-top: 3.4px;
+}
+
+.main-content:has([id^="main_frmEmployerSearch_"]) .form-label .help-text {
+  margin-top: 2.3px;
+}
+
+.main-content:has([id^="main_frmEmployerSearch_"]) .form-label.col-md-12 + .form-control-col > span > .form-control {
+  margin-top: 26.3px;
+}
+
+.main-content:has([id^="main_frmEmployerSearch_"]) .row.form-group.btn-row-wizard {
+  margin-top: 31px;
+}
+
+.main-content:has([id^="main_frmEmployerSearch_"]) h2 {
+  margin-bottom: 24.5px;
+}
+
+.main-content:has([id^="main_frmEmployerSearch_"]) table.grid-view tr.GridHeader th {
+  padding-bottom: 9.2px;
+  padding-top: 8px;
+}
+
+.main-content:has([id^="main_frmEmployerSearch_"]) table.grid-view td {
+  padding-bottom: 6.3px;
+}
+
+.main-content:has(#main_gvSearchResults) .row.form-group.btn-row-wizard {
+  margin-top: 27px;
+}
+
+/* A question's label sits 3.5px higher against its control than the text's own line would put it: the cap line is about
+   5.5px under the top of a text box and 1.5px under the top of a radio button. Row heights do not change. The Profile
+   pages carry their own shift, and the Paid Family Leave steps keep their fitted rows. */
+.main-content .form-label:not(.col-md-12):not(:is([class*="pfl-"], .profile-edit) *):has(+ .form-control-col:not(.form-value)) > * {
+  position: relative;
+  top: -3.5px;
+}
+
+/* Employer Details. Text rows are 35px boxes 50px apart. */
+.main-content:has([id^="main_frmAddNewEmployer_"]) p.lead-in {
+  margin-bottom: 5.8px;
+  margin-top: 41.7px;
+}
+
+.main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group {
+  margin-bottom: 15px;
+}
+
+.main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group:has(.form-value) {
+  margin-bottom: 10.3px;
+}
+
+.main-content:has([id^="main_frmAddNewEmployer_"]) .radio-list.radio-list-below {
+  padding-top: 24.3px;
+}
+
+.main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group:has(.radio-list-below) {
+  margin-bottom: 13.7px;
+}
+
+.main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group.phone-row {
+  margin-bottom: 20.2px;
+  margin-top: 23.5px;
+}
+
+.main-content:has([id^="main_frmAddNewEmployer_"]) .phone-row .checkbox-row {
+  padding-top: 8px;
+}
+
+.main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group:has(.help-text) {
+  margin-bottom: 12.3px;
+}
+
+.main-content:has([id^="main_frmAddNewEmployer_"]) .row.form-group.btn-row-wizard {
+  margin-bottom: 0;
+  margin-top: 27.1px;
 }

@@ -26,12 +26,6 @@ const THEME_IMAGES: Record<string, string> = {
   "EDD_Logo_Color.png": "edd.svg",
 };
 
-const MENU_PAGES: Record<string, string> = {
-  "UpdateClaimantPersonalProfileInformation.aspx": "/sdio/profile",
-  "ClaimantClaimHistory.aspx": "/sdio/history",
-  "ClaimantFormHistory.aspx": "/sdio/history",
-};
-
 export function diaeAssets(): Hono<SiteEnv> {
   const app = new Hono<SiteEnv>();
   const cache = new Map<string, Uint8Array | null>();
@@ -75,11 +69,6 @@ export function diaeAssets(): Hono<SiteEnv> {
     session.endedReason = automatic ? "timeout" : "logout";
     return c.redirect("/myedd/s/login", 302);
   });
-
-  // The main menu of the claim form pages uses SDI Online's own addresses. Until
-  // those pages are rebuilt on the WebForms shell, each address leads to the gym's
-  // older page of the same purpose.
-  for (const [aspx, old] of Object.entries(MENU_PAGES)) app.get(`/Pages/ExternalUser/${aspx}`, (c) => c.redirect(old, 302));
 
   return app;
 }

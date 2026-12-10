@@ -510,4 +510,440 @@ describe("SDI Online pages around the claim form", () => {
     expect(b.text("main")).toContain("Your request was submitted.");
     expect(claim.requests.map((r) => r.type)).toEqual(["Change Claim Start Date"]);
   });
+
+  /* ---- SDI Online Profile and its edit pages (tutorial pictures, pages 41 to 52) ---- */
+
+  const PROFILE = `${EXTERNAL}UpdateClaimantPersonalProfileInformation.aspx`;
+  const HOURS_RULE = "You can only make changes Monday-Saturday, 6 a.m. to 6 p.m. and Sunday, 6 a.m. to 5:30 p.m.";
+  /** The edit pages: the button on the Profile page, the file it opens, the page title, the old gym address. */
+  const EDIT_PAGES = [
+    ["cmdChangeMailingAddress", "Change Mailing Address", "UpdateClaimantMailingAddress.aspx", "Mailing Address", "/sdio/profile/mailing"],
+    ["cmdChangeHomeAddress", "Change Home Address", "UpdateClaimantHomeAddress.aspx", "Home Address", "/sdio/profile/home"],
+    ["cmdChangePhoneNumbers", "Change Phone Numbers", "UpdateClaimantPhoneNumber.aspx", "Phone", "/sdio/profile/phones"],
+    ["cmdChangeCommunicationMethod", "Change Communication Method", "UpdateClaimantCommunicationMethod.aspx", "Communication Method", "/sdio/profile/communication"],
+    ["cmdChangeLanguages", "Change Languages", "UpdateClaimantLanguage.aspx", "Language", "/sdio/profile/languages"],
+    ["cmdChangePaymentOption", "Change Payment Option", "UpdateClaimantPaymentOption.aspx", "Benefit Payment Option", "/sdio/profile/payment"],
+  ] as const;
+  const profileOf = (t: Trial) => accountOf(t, MAYA).sdio!;
+  const names = (b: Trial["browser"], selector: string) => b.doc.querySelectorAll(selector).map((e) => e.getAttribute("name"));
+  /** The label of each question, without the line of help some carry under it. */
+  const labels = (b: Trial["browser"]) => b.doc.querySelectorAll(".form-label").map((l) => (l.querySelector("label, .label-text")?.text ?? "").replace(/\s+/g, " ").trim());
+
+  it("serves SDI Online Profile at its live address: six boxes in two rows of three, with a button to each edit page", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    await b.goto("/sdio/profile");
+    expect(b.path).toBe(PROFILE);
+    expect(new URL(b.url).search).toBe("?__NodeID=219");
+    expect(b.h1()).toBe("SDI Online Profile");
+    expect(b.html).toContain('<form method="post" action="./UpdateClaimantPersonalProfileInformation.aspx?__NodeID=219" id="form"');
+    expect(b.html).toContain('name="__VIEWSTATE"');
+
+    const rows = b.doc.querySelectorAll("#main_pnlProfile > .row");
+    expect(rows.map((r) => r.querySelectorAll(".profile-card").map((k) => k.getAttribute("id")))).toEqual([
+      ["main_pnlPersonalInformation", "main_pnlAddress", "main_pnlPhone"],
+      ["main_pnlEmail", "main_pnlCommunicationPreferences", "main_pnlBenefitPaymentOption"],
+    ]);
+    // Each box is a third of the row from the medium width up, and a full row below it.
+    expect(new Set(rows.flatMap((r) => r.childNodes.map((k) => (k as unknown as { getAttribute(n: string): string }).getAttribute("class"))))).toEqual(
+      new Set(["col-xxs-12 col-xs-12 col-sm-12 col-md-4 col-lg-4"]),
+    );
+    expect(b.all("#main_pnlProfile h2")).toEqual(["Personal Information", "Address", "Phone", "Email", "Communication Preferences", "Benefit Payment Option"]);
+    // A bold name with its value under it, in the order of the pictures.
+    expect(b.all("#main_pnlProfile .profile-field > .label-text")).toEqual([
+      "Full Legal Name",
+      "EDD Customer Account Number",
+      "Mailing Address",
+      "Home Address",
+      "Home Phone Number",
+      "Cell Phone Number",
+      "Email",
+      "Communication Method",
+      "Spoken or Signed Language",
+      "Written Language",
+      "Your Payment Option",
+    ]);
+    const profile = profileOf(t);
+    expect(b.text("#main_pnlPersonalInformation p")).toBe("If you need to update your name, contact State Disability Insurance.");
+    expect(b.text("#main_lblFullLegalNameValue")).toBe("Maya L Reyes");
+    expect(b.text("#main_lblCustomerAccountNumberValue")).toBe(profile.eddcan);
+    expect(b.doc.querySelector("#main_lblMailingAddressValue")?.innerHTML).toBe("1420 Larkspur Ave<br>Apt 3<br>Oakland, CA 94610-2204<br>United States");
+    expect(b.text("#main_lblEmailValue")).toBe(MAYA.email);
+    expect(b.text("#main_lblCommunicationMethodValue")).toBe(profile.notification);
+    // The buttons are plain submit buttons, each under what it changes. The Email box has none.
+    expect(b.doc.querySelectorAll('#main_pnlProfile input[type="submit"]').map((i) => [i.getAttribute("id"), i.getAttribute("name"), i.getAttribute("value")])).toEqual(
+      EDIT_PAGES.map(([id, text]) => [`main_${id}`, `ctl00$main$${id}`, text]),
+    );
+    expect(b.doc.querySelectorAll("#main_pnlEmail input")).toHaveLength(0);
+
+    for (const [id, , file, title, old] of EDIT_PAGES) {
+      await b.goto(PROFILE);
+      await b.click(`#main_${id}`);
+      expect(b.path).toBe(EXTERNAL + file);
+      expect(b.h1()).toBe(title);
+      expect(b.html).toContain(`<form method="post" action="./${file}" id="form"`);
+      expect(b.text(".required-note")).toBe("*Indicates Required Field");
+      expect(b.doc.querySelectorAll('.profile-buttons input[type="submit"]').map((i) => [i.getAttribute("name"), i.getAttribute("value")])).toEqual([
+        ["ctl00$main$cmdCancel", "Cancel"],
+        ["ctl00$main$cmdSave", "Save"],
+      ]);
+      await b.submit({}, { action: "cancel" });
+      expect(b.path).toBe(PROFILE);
+      // The gym's old address of the page passes through.
+      await b.goto(old);
+      expect(b.path).toBe(EXTERNAL + file);
+    }
+    expect(t.ep.events.filter((e) => e.kind === "profile.updated")).toHaveLength(0);
+  });
+
+  it("changes an address on its own page: US and International fields, and the ZIP code in two boxes", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    await b.goto(`${EXTERNAL}UpdateClaimantMailingAddress.aspx`);
+    const field = (part: string, kind: string) => `ctl00$main$frmUpdateClaimantMailingAddress$prt${part}$ctl00$${kind}Value`;
+    // "Address Type" names the address. The US / International choice stands under it without a label of its own.
+    expect(labels(b)).toEqual(["Address Type", "", "*Address 1", "Address 2", "*City", "*State", "*ZIP Code"]);
+    expect(b.text("#main_frmUpdateClaimantMailingAddress_lblAddressNameValue")).toBe("Mailing Address");
+    expect(b.all(".radio-item label")).toEqual(["US", "International"]);
+    expect(names(b, "#main_pnlMailingAddress .row input, #main_pnlMailingAddress .row select")).toEqual([
+      field("AddressType", "rbl"),
+      field("AddressType", "rbl"),
+      field("Line1", "txt"),
+      field("Line2", "txt"),
+      field("City", "txt"),
+      field("State", "ddl"),
+      field("Zip", "txt"),
+      field("Zip4", "txt"),
+    ]);
+    expect(b.doc.querySelector("#main_frmUpdateClaimantMailingAddress_prtZip_ctl00_txtValue")?.getAttribute("value")).toBe("94610");
+    expect(b.doc.querySelector("#main_frmUpdateClaimantMailingAddress_prtZip4_ctl00_txtValue")?.getAttribute("value")).toBe("2204");
+    expect(b.doc.querySelector("#main_frmUpdateClaimantMailingAddress_prtState_ctl00_ddlValue option[selected]")?.text).toBe("CA");
+
+    // Errors come up in the panel under the title, and nothing is saved.
+    await b.submit({ line1: "", city: "Oakland 5", zip: "9460", zip4: "" }, { action: "save" });
+    expect(b.path).toBe(`${EXTERNAL}UpdateClaimantMailingAddress.aspx`);
+    expect(b.invalid).toBe(true);
+    expect(b.errors()).toEqual(["Address 1 is required.", "City can only contain letters.", "ZIP Code must be 5 digits, or 9 digits for ZIP+4."]);
+    expect(b.doc.querySelector("#main_frmUpdateClaimantMailingAddress_prtCity_ctl00_txtValue")?.getAttribute("value")).toBe("Oakland 5");
+    expect(profileOf(t).mailingAddress.line1).toBe("1420 Larkspur Ave");
+
+    // International posts the page back: State and ZIP Code give way to State/Province, Postal Code and Country.
+    await b.submit({ addressType: "International", line1: "Apartado Postal 123", line2: "", city: "Guadalajara" }, { action: "save" });
+    expect(labels(b)).toEqual(["Address Type", "", "*Address 1", "Address 2", "*City", "*State/Province", "*Postal Code", "*Country"]);
+    expect(b.doc.querySelector("#main_pnlMailingAddress")?.getAttribute("class")).toBe("profile-edit profile-address profile-address-international");
+    expect(names(b, "#main_pnlMailingAddress .row input, #main_pnlMailingAddress .row select").slice(5)).toEqual([field("Province", "txt"), field("PostalCode", "txt"), field("Country", "ddl")]);
+    expect(b.errors()).toEqual(["State/Province is required.", "Postal Code is required.", "Country is required."]);
+    expect(b.doc.querySelector(`select[name="${field("Country", "ddl")}"] option`)?.text).toBe("Select");
+    expect(profileOf(t).mailingAddress.line1).toBe("1420 Larkspur Ave");
+
+    await b.submit({ province: "Jalisco", postalCode: "44100", country: "Mexico" }, { action: "save" });
+    expect(b.path).toBe(PROFILE);
+    expect(b.text("main")).toContain("Your profile was updated.");
+    expect(profileOf(t).mailingAddress).toEqual({ country: "Mexico", line1: "Apartado Postal 123", line2: undefined, city: "Guadalajara", state: "Jalisco", zip: "44100" });
+    // An international city line has no comma, and the home address is left alone.
+    expect(b.doc.querySelector("#main_lblMailingAddressValue")?.innerHTML).toBe("Apartado Postal 123<br>Guadalajara Jalisco 44100<br>Mexico");
+    expect(b.doc.querySelector("#main_lblHomeAddressValue")?.innerHTML).toBe("1420 Larkspur Ave<br>Apt 3<br>Oakland, CA 94610-2204<br>United States");
+    expect(t.ep.events.filter((e) => e.kind === "profile.updated").map((e) => (e.data as { what: string }).what)).toEqual(["mailing"]);
+
+    // The page opens on what is held: International now, and back to US by the other button.
+    await b.click("#main_cmdChangeMailingAddress");
+    expect(b.doc.querySelector('input[value="International"]')?.hasAttribute("checked")).toBe(true);
+    await b.submit({ addressType: "US", line1: "2718 Foothill Blvd", city: "Oakland", state: "CA", zip: "94601", zip4: "" }, { action: "save" });
+    expect(b.path).toBe(PROFILE);
+    expect(profileOf(t).mailingAddress).toMatchObject({ country: "United States", line1: "2718 Foothill Blvd", city: "Oakland", state: "CA" });
+  });
+
+  it("changes the phone numbers on the Phone page: a primary number, and a tick box for an international one", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    await b.goto(`${EXTERNAL}UpdateClaimantPhoneNumber.aspx`);
+    const field = (part: string, kind: string) => `ctl00$main$frmUpdateClaimantPhoneNumber$prt${part}$ctl00$${kind}Value`;
+    expect(b.h1()).toBe("Phone");
+    expect(labels(b)).toEqual(["*Primary Phone Number", "Home Phone Number", "Cell Phone Number"]);
+    expect(b.all(".radio-item label")).toEqual(["Home Phone Number", "Cell Phone Number"]);
+    expect(b.all(".checkbox-row label")).toEqual(["Check here if the phone number is international", "Check here if the phone number is international"]);
+    expect(names(b, "#main_pnlPhone .row input")).toEqual([
+      field("PrimaryPhone", "rbl"),
+      field("PrimaryPhone", "rbl"),
+      field("HomePhone", "txt"),
+      field("HomePhoneInternational", "chk"),
+      field("CellPhone", "txt"),
+      field("CellPhoneInternational", "chk"),
+    ]);
+
+    // The number named as primary has to be there, and a US number has ten digits.
+    await b.submit({ primaryPhone: "Home", homePhone: "", cellPhone: "51055501" }, { action: "save" });
+    expect(b.invalid).toBe(true);
+    expect(b.errors()).toHaveLength(2);
+    expect(b.errors()[0]).toBe("Home Phone Number is required.");
+    expect(b.errors()[1]).toMatch(/^Cell Phone Number /);
+    expect(t.ep.events.filter((e) => e.kind === "profile.updated")).toHaveLength(0);
+
+    await b.submit({ primaryPhone: "Cell", homePhone: "442071234567", homePhoneInternational: true, cellPhone: "5105550199" }, { action: "save" });
+    expect(b.path).toBe(PROFILE);
+    // The primary number is kept first.
+    expect(profileOf(t).phones).toEqual([
+      { number: "5105550199", cell: true, international: false },
+      { number: "442071234567", cell: false, international: true },
+    ]);
+    expect(b.text("#main_lblCellPhoneNumberValue")).toBe("510-555-0199");
+    expect(b.text("#main_lblHomePhoneNumberValue")).toBe("442071234567");
+    await b.click("#main_cmdChangePhoneNumbers");
+    expect(b.doc.querySelector('input[value="Cell"]')?.hasAttribute("checked")).toBe(true);
+    expect(b.doc.querySelector(`input[name="${field("HomePhoneInternational", "chk")}"]`)?.hasAttribute("checked")).toBe(true);
+    expect(b.doc.querySelector(`input[name="${field("CellPhoneInternational", "chk")}"]`)?.hasAttribute("checked")).toBe(false);
+  });
+
+  it("changes the communication method and the languages, with a written-in language under Other", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    await b.goto(`${EXTERNAL}UpdateClaimantCommunicationMethod.aspx`);
+    // One question over the whole width: the label, a line of help, the two choices under each other.
+    expect(labels(b)).toEqual(["*How would you like to receive notifications about your claim?"]);
+    expect(b.all(".form-label .help-text")).toEqual(['We may need to send some documents by mail. "Electronic" communication may include both your personal email or the SDI Online Inbox.']);
+    expect(b.doc.querySelector(".form-label")?.getAttribute("class")).toContain("col-md-12");
+    expect(b.all(".radio-item label")).toEqual(["Electronic", "Paper Mail"]);
+    expect(b.doc.querySelector(".radio-list")?.getAttribute("class")).toBe("radio-list");
+    expect(names(b, "#main_pnlCommunicationMethod input")[0]).toBe("ctl00$main$frmUpdateClaimantCommunicationMethod$prtNotification$ctl00$rblValue");
+    await b.submit({ notification: "Paper Mail" }, { action: "save" });
+    expect(b.path).toBe(PROFILE);
+    expect(profileOf(t).notification).toBe("Paper Mail");
+    expect(b.text("#main_lblCommunicationMethodValue")).toBe("Paper Mail");
+
+    await b.click("#main_cmdChangeLanguages");
+    expect(b.h1()).toBe("Language");
+    expect(labels(b)).toEqual(["*Preferred Spoken or Signed Language", "Preferred Written Language"]);
+    expect(names(b, "#main_pnlLanguage select")).toEqual([
+      "ctl00$main$frmUpdateClaimantLanguage$prtSpoken$ctl00$ddlValue",
+      "ctl00$main$frmUpdateClaimantLanguage$prtWritten$ctl00$ddlValue",
+    ]);
+    // Only the written language list starts with "Select": it is not required.
+    const options = (part: string) => b.doc.querySelectorAll(`#main_frmUpdateClaimantLanguage_prt${part}_ctl00_ddlValue option`).map((o) => o.text.trim());
+    expect(options("Spoken")[0]).toBe("English");
+    expect(options("Written")).toEqual(["Select", ...options("Spoken")]);
+    expect(options("Spoken").at(-1)).toBe("Other");
+
+    // "Other" posts the page back and brings up a box to write the language in.
+    await b.submit({ spoken: "Other", spokenOther: "", written: "Spanish" }, { action: "save" });
+    expect(b.invalid).toBe(true);
+    expect(labels(b)).toEqual(["*Preferred Spoken or Signed Language", "*Other Spoken or Signed Language", "Preferred Written Language"]);
+    expect(b.errors()).toEqual(["Other Spoken or Signed Language is required."]);
+    expect(profileOf(t).spokenLanguage).toBe("English");
+    await b.submit({ spokenOther: "Mandarin" }, { action: "save" });
+    expect(b.path).toBe(PROFILE);
+    expect(profileOf(t)).toMatchObject({ spokenLanguage: "Mandarin", writtenLanguage: "Spanish" });
+    expect(b.text("#main_lblSpokenLanguageValue")).toBe("Mandarin");
+    expect(b.text("#main_lblWrittenLanguageValue")).toBe("Spanish");
+    // A written-in language opens again as Other with the box filled in.
+    await b.click("#main_cmdChangeLanguages");
+    expect(b.doc.querySelector("#main_frmUpdateClaimantLanguage_prtSpoken_ctl00_ddlValue option[selected]")?.text).toBe("Other");
+    expect(b.doc.querySelector("#main_frmUpdateClaimantLanguage_prtSpokenOther_ctl00_txtValue")?.getAttribute("value")).toBe("Mandarin");
+    expect(t.ep.events.filter((e) => e.kind === "profile.updated").map((e) => (e.data as { what: string }).what)).toEqual(["communication", "languages"]);
+  });
+
+  it("changes the payment option on its own page, asking for the bank account or the debit card tick box under the choices", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    profileOf(t).paymentOption = undefined;
+    await b.goto(`${EXTERNAL}UpdateClaimantPaymentOption.aspx`);
+    expect(b.h1()).toBe("Benefit Payment Option");
+    expect(b.text("#main_lblYourPaymentOption")).toBe("Your Payment Option");
+    expect(b.all("#main_pnlBenefitPaymentOption > p")[2]).toBe(
+      "The payment method you select will be used for all future benefit payments. If you recently applied, your payment method will not change until after your first payment.",
+    );
+    expect(labels(b)).toEqual(["*Select your payment option."]);
+    // Each choice is a bold name with a line about how fast it pays.
+    expect(b.doc.querySelector(".radio-list")?.getAttribute("class")).toBe("radio-list radio-list-described");
+    expect(b.doc.querySelectorAll(".radio-item label").map((l) => l.innerHTML)).toEqual([
+      "<strong>Direct Deposit</strong><br>Payments within 3 days",
+      "<strong>Debit Card</strong><br>First payment within 7-10 days, future payments within 2 days",
+      "<strong>Mailed Checks</strong><br>Payments within 7-10 days",
+    ]);
+    expect(b.doc.querySelectorAll(".radio-item input").map((i) => [i.getAttribute("name"), i.getAttribute("value")])).toEqual(
+      ["direct_deposit", "debit_card", "check"].map((v) => ["ctl00$main$frmUpdateClaimantPaymentOption$prtPaymentOption$ctl00$rblValue", v]),
+    );
+    await b.submit({}, { action: "save" });
+    expect(b.errors()).toEqual(["Payment option is required."]);
+
+    // Debit Card brings up the tick box about the fees.
+    await b.submit({ paymentOption: "debit_card" }, { action: "save" });
+    expect(b.errors()).toEqual(["You must review the Debit Card Fees and Disclosures."]);
+    expect(b.text(".checkbox-row label")).toBe("I have reviewed the Debit Card Fees and Disclosures.");
+    expect(profileOf(t).paymentOption).toBeUndefined();
+
+    // Direct Deposit brings up the bank fields instead.
+    await b.submit({ paymentOption: "direct_deposit", routingNumber: "12345", accountNumber: "123", confirmAccountNumber: "124" }, { action: "save" });
+    expect(labels(b).slice(1)).toEqual(["*Routing Number", "*Account Number", "*Confirm Account Number", "*Account Type"]);
+    expect(b.all(".form-label .help-text")).toEqual(["Routing number must be 9 digits.", "Account number must be 5-17 digits."]);
+    expect(b.errors()).toEqual(["Routing number must be 9 digits.", "Account number must be 5-17 digits.", "Account numbers do not match.", "Account Type is required."]);
+    expect(b.has(".checkbox-row")).toBe(false);
+    expect(profileOf(t).paymentOption).toBeUndefined();
+
+    await b.submit({ paymentOption: "debit_card", debitDisclosure: true }, { action: "save" });
+    expect(b.path).toBe(PROFILE);
+    expect(profileOf(t).paymentOption).toBe("debit_card");
+    expect(b.text("#main_lblPaymentOptionValue")).toBe("Debit Card");
+    await b.click("#main_cmdChangePaymentOption");
+    await b.submit({ paymentOption: "check" }, { action: "save" });
+    expect(b.text("#main_lblPaymentOptionValue")).toBe("Mailed Checks");
+    expect(t.ep.events.filter((e) => e.kind === "profile.updated").map((e) => (e.data as { what: string }).what)).toEqual(["payment", "payment"]);
+  });
+
+  it("saves no profile change outside the hours EDD gives, on any of the edit pages", async () => {
+    const t = await startTrial("di-pregnancy-standard", { now: "2026-10-18T19:00:00-07:00" }); // Sunday evening
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    const before = structuredClone(profileOf(t));
+    // The Profile page itself opens as always, without the notice.
+    await b.goto(PROFILE);
+    expect(b.text("main")).not.toContain(HOURS_RULE);
+    for (const [, , file] of EDIT_PAGES) {
+      await b.goto(EXTERNAL + file);
+      expect(b.text("main")).toContain(HOURS_RULE);
+      expect(b.errors()).toEqual([]);
+      await b.submit({}, { action: "save" });
+      expect(b.path).toBe(EXTERNAL + file);
+      expect(b.invalid).toBe(true);
+      expect(b.errors()).toEqual([HOURS_RULE]);
+    }
+    expect(profileOf(t)).toEqual(before);
+    expect(t.ep.events.filter((e) => e.kind === "profile.updated")).toHaveLength(0);
+    // Cancel still works.
+    await b.submit({}, { action: "cancel" });
+    expect(b.path).toBe(PROFILE);
+  });
+
+  /* ---- History, Form History, View Application, the notice text, Utilities and Help (no pictures) ---- */
+
+  it("lists submitted forms on History in a grid, and opens a claim or its application from a row", async () => {
+    const t = await startTrial("pfl-new-mother-transition");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    const claim = claimsOf(t, MAYA).find((k) => k.program === "DI")!;
+    await b.goto("/sdio/history");
+    expect(b.path).toBe(`${EXTERNAL}ClaimantClaimHistory.aspx`);
+    expect(new URL(b.url).search).toBe("?__NodeID=209");
+    expect(b.h1()).toBe("History");
+    expect(b.html).toContain('<form method="post" action="./ClaimantClaimHistory.aspx?__NodeID=209" id="form"');
+    expect(b.all("#main_gvHistory th")).toEqual(["Form Name", "Claim ID", "Date Submitted", "Receipt Number"]);
+    const row = b.doc.querySelectorAll("#main_gvHistory tr").slice(1).findIndex((tr) => tr.text.includes(claim.receiptNumber));
+    expect(row).toBeGreaterThanOrEqual(0);
+    const cells = b.doc.querySelectorAll("#main_gvHistory tr")[row + 1]!.querySelectorAll("td");
+    expect(cells.map((td) => td.text.trim())).toEqual(["DE 2501, Claim for Disability Insurance (DI) Benefits", claim.id, us(claim.submittedOn).replaceAll("/", "-"), claim.receiptNumber]);
+    expect(cells.slice(0, 2).map((td) => td.querySelector("a")?.getAttribute("href"))).toEqual([
+      `javascript:__doPostBack('ctl00$main$gvHistory','View$${row}')`,
+      `javascript:__doPostBack('ctl00$main$gvHistory','Select$${row}')`,
+    ]);
+
+    // The claim number opens Claim Summary.
+    await b.submit({}, { action: `select:${row}` });
+    expect(b.path).toBe(`${EXTERNAL}ClaimantClaimSummary.aspx`);
+    expect(b.doc.querySelector("#main_lblClaimIDValue")?.text.trim()).toBe(claim.id);
+
+    // "view form history" on Claim Summary lists the forms of this one claim. Back returns there.
+    await b.click("#main_lnkFormHistory");
+    expect(b.path).toBe(`${EXTERNAL}ClaimantFormHistory.aspx`);
+    expect(b.h1()).toBe("Form History");
+    expect(b.doc.querySelector("#main_lblClaimInfoClaimIDValue")?.text.trim()).toBe(claim.id);
+    expect(b.all("#main_gvFormHistory th")).toEqual(["Form Name", "Date Submitted", "Receipt Number"]);
+    expect(b.doc.querySelectorAll("#main_gvFormHistory tr").slice(1).every((tr) => !tr.text.includes("PFL-"))).toBe(true);
+
+    // The form name opens what was sent in. Back returns to the list it was opened from.
+    await b.submit({}, { action: "view:0" });
+    expect(b.path).toBe(`${EXTERNAL}ClaimantViewApplication.aspx`);
+    expect(b.h1()).toBe("View Application");
+    expect(b.text("#main_pnlApplication h2")).toBe("DE 2501, Claim for Disability Insurance (DI) Benefits");
+    expect(b.doc.querySelector("#main_lblApplicationClaimIDValue")?.text.trim()).toBe(claim.id);
+    expect(b.doc.querySelector("#main_lblApplicationReceiptNumberValue")?.text.trim()).toBe(claim.receiptNumber);
+    expect(b.text("main")).toContain("XXX-XX-0142");
+    expect(b.text("main")).not.toContain(MAYA.identity.ssn);
+    await b.submit({}, { action: "back" });
+    expect(b.path).toBe(`${EXTERNAL}ClaimantFormHistory.aspx`);
+    await b.submit({}, { action: "back" });
+    expect(b.path).toBe(`${EXTERNAL}ClaimantClaimSummary.aspx`);
+
+    await b.goto("/sdio/history");
+    await b.submit({}, { action: `view:${row}` });
+    expect(b.path).toBe(`${EXTERNAL}ClaimantViewApplication.aspx`);
+    await b.submit({}, { action: "back" });
+    expect(b.path).toBe(`${EXTERNAL}ClaimantClaimHistory.aspx`);
+
+    // The gym's old address of View Application passes through, and Back returns to the claim.
+    await b.goto(`/sdio/claim/${claim.id}/application`);
+    expect(b.path).toBe(`${EXTERNAL}ClaimantViewApplication.aspx`);
+    await b.submit({}, { action: "back" });
+    expect(b.path).toBe(`${EXTERNAL}ClaimantClaimSummary.aspx`);
+
+    // With no claim chosen, the two pages go to History.
+    await b.goto("/myedd/s/logout");
+    await loginAs(t, MAYA);
+    for (const file of ["ClaimantFormHistory.aspx", "ClaimantViewApplication.aspx"]) {
+      await b.goto(EXTERNAL + file);
+      expect(b.path).toBe(`${EXTERNAL}ClaimantClaimHistory.aspx`);
+    }
+  });
+
+  it("shows an empty History, and Utilities and Help in the master page", async () => {
+    const t = await startTrial("di-pregnancy-standard");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    await b.goto(`${EXTERNAL}ClaimantClaimHistory.aspx?__NodeID=209`);
+    expect(b.all("#main_gvHistory td")).toEqual(["No Results Found"]);
+    for (const [old, file, title] of [
+      ["/sdio/utilities", "Utilities.aspx", "Utilities"],
+      ["/sdio/help", "Help.aspx", "Help"],
+    ] as const) {
+      await b.goto(old);
+      expect(b.path).toBe(EXTERNAL + file);
+      expect(b.h1()).toBe(title);
+      expect(b.html).toContain(`<form method="post" action="./${file}" id="form"`);
+      expect(b.has(`#main_lbl${title}`)).toBe(true);
+      // The links of the top bar post this page back like any other.
+      await b.click("#cmdHome");
+      expect(b.path).toBe(`${EXTERNAL}ClaimantHome.aspx`);
+    }
+    // Both open before an SDI Online profile exists: the registration pages link to them too.
+    accountOf(t, MAYA).sdio = undefined;
+    for (const title of ["Utilities", "Help"]) {
+      await b.goto(`${EXTERNAL}${title}.aspx`);
+      expect(b.path).toBe(`${EXTERNAL}${title}.aspx`);
+      expect(b.h1()).toBe(title);
+    }
+  });
+
+  it("opens the text of a notice from its Inbox message, and returns to the message", async () => {
+    const t = await startTrial("di-duplicate-claim");
+    const b = t.browser;
+    await loginAs(t, MAYA);
+    // A decision on the claim puts a notice in the Inbox.
+    const { backofficeAction } = await import("../src/domain/backoffice.ts");
+    const claimId = t.ep.state.claims[0]!.id;
+    backofficeAction(t.ep, "certify", { claimId });
+    backofficeAction(t.ep, "adjudicate", { claimId });
+    const m = t.ep.state.inbox.find((x) => x.formNumber && !x.action)!;
+    await b.goto("/sdio/inbox");
+    const subjects = b.doc.querySelectorAll("#main_gvInbox a").filter((a) => (a.getAttribute("href") ?? "").includes("Select$"));
+    await b.submit({}, { action: `select:${subjects.findIndex((a) => a.text.trim() === m.subject)}` });
+    await b.click("#main_lnkLinkToForm");
+    expect(b.path).toBe(`${EXTERNAL}ExternalUserActionRequiredForm.aspx`);
+    expect(b.h1()).toBe(m.subject);
+    expect(b.html).toContain('<form method="post" action="./ExternalUserActionRequiredForm.aspx" id="form"');
+    expect(b.doc.querySelector("#main_pnlNotice")?.getAttribute("data-form")).toBe(m.formNumber);
+    expect(b.text("#main_lblNoticeText")).toContain(m.body.split("\n")[0]!.trim());
+    await b.submit({}, { action: "back" });
+    expect(b.path).toBe(`${EXTERNAL}ExternalUserActionRequiredItem.aspx`);
+    // The gym's old address passes through.
+    await b.goto(`/sdio/inbox/${m.id}/form`);
+    expect(b.path).toBe(`${EXTERNAL}ExternalUserActionRequiredForm.aspx`);
+    // With no message open, the page goes to the Inbox.
+    await b.goto("/myedd/s/logout");
+    await loginAs(t, MAYA);
+    await b.goto(`${EXTERNAL}ExternalUserActionRequiredForm.aspx`);
+    expect(b.path).toBe(`${EXTERNAL}ExternalUserActionRequired.aspx`);
+  });
 });

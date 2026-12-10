@@ -132,6 +132,8 @@ export interface MasterProps {
   userName?: string;
   /** Pages before the profile exists show the public menu. */
   publicMenu?: boolean;
+  /** The first top bar link reads "SDI Online Home" though no profile is logged in, as on the identity result pages of registration. */
+  sdiHome?: boolean;
   /** Messages for the "Error(s)" panel. */
   errors?: readonly string[];
   /** A notice above the page body (draft saved, application cancelled). */
@@ -180,7 +182,7 @@ export const MasterPage: FC<MasterProps> = async (p) => {
   const body = String(await (<>{p.children}</>).toString());
   const errors = p.errors ?? [];
   const help = `https://sdio.edd.ca.gov/DIAE/Pages/Public/Help/EDD.DIA.UserInterfaceHelp.htm#en-US/${p.path.replace(/^Pages\//, "").replace(/\.aspx$/, "")}/${file.replace(/\.aspx$/, "")}.htm`;
-  const first = p.userName
+  const first = p.userName || p.sdiHome
     ? `<a id="cmdHome" href="${DIAE}/${MENU[0]![1]}">\n<span class="ca-gov-icon-home" aria-hidden="true"></span> SDI Online Home\n</a>`
     : external("https://edd.ca.gov", `<span class="ca-gov-icon-home" aria-hidden="true"></span> EDD Home`);
   const publicItem = (label: string, url: string) =>
@@ -1057,6 +1059,36 @@ export const TextWithButtonQ: FC<FieldProps & { maxlength?: number; button: { id
       <div class="btn-group-left m-t-16">
         <Button id={p.button.id} text={p.button.text} />
       </div>
+    </Question>
+  );
+};
+
+/**
+ * A file to upload: a box that names the chosen file with a Browse button
+ * joined to its right. The page's form must be `multipart`. The file input
+ * sits out of sight; the Browse label opens it.
+ */
+export const FileQ: FC<{ name: string; label: Child; required?: boolean; errors: Errors }> = (p) => {
+  const form = useContext(FormName);
+  const name = controlName(form, p.name, "ful");
+  const id = clientId(name);
+  return (
+    <Question {...p} for={id}>
+      <span class="file-upload">
+        <input type="text" id={`${id}_txtFileName`} class="form-control file-upload-name" value="" placeholder="No file chosen" readonly tabindex={-1} aria-hidden="true" />
+        <label for={id} class="file-upload-browse">
+          Browse
+        </label>
+        <input
+          type="file"
+          name={name}
+          id={id}
+          class="file-upload-input"
+          aria-required={p.required ? "true" : undefined}
+          aria-invalid={p.errors[p.name] ? "true" : undefined}
+          onchange={`javascript:document.getElementById('${id}_txtFileName').value = this.files.length ? this.files[0].name : '';`}
+        />
+      </span>
     </Question>
   );
 };

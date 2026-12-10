@@ -200,9 +200,9 @@ export function viewState(ep: EpisodeRuntime): string {
 /** A page drawn in the SDI Online master page, for screens outside a wizard page. */
 export const Screen = (
   c: Ctx,
-  p: { title: string; path: string; query?: string; menu?: MainMenu; errors?: readonly string[]; children?: Child },
+  p: { title: string; path: string; query?: string; menu?: MainMenu; errors?: readonly string[]; multipart?: boolean; children?: Child },
 ) => (
-  <MasterPage title={p.title} path={p.path} query={p.query} menu={p.menu} userName={userName(c)} errors={p.errors} viewState={viewState(c.get("ep"))} timeout={idleLimits(c)} notice={takeFlash(c)}>
+  <MasterPage title={p.title} path={p.path} query={p.query} menu={p.menu} userName={userName(c)} errors={p.errors} viewState={viewState(c.get("ep"))} timeout={idleLimits(c)} notice={takeFlash(c)} multipart={p.multipart}>
     {p.children}
   </MasterPage>
 );

@@ -326,7 +326,7 @@ export function claimantSite(openDraft: (c: Ctx, draft: Draft, key?: string) => 
           return openDraft(c, draft, first);
         }
         case "cmdAddBondingDocument":
-          return c.redirect("/sdio/bonding-document", 302);
+          return c.redirect(at("PFLForm/PFLSelectClaimToAttachDocument.aspx"), 302);
         case "cmdApplyPFLCare":
         case "cmdAddCareDocument":
         case "cmdApplyPFLMilitaryAssist":
@@ -677,7 +677,7 @@ export function claimantSite(openDraft: (c: Ctx, draft: Draft, key?: string) => 
           session.data[S_FORMS] = m.claimId;
           return c.redirect(`${CLAIMANT.apply}?__NodeID=242`, 302);
         }
-        // A notice: its text page is one of the older gym pages.
+        // A notice: its text page is served by the Profile site (a made-up address).
         return c.redirect(`/sdio/inbox/${m.id}/form`, 302);
       }
       return undefined;
@@ -933,7 +933,7 @@ export function claimantSite(openDraft: (c: Ctx, draft: Draft, key?: string) => 
           c.get("session").data[S_FORMS] = claim.id;
           return c.redirect(`${CLAIMANT.apply}?__NodeID=242`, 302);
         case "lnkUploadForms":
-          return c.redirect("/sdio/bonding-document", 302);
+          return c.redirect(at("PFLForm/PFLSelectClaimToAttachDocument.aspx"), 302);
         case "lnkFormHistory":
         case "lnkHealthProfessional":
           // Where the health professional's name leads is not known. It goes to form history too.

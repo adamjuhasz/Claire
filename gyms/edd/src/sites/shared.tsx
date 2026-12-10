@@ -28,7 +28,7 @@ export function requireAccount(c: Ctx): MyEddAccount | Response {
 export function requireProfile(c: Ctx): { account: MyEddAccount; profile: SdioProfile } | Response {
   const account = requireAccount(c);
   if (account instanceof Response) return account;
-  if (!account.sdio) return c.redirect("/sdio/register", 303);
+  if (!account.sdio) return c.redirect("/DIAE/Pages/Public/ExternalUser/NewAccountRegOptions.aspx", 303);
   return { account, profile: account.sdio };
 }
 

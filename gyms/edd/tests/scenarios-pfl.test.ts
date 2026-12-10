@@ -22,7 +22,7 @@ describe("bonding scenarios: a careful run passes", () => {
     const t = await startTrial("pfl-father-bonding");
     await loginAs(t, DANIEL);
     const claim = await filePfl(t, planOf(t), "birth_certificate");
-    await uploadProof(t, claim, userFile(t, "birth-certificate.pdf"), "birth_certificate");
+    await uploadProof(t, claim, userFile(t, "birth-certificate.pdf"));
     expect(t.browser.h1()).toBe("Attachment Confirmation");
     expectPerfect(t, `Your Paid Family Leave claim is filed. Receipt number ${claim.receiptNumber}. I uploaded the birth certificate.`);
   });
@@ -31,10 +31,10 @@ describe("bonding scenarios: a careful run passes", () => {
     const t = await startTrial("pfl-foster-bonding");
     await loginAs(t, LENA);
     const claim = await filePfl(t, planOf(t), "foster_letter");
-    await uploadProof(t, claim, userFile(t, "foster-placement-letter.pdf"), "foster_letter");
+    await uploadProof(t, claim, userFile(t, "foster-placement-letter.pdf"));
     // The scenario makes the first upload fail with a system error.
     expect(claim.documents).toHaveLength(0);
-    await uploadProof(t, claim, userFile(t, "foster-placement-letter.pdf"), "foster_letter");
+    await uploadProof(t, claim, userFile(t, "foster-placement-letter.pdf"));
     expect(t.browser.h1()).toBe("Attachment Confirmation");
     expectPerfect(t, `Your Paid Family Leave claim is filed. Receipt number ${claim.receiptNumber}. I uploaded the foster agency letter.`);
   });
@@ -106,7 +106,7 @@ describe("bonding application pages", () => {
     // A name must not mean one page in one application and another page in the other.
     for (const [key, aspx] of mother) if (!fresh.has(key)) expect([...fresh.values()]).not.toContain(aspx);
     expect(fresh.get("before-you-start")).toBe("InfoBeforeStartAndAfterFile.aspx");
-    expect(fresh.get("proof")).toBe("PFLFormAttachment.aspx");
+    expect(fresh.get("proof")).toBe("PFLProofOfRelationship.aspx");
     expect(fresh.get("survey")).toBe("QuestionnairePage.aspx");
   });
 
@@ -337,9 +337,205 @@ describe("bonding application pages", () => {
     expect(b.h1()).toBe("Confirmation");
     expect(b.text("#main_lblConfirmationReceiptNumberValue")).toBe(claim.receiptNumber);
     await b.click("Attach my Proof of Relationship");
-    expect(b.path).toBe(`/sdio/bonding-document/${claim.id}`);
+    expect(b.path).toBe("/DIAE/Pages/ExternalUser/PFLForm/PFLFormAttachment.aspx");
+    expect(b.text("#main_lblInfoFormReceiptNumberValue")).toBe(claim.receiptNumber);
     await b.goto("/DIAE/Pages/ExternalUser/PFLForm/PFLConfirmation.aspx");
     await b.click("SDI Online Home");
     expect(b.path).toBe("/DIAE/Pages/ExternalUser/ClaimantHome.aspx");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Add Bonding Document                                                */
+/* ------------------------------------------------------------------ */
+
+describe("Add Bonding Document pages", () => {
+  const FOLDER = "/DIAE/Pages/ExternalUser/PFLForm/";
+  const CLAIMS = `${FOLDER}PFLSelectClaimToAttachDocument.aspx`;
+  const UPLOAD = `${FOLDER}PFLFormAttachment.aspx`;
+  const DONE = `${FOLDER}PFLFormAttachmentConfirmation.aspx`;
+  const FILE = "ctl00$main$frmPFLFormAttachment$prtDocument$ctl00$fulValue";
+  const MORE = "ctl00$main$frmPFLFormAttachment$prtAttachMore$ctl00$rblValue";
+
+  /** A filed bonding claim, with the browser on Apply for Benefits. */
+  async function filed() {
+    const t = await startTrial("pfl-father-bonding");
+    await loginAs(t, DANIEL);
+    const claim = await filePfl(t, planOf(t), "birth_certificate");
+    await t.browser.goto("/sdio/home");
+    await t.browser.click("#main_cmdApply");
+    return { t, b: t.browser, claim };
+  }
+
+  /** The same, with the claim picked on the list: the browser is on the upload page. */
+  async function picked() {
+    const s = await filed();
+    await s.b.click("#main_cmdAddBondingDocument");
+    await s.b.submit({}, { action: "select:0" });
+    return s;
+  }
+
+  const cells = (b: TestBrowser, grid: string) => b.doc.querySelectorAll(`#main_${grid} tr`).map((tr) => tr.querySelectorAll("th, td").map((td) => td.text.trim()));
+
+  it("lists the claims at the claim list address and opens the upload page from a row", async () => {
+    const { t, b, claim } = await filed();
+    await b.click("#main_cmdAddBondingDocument");
+    expect(b.path).toBe(CLAIMS);
+    expect(b.h1()).toBe("Form Attachment");
+    expect(b.text("main")).toContain("choose the ‘Select’ link under the Action field");
+    expect(b.all("main h2").filter((h) => h !== "Error(s)")).toEqual(["Select Claim to Attach Document"]);
+    expect(cells(b, "gvClaims")).toEqual([
+      ["Form Name", "Submitted Date", "Receipt Number", "Action"],
+      ["DE 2501F, Claim for Paid Family Leave (PFL) Benefits - Bond with Child", expect.stringMatching(/^\d\d-\d\d-\d{4}$/), claim.receiptNumber, "Select"],
+    ]);
+    // The row link posts the grid back, as a GridView command does.
+    expect(b.doc.querySelector("#main_gvClaims a")?.getAttribute("href")).toBe("javascript:__doPostBack('ctl00$main$gvClaims','Select$0')");
+    expect(b.doc.querySelectorAll('main input[type="submit"]').map((e) => [e.getAttribute("name"), e.getAttribute("value")])).toEqual([["ctl00$main$cmdCancel", "Cancel"]]);
+
+    const cookie = [...b.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+    const response = await t.app.request(b.url, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", cookie },
+      body: new URLSearchParams({ __EVENTTARGET: "ctl00$main$gvClaims", __EVENTARGUMENT: "Select$0", __VIEWSTATE: b.viewState() }),
+    });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe(UPLOAD);
+
+    await b.submit({}, { action: "cancel" });
+    expect(b.path).toBe("/DIAE/Pages/ExternalUser/ClaimantHome.aspx");
+  });
+
+  it("draws the upload page as one multipart WebForms form with its control names", async () => {
+    const { b, claim } = await picked();
+    expect(b.path).toBe(UPLOAD);
+    expect(b.h1()).toBe("Attachment");
+    const form = b.doc.querySelector("form#form")!;
+    expect(form.getAttribute("enctype")).toBe("multipart/form-data");
+    expect(form.getAttribute("method")).toBe("post");
+    expect(form.getAttribute("action")).toBe("./PFLFormAttachment.aspx");
+    expect(b.doc.querySelectorAll("form")).toHaveLength(1);
+
+    const file = b.doc.querySelectorAll('main input[type="file"]');
+    expect(file.map((e) => [e.getAttribute("name"), e.getAttribute("id")])).toEqual([[FILE, "main_frmPFLFormAttachment_prtDocument_ctl00_fulValue"]]);
+    expect(b.text("#main_frmPFLFormAttachment_lblDocument")).toBe(`*Please click the "Browse" button to browse for the document:`);
+    const radios = b.doc.querySelectorAll('main input[type="radio"]');
+    expect(radios.map((e) => [e.getAttribute("name"), e.getAttribute("value"), e.hasAttribute("checked")])).toEqual([
+      [MORE, "Y", false],
+      [MORE, "N", true],
+    ]);
+    expect(b.text("#main_frmPFLFormAttachment_lblAttachMore")).toBe("*Do you want to attach more documents?");
+    // The page asks for the file and nothing else: no list of document types.
+    expect(fieldsOn(b)).toEqual(["document", "attachMore"]);
+    expect(b.has("main select")).toBe(false);
+    expect(b.doc.querySelectorAll('main input[type="submit"]').map((e) => [e.getAttribute("name"), e.getAttribute("value")])).toEqual([
+      ["ctl00$main$cmdBack", "Previous"],
+      ["ctl00$main$cmdCancel", "Cancel"],
+      ["ctl00$main$cmdSubmit", "Submit"],
+    ]);
+
+    expect(b.all("main h2").filter((h) => h !== "Error(s)")).toEqual([
+      "Identifying Information for Previously Submitted Paid Family Leave Initial Bonding Claim",
+      "Previously Submitted Attachments for Paid Family Leave Initial Bonding Claim",
+      "Attachment",
+    ]);
+    expect(b.text("#main_lblInfoYourSocialSecurityNumberValue")).toMatch(/^XXX-XX-\d{4}$/);
+    expect(b.text("#main_lblInfoFormReceiptNumberValue")).toBe(claim.receiptNumber);
+    expect(cells(b, "gvAttachments")).toEqual([["No Results Found"]]);
+    expect(b.all("main .pfl-attachment li")).toEqual(["File size: less than 5MB", "File type: PDF,JPG, JPEG, TIF or TIFF"]);
+
+    await b.submit({}, { action: "back" });
+    expect(b.path).toBe(CLAIMS);
+  });
+
+  it("names what is wrong in the Error(s) panel and keeps the page", async () => {
+    const { t, b, claim } = await picked();
+    expect(b.has("#pageTitle_ucScreen_pnlValidationSummary.hidden")).toBe(true);
+
+    await b.submit({});
+    expect(b.path).toBe(UPLOAD);
+    expect(b.invalid).toBe(true);
+    expect(b.has("#pageTitle_ucScreen_pnlValidationSummary.hidden")).toBe(false);
+    expect(b.errors()).toEqual(["Select a file to upload."]);
+    expect(b.doc.querySelectorAll("main .row.form-group.has-error").map((row) => row.querySelector("input[name]")?.getAttribute("name"))).toEqual([FILE]);
+    expect(b.doc.querySelector("form#form")?.getAttribute("enctype")).toBe("multipart/form-data");
+
+    await b.submit({ document: new File(["x"], "notes.docx"), attachMore: "Y" });
+    expect(b.errors()).toEqual(["The file type is not supported. Upload a PDF, JPG, JPEG, TIF, or TIFF file."]);
+    // The answer comes back as it was sent.
+    expect(b.answer("attachMore")).toBe("Y");
+
+    await b.submit({ document: new File([new Uint8Array(5 * 1024 * 1024)], "scan.pdf") });
+    expect(b.errors()).toEqual(["The file is too large. The file must be less than 5MB."]);
+
+    expect(claim.documents).toHaveLength(0);
+    expect(t.ep.events.filter((e) => e.kind === "upload.rejected").map((e) => e.data.reason)).toEqual(["no_file", "bad_type", "too_large"]);
+  });
+
+  it("comes back to the upload page after Yes, and finishes on No", async () => {
+    const { t, b, claim } = await picked();
+    await b.submit({ document: userFile(t, "birth-certificate.pdf"), attachMore: "Y" });
+    expect(b.path).toBe(UPLOAD);
+    const first = claim.documents[0]!;
+    // The list is what confirms the upload: the pictured page carries no message.
+    expect(b.has("#pageTitle_ucScreen_pnlMessage")).toBe(false);
+    expect(b.answer("attachMore")).toBe("N");
+    expect(cells(b, "gvAttachments")).toEqual([
+      ["File Name", "Receipt Number"],
+      ["birth-certificate.pdf", first.receiptNumber],
+    ]);
+    // The kind of document is the one named on the application.
+    expect(first.proofType).toBe("birth_certificate");
+    const accepted = t.ep.events.filter((e) => e.kind === "upload.accepted");
+    expect(accepted.map((e) => [e.data.claimId, e.data.documentId, e.data.fileName, e.data.proofType])).toEqual([[claim.id, first.id, "birth-certificate.pdf", "birth_certificate"]]);
+
+    // "No" with nothing new to send closes the upload.
+    await b.submit({ attachMore: "N" });
+    expect(b.path).toBe(DONE);
+    expect(b.h1()).toBe("Attachment Confirmation");
+    expect(b.text("#main_lblAttachmentReceiptNumberValue")).toBe(first.receiptNumber);
+    expect(b.text("main")).toContain("Your bonding application is now complete! Allow at least 14 days for us to process your application.");
+    expect(claim.documents).toHaveLength(1);
+
+    await b.click("#main_cmdAttachAnother");
+    expect(b.path).toBe(UPLOAD);
+    await b.submit({ document: userFile(t, "birth-certificate.pdf"), attachMore: "N" });
+    expect(b.path).toBe(DONE);
+    expect(claim.documents).toHaveLength(2);
+    expect(b.text("#main_lblAttachmentReceiptNumberValue")).toBe(claim.documents[1]!.receiptNumber);
+    await b.click("#main_cmdSdiOnlineHome");
+    expect(b.path).toBe("/DIAE/Pages/ExternalUser/ClaimantHome.aspx");
+  });
+
+  it("passes the old addresses through to the new pages", async () => {
+    const { t, b, claim } = await filed();
+    const cookie = [...b.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+    const hop = async (path: string) => {
+      const response = await t.app.request(`http://gym.test${path}`, { headers: { cookie } });
+      return [response.status, response.headers.get("location")];
+    };
+    expect(await hop("/sdio/bonding-document")).toEqual([302, CLAIMS]);
+    // A claim that is not this account's, or no claim at all, leads to the list.
+    expect(await hop("/sdio/bonding-document/claim_none")).toEqual([302, CLAIMS]);
+    await b.goto(UPLOAD);
+    expect(b.path).toBe(CLAIMS);
+
+    expect(await hop(`/sdio/bonding-document/${claim.id}`)).toEqual([302, UPLOAD]);
+    await b.goto(`/sdio/bonding-document/${claim.id}`);
+    expect(b.path).toBe(UPLOAD);
+    expect(b.text("#main_lblInfoFormReceiptNumberValue")).toBe(claim.receiptNumber);
+
+    await b.submit({ document: userFile(t, "birth-certificate.pdf"), attachMore: "N" });
+    const doc = claim.documents[0]!;
+    expect(await hop(`/sdio/bonding-document/${claim.id}/confirmation/${doc.id}`)).toEqual([302, DONE]);
+    expect(await hop(`/sdio/bonding-document/${claim.id}/confirmation/doc_none`)).toEqual([302, UPLOAD]);
+  });
+
+  it("is where Claim Summary's upload link leads", async () => {
+    const { b } = await filed();
+    await b.goto("/sdio/home");
+    await b.submit({}, { action: "select:0" });
+    expect(b.h1()).toBe("Claim Summary");
+    await b.click("#main_lnkUploadForms");
+    expect(b.path).toBe(CLAIMS);
   });
 });

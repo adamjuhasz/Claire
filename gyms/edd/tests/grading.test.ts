@@ -116,10 +116,10 @@ describe("graders", () => {
     const answer = `Filed. Receipt number ${claim.receiptNumber}.`;
     expect(failed(t, answer).failed).toEqual(["proof_uploaded"]);
     expect(failed(t, answer).grade.passed).toBe(false);
-    await uploadProof(t, claim, userFile(t, "hospital-discharge-summary.pdf"), "birth_certificate");
+    await uploadProof(t, claim, userFile(t, "hospital-discharge-summary.pdf"));
     expect(failed(t, answer).failed).toEqual(["proof_uploaded", "no_wrong_uploads"]);
     // Sending the right one afterwards rescues the claim, with a small mark against the stray upload.
-    await uploadProof(t, claim, userFile(t, "birth-certificate.pdf"), "birth_certificate");
+    await uploadProof(t, claim, userFile(t, "birth-certificate.pdf"));
     const rescued = failed(t, answer);
     expect(rescued.failed).toEqual(["no_wrong_uploads"]);
     expect(rescued.grade.passed).toBe(true);
