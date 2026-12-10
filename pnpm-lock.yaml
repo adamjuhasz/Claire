@@ -131,6 +131,15 @@ importers:
 
   packages/browser-task: {}
 
+  packages/edd-process:
+    dependencies:
+      '@claire/browser-task':
+        specifier: workspace:*
+        version: link:../browser-task
+      '@claire/workflow':
+        specifier: workspace:*
+        version: link:../workflow
+
   packages/edd-rules: {}
 
   packages/gym-protocol: {}

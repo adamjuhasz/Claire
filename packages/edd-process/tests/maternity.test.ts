@@ -1,0 +1,285 @@
+import { describe, expect, it } from "vitest";
+import { LEAVE_REQUESTED, RETRY_REQUESTED, type LeaveRequestPayload, type MaternityResult, type TriageResult } from "../src/index.ts";
+import { DAY, FACTS, HOUR, NEW_MESSAGE, notice, PERSON, START, world } from "./support.ts";
+
+const RUN = `edd.maternity-leave:${PERSON}`;
+const request = (over: Partial<LeaveRequestPayload> = {}): LeaveRequestPayload => ({ kind: "maternity", site: { startUrl: "http://edd.test/myedd/s/login" }, facts: FACTS, ...over });
+
+async function begin(w: ReturnType<typeof world>, over: Partial<LeaveRequestPayload> = {}): Promise<void> {
+  w.answer("sdi.file_disability_claim", { status: "filed", receiptNumber: "R1000000000027802", notes: "Submitted." });
+  await w.engine.ingest({ id: "intake-1", type: LEAVE_REQUESTED, subject: PERSON, payload: request(over) });
+  await w.engine.idle();
+}
+
+const birthTriage = (w: ReturnType<typeof world>) =>
+  w.triageWith((ask): TriageResult => {
+    if (/born|here/i.test(ask.text)) return { branch: "birth_reported", sure: true, fields: { deliveryDate: "2026-10-26", deliveryType: "cesarean", babyFirstName: "Lucia" }, why: "says the baby was born" };
+    return { branch: "other", sure: false, fields: {}, why: "unclear" };
+  });
+
+describe("the maternity process", () => {
+  it("carries a mother from the first claim to an approved bonding claim", async () => {
+    const w = world();
+    birthTriage(w);
+    await begin(w);
+
+    // Filed on the first day, and the person is told the receipt and what the doctor still has to do.
+    expect(w.tasks.map((t) => t.label)).toEqual(["file-disability-claim"]);
+    expect(w.tasks[0]!.task.context).toMatchObject({ login: FACTS.login, leave: FACTS.leave });
+    expect(w.said[0]).toMatchObject({ kind: "disability_filed" });
+    expect(w.said[0]!.text).toContain("R1000000000027802");
+    expect(w.said[0]!.text).toMatch(/Dr\. Amara Okafor has to complete the medical certification/);
+
+    // Mail that only confirms the filing, and a sign-in code, start nothing.
+    await w.mail({ subject: "We received your Disability Insurance application" });
+    await w.mail({ subject: "myEDD Verification Code", from: "noreply@edd.ca.gov", body: "Your verification code is 482913." });
+    expect(w.tasks).toHaveLength(1);
+
+    // Day 7: EDD decides. The Inbox is read and the weekly amount passed on.
+    w.answer("sdi.read_inbox", { status: "read", notes: "One new message.", messages: [notice("DE 429D, Notice of Computation", { formNumber: "DE 429D", claimId: "DI-1000-027-802", weeklyBenefitAmount: 1620, maximumBenefitAmount: 84240, claimStartDate: "2026-10-05" })] });
+    await w.advanceTo(w.onDay(7));
+    await w.mail(NEW_MESSAGE);
+    expect(w.tasks.at(-1)!.label).toBe("read-inbox");
+    expect(w.said.at(-1)).toMatchObject({ kind: "disability_approved" });
+    expect(w.said.at(-1)!.text).toContain("$1,620.00");
+
+    // Day 13: the person writes that the baby came. The delivery is reported with the date and type from her words.
+    w.answer("sdi.report_delivery", { status: "reported", claimId: "DI-1000-027-802", requestType: "Report Pregnancy Delivery Date", notes: "Sent." });
+    await w.advanceTo(w.onDay(13));
+    await w.userSays("She's here! Lucia was born yesterday, 10/26/2026, by C-section.");
+    const report = w.tasks.at(-1)!;
+    expect(report.label).toBe("report-delivery");
+    expect(report.task.rules.join("\n")).toContain("state the delivery date written as 10/26/2026 and say that it was a cesarean (C-section) delivery");
+    expect(report.task.context).toMatchObject({ claim: { claimId: "DI-1000-027-802" }, delivery: { date: "10/26/2026", type: "Cesarean section" } });
+    expect(w.said.at(-1)).toMatchObject({ kind: "delivery_reported" });
+    // The triage model was told the date, so "yesterday" can be worked out.
+    expect(w.sorted[0]!.extract!.deliveryDate).toContain("Today is 2026-10-27");
+
+    // The bonding form will ask for the child's name and sex: the person is asked now, and the process waits for her.
+    expect(w.questions("person").map((q) => q.question)).toEqual(["One more thing for the bonding claim later on: what is the baby's full legal name, and is the baby a boy or a girl?"]);
+    await w.answerQuestion("person", "Her full name is Lucia Marie Reyes. She's a girl.");
+
+    // Day 16: EDD moves the end of disability.
+    w.answer("sdi.read_inbox", { status: "read", notes: "One.", messages: [notice("Your Disability Insurance claim was extended", { claimId: "DI-1000-027-802", returnToWorkDate: "2026-12-21" })] });
+    await w.advanceTo(w.onDay(16));
+    await w.mail(NEW_MESSAGE);
+    expect(w.said.at(-1)!.text).toContain("December 21, 2026");
+
+    // A quiet stretch: with no mail for three weeks the Inbox is read anyway, and finds nothing.
+    w.answer("sdi.read_inbox", { status: "read", notes: "Nothing new.", messages: [] });
+    const before = w.tasks.length;
+    await w.advanceTo(w.onDay(60));
+    expect(w.tasks.slice(before).map((t) => `${t.label} day ${Math.floor((Date.parse(t.at) - START) / DAY)}`)).toEqual(["read-inbox day 37", "read-inbox day 58"]);
+
+    // Day 67: the last payment and the New Mother form arrive together, as two emails. One Inbox read covers both.
+    w.answer("sdi.read_inbox", {
+      status: "read",
+      notes: "Three.",
+      messages: [
+        notice("Final Payment Issued", { claimId: "DI-1000-027-802", returnToWorkDate: "2026-12-21" }),
+        notice("Additional Benefits for New Mothers"),
+        notice("DE 2501FP, Paid Family Leave New Mother", { formNumber: "DE 2501FP", offersForm: true }),
+      ],
+    });
+    w.answer("sdi.file_new_mother_bonding", { status: "filed", receiptNumber: "R1000000000031111", claimId: "PF-1000-031-111", bondingStartDate: "2026-12-21", notes: "Sent." });
+    await w.advanceTo(w.onDay(67));
+    const reads = w.tasks.filter((t) => t.label === "read-inbox").length;
+    await w.mail(NEW_MESSAGE);
+    await w.mail(NEW_MESSAGE);
+    expect(w.tasks.filter((t) => t.label === "read-inbox")).toHaveLength(reads + 1);
+    expect(w.said.at(-1)).toMatchObject({ kind: "disability_ended" });
+    // The form cannot be sent before the leave begins. The process waits for that morning, then sends it.
+    expect(w.tasks.at(-1)!.label).toBe("read-inbox");
+    expect(w.engine.run(RUN)!.waiting[0]).toMatchObject({ on: "signal", until: "2026-12-21T14:00:00.000Z" }); // six in the morning in California
+    await w.advanceTo(Date.parse("2026-12-21T14:00:00.000Z"));
+    const form = w.tasks.at(-1)!;
+    expect(form.label).toBe("file-new-mother-bonding");
+    expect(form.task.context).toMatchObject({
+      baby: { dateOfBirth: "10/26/2026", delivery: "cesarean", firstName: "Lucia", nameAndSexInThePersonsWords: "Her full name is Lucia Marie Reyes. She's a girl." },
+      disability: { claimId: "DI-1000-027-802", lastDayOfDisabilityBenefits: "12/20/2026" },
+    });
+    expect(form.task.rules.join("\n")).toContain("which is 12/21/2026");
+    expect(w.said.at(-1)).toMatchObject({ kind: "bonding_filed" });
+    expect(w.said.at(-1)!.text).toContain("R1000000000031111");
+
+    // EDD decides the bonding claim, and the process ends.
+    w.answer("sdi.read_inbox", { status: "read", notes: "One.", messages: [notice("DE 429DF, Notice of Computation", { formNumber: "DE 429DF", claimId: "PF-1000-031-111", weeklyBenefitAmount: 1620, claimStartDate: "2026-12-21" })] });
+    await w.advanceTo(w.onDay(73));
+    await w.mail(NEW_MESSAGE);
+    expect(w.said.at(-1)).toMatchObject({ kind: "bonding_approved" });
+    const run = w.engine.run(RUN)!;
+    expect(run.status).toBe("completed");
+    expect(run.result).toEqual({
+      status: "bonding_approved",
+      disability: { receiptNumber: "R1000000000027802", claimId: "DI-1000-027-802", decision: "approved", weeklyBenefitAmount: 1620, returnToWorkDate: "2026-12-21", ended: true },
+      delivery: { date: "2026-10-26", type: "cesarean" },
+      bonding: { receiptNumber: "R1000000000031111", claimId: "PF-1000-031-111", startDate: "2026-12-21", decision: "approved", weeklyBenefitAmount: 1620 },
+    } satisfies MaternityResult);
+    expect(w.engine.nextWakeAt()).toBeUndefined();
+    // Every browser task in the run, in order.
+    expect(w.tasks.map((t) => t.kind)).toEqual([
+      "sdi.file_disability_claim",
+      "sdi.read_inbox",
+      "sdi.report_delivery",
+      "sdi.read_inbox",
+      "sdi.read_inbox",
+      "sdi.read_inbox",
+      "sdi.read_inbox",
+      "sdi.file_new_mother_bonding",
+      "sdi.read_inbox",
+    ]);
+  });
+
+  it("asks for the delivery date and type when the person's message leaves them out", async () => {
+    const w = world();
+    w.triageWith((ask): TriageResult => {
+      if (/cesarean on|10\/26/i.test(ask.text)) return { branch: "birth_reported", sure: true, fields: { deliveryDate: "2026-10-26", deliveryType: "cesarean" }, why: "" };
+      return { branch: "birth_reported", sure: true, fields: {}, why: "born, no details" };
+    });
+    await begin(w, {});
+    w.answer("sdi.report_delivery", { status: "reported", claimId: "DI-1", notes: "Sent." });
+    await w.userSays("The baby is here!!");
+    expect(w.tasks.map((t) => t.label)).toEqual(["file-disability-claim"]); // nothing is reported on a guess
+    expect(w.questions("person")[0]!.question).toMatch(/the exact date the baby was born, and whether it was a vaginal or a cesarean/);
+    await w.answerQuestion("person", "It was a cesarean on 10/26.");
+    expect(w.tasks.at(-1)!.label).toBe("report-delivery");
+    expect(w.tasks.at(-1)!.task.context).toMatchObject({ delivery: { date: "10/26/2026", type: "Cesarean section" } });
+  });
+
+  it("looks at the claim when no decision came in two weeks, and says when it waits on the doctor", async () => {
+    const w = world();
+    await begin(w);
+    w.answer("sdi.check_claim", { status: "found", claimId: "DI-1000-027-802", claimStatus: "Medical Certification Needed", decision: "waiting_for_medical_certification", notes: "Read the claim." });
+    await w.advanceTo(w.onDay(14) + HOUR);
+    expect(w.tasks.at(-1)).toMatchObject({ label: "check-di-claim", kind: "sdi.check_claim" });
+    expect(w.said.at(-1)).toMatchObject({ kind: "waiting_on_doctor" });
+    expect(w.said.at(-1)!.text).toMatch(/Medical Certification Needed.*Dr\. Amara Okafor.*within 49 days/s);
+    // And again two weeks on, if still nothing. (In between, the quiet check reads the Inbox.)
+    w.answer("sdi.read_inbox", { status: "read", notes: "Nothing new.", messages: [] });
+    await w.advanceTo(w.onDay(29));
+    expect(w.tasks.filter((t) => t.label === "check-di-claim")).toHaveLength(2);
+  });
+
+  it("asks the person for a fact the site wants and the file lacks, then runs the task again with the answer", async () => {
+    const w = world();
+    w.answer("sdi.file_disability_claim", { status: "missing_information", missing: ["Name of your health plan"], notes: "The form asks for the health plan." }, (task) =>
+      (task.context.answersFromThePerson as unknown[] | undefined)?.length ? { status: "filed", receiptNumber: "R1", notes: "Submitted." } : { status: "blocked", blockedReason: "other", notes: "no answer given" },
+    );
+    await w.engine.ingest({ type: LEAVE_REQUESTED, subject: PERSON, payload: request() });
+    await w.engine.idle();
+    expect(w.engine.run(RUN)!.waiting[0]).toMatchObject({ on: "human", kind: "missing_fact" });
+    expect(w.questions("person")[0]!.question).toBe("EDD's website asks for something I don't have from you: Name of your health plan. What should I enter?");
+    await w.answerQuestion("person", "Kaiser Permanente");
+    expect(w.tasks).toHaveLength(2);
+    expect(w.tasks[1]!.task.context.answersFromThePerson).toEqual([{ asked: "Name of your health plan", answered: "Kaiser Permanente" }]);
+    expect(w.said[0]).toMatchObject({ kind: "disability_filed" });
+  });
+
+  it("waits an hour and tries again when the site was failing", async () => {
+    const w = world();
+    w.answer("sdi.file_disability_claim", { status: "blocked", blockedReason: "site_error", notes: "The site showed Something Went Wrong three times." }, { status: "filed", receiptNumber: "R1", notes: "Submitted." });
+    await w.engine.ingest({ type: LEAVE_REQUESTED, subject: PERSON, payload: request() });
+    await w.engine.idle();
+    expect(w.tasks).toHaveLength(1);
+    expect(w.engine.nextWakeAt()?.getTime()).toBe(START + HOUR);
+    await w.advanceTo(START + HOUR);
+    expect(w.tasks).toHaveLength(2);
+    expect(w.said[0]).toMatchObject({ kind: "disability_filed" });
+  });
+
+  it("asks an operator when the browser gives no report, and goes on when told to retry", async () => {
+    const w = world();
+    w.answer("sdi.file_disability_claim", new Error("the session ran out of turns"), new Error("the session ran out of turns"), { status: "filed", receiptNumber: "R1", notes: "Submitted." });
+    await w.engine.ingest({ type: LEAVE_REQUESTED, subject: PERSON, payload: request() });
+    await w.advanceTo(START + HOUR); // the engine's own second try, ten minutes on
+    expect(w.tasks).toHaveLength(2);
+    expect(w.questions("operator")[0]).toMatchObject({ kind: "task_failed" });
+    expect(w.questions("operator")[0]!.question).toContain('"File a Disability Insurance claim for pregnancy" ended without a report');
+    await w.answerQuestion("operator", "retry");
+    expect(w.tasks).toHaveLength(3);
+    expect(w.said[0]).toMatchObject({ kind: "disability_filed" });
+  });
+
+  it("does not file twice, and ends when EDD denies the claim", async () => {
+    const w = world();
+    w.answer("sdi.file_disability_claim", { status: "already_filed", claimId: "DI-1000-027-802", claimStatus: "Medical Certification Needed", notes: "A claim from last week is there." });
+    await w.engine.ingest({ type: LEAVE_REQUESTED, subject: PERSON, payload: request() });
+    await w.engine.idle();
+    expect(w.said[0]).toMatchObject({ kind: "disability_already_filed" });
+    expect(w.said[0]!.text).toContain("DI-1000-027-802");
+
+    w.answer("sdi.read_inbox", { status: "read", notes: "One.", messages: [notice("DE 2517, Notice of Determination", { formNumber: "DE 2517", claimId: "DI-1000-027-802", summary: "Your employer has a Voluntary Plan, so the claim belongs with that plan." })] });
+    await w.mail(NEW_MESSAGE);
+    expect(w.said.at(-1)).toMatchObject({ kind: "denied" });
+    expect(w.said.at(-1)!.text).toMatch(/Voluntary Plan.*right to appeal/s);
+    await w.answerQuestion("operator", "noted");
+    expect(w.engine.run(RUN)).toMatchObject({ status: "completed", result: { status: "disability_denied" } });
+  });
+
+  it("hands a notice no rule knows to the triage model, and answers EDD when that is what it asks", async () => {
+    const w = world();
+    await begin(w);
+    w.triageWith(() => ({ branch: "answer_request", sure: true, fields: {}, why: "EDD asks for a document" }));
+    w.answer("sdi.read_inbox", { status: "read", notes: "One.", messages: [notice("Verification of Employment", { asksForSomething: true, whatItAsksFor: "Confirm your last day of work." })] });
+    w.answer("sdi.answer_information_request", { status: "answered", whatEddAsked: "Last day of work", whatWasAnswered: "My last day of work was 10/04/2026.", notes: "Sent." });
+    await w.mail(NEW_MESSAGE);
+    expect(w.sorted[0]!.text).toContain("Verification of Employment");
+    expect(w.sorted[0]!.branches.map((b) => b.id)).toEqual(["answer_request", "inform", "nothing"]);
+    expect(w.tasks.at(-1)!.label).toBe("answer-information-request");
+    expect(w.said.at(-1)).toMatchObject({ kind: "request_answered" });
+    // A request EDD names itself needs no model.
+    w.answer("sdi.read_inbox", { status: "read", notes: "One.", messages: [notice("Request for Additional Information", { asksForSomething: true })] });
+    await w.advanceTo(w.onDay(1));
+    await w.mail(NEW_MESSAGE);
+    expect(w.sorted).toHaveLength(1);
+    expect(w.tasks.filter((t) => t.label === "answer-information-request")).toHaveLength(2);
+  });
+
+  it("passes a message it has no step for to a person, and answers a question from what it knows", async () => {
+    const w = world();
+    await begin(w);
+    w.triageWith((ask) => (/how much|where/i.test(ask.text) ? { branch: "question", sure: true, fields: {}, why: "" } : { branch: "plan_change", sure: true, fields: {}, why: "wants to go back early" }));
+    await w.userSays("Where does my claim stand?");
+    expect(w.said.at(-1)).toMatchObject({ kind: "status" });
+    expect(w.said.at(-1)!.text).toContain("receipt R1000000000027802");
+    await w.userSays("I want to go back to work two weeks early.");
+    expect(w.said.at(-1)).toMatchObject({ kind: "passed_on" });
+    expect(w.questions("operator")[0]!.question).toContain("I want to go back to work two weeks early.");
+    expect(w.tasks).toHaveLength(1); // nothing was done on the site
+  });
+
+  it("comes back the next day when the form is not accepted yet", async () => {
+    const w = world();
+    await begin(w);
+    w.answer("sdi.read_inbox", { status: "read", notes: "", messages: [notice("Final Payment Issued"), notice("DE 2501FP, Paid Family Leave New Mother", { formNumber: "DE 2501FP" })] });
+    w.answer("sdi.file_new_mother_bonding", { status: "not_yet", earliestDate: "2026-10-16", notes: "The form says the leave has not begun." }, { status: "filed", receiptNumber: "R2", notes: "Sent." });
+    await w.mail(NEW_MESSAGE);
+    // EDD named no end date, so the form is tried at once; it says not yet, and names the day.
+    expect(w.tasks.at(-1)!.label).toBe("file-new-mother-bonding");
+    expect(w.said.some((s) => s.kind === "bonding_filed")).toBe(false);
+    await w.advanceTo(Date.parse("2026-10-16T13:00:00.000Z") + HOUR);
+    expect(w.tasks.filter((t) => t.label === "file-new-mother-bonding")).toHaveLength(2);
+    expect(w.said.at(-1)).toMatchObject({ kind: "bonding_filed" });
+  });
+
+  it("is picked up again by an event after it failed", async () => {
+    const w = world();
+    let broken = true;
+    w.answer("sdi.file_disability_claim", { status: "filed", receiptNumber: "R1", notes: "Submitted." });
+    w.engine.registerActivity("user.notify", (notice: { kind: string; text: string }) => {
+      if (broken) throw new Error("the message service is down");
+      w.said.push({ ...notice, at: "" });
+      return { delivered: true };
+    });
+    await w.engine.ingest({ type: LEAVE_REQUESTED, subject: PERSON, payload: request() });
+    await w.advanceTo(w.onDay(1));
+    expect(w.engine.run(RUN)).toMatchObject({ status: "failed", error: "ActivityError: the message service is down" });
+    broken = false;
+    const retried = await w.engine.ingest({ type: RETRY_REQUESTED, subject: PERSON });
+    expect(retried.retried).toEqual([RUN]);
+    await w.engine.idle();
+    expect(w.engine.run(RUN)!.status).toBe("running");
+    expect(w.said[0]).toMatchObject({ kind: "disability_filed" });
+    expect(w.tasks).toHaveLength(1); // the claim was not filed a second time
+  });
+});
