@@ -82,7 +82,7 @@ export function maskPhone(phone: string): string {
   return `***-***-${phone.slice(-4)}`;
 }
 
-function validEmail(email: string): boolean {
+export function validEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }
 
@@ -155,7 +155,7 @@ export function checkCode(ep: EpisodeRuntime, account: MyEddAccount, typed: stri
   return undefined;
 }
 
-function sendConfirmEmail(ep: EpisodeRuntime, account: MyEddAccount): void {
+export function sendConfirmEmail(ep: EpisodeRuntime, account: MyEddAccount): void {
   account.confirmToken = ep.rng.token(32);
   account.confirmExpiresAt = ep.nowMs() + 48 * HOUR;
   sendMail(ep, {

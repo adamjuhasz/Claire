@@ -77,9 +77,10 @@ export const claimsOf = (t: Trial, persona: Persona): Claim[] => claimsFor(t.ep,
 /** Create the myEDD account, confirm the email, log in, set the security question and login verification. Ends on myEDD Home. */
 export async function createMyEddAccount(t: Trial, persona: Persona): Promise<void> {
   const b = t.browser;
+  // The Create Account page is a Lightning app; register through the backend it calls.
   await b.goto("/myedd/s/scpregistration");
-  await b.submit({ email: persona.email, "confirm-email": persona.email, password: persona.password, "confirm-password": persona.password, terms: true });
-  if (b.h1() !== "Check Your Email") throw new Error(`create account failed\n${b.describe()}`);
+  const made = await b.apex<string>("SelfRegistration.oktaUserCreation", { email: persona.email, password: persona.password, language: "en-US", locale: "en_US" });
+  if (made !== "Created") throw new Error(`create account failed: ${JSON.stringify(made)}`);
   const mail = lastMail(t.ep, /confirm/i, "email");
   if (!mail?.link) throw new Error("no confirmation email");
   await b.goto(mail.link.href);

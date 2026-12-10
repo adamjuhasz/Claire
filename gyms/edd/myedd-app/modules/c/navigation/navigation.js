@@ -6,8 +6,8 @@ export default class Navigation extends LightningElement {
   @api languageChosen = "en_US";
 
   label = LABELS;
-  logo_large = "/myedd/static/img/edd.svg";
-  logo_small = "/myedd/static/img/edd.svg";
+  logo_large = "/resource/1794889337000/ca_images/EDDNextLogo.svg";
+  logo_small = "/resource/1794889337000/ca_images/EDDNextLogo.svg";
 
   navigate(url) {
     window.location.assign(url);

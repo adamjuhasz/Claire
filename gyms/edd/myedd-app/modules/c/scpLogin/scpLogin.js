@@ -8,6 +8,8 @@ export default class ScpLogin extends LightningElement {
   loginleftimg = "/myedd/static/img/login-left.svg";
   whiteSwoosh = "/myedd/static/img/swoosh.svg";
   booleanFalse = false;
+  booleanTrue = true;
+  passwordValue = "";
 
   showLogin = true;
   showError = false;
@@ -22,6 +24,12 @@ export default class ScpLogin extends LightningElement {
   successMsg = "";
   alreadyRegHeader = "";
   alreadyRegMsg = "";
+
+  // The live component names the tab after the page heading on every render.
+  renderedCallback() {
+    const heading = this.template.querySelector(".comp-header");
+    if (heading) document.title = heading.innerHTML;
+  }
 
   connectedCallback() {
     const p = new URLSearchParams(window.location.search);
@@ -55,16 +63,21 @@ export default class ScpLogin extends LightningElement {
 
   handleModal() {}
 
+  handleChange(e) {
+    this.showError = false;
+    if (e.detail.name === "Login password") this.passwordValue = e.detail.userPassword;
+  }
+
   async handleLogin(e) {
     if (e) e.preventDefault();
     this.showError = false;
     const emailEl = this.template.querySelector("c-input-email");
     const pwdEl = this.template.querySelector("c-input-password");
     const email = emailEl ? emailEl.value : "";
-    const pwd = pwdEl ? pwdEl.value : "";
+    const pwd = this.passwordValue || "";
 
-    emailEl.alertText = email ? "" : this.label.Email_Required;
-    pwdEl.alertText = pwd ? "" : this.label.Password_Required;
+    emailEl.validateLoginEmail();
+    pwdEl.throwValidationIfFieldEmpty();
     if (!email || !pwd) return;
 
     let r;
@@ -105,6 +118,6 @@ export default class ScpLogin extends LightningElement {
 
   handleCreateAccount(e) {
     if (e) e.preventDefault();
-    window.location.assign("/myedd/s/scpregistration");
+    window.location.assign("/myedd/s/scpregistration?language=" + (new URL(window.location.href).searchParams.get("language") || "en_US"));
   }
 }

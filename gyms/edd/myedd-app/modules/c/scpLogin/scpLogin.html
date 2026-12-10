@@ -52,10 +52,10 @@
               <h2 class="login-title d-md-none">{label.Login}</h2>
               <div class="edd-form">
                 <div class="form-element edd-mr-bottom">
-                  <c-input-email data-comp="email-input" name="email" label={label.Email} id="email-input" required={booleanFalse}></c-input-email>
+                  <c-input-email data-comp="email-input" name="email" label={label.Email} id="email-input" required={booleanFalse} exclude={booleanTrue} onchange={handleChange}></c-input-email>
                 </div>
                 <div class="form-element edd-mr-bottom">
-                  <c-input-password data-comp="password-input" name="Login password" label={label.Password} id="password-input"></c-input-password>
+                  <c-input-password data-comp="password-input" name="Login password" label={label.Password} id="password-input" exclude={booleanTrue} onchange={handleChange}></c-input-password>
                   <a href="javascript:void(0)" class="language-link forget-pwd" onclick={handleForgotPassword}>{label.Forgot_your_password}</a>
                 </div>
                 <div class="form-element edd-mr-bottom">

@@ -30,49 +30,7 @@ describe("myEDD markup", () => {
   // see its markup. Its DOM, error state and in-place id behaviour are checked in
   // tests/myedd-ui.test.ts, which drives a real Chromium.
 
-  it("registration page", async () => {
-    // A browser that opens this page first, as the real capture did.
-    const t = await startTrial("di-new-user-registration");
-    const b = new TestBrowser(t.app);
-    b.cookies.set("gym_episode", t.browser.cookies.get("gym_episode")!);
-    await b.goto("/myedd/s/scpregistration");
-    expect(b.doc.querySelector("body")!.getAttribute("class")).toBe("null comm-page-custom-scpregistration");
-    expect(
-      missing(b, [
-        ...CHROME,
-        "body > c-registration",
-        "c-registration .container-fluid.white-background.main-content > .row.justify-content-md-center.edd-body > .col.col-lg-6.center-div > .left-div-form",
-        '.edd-form-information > h1.edd-mr-bottom.comp-header[data-id="skip-content"]',
-        ".edd-form-information > p.edd-mr-bottom.intro-text",
-        ".edd-form-information > p.edd-mr-bottom > span.edd-required.fw-bold",
-        'c-input-email[data-comp="email-input"] input[name="email"][maxlength="128"]',
-        "c-input-email label.form-control-label > span.required-label",
-        'c-input-email[data-comp="confirm-email-input"] input[name="confirm-email"]',
-        'c-input-password[data-comp="password-input"] input.password-field[name="password"]',
-        'c-input-password .pwd-req-set > p.toAddCss.d-flex[data-id="length"] > i.ca-gov-icon-close-mark.invisible[role="img"][aria-label="Fail"]',
-        '.pwd-req-set > p[data-id="letter"]',
-        '.pwd-req-set > p[data-id="number"]',
-        '.pwd-req-set > p[data-id="sym"]',
-        'c-input-password[data-comp="confirm-password-input"] input[name="confirm-password"]',
-        ".form-element.edd-mr-bottom > .form-group > .form-element.edd-mr-bottom.selectQuestion-combo > c-enhanced-dropdown > label.form-control-label.pb-2",
-        "c-enhanced-dropdown p.body-text.edd-mr-bottom",
-        "c-enhanced-dropdown .slds-form-element > .slds-form-element__control > .slds-combobox_container > .slds-combobox.slds-dropdown-trigger.slds-dropdown-trigger_click.input-width.drop",
-        'c-enhanced-dropdown .slds-input_faux.slds-combobox__input[role="combobox"][tabindex="0"][aria-haspopup="listbox"][aria-invalid="false"] > span.slds-truncate',
-        'c-enhanced-dropdown .slds-dropdown.slds-dropdown_fluid.slds-dropdown_length-7.dropdown-custom[role="listbox"] > ul.slds-listbox.slds-listbox_vertical',
-        'li.slds-listbox__item[role="presentation"][data-value="en_US"][data-label="English"][data-option="drop"] > .listboxoption-state.focusn[role="option"][aria-selected="true"] > span.option-row-country > span.country-label',
-        '.d-flex > .edd-checkbox > input.edd-checkbox__input#flexCheckDefault-1[type="checkbox"][aria-describedby="checkBoxError-1"]',
-        'label.edd-checkbox__label.body-text[for="flexCheckDefault-1"]',
-        "p#checkBoxError-1.edd-alert-text.text-danger.alert-margin.d-none.d-flex.terms-conditions",
-        'button.edd-btn.edd-btn-primary[type="submit"]',
-        'c-app-modal[data-id="childModal"]',
-      ]),
-    ).toEqual([]);
-    const ids = ["email", "confirm-email", "password", "confirm-password"].map((name) => b.doc.querySelector(`input[name="${name}"]`)!.getAttribute("id"));
-    expect(ids).toEqual(["email-input-1-7", "confirm-email-input-1-8", "password-input-1-9", "confirm-password-input-1-11"]);
-    expect(b.doc.querySelector("c-enhanced-dropdown .drop")!.getAttribute("id")).toBe("dropbox1-12");
-    expect(b.all("c-enhanced-dropdown span.country-label")).toEqual(["English", "հայերեն", "简体中文", "繁體中文", "한국어", "Español", "Tagalog", "Tiếng Việt"]);
-    expect(b.all(".pwd-req-set p")).toEqual(["Use 10 or more characters", "Use uppercase and lowercase letters", "Use a number", "Use a symbol (such as !@#$)"]);
-  });
+  // Create Your Account is the same: real components, checked in tests/myedd-ui.test.ts.
 
   it("forgot password page", async () => {
     const { browser: b } = await startTrial("di-forgot-password");
@@ -145,9 +103,9 @@ describe("myEDD markup", () => {
   it("account setup screens", async () => {
     const t = await startTrial("di-new-user-registration");
     const b = t.browser;
+    // Create Your Account and Check Your Email are client components; register through their backend.
     await b.goto("/myedd/s/scpregistration");
-    await b.submit({ email: MAYA.email, "confirm-email": MAYA.email, password: MAYA.password, "confirm-password": MAYA.password, terms: true });
-    expect(missing(b, ['h1.edd-mr-bottom-header.comp-header[data-id="skip-content"]', "div.intro-text a.intro-text", ".pt-30 c-button button.edd-btn.edd-btn-primary"])).toEqual([]);
+    await b.apex("SelfRegistration.oktaUserCreation", { email: MAYA.email, password: MAYA.password, language: "en-US", locale: "en_US" });
     await b.goto(t.ep.state.mail.at(-1)!.link!.href);
     await loginAs(t, MAYA).catch(() => undefined); // stops at the security question
     expect(b.path).toBe("/myedd/s/securityquestion");

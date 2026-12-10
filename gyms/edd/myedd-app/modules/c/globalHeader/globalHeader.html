@@ -1,6 +1,6 @@
 <template>
   <header role="banner">
-    <template if:true={showTimer}>
+    <template if:true={timerOn}>
       <c-scp-timer count={counter} page-name={pageName}></c-scp-timer>
     </template>
     <c-alert-banner></c-alert-banner>

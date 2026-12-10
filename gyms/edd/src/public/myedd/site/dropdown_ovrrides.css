@@ -1,0 +1,109 @@
+.slds-combobox__input {
+    border-radius: 15px;
+    border: 1px solid #888888 !important;
+    height: 60px;
+    display: flex;
+    align-items: center;
+}
+
+.slds-combobox__input span:first-child {
+    font-size: 20px;
+    color: #333333;
+}
+
+.slds-combobox__input:focus,
+.slds-combobox__input.slds-has-focus {
+    border: 2px solid #9746FF !important;
+    box-shadow: none;
+}
+
+.lightning-combobox .slds-listbox__option-icon {
+    display: none;
+}
+
+.lightning-combobox .slds-icon-utility-down .slds-icon {
+    fill: black;
+    height: 18px;
+    width: 18px;
+    position: relative;
+    left: -10px;
+    top: -2px;
+}
+
+.lightning-combobox input:focus,
+.lightning-combobox textarea:focus,
+.lightning-combobox button:focus,
+.lightning-combobox select:focus {
+    outline: unset !important;
+}
+
+.slds-listbox__option:focus,
+.slds-listbox_vertical .slds-listbox__option:hover,
+.slds-listbox_vertical .slds-listbox__option.slds-has-focus,
+.slds-listbox--vertical .slds-listbox__option:focus,
+.slds-listbox--vertical .slds-listbox__option:hover,
+.slds-listbox--vertical .slds-listbox__option.slds-has-focus {
+    background-color: #1E90FF !important;
+    color: #ffff;
+}
+
+.lightning-combobox .slds-truncate {
+    font-size: 20px;
+}
+
+.lightning-combobox .slds-form-element__help {
+    display: none;
+}
+
+.lightning-combobox .slds-required {
+    color: #D24532;
+}
+
+.lightning-combobox .slds-has-error {
+    border: none !important;
+}
+
+.lightning-combobox .slds-form-element__label {
+    display: none;
+}
+
+.lightning-combobox .slds-listbox_vertical .slds-listbox__option_plain {
+    min-height: 64px;
+    padding: 8px 18px;
+}
+
+.lightning-combobox .slds-listbox__option .slds-truncate {
+    white-space: pre-wrap !important;
+    line-height: normal;
+}
+
+.selectQuestion-combo.edd-combo-error .slds-input_faux {
+    box-sizing: border-box;
+    border: none !important;
+    border: 2px solid var(--edd-danger-color) !important;
+}
+
+.lightning-combobox .slds-dropdown {
+    color: #333333 !important;
+    font-size: 20px !important;
+}
+
+.lightning-combobox .slds-listbox {
+    max-height: calc((0.8rem + 1rem)* 10);
+}
+
+.lightning-combobox.change-language-preference .slds-listbox {
+    max-height: calc((0.8rem + 1rem)* 7);
+}
+
+@media only screen and (max-width : 769px) {
+
+    .slds-radio .slds-form-element__label {
+        display: block;
+        padding-top: unset;
+    }
+
+    .slds-radio__label {
+        display: inline-flex;
+    }
+}

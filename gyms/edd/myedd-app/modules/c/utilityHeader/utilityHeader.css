@@ -1,46 +1,26 @@
-@media only screen and (max-width: 768px) {
-  .header-cagov-logo a { padding-left: 7%; }
-  .group { padding-left: 28px; padding-right: 28px; }
+/* Styles as the live page applies them to this component. */
+@media only screen and (max-width : 768px)  {.header-cagov-logo a  {padding-left: 7%;}
+.group  {padding-left: 28px;padding-right: 28px;}
 }
-
-@media only screen and (min-width: 278px) {
-  .col-sm-6 { flex: 0 0 auto; width: 50%; }
+@media only screen and (min-width: 278px)  {.col-sm-6  {flex: 0 0 auto;width: 50%;}
 }
-
-.dropdown-menu { overflow: hidden; margin-top: 4px; right: 0px; padding: 0px; width: 100%; border-radius: 0px 0px 15px 15px; border-width: 0px 1px 1px; border-style: solid; border-color: rgb(221, 219, 218); background: linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), linear-gradient(0deg, rgb(221, 219, 218), rgb(221, 219, 218)); }
-
-@media only screen and (min-width: 769px) {
-  .dropdown-menu { width: 347px; margin-right: -15px; }
+.dropdown-menu  {overflow:hidden;margin-top: 4px;right: 0;padding: 0;width: 100%;border-radius: 0px 0px 15px 15px;border-width: 0px 1px 1px 1px;border-style: solid;border-color: #DDDBDA;background: linear-gradient(0deg, #FFFFFF, #FFFFFF), linear-gradient(0deg, #DDDBDA, #DDDBDA);}
+@media only screen and (min-width:769px)  {.dropdown-menu  {width: 347px;margin-right: -15px;}
 }
-
-.dropdown-menu li { padding-right: 0px; padding-left: 0px; }
-
-.utility-header .ca-gov-icon-globe { vertical-align: 0px; }
-
-.utility-header .ca-gov-icon-caret-down { font-size: 23px; }
-
-.dropdown-toggle { font-family: "Source Sans Pro", sans-serif; }
-
-.dropdown-toggle::after { display: none; }
-
-.dropdown-item { padding: 22px 29px; color: rgb(51, 51, 51); font-size: 20px; line-height: 16px; letter-spacing: 0.3px; }
-
-.dropdown-item:hover { background-color: rgb(30, 144, 255); color: rgb(255, 255, 255); }
-
-.logo-height { height: 25px !important; }
-
-@media only screen and (max-width: 769px) {
-  .dropdown { position: initial; }
-  .dropdown-menu { border-radius: unset; min-width: unset; width: 100%; }
-  .dropdown-item { padding: 20px 19px; line-height: 20px; white-space: normal; }
+.dropdown-menu li  {padding-right: 0;padding-left: 0;}
+.utility-header .ca-gov-icon-globe  {vertical-align: 0;}
+.utility-header .ca-gov-icon-caret-down  {font-size: 23px;}
+.dropdown-toggle  {font-family: 'Source Sans Pro', sans-serif;}
+.dropdown-toggle::after  {display: none;}
+.dropdown-item  {padding: 22px 29px;color: #333333;font-size: 20px;line-height: 16px;letter-spacing: 0.3px;}
+.dropdown-item:hover  {background-color: #1E90FF;color: #ffffff;}
+.logo-height {height: 25px !important;}
+@media only screen and (max-width: 769px)  {.dropdown  {position: initial;}
+.dropdown-menu  {border-radius: unset;min-width: unset;width: 100%;}
+.dropdown-item  {padding: 20px 19px;line-height: 20px;white-space: normal;}
 }
-
-.selected-language { background-color: rgb(240, 240, 244); }
-
-.dropdown-menu li { display: block; }
-
-.utility-header a:focus { color: unset; }
-
-.utility-header a:hover { color: white; }
-
-a { transition: unset; }
+.selected-language  {background-color: #F0F0F4;}
+.dropdown-menu li  {display: block;}
+.utility-header a:focus  {color: unset;}
+.utility-header a:hover  {color: white;}
+a  {transition: unset;}

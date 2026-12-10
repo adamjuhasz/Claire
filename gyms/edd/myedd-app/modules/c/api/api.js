@@ -15,5 +15,14 @@ async function call(method, params) {
 
 export const dologin = (p) => call("SelfRegistration.dologin", p);
 export const getSupportedLanguageList = () => call("SelfRegistration.getSupportedLanguageList", {});
-export const sessionTimerDetails = () => call("SelfRegistration.sessionTimerDetails", {});
+export const sessionTimerDetails = (p) => call("SelfRegistration.sessionTimerDetails", p);
 export const getBannerDetails = () => call("BannerController.getBannerDetails", {});
+export const getPasswordPolicy = () => call("SelfRegistration.getPasswordPolicy", {});
+export const getEmailDomain = () => call("SelfRegistration.getEmailDomain", {});
+export const byPassGmailValidation = () => call("SelfRegistration.byPassGmailValidation", {});
+export const getUniqueName = (p) => call("SelfRegistration.getUniqueName", p);
+export const oktaUserCreation = (p) => call("SelfRegistration.oktaUserCreation", p);
+export const sendEmailToControllerResend = (p) => call("SelfRegistration.sendEmailToControllerResend", p);
+export const getUserEmail = (p) => call("SelfRegistration.getUserEmail", p);
+export const encodeEmail = (p) => call("Utility.encodeEmail", p);
+export const decodeEmail = (p) => call("Utility.decodeEmail", p);

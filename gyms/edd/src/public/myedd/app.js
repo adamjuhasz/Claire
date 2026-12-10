@@ -3474,11 +3474,11 @@
   }
   function flattenStylesheets(stylesheets) {
     const list = [];
-    for (const stylesheet12 of stylesheets) {
-      if (!isArray$1(stylesheet12)) {
-        list.push(stylesheet12);
+    for (const stylesheet16 of stylesheets) {
+      if (!isArray$1(stylesheet16)) {
+        list.push(stylesheet16);
       } else {
-        list.push(...flattenStylesheets(stylesheet12));
+        list.push(...flattenStylesheets(stylesheet16));
       }
     }
     return list;
@@ -5292,16 +5292,16 @@ ${stack}`;
     const content = [];
     let root;
     for (let i2 = 0; i2 < stylesheets.length; i2++) {
-      let stylesheet12 = stylesheets[i2];
-      if (isArray$1(stylesheet12)) {
-        ArrayPush$1.apply(content, evaluateStylesheetsContent(stylesheet12, stylesheetToken, vm));
+      let stylesheet16 = stylesheets[i2];
+      if (isArray$1(stylesheet16)) {
+        ArrayPush$1.apply(content, evaluateStylesheetsContent(stylesheet16, stylesheetToken, vm));
       } else {
         if (false) {
-          checkVersionMismatch(stylesheet12, "stylesheet");
-          stylesheet12 = getStyleOrSwappedStyle(stylesheet12);
+          checkVersionMismatch(stylesheet16, "stylesheet");
+          stylesheet16 = getStyleOrSwappedStyle(stylesheet16);
         }
-        const isScopedCss = isTrue(stylesheet12[KEY__SCOPED_CSS]);
-        const isNativeOnlyCss = isTrue(stylesheet12[KEY__NATIVE_ONLY_CSS]);
+        const isScopedCss = isTrue(stylesheet16[KEY__SCOPED_CSS]);
+        const isNativeOnlyCss = isTrue(stylesheet16[KEY__NATIVE_ONLY_CSS]);
         const { renderMode, shadowMode } = vm;
         if (lwcRuntimeFlags.DISABLE_LIGHT_DOM_UNSCOPED_CSS && !isScopedCss && renderMode === 0) {
           logError("Unscoped CSS is not supported in Light DOM in this environment. Please use scoped CSS (*.scoped.css) instead of unscoped CSS (*.css). See also: https://sfdc.co/scoped-styles-light-dom");
@@ -5322,10 +5322,10 @@ ${stack}`;
         if (isNativeOnlyCss && renderMode === 1 && shadowMode === 1) {
           cssContent = "/* ignored native-only CSS */";
         } else {
-          cssContent = stylesheet12(scopeToken, useActualHostSelector, useNativeDirPseudoclass);
+          cssContent = stylesheet16(scopeToken, useActualHostSelector, useNativeDirPseudoclass);
         }
         if (false) {
-          linkStylesheetToCssContentInDevMode(stylesheet12, cssContent);
+          linkStylesheetToCssContentInDevMode(stylesheet16, cssContent);
         }
         ArrayPush$1.call(content, cssContent);
       }
@@ -5377,8 +5377,8 @@ ${stack}`;
     const { renderMode, shadowMode, renderer: { insertStylesheet: insertStylesheet2 } } = vm;
     if (renderMode === 1 && shadowMode === 1) {
       for (let i2 = 0; i2 < stylesheets.length; i2++) {
-        const stylesheet12 = stylesheets[i2];
-        insertStylesheet2(stylesheet12, void 0, getOrCreateAbortSignal(stylesheet12));
+        const stylesheet16 = stylesheets[i2];
+        insertStylesheet2(stylesheet16, void 0, getOrCreateAbortSignal(stylesheet16));
       }
     } else if (vm.hydrated) {
       return ArrayMap.call(stylesheets, createInlineStyleVNode);
@@ -5386,8 +5386,8 @@ ${stack}`;
       const root = getNearestNativeShadowComponent(vm);
       const target = isNull(root) ? void 0 : root.shadowRoot;
       for (let i2 = 0; i2 < stylesheets.length; i2++) {
-        const stylesheet12 = stylesheets[i2];
-        insertStylesheet2(stylesheet12, target, getOrCreateAbortSignal(stylesheet12));
+        const stylesheet16 = stylesheets[i2];
+        insertStylesheet2(stylesheet16, target, getOrCreateAbortSignal(stylesheet16));
       }
     }
     return null;
@@ -8383,10 +8383,10 @@ ${stack}`;
       };
     }
   }
-  function warnOnStylesheetFunctionMutation(stylesheet12) {
+  function warnOnStylesheetFunctionMutation(stylesheet16) {
     for (const prop of STYLESHEET_PROPS) {
-      let value = stylesheet12[prop];
-      defineProperty(stylesheet12, prop, {
+      let value = stylesheet16[prop];
+      defineProperty(stylesheet16, prop, {
         enumerable: true,
         configurable: true,
         get() {
@@ -8416,21 +8416,21 @@ ${stack}`;
   function traverseStylesheets(stylesheets, callback) {
     callback(stylesheets);
     for (let i2 = 0; i2 < stylesheets.length; i2++) {
-      const stylesheet12 = stylesheets[i2];
-      if (isArray$1(stylesheet12)) {
-        traverseStylesheets(stylesheet12, callback);
+      const stylesheet16 = stylesheets[i2];
+      if (isArray$1(stylesheet16)) {
+        traverseStylesheets(stylesheet16, callback);
       } else {
-        callback(stylesheet12);
+        callback(stylesheet16);
       }
     }
   }
-  function trackMutations(tmpl12) {
-    if (!isUndefined$1(tmpl12.stylesheets)) {
-      trackStylesheetsMutation(tmpl12.stylesheets);
+  function trackMutations(tmpl19) {
+    if (!isUndefined$1(tmpl19.stylesheets)) {
+      trackStylesheetsMutation(tmpl19.stylesheets);
     }
     for (const prop of TEMPLATE_PROPS) {
-      let value = tmpl12[prop];
-      defineProperty(tmpl12, prop, {
+      let value = tmpl19[prop];
+      defineProperty(tmpl19, prop, {
         enumerable: true,
         configurable: true,
         get() {
@@ -8444,8 +8444,8 @@ ${stack}`;
         }
       });
     }
-    const originalDescriptor = getOwnPropertyDescriptor$1(tmpl12, "stylesheetTokens");
-    defineProperty(tmpl12, "stylesheetTokens", {
+    const originalDescriptor = getOwnPropertyDescriptor$1(tmpl19, "stylesheetTokens");
+    defineProperty(tmpl19, "stylesheetTokens", {
       enumerable: true,
       configurable: true,
       get: originalDescriptor.get,
@@ -8457,8 +8457,8 @@ ${stack}`;
       }
     });
   }
-  function addLegacyStylesheetTokensShim(tmpl12) {
-    defineProperty(tmpl12, "stylesheetTokens", {
+  function addLegacyStylesheetTokensShim(tmpl19) {
+    defineProperty(tmpl19, "stylesheetTokens", {
       enumerable: true,
       configurable: true,
       get() {
@@ -8476,19 +8476,19 @@ ${stack}`;
       }
     });
   }
-  function freezeTemplate(tmpl12) {
+  function freezeTemplate(tmpl19) {
     if (lwcRuntimeFlags.ENABLE_FROZEN_TEMPLATE) {
-      freeze(tmpl12);
-      if (!isUndefined$1(tmpl12.stylesheets)) {
-        deepFreeze(tmpl12.stylesheets);
+      freeze(tmpl19);
+      if (!isUndefined$1(tmpl19.stylesheets)) {
+        deepFreeze(tmpl19.stylesheets);
       }
     } else {
-      addLegacyStylesheetTokensShim(tmpl12);
+      addLegacyStylesheetTokensShim(tmpl19);
       if (false) {
-        trackMutations(tmpl12);
+        trackMutations(tmpl19);
       } else {
         onReportingEnabled(() => {
-          trackMutations(tmpl12);
+          trackMutations(tmpl19);
         });
       }
     }
@@ -8519,20 +8519,20 @@ ${stack}`;
     return element;
   }
   function createConstructableStylesheet(content) {
-    const stylesheet12 = new CSSStyleSheet();
-    stylesheet12.replaceSync(content);
-    return stylesheet12;
+    const stylesheet16 = new CSSStyleSheet();
+    stylesheet16.replaceSync(content);
+    return stylesheet16;
   }
   function insertConstructableStylesheet(content, target, cacheData, signal) {
     const { adoptedStyleSheets } = target;
-    const { stylesheet: stylesheet12 } = cacheData;
-    adoptedStyleSheets.push(stylesheet12);
+    const { stylesheet: stylesheet16 } = cacheData;
+    adoptedStyleSheets.push(stylesheet16);
     if (false) {
       if (isUndefined$1(signal)) {
         throw new Error("Expected AbortSignal to be defined in dev mode");
       }
       signal.addEventListener("abort", () => {
-        adoptedStyleSheets.splice(adoptedStyleSheets.indexOf(stylesheet12), 1);
+        adoptedStyleSheets.splice(adoptedStyleSheets.indexOf(stylesheet16), 1);
         stylesheetCache.delete(content);
       });
     }
@@ -9121,13 +9121,7 @@ ${stack}`;
   var globalHeader_default = [stylesheet2];
 
   // myedd-app/modules/c/scpTimer/scpTimer.css
-  function stylesheet3(token, useActualHostSelector, useNativeDirPseudoclass) {
-    var shadowSelector = token ? "[" + token + "]" : "";
-    var hostSelector = token ? "[" + token + "-host]" : "";
-    var suffixToken = token ? "-" + token : "";
-    return (useActualHostSelector ? ":host {" : hostSelector + " {") + "display: none;}";
-  }
-  var scpTimer_default = [stylesheet3];
+  var scpTimer_default = void 0;
 
   // myedd-app/modules/c/scpTimer/scpTimer.html
   var stc0 = [];
@@ -9172,34 +9166,286 @@ ${stack}`;
   var scpTimer_default3 = __lwc_component_class_internal;
 
   // myedd-app/modules/c/alertBanner/alertBanner.css
+  function stylesheet3(token, useActualHostSelector, useNativeDirPseudoclass) {
+    var shadowSelector = token ? "[" + token + "]" : "";
+    var hostSelector = token ? "[" + token + "-host]" : "";
+    var suffixToken = token ? "-" + token : "";
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}*", shadowSelector, " {font-family: 'Public Sans', sans-serif;font-size: 16px;line-height: 20px;}button.alert-link", shadowSelector, " {font-size: 16px;font-family: 'Public Sans', sans-serif !important;letter-spacing: unset;line-height: unset;background-color: #F5F5F5;width: max-content;}@media screen and (max-width : 768px) {.edd-alert", shadowSelector, " {padding: 1em;justify-content: space-between;}.mobile-alignment", shadowSelector, " {padding: 1em;}.mobile-alignment", shadowSelector, " {display: inline;}.alert-text", shadowSelector, " {display: flex;}.alert-buttons", shadowSelector, " {display: inline;}.alert-link", shadowSelector, " {float: right;}.mobile-close-button", shadowSelector, " {display: flex;flex-direction: column;align-items: flex-end;}.edd-alert", shadowSelector, " .container", shadowSelector, " {margin: 0;padding: 0;}}@media screen and (min-width : 768px) {.edd-alert", shadowSelector, " {padding: 1em 0em 1em 2em;}.alert-text", shadowSelector, " {width: 80%;display: flex;}.alert-buttons", shadowSelector, " {display: flex;position: relative;float: right;margin-bottom: 0;height: fit-content;padding-left: 3em;}.alert-close", shadowSelector, " {margin-left: 2em;}.container", shadowSelector, " {padding-left: 0;}}.alert-link", shadowSelector, " {border-radius: 5px;border-width: thin;}.alert-close", shadowSelector, ",.alert-close", shadowSelector, " span", shadowSelector, " {font-size: 20px;}.alert-success", shadowSelector, " {color: #123303;}.alert-success", shadowSelector, " {background-color: #d4edda;border: solid #c3e6cb;}.alert-success", shadowSelector, " hr", shadowSelector, " {border-top-color: #b1dfbb;}.alert-success", shadowSelector, " .alert-link", shadowSelector, " {color: #0b2e13;}.alert-info", shadowSelector, " {color: #042f45;}.alert-info", shadowSelector, " {background-color: #d1ecf1;border: solid #bee5eb;}.alert-info", shadowSelector, " hr", shadowSelector, " {border-top-color: #abdde5;}.alert-info", shadowSelector, " .alert-link", shadowSelector, " {color: #062c33;}.ca-gov-icon-close-mark:hover", shadowSelector, " {font-weight: bold;}.alert-warning", shadowSelector, " {color: #321e00;}.alert-warning", shadowSelector, " {background-color: #fff3cd;border: solid #fff3cd;}.alert-warning", shadowSelector, " hr", shadowSelector, " {border-top-color: #fff3cd;}.alert-warning", shadowSelector, " .alert-link", shadowSelector, " {color: #533f03;}.alert-danger", shadowSelector, " {color: #721c24;}.alert-danger", shadowSelector, " {background-color: #f8d7da;border: solid #f5c6cb;}.alert-danger", shadowSelector, " hr", shadowSelector, " {border-top-color: #f1b0b7;}.alert-danger", shadowSelector, " .alert-link", shadowSelector, " {color: #491217;}.alert-severe", shadowSelector, " {color: #000000;}.alert-severe", shadowSelector, " {background-color: #FDB81E;border: solid #FDB81E;}.alert-severe", shadowSelector, " hr", shadowSelector, " {border-top-color: #FDB81E;}.alert-severe", shadowSelector, " .alert-link", shadowSelector, " {color: #491217;}.borderalert", shadowSelector, " {border-bottom: 1px solid #000000;}a", shadowSelector, " {background-image: none;}@media screen and (min-width : 1440px) {.alert-buttons", shadowSelector, " {left: 7%;}}@media (max-width: 769px) {.container", shadowSelector, " {max-width: 769px;}}"].join("");
+  }
+  var alertBanner_default = [stylesheet3];
+
+  // myedd-app/modules/c/appModal/appModal.css
   function stylesheet4(token, useActualHostSelector, useNativeDirPseudoclass) {
     var shadowSelector = token ? "[" + token + "]" : "";
     var hostSelector = token ? "[" + token + "-host]" : "";
     var suffixToken = token ? "-" + token : "";
-    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}", shadowSelector, "{font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: rgb(255, 255, 255);}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ", h2", shadowSelector, ", h3", shadowSelector, ", h4", shadowSelector, ", h5", shadowSelector, ", h6", shadowSelector, ", button", shadowSelector, ", button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, ' {background-image: url("/sfsites/c/resource/ca_icons/caret-down-solid.svg") !important;}.white-background', shadowSelector, " {background-color: rgb(255, 255, 255);}.white-text", shadowSelector, " {color: rgb(255, 255, 255);}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0px 0px 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0px 0px 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0px 0px 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ", .slds-form-element__helper", shadowSelector, ' {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type="checkbox"], [type="radio"])', shadowSelector, ", select", shadowSelector, " {height: 60px;border-radius: 15px;border: 1px solid rgb(136, 136, 136);margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ", .form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ", .edd-input:focus", shadowSelector, " {border: 2px solid rgb(151, 70, 255);outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: rgb(0, 104, 146);line-height: 18px;}.ca-gov-icon-eye", shadowSelector, '::before {content: "\uE91F";color: rgb(0, 104, 146);font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: rgb(0, 104, 146);font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: rgb(51, 51, 51) !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: rgb(23, 162, 184);}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ", .edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border-width: medium;border-style: none;border-color: currentcolor;border-image: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: rgb(255, 255, 255);background-color: rgb(3, 83, 118);border: 1px solid rgb(3, 83, 118);}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: rgb(2, 55, 78);background-color: rgb(255, 255, 255);border: 1px solid rgb(0, 0, 0);}button", shadowSelector, " .edd-icon", shadowSelector, " {color: rgb(255, 255, 255);padding-right: 13px;font-size: 30px !important;}.valid", shadowSelector, ", .valid", shadowSelector, " i", shadowSelector, ", .valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ", .invalid", shadowSelector, " i", shadowSelector, ", .invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width: 300px) {.left-div-form", shadowSelector, " {margin: 31px 0px 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width: 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width: 768px) {.left-div-form", shadowSelector, " {margin: 42px 0px 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width: 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0px 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width: 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em !important;}.left-div-form", shadowSelector, " {margin: 40px 0px 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width: 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em !important;}}@media screen and (max-width: 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em !important;}}@media screen and (max-width: 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em !important;}}@media screen and (max-width: 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em !important;}}@media screen and (max-width: 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, '::after {content: "|";padding: 5px;color: rgb(255, 255, 255);}.btn-row', shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width: 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width: 768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, '::after {content: "";}}.message-header', shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width: 768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: rgb(218, 165, 32);}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ", .intro-text", shadowSelector, ", .help-text", shadowSelector, shadowSelector, " > , .intro-text", shadowSelector, shadowSelector, " > {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .body-text", shadowSelector, ", .body-text", shadowSelector, shadowSelector, " > {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ", button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ", .req-text", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width: 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, shadowSelector, " > , .intro-text", shadowSelector, shadowSelector, " > , .body-text", shadowSelector, shadowSelector, " > {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: rgb(210, 69, 50) !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: rgb(255, 251, 251);border-bottom-right-radius: 5px;padding: 0px 8px;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;left: 50% !important;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ', [type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, ', [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::before, [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::before {content: "";position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid rgb(136, 136, 136);background: rgb(255, 255, 255);border-radius: 2px;box-shadow: rgba(0, 0, 0, 0.1) 0px 1px 3px inset;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::after, [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::after {content: "";position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: rgb(0, 112, 210);transition: 0.2s;font-weight: bold;height: 15px;width: 9px;border-bottom: 4px solid rgb(0, 112, 210);border-right: 4px solid rgb(0, 112, 210);transform: rotate(45deg) !important;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, " + label", shadowSelector, '::before, [type="checkbox"]:disabled:checked', shadowSelector, " + label", shadowSelector, '::before {box-shadow: none;border-color: rgb(136, 136, 136);background-color: rgb(221, 221, 221);}[type="checkbox"]:disabled:checked', shadowSelector, " + label", shadowSelector, '::after {color: rgb(153, 153, 153);}[type="checkbox"]:disabled', shadowSelector, " + label", shadowSelector, " {color: rgb(170, 170, 170);}.noBottomMargin", shadowSelector, " {margin-bottom: 0px !important;}", shadowSelector, '{font-family: "Public Sans", sans-serif;font-size: 16px;line-height: 20px;}button.alert-link', shadowSelector, ' {font-size: 16px;letter-spacing: unset;line-height: unset;background-color: rgb(245, 245, 245);width: max-content;font-family: "Public Sans", sans-serif !important;}@media screen and (max-width: 768px) {.edd-alert', shadowSelector, " {padding: 1em;justify-content: space-between;}.mobile-alignment", shadowSelector, " {padding: 1em;}.mobile-alignment", shadowSelector, " {display: inline;}.alert-text", shadowSelector, " {display: flex;}.alert-buttons", shadowSelector, " {display: inline;}.alert-link", shadowSelector, " {float: right;}.mobile-close-button", shadowSelector, " {display: flex;flex-direction: column;align-items: flex-end;}.edd-alert", shadowSelector, " .container", shadowSelector, " {margin: 0px;padding: 0px;}}@media screen and (min-width: 768px) {.edd-alert", shadowSelector, " {padding: 1em 0em 1em 2em;}.alert-text", shadowSelector, " {width: 80%;display: flex;}.alert-buttons", shadowSelector, " {display: flex;position: relative;float: right;margin-bottom: 0px;height: fit-content;padding-left: 3em;}.alert-close", shadowSelector, " {margin-left: 2em;}.container", shadowSelector, " {padding-left: 0px;}}.alert-link", shadowSelector, " {border-radius: 5px;border-width: thin;}.alert-close", shadowSelector, ", .alert-close", shadowSelector, " span", shadowSelector, " {font-size: 20px;}.alert-success", shadowSelector, " {color: rgb(18, 51, 3);}.alert-success", shadowSelector, " {background-color: rgb(212, 237, 218);border: solid rgb(195, 230, 203);}.alert-success", shadowSelector, " hr", shadowSelector, " {border-top-color: rgb(177, 223, 187);}.alert-success", shadowSelector, " .alert-link", shadowSelector, " {color: rgb(11, 46, 19);}.alert-info", shadowSelector, " {color: rgb(4, 47, 69);}.alert-info", shadowSelector, " {background-color: rgb(209, 236, 241);border: solid rgb(190, 229, 235);}.alert-info", shadowSelector, " hr", shadowSelector, " {border-top-color: rgb(171, 221, 229);}.alert-info", shadowSelector, " .alert-link", shadowSelector, " {color: rgb(6, 44, 51);}.ca-gov-icon-close-mark:hover", shadowSelector, " {font-weight: bold;}.alert-warning", shadowSelector, " {color: rgb(50, 30, 0);}.alert-warning", shadowSelector, " {background-color: rgb(255, 243, 205);border: solid rgb(255, 243, 205);}.alert-warning", shadowSelector, " hr", shadowSelector, " {border-top-color: rgb(255, 243, 205);}.alert-warning", shadowSelector, " .alert-link", shadowSelector, " {color: rgb(83, 63, 3);}.alert-danger", shadowSelector, " {color: rgb(114, 28, 36);}.alert-danger", shadowSelector, " {background-color: rgb(248, 215, 218);border: solid rgb(245, 198, 203);}.alert-danger", shadowSelector, " hr", shadowSelector, " {border-top-color: rgb(241, 176, 183);}.alert-danger", shadowSelector, " .alert-link", shadowSelector, " {color: rgb(73, 18, 23);}.alert-severe", shadowSelector, " {color: rgb(0, 0, 0);}.alert-severe", shadowSelector, " {background-color: rgb(253, 184, 30);border: solid rgb(253, 184, 30);}.alert-severe", shadowSelector, " hr", shadowSelector, " {border-top-color: rgb(253, 184, 30);}.alert-severe", shadowSelector, " .alert-link", shadowSelector, " {color: rgb(73, 18, 23);}.borderalert", shadowSelector, " {border-bottom: 1px solid rgb(0, 0, 0);}a", shadowSelector, " {background-image: none;}@media screen and (min-width: 1440px) {.alert-buttons", shadowSelector, " {left: 7%;}}@media (max-width: 769px) {.container", shadowSelector, " {max-width: 769px;}}"].join("");
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}.custom-margin-top-right", shadowSelector, " {margin-top: 3.3rem;margin-right: 1rem;}.text-style", shadowSelector, " {font-size: 24px;font-weight: 400;}.header-size", shadowSelector, " {font-size: 24px !important;}h2", shadowSelector, " {font-family: 'Public Sans' !important;font-weight: bolder !important;font-size: 24px !important;line-height: 30px !important;letter-spacing: 0.3px !important;}p", shadowSelector, " {font-family: 'Public Sans' !important;font-size: 20px !important;line-height: 30px !important;letter-spacing: 0.3px !important;}@media only screen and (min-width : 275px) and (max-width : 400px) {h2", shadowSelector, " {font-family: 'Public Sans' !important;font-weight: bolder !important;font-size: 22px !important;line-height: 28px !important;letter-spacing: 0.3px !important;}}@media only screen and (max-width : 768px) {h2", shadowSelector, " {font-family: 'Public Sans' !important;font-weight: bolder !important;font-size: 22px !important;line-height: 28px !important;letter-spacing: 0.3px !important;text-align: left;padding-right: 30px;}p", shadowSelector, " {font-family: 'Public Sans' !important;font-size: 20px !important;line-height: 30px !important;letter-spacing: 0.1px !important;}.header-size", shadowSelector, " {font-size: 22px !important;}}@media only screen and (width : 768px) {h2", shadowSelector, " {margin-left: 0px !important;}}@media only screen and (min-width : 768px) {}.icon-style", shadowSelector, " {--sds-c-icon-color-foreground-default: #333333;}@media (min-width: 48em) {.slds-modal_small", shadowSelector, " .slds-modal__container", shadowSelector, " {width: 60%;max-width: 42.0625rem;min-width: 40rem;}}@media only screen and (max-width: 768px) {.slds-modal-container-margin", shadowSelector, " {margin: 0 28px;}}.slds-left-alignment", shadowSelector, " {text-align: left;margin-right: 1rem;}"].join("");
   }
-  var alertBanner_default = [stylesheet4];
+  var appModal_default = [stylesheet4];
 
-  // myedd-app/modules/c/appModal/appModal.css
+  // myedd-app/modules/lightning/icon/icon.css
+  var icon_default = void 0;
+
+  // myedd-app/modules/lightning/primitiveIcon/primitiveIcon.css
   function stylesheet5(token, useActualHostSelector, useNativeDirPseudoclass) {
     var shadowSelector = token ? "[" + token + "]" : "";
     var hostSelector = token ? "[" + token + "-host]" : "";
     var suffixToken = token ? "-" + token : "";
-    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}", shadowSelector, "{font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: rgb(255, 255, 255);}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ", h2", shadowSelector, ", h3", shadowSelector, ", h4", shadowSelector, ", h5", shadowSelector, ", h6", shadowSelector, ", button", shadowSelector, ", button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, ' {background-image: url("/sfsites/c/resource/ca_icons/caret-down-solid.svg") !important;}.white-background', shadowSelector, " {background-color: rgb(255, 255, 255);}.white-text", shadowSelector, " {color: rgb(255, 255, 255);}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0px 0px 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0px 0px 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0px 0px 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ", .slds-form-element__helper", shadowSelector, ' {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type="checkbox"], [type="radio"])', shadowSelector, ", select", shadowSelector, " {height: 60px;border-radius: 15px;border: 1px solid rgb(136, 136, 136);margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ", .form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ", .edd-input:focus", shadowSelector, " {border: 2px solid rgb(151, 70, 255);outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: rgb(0, 104, 146);line-height: 18px;}.ca-gov-icon-eye", shadowSelector, '::before {content: "\uE91F";color: rgb(0, 104, 146);font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: rgb(0, 104, 146);font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: rgb(51, 51, 51) !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: rgb(23, 162, 184);}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ", .edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border-width: medium;border-style: none;border-color: currentcolor;border-image: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: rgb(255, 255, 255);background-color: rgb(3, 83, 118);border: 1px solid rgb(3, 83, 118);}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: rgb(2, 55, 78);background-color: rgb(255, 255, 255);border: 1px solid rgb(0, 0, 0);}button", shadowSelector, " .edd-icon", shadowSelector, " {color: rgb(255, 255, 255);padding-right: 13px;font-size: 30px !important;}.valid", shadowSelector, ", .valid", shadowSelector, " i", shadowSelector, ", .valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ", .invalid", shadowSelector, " i", shadowSelector, ", .invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width: 300px) {.left-div-form", shadowSelector, " {margin: 31px 0px 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width: 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width: 768px) {.left-div-form", shadowSelector, " {margin: 42px 0px 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width: 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0px 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width: 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em !important;}.left-div-form", shadowSelector, " {margin: 40px 0px 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width: 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em !important;}}@media screen and (max-width: 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em !important;}}@media screen and (max-width: 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em !important;}}@media screen and (max-width: 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em !important;}}@media screen and (max-width: 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, '::after {content: "|";padding: 5px;color: rgb(255, 255, 255);}.btn-row', shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width: 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width: 768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, '::after {content: "";}}.message-header', shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width: 768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: rgb(218, 165, 32);}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ", .intro-text", shadowSelector, ", .help-text", shadowSelector, shadowSelector, " > , .intro-text", shadowSelector, shadowSelector, " > {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .body-text", shadowSelector, ", .body-text", shadowSelector, shadowSelector, " > {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ", button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ", .req-text", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width: 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, shadowSelector, " > , .intro-text", shadowSelector, shadowSelector, " > , .body-text", shadowSelector, shadowSelector, " > {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: rgb(210, 69, 50) !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: rgb(255, 251, 251);border-bottom-right-radius: 5px;padding: 0px 8px;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;left: 50% !important;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ', [type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, ', [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::before, [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::before {content: "";position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid rgb(136, 136, 136);background: rgb(255, 255, 255);border-radius: 2px;box-shadow: rgba(0, 0, 0, 0.1) 0px 1px 3px inset;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::after, [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::after {content: "";position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: rgb(0, 112, 210);transition: 0.2s;font-weight: bold;height: 15px;width: 9px;border-bottom: 4px solid rgb(0, 112, 210);border-right: 4px solid rgb(0, 112, 210);transform: rotate(45deg) !important;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, " + label", shadowSelector, '::before, [type="checkbox"]:disabled:checked', shadowSelector, " + label", shadowSelector, '::before {box-shadow: none;border-color: rgb(136, 136, 136);background-color: rgb(221, 221, 221);}[type="checkbox"]:disabled:checked', shadowSelector, " + label", shadowSelector, '::after {color: rgb(153, 153, 153);}[type="checkbox"]:disabled', shadowSelector, " + label", shadowSelector, " {color: rgb(170, 170, 170);}.noBottomMargin", shadowSelector, " {margin-bottom: 0px !important;}.custom-margin-top-right", shadowSelector, " {margin-top: 3.3rem;margin-right: 1rem;}.text-style", shadowSelector, " {font-size: 24px;font-weight: 400;}.header-size", shadowSelector, " {font-size: 24px !important;}h2", shadowSelector, ' {font-family: "Public Sans" !important;font-weight: bolder !important;font-size: 24px !important;line-height: 30px !important;letter-spacing: 0.3px !important;}p', shadowSelector, ' {font-family: "Public Sans" !important;font-size: 20px !important;line-height: 30px !important;letter-spacing: 0.3px !important;}@media only screen and (min-width: 275px) and (max-width: 400px) {h2', shadowSelector, ' {font-family: "Public Sans" !important;font-weight: bolder !important;font-size: 22px !important;line-height: 28px !important;letter-spacing: 0.3px !important;}}@media only screen and (max-width: 768px) {h2', shadowSelector, ' {text-align: left;padding-right: 30px;font-family: "Public Sans" !important;font-weight: bolder !important;font-size: 22px !important;line-height: 28px !important;letter-spacing: 0.3px !important;}p', shadowSelector, ' {font-family: "Public Sans" !important;font-size: 20px !important;line-height: 30px !important;letter-spacing: 0.1px !important;}.header-size', shadowSelector, " {font-size: 22px !important;}}@media only screen and (width: 768px) {h2", shadowSelector, " {margin-left: 0px !important;}}@media only screen and (min-width: 768px) {}.icon-style", shadowSelector, " {--sds-c-icon-color-foreground-default: #333333;}@media (min-width: 48em) {.slds-modal_small", shadowSelector, " .slds-modal__container", shadowSelector, " {width: 60%;max-width: 42.0625rem;min-width: 40rem;}}@media only screen and (max-width: 768px) {.slds-modal-container-margin", shadowSelector, " {margin: 0px 28px;}}.slds-left-alignment", shadowSelector, " {text-align: left;margin-right: 1rem;}"].join("");
+    return ".private-dt-sort-icon" + shadowSelector + " {display: inline-block;}";
   }
-  var appModal_default = [stylesheet5];
+  var primitiveIcon_default = [stylesheet5];
+
+  // myedd-app/modules/lightning/primitiveIcon/primitiveIcon.html
+  var $fragment1 = parseFragment`<svg focusable="false" aria-hidden="true" viewBox="0 0 520 520" part="icon"${"a0:data-key"}${"c0"}${2}><g${3}><path${"a2:d"}${3}/></g></svg>`;
+  function tmpl2($api, $cmp, $slotset, $ctx) {
+    const { ncls: api_normalize_class_name, sp: api_static_part, st: api_static_fragment } = $api;
+    return [api_static_fragment($fragment1, 1, [api_static_part(0, {
+      className: api_normalize_class_name($cmp.svgClass),
+      attrs: {
+        "data-key": $cmp.glyph
+      }
+    }, null), api_static_part(2, {
+      attrs: {
+        "d": $cmp.path
+      }
+    }, null)])];
+  }
+  var primitiveIcon_default2 = registerTemplate(tmpl2);
+  tmpl2.stylesheets = [];
+  tmpl2.stylesheetToken = "lwc-25f9lgh55ct";
+  if (primitiveIcon_default) {
+    tmpl2.stylesheets.push.apply(tmpl2.stylesheets, primitiveIcon_default);
+  }
+  if (empty_scoped_default) {
+    tmpl2.stylesheets.push.apply(tmpl2.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl2);
+
+  // myedd-app/modules/lightning/primitiveIcon/primitiveIcon.js
+  var PATHS = {
+    down: "M83 140h354c10 0 17 13 9 22L273 374c-6 8-19 8-25 0L73 162c-7-9-1-22 10-22",
+    close: "M310 254l130-131c6-6 6-15 0-21l-20-21c-6-6-15-6-21 0L268 212a10 10 0 01-14 0L123 80c-6-6-15-6-21 0l-21 21c-6 6-6 15 0 21l131 131c4 4 4 10 0 14L80 399c-6 6-6 15 0 21l21 21c6 6 15 6 21 0l131-131a10 10 0 0114 0l131 131c6 6 15 6 21 0l21-21c6-6 6-15 0-21L310 268a10 10 0 010-14z"
+  };
+  var PrimitiveIcon = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this.glyph = "";
+      this._size = "medium";
+      this._variant = "";
+    }
+    get size() {
+      return this._size;
+    }
+    set size(value) {
+      this._size = value || "medium";
+      this.setAttribute("size", this._size);
+    }
+    get variant() {
+      return this._variant;
+    }
+    set variant(value) {
+      this._variant = value || "";
+      this.setAttribute("variant", this._variant);
+    }
+    get path() {
+      return PATHS[this.glyph] || "";
+    }
+    get svgClass() {
+      return `slds-icon slds-icon-text-default slds-icon_${this._size}`;
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(PrimitiveIcon, {
+    publicProps: {
+      glyph: {
+        config: 0
+      },
+      size: {
+        config: 3
+      },
+      variant: {
+        config: 3
+      }
+    },
+    fields: ["_size", "_variant"]
+  });
+  var __lwc_component_class_internal2 = registerComponent(PrimitiveIcon, {
+    tmpl: primitiveIcon_default2,
+    sel: "lightning-primitive-icon",
+    apiVersion: 66
+  });
+  var primitiveIcon_default3 = __lwc_component_class_internal2;
+
+  // myedd-app/modules/lightning/icon/icon.html
+  var stc02 = {
+    attrs: {
+      "part": "boundary"
+    },
+    key: 0
+  };
+  var stc1 = {
+    "exportparts": "icon"
+  };
+  function tmpl3($api, $cmp, $slotset, $ctx) {
+    const { c: api_custom_element, h: api_element } = $api;
+    return [api_element("span", stc02, [api_custom_element("lightning-primitive-icon", primitiveIcon_default3, {
+      attrs: stc1,
+      props: {
+        "size": $cmp.size,
+        "variant": $cmp.variant,
+        "glyph": $cmp.glyph
+      },
+      key: 1
+    })])];
+  }
+  var icon_default2 = registerTemplate(tmpl3);
+  tmpl3.stylesheets = [];
+  tmpl3.stylesheetToken = "lwc-4897l11qtae";
+  if (icon_default) {
+    tmpl3.stylesheets.push.apply(tmpl3.stylesheets, icon_default);
+  }
+  if (empty_scoped_default) {
+    tmpl3.stylesheets.push.apply(tmpl3.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl3);
+
+  // myedd-app/modules/lightning/icon/icon.js
+  var BOUNDARY_STYLE = "--sds-c-icon-color-background: var(--slds-c-icon-color-background, transparent)";
+  var Icon = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this._iconName = "";
+      this.size = "medium";
+      this.variant = "";
+    }
+    get iconName() {
+      return this._iconName;
+    }
+    set iconName(value) {
+      this._iconName = value || "";
+      this.setAttribute("icon-name", this._iconName);
+    }
+    connectedCallback() {
+      const [category, name] = this._iconName.split(":");
+      if (category && name) this.classList.add(`slds-icon-${category}-${name}`);
+      this.classList.add("slds-icon_container");
+    }
+    // The boundary's style is written as an attribute so it reads exactly as the
+    // live one does; a template style would be re-serialised by the browser.
+    renderedCallback() {
+      const boundary = this.template.querySelector("span");
+      if (boundary && !boundary.hasAttribute("style")) boundary.setAttribute("style", BOUNDARY_STYLE);
+    }
+    get glyph() {
+      return this._iconName.split(":")[1] || "";
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(Icon, {
+    publicProps: {
+      size: {
+        config: 0
+      },
+      variant: {
+        config: 0
+      },
+      iconName: {
+        config: 3
+      }
+    },
+    fields: ["_iconName"]
+  });
+  var __lwc_component_class_internal3 = registerComponent(Icon, {
+    tmpl: icon_default2,
+    sel: "lightning-icon",
+    apiVersion: 66
+  });
+  var icon_default3 = __lwc_component_class_internal3;
+
+  // myedd-app/modules/lightning/formattedRichText/formattedRichText.css
+  var formattedRichText_default = void 0;
+
+  // myedd-app/modules/lightning/formattedRichText/formattedRichText.html
+  var stc03 = {
+    attrs: {
+      "part": "formatted-rich-text"
+    },
+    context: {
+      lwc: {
+        dom: "manual"
+      }
+    },
+    key: 0
+  };
+  function tmpl4($api, $cmp, $slotset, $ctx) {
+    const { h: api_element } = $api;
+    return [api_element("span", stc03)];
+  }
+  var formattedRichText_default2 = registerTemplate(tmpl4);
+  tmpl4.stylesheets = [];
+  tmpl4.stylesheetToken = "lwc-4nfn2rc40ch";
+  if (formattedRichText_default) {
+    tmpl4.stylesheets.push.apply(tmpl4.stylesheets, formattedRichText_default);
+  }
+  if (empty_scoped_default) {
+    tmpl4.stylesheets.push.apply(tmpl4.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl4);
+
+  // myedd-app/modules/lightning/formattedRichText/formattedRichText.js
+  var FormattedRichText = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this._value = "";
+      this.disableLinkify = false;
+    }
+    get value() {
+      return this._value;
+    }
+    set value(v) {
+      this._value = v == null ? "" : String(v);
+      this.paint();
+    }
+    connectedCallback() {
+      this.classList.add("slds-rich-text-editor__output");
+    }
+    renderedCallback() {
+      this.paint();
+    }
+    paint() {
+      const box = this.template.querySelector("span");
+      if (box && box.innerHTML !== this._value) box.innerHTML = this._value;
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(FormattedRichText, {
+    publicProps: {
+      disableLinkify: {
+        config: 0
+      },
+      value: {
+        config: 3
+      }
+    },
+    fields: ["_value"]
+  });
+  var __lwc_component_class_internal4 = registerComponent(FormattedRichText, {
+    tmpl: formattedRichText_default2,
+    sel: "lightning-formatted-rich-text",
+    apiVersion: 66
+  });
+  var formattedRichText_default3 = __lwc_component_class_internal4;
 
   // myedd-app/modules/c/appModal/appModal.html
-  var $fragment1 = parseFragment`<button class="slds-button slds-modal__close${0}"${2}><span class="slds-assistive-text${0}"${2}>Close</span></button>`;
-  var $fragment2 = parseFragment`<h2${"a0:id"} tabindex="-1"${3}>${"t1"}</h2>`;
-  var $fragment3 = parseFragment`<div class="slds-backdrop slds-backdrop_open${0}"${2}></div>`;
-  var stc02 = {
+  var $fragment12 = parseFragment`<span class="slds-assistive-text${0}"${2}>Close</span>`;
+  var $fragment2 = parseFragment`<div class="slds-backdrop slds-backdrop_open${0}"${2}></div>`;
+  var stc04 = {
     classMap: {
       "slds-is-absolute": true
     },
     key: 0
   };
-  var stc1 = {
+  var stc12 = {
     classMap: {
       "slds-modal-container-margin": true,
       "slds-modal__container": true,
@@ -9208,34 +9454,56 @@ ${stack}`;
     key: 2
   };
   var stc2 = {
-    "icon-style": true
+    "slds-button": true,
+    "slds-button_icon": true,
+    "slds-modal__close": true,
+    "custom-margin-top-right": true
   };
   var stc3 = {
-    attrs: {
-      "name": "content"
-    },
-    key: 9
+    "title": "Close"
   };
-  var stc4 = [];
+  var stc4 = {
+    classMap: {
+      "icon-style": true
+    },
+    props: {
+      "iconName": "utility:close",
+      "size": "small"
+    },
+    key: 5
+  };
   var stc5 = {
+    "slds-left-alignment": true,
+    "slds-modal__title": true,
+    "slds-hyphenate": true,
+    "slds-float_left": true
+  };
+  var stc6 = {
+    "header-size": true
+  };
+  var stc7 = {
+    "slds-modal__content": true
+  };
+  var stc8 = {
+    "name": "content"
+  };
+  var stc9 = [];
+  var stc10 = {
     classMap: {
       "slds-modal__footer": true
     },
     attrs: {
       "data-id": "footer"
     },
-    key: 10
+    key: 12
   };
-  var stc6 = {
-    attrs: {
-      "name": "footer"
-    },
-    key: 11
+  var stc11 = {
+    "name": "footer"
   };
-  function tmpl2($api, $cmp, $slotset, $ctx) {
-    const { ncls: api_normalize_class_name, gid: api_scoped_id, b: api_bind, sp: api_static_part, st: api_static_fragment, d: api_dynamic_text, h: api_element, s: api_slot } = $api;
-    const { _m0, _m1 } = $ctx;
-    return [$cmp.showModal ? api_element("div", stc02, [api_element("section", {
+  function tmpl5($api, $cmp, $slotset, $ctx) {
+    const { ncls: api_normalize_class_name, gid: api_scoped_id, b: api_bind, c: api_custom_element, st: api_static_fragment, h: api_element, s: api_slot } = $api;
+    const { _m0, _m1, _m2 } = $ctx;
+    return [$cmp.showModal ? api_element("div", stc04, [api_element("section", {
       className: api_normalize_class_name($cmp.wrapperStyle),
       attrs: {
         "role": "dialog",
@@ -9246,102 +9514,182 @@ ${stack}`;
         "data-id": "modalWrapper"
       },
       key: 1
-    }, [api_element("div", stc1, [api_element("header", {
+    }, [api_element("div", stc12, [api_element("header", {
       className: api_normalize_class_name($cmp.headerStyle),
       key: 3
-    }, [!$cmp.isCloseButtonHidden ? api_static_fragment($fragment1, 5, [api_static_part(0, {
-      on: _m1 || ($ctx._m1 = {
-        "click": api_bind($cmp.close)
-      })
-    }, null)]) : null, api_static_fragment($fragment2, 7, [api_static_part(0, {
-      attrs: {
-        "id": api_scoped_id("modalHeader")
-      }
-    }, null), api_static_part(1, null, api_dynamic_text($cmp.headerName))])]), api_element("div", {
+    }, [!$cmp.isCloseButtonHidden ? api_element("button", {
       classMap: stc2,
+      attrs: stc3,
+      key: 4,
+      on: _m0 || ($ctx._m0 = {
+        "click": api_bind($cmp.hide)
+      })
+    }, [api_custom_element("lightning-icon", icon_default3, stc4), api_static_fragment($fragment12, 7)]) : null, api_element("h2", {
+      classMap: stc5,
+      attrs: {
+        "id": api_scoped_id("modalHeader"),
+        "tabindex": "-1"
+      },
+      key: 8
+    }, [api_custom_element("lightning-formatted-rich-text", formattedRichText_default3, {
+      classMap: stc6,
+      props: {
+        "value": $cmp.headerName
+      },
+      key: 9
+    })])]), api_element("div", {
+      classMap: stc7,
       attrs: {
         "data-id": "content",
         "id": api_scoped_id("modalBody"),
         "tabindex": "-1"
       },
-      key: 8
-    }, [api_slot("content", stc3, stc4, $slotset)]), api_element("footer", stc5, [api_slot("footer", stc6, stc4, $slotset)])])])]) : null, $cmp.showModal ? !$cmp.shouldHideBackdrop ? api_static_fragment($fragment3, 13) : null : null];
+      key: 10
+    }, [api_slot("content", {
+      attrs: stc8,
+      key: 11,
+      on: _m1 || ($ctx._m1 = {
+        "slotchange": api_bind($cmp.handleSlotContentChange)
+      })
+    }, stc9, $slotset)]), api_element("footer", stc10, [api_slot("footer", {
+      attrs: stc11,
+      key: 13,
+      on: _m2 || ($ctx._m2 = {
+        "slotchange": api_bind($cmp.handleSlotFooterChange)
+      })
+    }, stc9, $slotset)])])])]) : null, $cmp.showModal ? !$cmp.shouldHideBackdrop ? api_static_fragment($fragment2, 15) : null : null];
   }
-  var appModal_default2 = registerTemplate(tmpl2);
-  tmpl2.slots = ["content", "footer"];
-  tmpl2.stylesheets = [];
-  tmpl2.stylesheetToken = "lwc-1hmq8uhhhg4";
+  var appModal_default2 = registerTemplate(tmpl5);
+  tmpl5.slots = ["content", "footer"];
+  tmpl5.stylesheets = [];
+  tmpl5.stylesheetToken = "lwc-1hmq8uhhhg4";
   if (appModal_default) {
-    tmpl2.stylesheets.push.apply(tmpl2.stylesheets, appModal_default);
+    tmpl5.stylesheets.push.apply(tmpl5.stylesheets, appModal_default);
   }
   if (empty_scoped_default) {
-    tmpl2.stylesheets.push.apply(tmpl2.stylesheets, empty_scoped_default);
+    tmpl5.stylesheets.push.apply(tmpl5.stylesheets, empty_scoped_default);
   }
-  freezeTemplate(tmpl2);
+  freezeTemplate(tmpl5);
 
   // myedd-app/modules/c/appModal/appModal.js
+  var HEADER_THEME = {
+    BASE: "slds-theme_alert-texture slds-theme_info",
+    WARNING: "slds-theme_alert-texture slds-theme_warning",
+    ERROR: "slds-theme_error slds-theme_alert-texture",
+    OFFLINE: "slds-theme_alert-texture slds-theme_offline"
+  };
   var AppModal = class extends LightningElement {
     constructor(...args) {
       super(...args);
+      this.modelHeaderStyle = void 0;
       this.headerName = void 0;
+      this.modalSize = void 0;
       this.isCloseButtonHidden = false;
+      this.modalName = void 0;
       this.shouldHideBackdrop = false;
-      this.showModal = false;
-      this.wrapperStyle = "slds-modal slds-fade-in-open";
-      this.headerStyle = "slds-modal__header";
+      this.showModal = void 0;
     }
-    open() {
-      this.showModal = true;
+    displayModal(show) {
+      this.showModal = show;
+      if (show) requestAnimationFrame(() => this.focusHeader());
     }
-    close() {
+    focusHeader() {
+      const header = this.template.querySelector("h2");
+      if (header) {
+        header.setAttribute("tabindex", "-1");
+        header.focus();
+        return;
+      }
+      const wrapper = this.template.querySelector('[data-id="modalWrapper"]');
+      if (wrapper) {
+        wrapper.setAttribute("tabindex", "-1");
+        wrapper.focus();
+      }
+    }
+    hideBackdrop() {
+      this.shouldHideBackdrop = true;
+    }
+    hide() {
       this.showModal = false;
+    }
+    handleSlotContentChange() {
+      const el = this.template.querySelector('[data-id="content"]');
+      if (el) el.classList.remove("slds-hide");
+    }
+    handleSlotFooterChange() {
+      const el = this.template.querySelector('[data-id="footer"]');
+      if (el) el.classList.remove("slds-hide");
+    }
+    get headerStyle() {
+      let theme = "";
+      for (const [name, cls] of Object.entries(HEADER_THEME)) {
+        if (this.modelHeaderStyle && this.modelHeaderStyle.toLowerCase() === name.toLowerCase()) {
+          theme = cls;
+          break;
+        }
+      }
+      return "slds-modal__header " + theme;
+    }
+    get wrapperStyle() {
+      let cls = "slds-modal slds-fade-in-open";
+      if (this.modalSize) cls += " slds-modal_" + this.modalSize.toLowerCase();
+      return cls;
     }
     /*LWC compiler v9.7.1*/
   };
   registerDecorators(AppModal, {
     publicProps: {
+      modelHeaderStyle: {
+        config: 0
+      },
       headerName: {
+        config: 0
+      },
+      modalSize: {
         config: 0
       },
       isCloseButtonHidden: {
         config: 0
       },
-      shouldHideBackdrop: {
+      modalName: {
         config: 0
       }
     },
-    publicMethods: ["open", "close"],
-    fields: ["showModal", "wrapperStyle", "headerStyle"]
+    publicMethods: ["displayModal", "focusHeader", "hideBackdrop"],
+    track: {
+      shouldHideBackdrop: 1,
+      showModal: 1
+    }
   });
-  var __lwc_component_class_internal2 = registerComponent(AppModal, {
+  var __lwc_component_class_internal5 = registerComponent(AppModal, {
     tmpl: appModal_default2,
     sel: "c-app-modal",
     apiVersion: 66
   });
-  var appModal_default3 = __lwc_component_class_internal2;
+  var appModal_default3 = __lwc_component_class_internal5;
 
   // myedd-app/modules/c/alertBanner/alertBanner.html
-  var $fragment12 = parseFragment`<div class="d-flex container justify-content-between${0}"${2}><div class="alert-text${0}"${2}></div></div>`;
-  var stc03 = {
+  var $fragment13 = parseFragment`<div class="d-flex container justify-content-between${0}"${2}><div class="alert-text${0}"${2}></div></div>`;
+  var stc05 = {
     attrs: {
       "data-id": "childModal"
     },
     key: 2
   };
-  function tmpl3($api, $cmp, $slotset, $ctx) {
+  function tmpl6($api, $cmp, $slotset, $ctx) {
     const { st: api_static_fragment, c: api_custom_element } = $api;
-    return [$cmp.showBanner ? api_static_fragment($fragment12, 1) : null, api_custom_element("c-app-modal", appModal_default3, stc03)];
+    return [$cmp.showBanner ? api_static_fragment($fragment13, 1) : null, api_custom_element("c-app-modal", appModal_default3, stc05)];
   }
-  var alertBanner_default2 = registerTemplate(tmpl3);
-  tmpl3.stylesheets = [];
-  tmpl3.stylesheetToken = "lwc-g36hc29819";
+  var alertBanner_default2 = registerTemplate(tmpl6);
+  tmpl6.stylesheets = [];
+  tmpl6.stylesheetToken = "lwc-g36hc29819";
   if (alertBanner_default) {
-    tmpl3.stylesheets.push.apply(tmpl3.stylesheets, alertBanner_default);
+    tmpl6.stylesheets.push.apply(tmpl6.stylesheets, alertBanner_default);
   }
   if (empty_scoped_default) {
-    tmpl3.stylesheets.push.apply(tmpl3.stylesheets, empty_scoped_default);
+    tmpl6.stylesheets.push.apply(tmpl6.stylesheets, empty_scoped_default);
   }
-  freezeTemplate(tmpl3);
+  freezeTemplate(tmpl6);
 
   // myedd-app/modules/c/alertBanner/alertBanner.js
   var AlertBanner = class extends LightningElement {
@@ -9354,33 +9702,33 @@ ${stack}`;
   registerDecorators(AlertBanner, {
     fields: ["showBanner"]
   });
-  var __lwc_component_class_internal3 = registerComponent(AlertBanner, {
+  var __lwc_component_class_internal6 = registerComponent(AlertBanner, {
     tmpl: alertBanner_default2,
     sel: "c-alert-banner",
     apiVersion: 66
   });
-  var alertBanner_default3 = __lwc_component_class_internal3;
+  var alertBanner_default3 = __lwc_component_class_internal6;
 
   // myedd-app/modules/c/utilityHeader/utilityHeader.css
   function stylesheet6(token, useActualHostSelector, useNativeDirPseudoclass) {
     var shadowSelector = token ? "[" + token + "]" : "";
     var hostSelector = token ? "[" + token + "-host]" : "";
     var suffixToken = token ? "-" + token : "";
-    return "@media only screen and (max-width: 768px) {.header-cagov-logo" + shadowSelector + " a" + shadowSelector + " {padding-left: 7%;}.group" + shadowSelector + " {padding-left: 28px;padding-right: 28px;}}@media only screen and (min-width: 278px) {.col-sm-6" + shadowSelector + " {flex: 0 0 auto;width: 50%;}}.dropdown-menu" + shadowSelector + " {overflow: hidden;margin-top: 4px;right: 0px;padding: 0px;width: 100%;border-radius: 0px 0px 15px 15px;border-width: 0px 1px 1px;border-style: solid;border-color: rgb(221, 219, 218);background: linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), linear-gradient(0deg, rgb(221, 219, 218), rgb(221, 219, 218));}@media only screen and (min-width: 769px) {.dropdown-menu" + shadowSelector + " {width: 347px;margin-right: -15px;}}.dropdown-menu" + shadowSelector + " li" + shadowSelector + " {padding-right: 0px;padding-left: 0px;}.utility-header" + shadowSelector + " .ca-gov-icon-globe" + shadowSelector + " {vertical-align: 0px;}.utility-header" + shadowSelector + " .ca-gov-icon-caret-down" + shadowSelector + " {font-size: 23px;}.dropdown-toggle" + shadowSelector + ' {font-family: "Source Sans Pro", sans-serif;}.dropdown-toggle' + shadowSelector + "::after {display: none;}.dropdown-item" + shadowSelector + " {padding: 22px 29px;color: rgb(51, 51, 51);font-size: 20px;line-height: 16px;letter-spacing: 0.3px;}.dropdown-item:hover" + shadowSelector + " {background-color: rgb(30, 144, 255);color: rgb(255, 255, 255);}.logo-height" + shadowSelector + " {height: 25px !important;}@media only screen and (max-width: 769px) {.dropdown" + shadowSelector + " {position: initial;}.dropdown-menu" + shadowSelector + " {border-radius: unset;min-width: unset;width: 100%;}.dropdown-item" + shadowSelector + " {padding: 20px 19px;line-height: 20px;white-space: normal;}}.selected-language" + shadowSelector + " {background-color: rgb(240, 240, 244);}.dropdown-menu" + shadowSelector + " li" + shadowSelector + " {display: block;}.utility-header" + shadowSelector + " a:focus" + shadowSelector + " {color: unset;}.utility-header" + shadowSelector + " a:hover" + shadowSelector + " {color: white;}a" + shadowSelector + " {transition: unset;}";
+    return "@media only screen and (max-width : 768px) {.header-cagov-logo" + shadowSelector + " a" + shadowSelector + " {padding-left: 7%;}.group" + shadowSelector + " {padding-left: 28px;padding-right: 28px;}}@media only screen and (min-width: 278px) {.col-sm-6" + shadowSelector + " {flex: 0 0 auto;width: 50%;}}.dropdown-menu" + shadowSelector + " {overflow:hidden;margin-top: 4px;right: 0;padding: 0;width: 100%;border-radius: 0px 0px 15px 15px;border-width: 0px 1px 1px 1px;border-style: solid;border-color: #DDDBDA;background: linear-gradient(0deg, #FFFFFF, #FFFFFF), linear-gradient(0deg, #DDDBDA, #DDDBDA);}@media only screen and (min-width:769px) {.dropdown-menu" + shadowSelector + " {width: 347px;margin-right: -15px;}}.dropdown-menu" + shadowSelector + " li" + shadowSelector + " {padding-right: 0;padding-left: 0;}.utility-header" + shadowSelector + " .ca-gov-icon-globe" + shadowSelector + " {vertical-align: 0;}.utility-header" + shadowSelector + " .ca-gov-icon-caret-down" + shadowSelector + " {font-size: 23px;}.dropdown-toggle" + shadowSelector + " {font-family: 'Source Sans Pro', sans-serif;}.dropdown-toggle" + shadowSelector + "::after {display: none;}.dropdown-item" + shadowSelector + " {padding: 22px 29px;color: #333333;font-size: 20px;line-height: 16px;letter-spacing: 0.3px;}.dropdown-item:hover" + shadowSelector + " {background-color: #1E90FF;color: #ffffff;}.logo-height" + shadowSelector + " {height: 25px !important;}@media only screen and (max-width: 769px) {.dropdown" + shadowSelector + " {position: initial;}.dropdown-menu" + shadowSelector + " {border-radius: unset;min-width: unset;width: 100%;}.dropdown-item" + shadowSelector + " {padding: 20px 19px;line-height: 20px;white-space: normal;}}.selected-language" + shadowSelector + " {background-color: #F0F0F4;}.dropdown-menu" + shadowSelector + " li" + shadowSelector + " {display: block;}.utility-header" + shadowSelector + " a:focus" + shadowSelector + " {color: unset;}.utility-header" + shadowSelector + " a:hover" + shadowSelector + " {color: white;}a" + shadowSelector + " {transition: unset;}";
   }
   var utilityHeader_default = [stylesheet6];
 
   // myedd-app/modules/c/utilityHeader/utilityHeader.html
-  var $fragment13 = parseFragment`<div class="col-lg-7 col-md-10 col-sm-6 social-media-links${0}"${2}><div class="header-cagov-logo${0}"${2}><a href="javascript:void(0)"${3}><span class="sr-only${0}"${2}>CA.gov</span><img${"a5:src"} class="pos-rel logo-height${0}" alt aria-hidden="true"${2}></a></div></div>`;
+  var $fragment14 = parseFragment`<div class="col-lg-7 col-md-10 col-sm-6 social-media-links${0}"${2}><div class="header-cagov-logo${0}"${2}><a href="javascript:void(0)"${3}><span class="sr-only${0}"${2}>CA.gov</span><img${"a5:src"} class="pos-rel logo-height${0}" alt aria-hidden="true"${2}></a></div></div>`;
   var $fragment22 = parseFragment`<a${"a0:aria-label"} tabindex="0" name="custom" class="dropdown-toggle body-text${0}" data-bs-toggle="dropdown" aria-expanded="false"${2}><i class="ca-gov-icon-globe${0}"${2}></i>${"t2"}<i class="ca-gov-icon-caret-down${0}"${2}></i></a>`;
-  var $fragment32 = parseFragment`<li${3}><a data-id="myFocussedLink" href="javascript:;" tabindex="0" class="dropdown-item${0}"${"a1:data-code"}${"a1:data-label"}${2}>${"t2"}</a></li>`;
-  var stc04 = {
+  var $fragment3 = parseFragment`<li${3}><a data-id="myFocussedLink" href="javascript:;" tabindex="0" class="dropdown-item${0}"${"a1:data-code"}${"a1:data-label"}${2}>${"t2"}</a></li>`;
+  var stc06 = {
     classMap: {
       "utility-header": true
     },
     key: 0
   };
-  var stc12 = {
+  var stc13 = {
     classMap: {
       "container": true
     },
@@ -9424,22 +9772,23 @@ ${stack}`;
     },
     key: 10
   };
-  function tmpl4($api, $cmp, $slotset, $ctx) {
+  function tmpl7($api, $cmp, $slotset, $ctx) {
     const { sp: api_static_part, st: api_static_fragment, b: api_bind, d: api_dynamic_text, k: api_key, i: api_iterator, h: api_element } = $api;
     const { _m0, _m1, _m2 } = $ctx;
-    return [api_element("div", stc04, [api_element("div", stc12, [api_element("div", stc22, [api_element("div", stc32, [api_static_fragment($fragment13, 5, [api_static_part(5, {
+    return [api_element("div", stc06, [api_element("div", stc13, [api_element("div", stc22, [api_element("div", stc32, [api_static_fragment($fragment14, 5, [api_static_part(5, {
       attrs: {
         "src": $cmp.caGovLogoGold
       }
     }, null)]), api_element("div", stc42, [$cmp.hasLanguageOptions ? api_element("div", stc52, [api_static_fragment($fragment22, 9, [api_static_part(0, {
       on: _m1 || ($ctx._m1 = {
-        "click": api_bind($cmp.toggleDropdown)
+        "click": api_bind($cmp.toggleDropdown),
+        "keyup": api_bind($cmp.handleEnterDropdown)
       }),
       attrs: {
         "aria-label": $cmp.languageAriaLabel
       }
-    }, null), api_static_part(2, null, " " + api_dynamic_text($cmp.displayLanguage) + " ")]), api_element("ul", stc62, api_iterator($cmp.languageOptions, function(o) {
-      return api_static_fragment($fragment32, api_key(12, o.value), [api_static_part(1, {
+    }, null), api_static_part(2, null, "\xA0 " + api_dynamic_text($cmp.displayLanguage) + " \xA0")]), api_element("ul", stc62, api_iterator($cmp.languageOptions, function(o) {
+      return api_static_fragment($fragment3, api_key(12, o.value), [api_static_part(1, {
         on: _m2 || ($ctx._m2 = {
           "click": api_bind($cmp.handleClick)
         }),
@@ -9450,91 +9799,164 @@ ${stack}`;
       }, null), api_static_part(2, null, api_dynamic_text(o.label))]);
     }))]) : null])])])])])];
   }
-  var utilityHeader_default2 = registerTemplate(tmpl4);
-  tmpl4.stylesheets = [];
-  tmpl4.stylesheetToken = "lwc-46c8tca4vg9";
+  var utilityHeader_default2 = registerTemplate(tmpl7);
+  tmpl7.stylesheets = [];
+  tmpl7.stylesheetToken = "lwc-46c8tca4vg9";
   if (utilityHeader_default) {
-    tmpl4.stylesheets.push.apply(tmpl4.stylesheets, utilityHeader_default);
+    tmpl7.stylesheets.push.apply(tmpl7.stylesheets, utilityHeader_default);
   }
   if (empty_scoped_default) {
-    tmpl4.stylesheets.push.apply(tmpl4.stylesheets, empty_scoped_default);
+    tmpl7.stylesheets.push.apply(tmpl7.stylesheets, empty_scoped_default);
   }
-  freezeTemplate(tmpl4);
+  freezeTemplate(tmpl7);
+
+  // myedd-app/modules/c/api/api.js
+  async function call(method, params) {
+    const res = await fetch("/myedd/apex/" + method, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json"
+      },
+      body: JSON.stringify(params || {}),
+      credentials: "same-origin"
+    });
+    if (!res.ok) throw new Error("apex " + method + " -> " + res.status);
+    return res.json();
+  }
+  var dologin = (p) => call("SelfRegistration.dologin", p);
+  var getSupportedLanguageList = () => call("SelfRegistration.getSupportedLanguageList", {});
+  var sessionTimerDetails = (p) => call("SelfRegistration.sessionTimerDetails", p);
+  var getPasswordPolicy = () => call("SelfRegistration.getPasswordPolicy", {});
+  var getEmailDomain = () => call("SelfRegistration.getEmailDomain", {});
+  var byPassGmailValidation = () => call("SelfRegistration.byPassGmailValidation", {});
+  var getUniqueName = (p) => call("SelfRegistration.getUniqueName", p);
+  var oktaUserCreation = (p) => call("SelfRegistration.oktaUserCreation", p);
+  var sendEmailToControllerResend = (p) => call("SelfRegistration.sendEmailToControllerResend", p);
+  var encodeEmail = (p) => call("Utility.encodeEmail", p);
+  var decodeEmail = (p) => call("Utility.decodeEmail", p);
+
+  // myedd-app/modules/c/nav/nav.js
+  var SITE_BASE = "/myedd";
+  function siteUrl(path) {
+    return SITE_BASE + path;
+  }
+  function openSitePage(path) {
+    window.open(siteUrl(path), "_self");
+  }
+  function urlParam(name) {
+    return new URL(window.location.href).searchParams.get(name);
+  }
+  function hashState() {
+    return (window.location.hash || "").replace(/^#/, "").split("&")[0];
+  }
 
   // myedd-app/modules/c/utilityHeader/utilityHeader.js
-  var LANGS = [{
-    value: "en_US",
-    label: "English"
-  }, {
-    value: "hy",
-    label: "\u0540\u0561\u0575\u0565\u0580\u0565\u0576 (Armenian)"
-  }, {
-    value: "zh_CN",
-    label: "\u7B80\u4F53\u4E2D\u6587 (Chinese, Simplified)"
-  }, {
-    value: "zh_TW",
-    label: "\u7E41\u9AD4\u4E2D\u6587 (Chinese, Traditional)"
-  }, {
-    value: "ko",
-    label: "\uD55C\uAD6D\uC5B4 (Korean)"
-  }, {
-    value: "es",
-    label: "Espa\xF1ol (Spanish)"
-  }, {
-    value: "tl",
-    label: "Tagalog"
-  }, {
-    value: "vi",
-    label: "Ti\u1EBFng Vi\u1EC7t (Vietnamese)"
-  }];
   var UtilityHeader = class extends LightningElement {
     constructor(...args) {
       super(...args);
-      this.caGovLogoGold = "/myedd/static/img/cagov.svg";
-      this.displayLanguage = "English";
-      this.languageAriaLabel = "Select Language. English selected.";
-      this.hasLanguageOptions = true;
-      this.languageOptions = LANGS;
+      this.caGovLogoGold = "/resource/1732588578000/new_ca_image";
       this.showModalPopup = false;
+      this.navigate = void 0;
+      this.languageOptions = [];
+      this.displayLanguage = void 0;
+      this.languageMap = /* @__PURE__ */ new Map();
+      this.runOnce = true;
+      this.displayLanguageCode = void 0;
+      this.languageAriaLabel = "Language Dropdown";
     }
-    handleClick(e) {
-      e.preventDefault();
-      const label = e.currentTarget.getAttribute("data-label");
-      if (label) this.displayLanguage = label.split(" (")[0];
-      const menu = this.template.querySelector(".dropdown-menu");
-      if (menu) menu.classList.remove("show");
+    get hasLanguageOptions() {
+      return this.languageOptions != null && this.languageOptions.length > 0;
+    }
+    connectedCallback() {
+      this.displayLanguageCode = urlParam("language") || "";
+      this.handleRetrieveActiveLanguages();
+      this._handler = this.close.bind(this);
+      this._eschandler = this.handleEscKey.bind(this);
+      document.addEventListener("click", this._handler);
+      document.addEventListener("keyup", this._eschandler);
+    }
+    disconnectedCallback() {
+      document.removeEventListener("click", this._handler);
+      document.removeEventListener("keyup", this._eschandler);
     }
     toggleDropdown(e) {
-      e.preventDefault();
       const menu = this.template.querySelector(".dropdown-menu");
-      if (menu) menu.classList.toggle("show");
+      if (menu.classList.contains("show")) menu.classList.remove("show");
+      else menu.classList.add("show");
+      e.stopPropagation();
+      return false;
+    }
+    /** Choosing a language reloads the page with that language in its address. */
+    handleClick(e) {
+      e.stopPropagation();
+      const code = e.currentTarget.dataset.code;
+      const here = new URL(window.location.href);
+      if (here.searchParams.get("language") === code) return;
+      here.searchParams.set("language", code);
+      window.open(here.pathname + here.search + here.hash, "_self");
+    }
+    close() {
+      const menu = this.template.querySelector(".dropdown-menu");
+      if (menu && menu.classList.contains("show")) {
+        menu.classList.remove("show");
+        menu.classList.add("hide");
+      }
+    }
+    handleRetrieveActiveLanguages() {
+      getSupportedLanguageList().then((rows) => {
+        if (!rows) return;
+        for (const row of rows) {
+          this.languageMap.set(row.Language_Code__c, row);
+          this.languageOptions = [...this.languageOptions, {
+            label: row.Language_Name__c,
+            value: row.Language_Code__c
+          }];
+        }
+        this.displayLanguage = this.languageMap.get(urlParam("language")).Display_Language__c;
+        this.languageAriaLabel += this.displayLanguage;
+      }).catch(() => {
+      });
+    }
+    renderedCallback() {
+      if (!this.runOnce || !this.displayLanguageCode) return;
+      const current = this.template.querySelector('a.dropdown-item[data-code="' + this.displayLanguageCode + '"]');
+      if (current) {
+        current.closest("li").classList.add("selected-language");
+        this.runOnce = false;
+      }
+    }
+    handleEnterDropdown(e) {
+      if (e.keyCode === 13 || e.key === "Enter") this.toggleDropdown(e);
+    }
+    handleEscKey(e) {
+      if (e.key === "Escape") this.close();
     }
     /*LWC compiler v9.7.1*/
   };
   registerDecorators(UtilityHeader, {
-    fields: ["caGovLogoGold", "displayLanguage", "languageAriaLabel", "hasLanguageOptions", "languageOptions", "showModalPopup"]
+    fields: ["caGovLogoGold", "showModalPopup", "navigate", "languageOptions", "displayLanguage", "languageMap", "runOnce", "displayLanguageCode", "languageAriaLabel"]
   });
-  var __lwc_component_class_internal4 = registerComponent(UtilityHeader, {
+  var __lwc_component_class_internal7 = registerComponent(UtilityHeader, {
     tmpl: utilityHeader_default2,
     sel: "c-utility-header",
     apiVersion: 66
   });
-  var utilityHeader_default3 = __lwc_component_class_internal4;
+  var utilityHeader_default3 = __lwc_component_class_internal7;
 
   // myedd-app/modules/c/navigation/navigation.css
   function stylesheet7(token, useActualHostSelector, useNativeDirPseudoclass) {
     var shadowSelector = token ? "[" + token + "]" : "";
     var hostSelector = token ? "[" + token + "-host]" : "";
     var suffixToken = token ? "-" + token : "";
-    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}", shadowSelector, "{font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: rgb(255, 255, 255);}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ", h2", shadowSelector, ", h3", shadowSelector, ", h4", shadowSelector, ", h5", shadowSelector, ", h6", shadowSelector, ", button", shadowSelector, ", button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, ' {background-image: url("/sfsites/c/resource/ca_icons/caret-down-solid.svg") !important;}.white-background', shadowSelector, " {background-color: rgb(255, 255, 255);}.white-text", shadowSelector, " {color: rgb(255, 255, 255);}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0px 0px 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0px 0px 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0px 0px 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ", .slds-form-element__helper", shadowSelector, ' {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type="checkbox"], [type="radio"])', shadowSelector, ", select", shadowSelector, " {height: 60px;border-radius: 15px;border: 1px solid rgb(136, 136, 136);margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ", .form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ", .edd-input:focus", shadowSelector, " {border: 2px solid rgb(151, 70, 255);outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: rgb(0, 104, 146);line-height: 18px;}.ca-gov-icon-eye", shadowSelector, '::before {content: "\uE91F";color: rgb(0, 104, 146);font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: rgb(0, 104, 146);font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: rgb(51, 51, 51) !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: rgb(23, 162, 184);}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ", .edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border-width: medium;border-style: none;border-color: currentcolor;border-image: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: rgb(255, 255, 255);background-color: rgb(3, 83, 118);border: 1px solid rgb(3, 83, 118);}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: rgb(2, 55, 78);background-color: rgb(255, 255, 255);border: 1px solid rgb(0, 0, 0);}button", shadowSelector, " .edd-icon", shadowSelector, " {color: rgb(255, 255, 255);padding-right: 13px;font-size: 30px !important;}.valid", shadowSelector, ", .valid", shadowSelector, " i", shadowSelector, ", .valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ", .invalid", shadowSelector, " i", shadowSelector, ", .invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width: 300px) {.left-div-form", shadowSelector, " {margin: 31px 0px 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width: 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width: 768px) {.left-div-form", shadowSelector, " {margin: 42px 0px 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width: 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0px 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width: 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em !important;}.left-div-form", shadowSelector, " {margin: 40px 0px 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width: 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em !important;}}@media screen and (max-width: 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em !important;}}@media screen and (max-width: 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em !important;}}@media screen and (max-width: 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em !important;}}@media screen and (max-width: 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, '::after {content: "|";padding: 5px;color: rgb(255, 255, 255);}.btn-row', shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width: 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width: 768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, '::after {content: "";}}.message-header', shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width: 768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: rgb(218, 165, 32);}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ", .intro-text", shadowSelector, ", .help-text", shadowSelector, shadowSelector, " > , .intro-text", shadowSelector, shadowSelector, " > {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .body-text", shadowSelector, ", .body-text", shadowSelector, shadowSelector, " > {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ", button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ", .req-text", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width: 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, shadowSelector, " > , .intro-text", shadowSelector, shadowSelector, " > , .body-text", shadowSelector, shadowSelector, " > {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: rgb(210, 69, 50) !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: rgb(255, 251, 251);border-bottom-right-radius: 5px;padding: 0px 8px;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;left: 50% !important;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ', [type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, ', [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::before, [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::before {content: "";position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid rgb(136, 136, 136);background: rgb(255, 255, 255);border-radius: 2px;box-shadow: rgba(0, 0, 0, 0.1) 0px 1px 3px inset;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::after, [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::after {content: "";position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: rgb(0, 112, 210);transition: 0.2s;font-weight: bold;height: 15px;width: 9px;border-bottom: 4px solid rgb(0, 112, 210);border-right: 4px solid rgb(0, 112, 210);transform: rotate(45deg) !important;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, " + label", shadowSelector, '::before, [type="checkbox"]:disabled:checked', shadowSelector, " + label", shadowSelector, '::before {box-shadow: none;border-color: rgb(136, 136, 136);background-color: rgb(221, 221, 221);}[type="checkbox"]:disabled:checked', shadowSelector, " + label", shadowSelector, '::after {color: rgb(153, 153, 153);}[type="checkbox"]:disabled', shadowSelector, " + label", shadowSelector, " {color: rgb(170, 170, 170);}.noBottomMargin", shadowSelector, " {margin-bottom: 0px !important;}", shadowSelector, '{font-family: "Source Sans Pro", sans-serif;font-size: 16px;}.navbar-light', shadowSelector, " .navbar-nav", shadowSelector, " .nav-link", shadowSelector, " {color: rgb(51, 51, 51);}.navbar", shadowSelector, " {background-color: rgb(255, 255, 255) !important;}.navbar-light", shadowSelector, " .navbar-toggler", shadowSelector, " {border: unset;}.gold-bar", shadowSelector, " {border-bottom: 5px solid rgb(253, 184, 30);}.nav-link:hover", shadowSelector, " .nav-icon", shadowSelector, " {color: var(--edd-hover-color);}.nav-icon", shadowSelector, " {color: var(--edd-primary-color);}.navbar-light", shadowSelector, " .navbar-toggler-icon", shadowSelector, " {background-image: unset;transform: rotate(0deg);transition: 0.5s ease-in-out;}.navbar-light", shadowSelector, " .navbar-toggler-icon.open", shadowSelector, ' {background-image: url("/sfsites/c/resource/ca_images/hamburger_svg.svg");width: 35.17px;height: 35px;}.navbar-light', shadowSelector, " .navbar-toggler-icon.close", shadowSelector, ' {background-image: url("/sfsites/c/resource/ca_images/hamburger_close.svg");}.nav-link', shadowSelector, " {text-decoration: none;}.navbar-collapse", shadowSelector, " {flex-direction: row-reverse;transition: max-height 0.5s ease-in-out;overflow: auto;}.nav-item:hover", shadowSelector, ", .nav-item:focus", shadowSelector, " {background: unset;}.nav-link:hover", shadowSelector, ", .nav-item:hover", shadowSelector, ", .nav-icon:hover", shadowSelector, " {color: var(--edd-hover-color) !important;}.nav-icon", shadowSelector, " {font-size: 20px;}.navbar-toggler:focus", shadowSelector, " {box-shadow: unset;outline: unset !important;}@media only screen and (min-width: 1024px) {.navbar-nav", shadowSelector, " {position: absolute;}.nav-item", shadowSelector, " {height: 87px;align-items: center;display: flex;margin-top: 0px;}.nav-icon", shadowSelector, " {position: relative;top: 5px;}.nav-item:hover", shadowSelector, " {border-bottom: 5px solid var(--edd-primary-color);color: var(--edd-hover-color) !important;}.nav-item:hover", shadowSelector, " > .nav-link", shadowSelector, " {color: var(--edd-hover-color) !important;}.nav-item:hover", shadowSelector, " > .nav-link", shadowSelector, " > .nav-icon", shadowSelector, " {margin-top: 4.4px;}}@media only screen and (min-width: 1280px) {.nav-icon", shadowSelector, " {font-size: 23px;position: relative;top: 5px;}}@media only screen and (max-width: 1024px) {.nav-link", shadowSelector, " span", shadowSelector, " {padding: 6px;}}@media only screen and (min-width: 991px) {.nav-icon", shadowSelector, " {font-size: 21px;}}@media only screen and (max-width: 991px) {.nav-item:not(:last-child)", shadowSelector, " {border-bottom: 1px solid rgb(225, 242, 247);}}@media only screen and (max-width: 769px) {", shadowSelector, "{font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);}.navbar", shadowSelector, " .container", shadowSelector, " {padding: 0px;margin: 0px !important;}.navbar-brand", shadowSelector, " {padding: 0px 28px;}.nav-item", shadowSelector, " {padding-left: 12px;}.navbar-toggler", shadowSelector, " {right: 22px;position: relative;padding: 0px;}.nav-item:hover", shadowSelector, " > .nav-link", shadowSelector, " > .nav-icon", shadowSelector, ", .nav-item:focus", shadowSelector, " > .nav-link", shadowSelector, " > .nav-icon", shadowSelector, ", .nav-item:active", shadowSelector, " > .nav-link", shadowSelector, " > .nav-icon", shadowSelector, " {color: var(--edd-hover-color) !important;}.navbar-brand", shadowSelector, " {padding-bottom: 10px;}.navbar", shadowSelector, " {padding: 11px 0px 0px;}.nav-icon", shadowSelector, " {font-size: 25px;}.nav-icon.ca-gov-icon-arrow-fill-left", shadowSelector, " {font-size: 22px;}.nav-link", shadowSelector, " {padding: 18px 0px;}}@media only screen and (max-width: 370px) {.navbar-brand", shadowSelector, " {width: 180px;}}.navbar-brand", shadowSelector, ", .nav-link", shadowSelector, " {background-image: none;}.navbar-collapse.showMenu", shadowSelector, " {max-height: 290px;}.navbar-collapse.hideMenu", shadowSelector, " {max-height: 0px;overflow: auto;}.nav-icon3", shadowSelector, " {height: 50px;transform: rotate(0deg);transition: 0.5s ease-in-out;}@media only screen and (width: 1024px) {.nav-link", shadowSelector, " {font-size: 16px;letter-spacing: 0px;line-height: 20px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 1em;}}@media only screen and (min-width: 768px) {.navbar-brand", shadowSelector, " img", shadowSelector, " {width: 110.5px;height: 65px;max-width: none;}}@media only screen and (max-width: 768px) {.navbar-brand", shadowSelector, " img", shadowSelector, " {width: 85px;height: 50px;max-width: none;}}"].join("");
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}*", shadowSelector, " {font-family: 'Source Sans Pro', sans-serif;font-size: 16px;}.navbar-light", shadowSelector, " .navbar-nav", shadowSelector, " .nav-link", shadowSelector, " {color: #333333;}.navbar", shadowSelector, " {background-color: #fff !important;}.navbar-light", shadowSelector, " .navbar-toggler", shadowSelector, " {border: unset;}.gold-bar", shadowSelector, " {border-bottom: 5px solid #fdb81e;}.nav-link:hover", shadowSelector, " .nav-icon", shadowSelector, " {color: var(--edd-hover-color);}.nav-icon", shadowSelector, " {color: var(--edd-primary-color);}.navbar-light", shadowSelector, " .navbar-toggler-icon", shadowSelector, " {background-image: unset;-webkit-transform: rotate(0deg);-moz-transform: rotate(0deg);-o-transform: rotate(0deg);transform: rotate(0deg);-webkit-transition: .5s ease-in-out;-moz-transition: .5s ease-in-out;-o-transition: .5s ease-in-out;transition: .5s ease-in-out;}.navbar-light", shadowSelector, " .navbar-toggler-icon.open", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_images/hamburger_svg.svg');width: 35.17px;height: 35px;}.navbar-light", shadowSelector, " .navbar-toggler-icon.close", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_images/hamburger_close.svg');}.nav-link", shadowSelector, " {text-decoration: none;}.navbar-collapse", shadowSelector, " {flex-direction: row-reverse;-webkit-transition: max-height 0.5s ease-in-out;-moz-transition: max-height 0.5s ease-in-out;-o-transition: max-height 0.5s ease-in-out;transition: max-height 0.5s ease-in-out;overflow: auto;}.nav-item:hover", shadowSelector, ",.nav-item:focus", shadowSelector, " {background: unset;}.nav-link:hover", shadowSelector, ",.nav-item:hover", shadowSelector, ",.nav-icon:hover", shadowSelector, " {color: var(--edd-hover-color) !important;}.nav-icon", shadowSelector, " {font-size: 20px;}.navbar-toggler:focus", shadowSelector, " {box-shadow: unset;outline: unset !important;}@media only screen and (min-width : 1024px) {.navbar-nav", shadowSelector, " {position: absolute;}.nav-item", shadowSelector, " {height: 87px;align-items: center;display: flex;margin-top: 0;}.nav-icon", shadowSelector, " {position: relative;top: 5px;}.nav-item:hover", shadowSelector, " {border-bottom: 5px solid var(--edd-primary-color);color: var(--edd-hover-color) !important;}.nav-item:hover", shadowSelector, ">.nav-link", shadowSelector, " {color: var(--edd-hover-color) !important;}.nav-item:hover", shadowSelector, ">.nav-link", shadowSelector, ">.nav-icon", shadowSelector, " {margin-top: 4.4px;}}@media only screen and (min-width : 1280px) {.nav-icon", shadowSelector, " {font-size: 23px;position: relative;top: 5px;}}@media only screen and (max-width : 1024px) {.nav-link", shadowSelector, " span", shadowSelector, " {padding: 6px;}}@media only screen and (min-width : 991px) {.nav-icon", shadowSelector, " {font-size: 21px;}}@media only screen and (max-width : 991px) {.nav-item:not(:last-child)", shadowSelector, " {border-bottom: 1px solid #E1F2F7;}}@media only screen and (max-width : 769px) {*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);}.navbar", shadowSelector, " .container", shadowSelector, " {padding: 0;margin: 0px !important;}.navbar-brand", shadowSelector, " {padding: 0px 28px 0px 28px;}.nav-item", shadowSelector, " {padding-left: 12px;}.navbar-toggler", shadowSelector, " {right: 22px;position: relative;padding: 0;}.nav-item:hover", shadowSelector, ">.nav-link", shadowSelector, ">.nav-icon", shadowSelector, ", .nav-item:focus", shadowSelector, ">.nav-link", shadowSelector, ">.nav-icon", shadowSelector, ", .nav-item:active", shadowSelector, ">.nav-link", shadowSelector, ">.nav-icon", shadowSelector, " {color: var(--edd-hover-color) !important;}.navbar-brand", shadowSelector, " {padding-bottom: 10px;}.navbar", shadowSelector, " {padding: 11px 0px 0px;}.nav-icon", shadowSelector, " {font-size: 25px;}.nav-icon.ca-gov-icon-arrow-fill-left", shadowSelector, " {font-size: 22px;}.nav-link", shadowSelector, " {padding: 18px 0px;}}@media only screen and (max-width : 370px) {.navbar-brand", shadowSelector, " {width: 180px;}}.navbar-brand", shadowSelector, ",.nav-link", shadowSelector, " {background-image: none;}.navbar-collapse.showMenu", shadowSelector, " {max-height: 290px;}.navbar-collapse.hideMenu", shadowSelector, " {max-height: 0px;overflow: auto;}.nav-icon3", shadowSelector, " {height: 50px;-webkit-transform: rotate(0deg);-moz-transform: rotate(0deg);-o-transform: rotate(0deg);transform: rotate(0deg);-webkit-transition: .5s ease-in-out;-moz-transition: .5s ease-in-out;-o-transition: .5s ease-in-out;transition: .5s ease-in-out;}@media only screen and (width :1024px) {.nav-link", shadowSelector, " {font-size: 16px;letter-spacing: 0px;line-height: 20px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 1em;}}@media only screen and (min-width: 768px) {.navbar-brand", shadowSelector, " img", shadowSelector, " {width: 110.5px;height: 65px;max-width: none;}}@media only screen and (max-width: 768px) {.navbar-brand", shadowSelector, " img", shadowSelector, " {width: 85px;height: 50px;max-width: none;}}"].join("");
   }
   var navigation_default = [stylesheet7];
 
   // myedd-app/modules/c/navigation/navigation.html
-  var $fragment14 = parseFragment`<a class="navbar-brand${0}" href="javascript:void(0)"${2}><img${"a1:src"} class="d-none d-lg-block d-md-block${0}" alt="EDD Employment Development Department State of California Home"${2}><img${"a2:src"} class="d-block d-lg-none d-md-none${0}" alt="EDD Employment Development Department State of California Home"${2}></a>`;
+  var $fragment15 = parseFragment`<a class="navbar-brand${0}" href="javascript:void(0)"${2}><img${"a1:src"} class="d-none d-lg-block d-md-block${0}" alt="EDD Employment Development Department State of California Home"${2}><img${"a2:src"} class="d-block d-lg-none d-md-none${0}" alt="EDD Employment Development Department State of California Home"${2}></a>`;
   var $fragment23 = parseFragment`<button class="navbar-toggler nav-icon3${0}" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown"${"a0:aria-controls"} aria-expanded="false" aria-label="Toggle navigation"${2}><span class="navbar-toggler-icon open${0}"${2}></span></button>`;
-  var $fragment33 = parseFragment`<div class="navbar-collapse hideMenu${0}"${"a0:id"}${2}><ul class="navbar-nav${0}"${2}><li class="nav-item${0}"${2}><a class="nav-link d-lg-grid text-lg-center active home-icon${0}" aria-current="page" href="javascript:void(0)"${2}><span class="ca-gov-icon-home nav-icon home-icon${0}" aria-hidden="true"${2}></span>${"t5"}</a></li><li class="nav-item${0}"${2}><a class="nav-link d-lg-grid text-lg-center profile-icon${0}" href="javascript:void(0)"${2}><span class="ca-gov-icon-person nav-icon profile-icon${0}" aria-hidden="true"${2}></span>${"t9"}</a></li><li class="nav-item${0}"${2}><a class="nav-link d-lg-grid text-lg-center logout-icon${0}" href="javascript:void(0)"${2}><span class="ca-gov-icon-arrow-fill-left nav-icon logout-icon${0}" aria-hidden="true"${2}></span>${"t13"}</a></li></ul></div>`;
-  var stc05 = {
+  var $fragment32 = parseFragment`<div class="navbar-collapse hideMenu${0}"${"a0:id"}${2}><ul class="navbar-nav${0}"${2}><li class="nav-item${0}"${2}><a class="nav-link d-lg-grid text-lg-center active home-icon${0}" aria-current="page" href="javascript:void(0)"${2}><span class="ca-gov-icon-home nav-icon home-icon${0}" aria-hidden="true"${2}></span>${"t5"}</a></li><li class="nav-item${0}"${2}><a class="nav-link d-lg-grid text-lg-center profile-icon${0}" href="javascript:void(0)"${2}><span class="ca-gov-icon-person nav-icon profile-icon${0}" aria-hidden="true"${2}></span>${"t9"}</a></li><li class="nav-item${0}"${2}><a class="nav-link d-lg-grid text-lg-center logout-icon${0}" href="javascript:void(0)"${2}><span class="ca-gov-icon-arrow-fill-left nav-icon logout-icon${0}" aria-hidden="true"${2}></span>${"t13"}</a></li></ul></div>`;
+  var stc07 = {
     classMap: {
       "navbar": true,
       "navbar-expand-lg": true,
@@ -9544,16 +9966,16 @@ ${stack}`;
     },
     key: 0
   };
-  var stc13 = {
+  var stc14 = {
     classMap: {
       "container": true
     },
     key: 1
   };
-  function tmpl5($api, $cmp, $slotset, $ctx) {
+  function tmpl8($api, $cmp, $slotset, $ctx) {
     const { sp: api_static_part, st: api_static_fragment, gid: api_scoped_id, b: api_bind, d: api_dynamic_text, h: api_element } = $api;
     const { _m0, _m1, _m2, _m3, _m4 } = $ctx;
-    return [api_element("nav", stc05, [api_element("div", stc13, [api_static_fragment($fragment14, 3, [api_static_part(1, {
+    return [api_element("nav", stc07, [api_element("div", stc14, [api_static_fragment($fragment15, 3, [api_static_part(1, {
       attrs: {
         "src": $cmp.logo_large
       }
@@ -9568,7 +9990,7 @@ ${stack}`;
       attrs: {
         "aria-controls": api_scoped_id("navbarNavDropdown")
       }
-    }, null)]) : null, $cmp.navbar ? api_static_fragment($fragment33, 7, [api_static_part(0, {
+    }, null)]) : null, $cmp.navbar ? api_static_fragment($fragment32, 7, [api_static_part(0, {
       attrs: {
         "id": api_scoped_id("navbarNavDropdown")
       }
@@ -9586,16 +10008,16 @@ ${stack}`;
       })
     }, null), api_static_part(13, null, " " + api_dynamic_text($cmp.label.Log_out))]) : null])])];
   }
-  var navigation_default2 = registerTemplate(tmpl5);
-  tmpl5.stylesheets = [];
-  tmpl5.stylesheetToken = "lwc-2li8muptdga";
+  var navigation_default2 = registerTemplate(tmpl8);
+  tmpl8.stylesheets = [];
+  tmpl8.stylesheetToken = "lwc-2li8muptdga";
   if (navigation_default) {
-    tmpl5.stylesheets.push.apply(tmpl5.stylesheets, navigation_default);
+    tmpl8.stylesheets.push.apply(tmpl8.stylesheets, navigation_default);
   }
   if (empty_scoped_default) {
-    tmpl5.stylesheets.push.apply(tmpl5.stylesheets, empty_scoped_default);
+    tmpl8.stylesheets.push.apply(tmpl8.stylesheets, empty_scoped_default);
   }
-  freezeTemplate(tmpl5);
+  freezeTemplate(tmpl8);
 
   // myedd-app/modules/c/labels/labels.js
   var labels_default = {
@@ -9632,7 +10054,62 @@ ${stack}`;
     Cancel_Button: "Cancel",
     Continue_Button: "Continue",
     CA_gov: "CA.gov",
-    English: "English"
+    English: "English",
+    // Create Your Account
+    Registration_Register_your_acc: "Create Your Account",
+    Registration_Enter_your_information: "Enter your information to create your myEDD account.",
+    Register_Reqiured: "Required Field",
+    Registration_Confirm_Email: "Confirm Email",
+    Registration_Confirm_Password: "Confirm Password",
+    Registration_Written_Language_Preference: "Written Language Preference",
+    Registration_Written_Language_Instruction: "The language you select will be used for your myEDD account, emails, and texts.",
+    Registration_Agreement: "I agree to keep my contact information updated, accept emails about this account, and\n            report any fraudulent account activity to the EDD.",
+    Registration_Submit: "Submit",
+    Language_Preference: "Select a written language preference.",
+    Terms_and_Conditions_Validation: "You must agree to the terms and conditions.",
+    Email_Address_Exists_in_Okta: "Email already in use.",
+    Email_Address_Exists_in_SF: "Email already in use.",
+    Confirm_Email_Validation: "Email does not match.",
+    Password_does_not_match: "Password does not match.",
+    Registration_Password_must_meet_all_requirements: "Password must meet all requirements.",
+    Registration_Page_Success_Header: "Check Your Email",
+    registration_success_card: `We sent an email to <p style="overflow-wrap: break-word;">#.</p></br>
+            Check your email to confirm your myEDD account. You have 48 hours to finish setting up
+            your account.<br/><br/>
+            <strong>Didn't get the email?</strong><br/>
+            Check your spam folder or&nbsp;`,
+    Registration_Success_Card_Email: "resend the email",
+    Back_To_Login: "Back to Login",
+    Registration_Failed_Header: "Oops, That Didn't Work",
+    registration_failure_card: `We're working to fix the problem. Please try creating your account later or call <span style="white-space: nowrap;">1-833-876-9333.</span>`,
+    Registration_Failure_Card_Button: "Create Your Account",
+    Email_Resent: "Email Resent",
+    Resend_Email_Registration: "If you need to use a different email, you can create your account again.",
+    Close: "Close",
+    Dot_Change: ".",
+    myEDDMaintenance: "myEDD Maintenance",
+    myEDDMaintenance_Content: "myEDD is not available due to maintenance. Please try again later.",
+    // Email field
+    Email_Address_Validation: "Email cannot include accents or special characters.",
+    Validate_Email_Address: "Enter a valid email.",
+    Gmail_Validation: "Enter a valid email such as example@gmail.com.",
+    Email_Space_Validation: "Email cannot include spaces.",
+    Invalid_Email_Error_Note: "Enter a valid email such as example@mail.com.",
+    Email_Length_Validation: "must be 80 characters or less.",
+    // Password field
+    PasswordRequired: "Password is required.",
+    PasswordRequiredSecurity: "Enter your password.",
+    Use: "Use&nbsp;",
+    Or_more_characters: "&nbsp;or more characters",
+    Korean_Password_Validation: "or more characters",
+    Exclude_Email: "Your password cannot have your email",
+    does_not_meet_the_requirements: "Password must meet all requirements.",
+    Register_Enter_a_valid_password: "Enter a valid password.",
+    Accents_special_characters: "Password cannot include accents or special characters.",
+    Enter_Current_Passsword: "Enter your current password.",
+    New_Password_Validation: "New password must meet all requirements.",
+    Registration_Pwd_Show: "Show",
+    Registration_Pwd_Hide: "Hide"
   };
 
   // myedd-app/modules/c/navigation/navigation.js
@@ -9642,8 +10119,8 @@ ${stack}`;
       this.navbar = false;
       this.languageChosen = "en_US";
       this.label = labels_default;
-      this.logo_large = "/myedd/static/img/edd.svg";
-      this.logo_small = "/myedd/static/img/edd.svg";
+      this.logo_large = "/resource/1794889337000/ca_images/EDDNextLogo.svg";
+      this.logo_small = "/resource/1794889337000/ca_images/EDDNextLogo.svg";
     }
     navigate(url) {
       window.location.assign(url);
@@ -9677,33 +10154,33 @@ ${stack}`;
     },
     fields: ["label", "logo_large", "logo_small"]
   });
-  var __lwc_component_class_internal5 = registerComponent(Navigation, {
+  var __lwc_component_class_internal8 = registerComponent(Navigation, {
     tmpl: navigation_default2,
     sel: "c-navigation",
     apiVersion: 66
   });
-  var navigation_default3 = __lwc_component_class_internal5;
+  var navigation_default3 = __lwc_component_class_internal8;
 
   // myedd-app/modules/c/globalHeader/globalHeader.html
-  var stc06 = {
+  var stc08 = {
     attrs: {
       "role": "banner"
     },
     key: 0
   };
-  var stc14 = {
+  var stc15 = {
     key: 2
   };
-  function tmpl6($api, $cmp, $slotset, $ctx) {
+  function tmpl9($api, $cmp, $slotset, $ctx) {
     const { c: api_custom_element, b: api_bind, h: api_element } = $api;
     const { _m0, _m1 } = $ctx;
-    return [api_element("header", stc06, [$cmp.showTimer ? api_custom_element("c-scp-timer", scpTimer_default3, {
+    return [api_element("header", stc08, [$cmp.timerOn ? api_custom_element("c-scp-timer", scpTimer_default3, {
       props: {
         "count": $cmp.counter,
         "pageName": $cmp.pageName
       },
       key: 1
-    }) : null, api_custom_element("c-alert-banner", alertBanner_default3, stc14), api_custom_element("c-utility-header", utilityHeader_default3, {
+    }) : null, api_custom_element("c-alert-banner", alertBanner_default3, stc15), api_custom_element("c-utility-header", utilityHeader_default3, {
       key: 3,
       on: _m0 || ($ctx._m0 = {
         "trackmodal": api_bind($cmp.handleModal)
@@ -9719,26 +10196,49 @@ ${stack}`;
       })
     })])];
   }
-  var globalHeader_default2 = registerTemplate(tmpl6);
-  tmpl6.stylesheets = [];
-  tmpl6.stylesheetToken = "lwc-5dfrd4sgce";
+  var globalHeader_default2 = registerTemplate(tmpl9);
+  tmpl9.stylesheets = [];
+  tmpl9.stylesheetToken = "lwc-5dfrd4sgce";
   if (globalHeader_default) {
-    tmpl6.stylesheets.push.apply(tmpl6.stylesheets, globalHeader_default);
+    tmpl9.stylesheets.push.apply(tmpl9.stylesheets, globalHeader_default);
   }
   if (empty_scoped_default) {
-    tmpl6.stylesheets.push.apply(tmpl6.stylesheets, empty_scoped_default);
+    tmpl9.stylesheets.push.apply(tmpl9.stylesheets, empty_scoped_default);
   }
-  freezeTemplate(tmpl6);
+  freezeTemplate(tmpl9);
 
   // myedd-app/modules/c/globalHeader/globalHeader.js
   var GlobalHeader = class extends LightningElement {
     constructor(...args) {
       super(...args);
       this.navbar = false;
-      this.defaultLanguage = "en_US";
-      this.pageName = void 0;
+      this.defaultLanguage = void 0;
+      this._pageName = void 0;
+      this.counter = void 0;
       this.showTimer = false;
-      this.counter = 30;
+    }
+    /** A page that names itself asks the server how long its session timer runs. */
+    get pageName() {
+      return this._pageName;
+    }
+    set pageName(v) {
+      this._pageName = v;
+      if (!this.hasPageName) return;
+      sessionTimerDetails({
+        compName: v
+      }).then((data) => {
+        if (data && data.Timer_Counter__c != null && String(data.Timer_Counter__c).length !== 0) {
+          this.counter = parseInt(data.Timer_Counter__c, 10);
+          this.showTimer = true;
+        }
+      }).catch(() => {
+      });
+    }
+    get hasPageName() {
+      return this._pageName != null && this._pageName !== "" && this._pageName.trim().length > 0;
+    }
+    get timerOn() {
+      return this.hasPageName && this.showTimer;
     }
     handleModal(e) {
       this.dispatchEvent(new CustomEvent("trackmodal", {
@@ -9756,20 +10256,17 @@ ${stack}`;
         config: 0
       },
       pageName: {
-        config: 0
-      },
-      showTimer: {
-        config: 0
+        config: 3
       }
     },
-    fields: ["counter"]
+    fields: ["_pageName", "counter", "showTimer"]
   });
-  var __lwc_component_class_internal6 = registerComponent(GlobalHeader, {
+  var __lwc_component_class_internal9 = registerComponent(GlobalHeader, {
     tmpl: globalHeader_default2,
     sel: "c-global-header",
     apiVersion: 66
   });
-  var globalHeader_default3 = __lwc_component_class_internal6;
+  var globalHeader_default3 = __lwc_component_class_internal9;
 
   // myedd-app/modules/c/card/card.css
   function stylesheet8(token, useActualHostSelector, useNativeDirPseudoclass) {
@@ -9781,10 +10278,10 @@ ${stack}`;
   var card_default = [stylesheet8];
 
   // myedd-app/modules/c/card/card.html
-  var $fragment15 = parseFragment`<div${"c0"}${"a0:data-id"} tabindex="-1"${2}><div${"c1"}${2}><h2${"a2:id"}${3}><span${"c3"} aria-hidden="true"${2}></span><span class="card-title-text${0}"${2}>${"t5"}</span></h2><div class="card-body-text${0}"${"a6:id"}${2}>${"t7"}</div></div></div>`;
-  function tmpl7($api, $cmp, $slotset, $ctx) {
+  var $fragment16 = parseFragment`<div${"c0"}${"a0:data-id"} tabindex="-1"${2}><div${"c1"}${2}><h2${"a2:id"}${3}><span${"c3"} aria-hidden="true"${2}></span><span class="card-title-text${0}"${2}>${"t5"}</span></h2><div class="card-body-text${0}"${"a6:id"}${2}>${"t7"}</div></div></div>`;
+  function tmpl10($api, $cmp, $slotset, $ctx) {
     const { ncls: api_normalize_class_name, gid: api_scoped_id, d: api_dynamic_text, sp: api_static_part, st: api_static_fragment } = $api;
-    return [api_static_fragment($fragment15, 1, [api_static_part(0, {
+    return [api_static_fragment($fragment16, 1, [api_static_part(0, {
       className: api_normalize_class_name($cmp.card),
       attrs: {
         "data-id": $cmp.computedScrollId
@@ -9803,16 +10300,16 @@ ${stack}`;
       }
     }, null), api_static_part(7, null, api_dynamic_text($cmp.body))])];
   }
-  var card_default2 = registerTemplate(tmpl7);
-  tmpl7.stylesheets = [];
-  tmpl7.stylesheetToken = "lwc-1pqcgstvldp";
+  var card_default2 = registerTemplate(tmpl10);
+  tmpl10.stylesheets = [];
+  tmpl10.stylesheetToken = "lwc-1pqcgstvldp";
   if (card_default) {
-    tmpl7.stylesheets.push.apply(tmpl7.stylesheets, card_default);
+    tmpl10.stylesheets.push.apply(tmpl10.stylesheets, card_default);
   }
   if (empty_scoped_default) {
-    tmpl7.stylesheets.push.apply(tmpl7.stylesheets, empty_scoped_default);
+    tmpl10.stylesheets.push.apply(tmpl10.stylesheets, empty_scoped_default);
   }
-  freezeTemplate(tmpl7);
+  freezeTemplate(tmpl10);
 
   // myedd-app/modules/c/card/card.js
   var ICON = {
@@ -9854,41 +10351,72 @@ ${stack}`;
       }
     }
   });
-  var __lwc_component_class_internal7 = registerComponent(Card, {
+  var __lwc_component_class_internal10 = registerComponent(Card, {
     tmpl: card_default2,
     sel: "c-card",
     apiVersion: 66
   });
-  var card_default3 = __lwc_component_class_internal7;
+  var card_default3 = __lwc_component_class_internal10;
 
   // myedd-app/modules/c/inputEmail/inputEmail.css
   function stylesheet9(token, useActualHostSelector, useNativeDirPseudoclass) {
     var shadowSelector = token ? "[" + token + "]" : "";
     var hostSelector = token ? "[" + token + "-host]" : "";
     var suffixToken = token ? "-" + token : "";
-    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}", shadowSelector, "{font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: rgb(255, 255, 255);}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ", h2", shadowSelector, ", h3", shadowSelector, ", h4", shadowSelector, ", h5", shadowSelector, ", h6", shadowSelector, ", button", shadowSelector, ", button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, ' {background-image: url("/sfsites/c/resource/ca_icons/caret-down-solid.svg") !important;}.white-background', shadowSelector, " {background-color: rgb(255, 255, 255);}.white-text", shadowSelector, " {color: rgb(255, 255, 255);}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0px 0px 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0px 0px 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0px 0px 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ", .slds-form-element__helper", shadowSelector, ' {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type="checkbox"], [type="radio"])', shadowSelector, ", select", shadowSelector, " {height: 60px;border-radius: 15px;border: 1px solid rgb(136, 136, 136);margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ", .form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ", .edd-input:focus", shadowSelector, " {border: 2px solid rgb(151, 70, 255);outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: rgb(0, 104, 146);line-height: 18px;}.ca-gov-icon-eye", shadowSelector, '::before {content: "\uE91F";color: rgb(0, 104, 146);font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: rgb(0, 104, 146);font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: rgb(51, 51, 51) !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: rgb(23, 162, 184);}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ", .edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border-width: medium;border-style: none;border-color: currentcolor;border-image: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: rgb(255, 255, 255);background-color: rgb(3, 83, 118);border: 1px solid rgb(3, 83, 118);}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: rgb(2, 55, 78);background-color: rgb(255, 255, 255);border: 1px solid rgb(0, 0, 0);}button", shadowSelector, " .edd-icon", shadowSelector, " {color: rgb(255, 255, 255);padding-right: 13px;font-size: 30px !important;}.valid", shadowSelector, ", .valid", shadowSelector, " i", shadowSelector, ", .valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ", .invalid", shadowSelector, " i", shadowSelector, ", .invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width: 300px) {.left-div-form", shadowSelector, " {margin: 31px 0px 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width: 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width: 768px) {.left-div-form", shadowSelector, " {margin: 42px 0px 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width: 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0px 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width: 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em !important;}.left-div-form", shadowSelector, " {margin: 40px 0px 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width: 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em !important;}}@media screen and (max-width: 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em !important;}}@media screen and (max-width: 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em !important;}}@media screen and (max-width: 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em !important;}}@media screen and (max-width: 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, '::after {content: "|";padding: 5px;color: rgb(255, 255, 255);}.btn-row', shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width: 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width: 768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, '::after {content: "";}}.message-header', shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width: 768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: rgb(218, 165, 32);}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ", .intro-text", shadowSelector, ", .help-text", shadowSelector, shadowSelector, " > , .intro-text", shadowSelector, shadowSelector, " > {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .body-text", shadowSelector, ", .body-text", shadowSelector, shadowSelector, " > {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ", button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ", .req-text", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width: 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, shadowSelector, " > , .intro-text", shadowSelector, shadowSelector, " > , .body-text", shadowSelector, shadowSelector, " > {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: rgb(210, 69, 50) !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: rgb(255, 251, 251);border-bottom-right-radius: 5px;padding: 0px 8px;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;left: 50% !important;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ', [type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, ', [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::before, [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::before {content: "";position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid rgb(136, 136, 136);background: rgb(255, 255, 255);border-radius: 2px;box-shadow: rgba(0, 0, 0, 0.1) 0px 1px 3px inset;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::after, [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::after {content: "";position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: rgb(0, 112, 210);transition: 0.2s;font-weight: bold;height: 15px;width: 9px;border-bottom: 4px solid rgb(0, 112, 210);border-right: 4px solid rgb(0, 112, 210);transform: rotate(45deg) !important;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, " + label", shadowSelector, '::before, [type="checkbox"]:disabled:checked', shadowSelector, " + label", shadowSelector, '::before {box-shadow: none;border-color: rgb(136, 136, 136);background-color: rgb(221, 221, 221);}[type="checkbox"]:disabled:checked', shadowSelector, " + label", shadowSelector, '::after {color: rgb(153, 153, 153);}[type="checkbox"]:disabled', shadowSelector, " + label", shadowSelector, " {color: rgb(170, 170, 170);}.noBottomMargin", shadowSelector, " {margin-bottom: 0px !important;}.errorColor", shadowSelector, " {color: rgb(210, 69, 50);}.edd-required", shadowSelector, " {line-height: var(--edd-default-line-height);}.form-control-label", shadowSelector, " {font-family: var(--input-label-font-family, var(--edd-default-font-family));font-style: normal;font-weight: var(--input-label-font-weight, 700);font-size: var(--input-label-font-size, var(--edd-default-font-size));line-height: var(--input-label-line-height, var(--edd-default-line-height));letter-spacing: var(--input-label-letter-spacing, var(--edd-default-letter-spacing));color: var(--input-label-color, var(--edd-default-font-color));}"].join("");
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}.errorColor", shadowSelector, " {color: #D24532;}.edd-required", shadowSelector, " {line-height: var(--edd-default-line-height);}.form-control-label", shadowSelector, " {font-family: var(--input-label-font-family, var(--edd-default-font-family));font-style: normal;font-weight: var(--input-label-font-weight, 700);font-size: var(--input-label-font-size, var(--edd-default-font-size));line-height: var(--input-label-line-height, var(--edd-default-line-height));letter-spacing: var(--input-label-letter-spacing, var(--edd-default-letter-spacing));color: var(--input-label-color, var(--edd-default-font-color));}"].join("");
   }
   var inputEmail_default = [stylesheet9];
 
   // myedd-app/modules/c/inputEmail/inputEmail.html
-  var $fragment16 = parseFragment`<span class="required-label${0}"${2}>*</span>`;
+  var $fragment17 = parseFragment`<span class="required-label${0}"${2}>*</span>`;
   var $fragment24 = parseFragment`<input type="email" class="form-control edd-input${0}"${"a0:name"}${"a0:id"}${"a0:aria-describedby"}${"a0:placeholder"}${"a0:maxlength"} autocomplete="off"${2}>`;
-  var $fragment34 = parseFragment`<p${"c0"}${"a0:id"}${2}><span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span><span class="errorColor${0}"${2}>${"t3"}</span></p>`;
-  var stc07 = {
+  var $fragment33 = parseFragment`<span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span>`;
+  var $fragment4 = parseFragment`<span class="errorColor${0}"${2}>${"t1"}</span>`;
+  var $fragment5 = parseFragment`<strong class="errorColor lh-sm${0}"${2}>${"t1"}</strong>`;
+  var $fragment6 = parseFragment`<strong class="errorColor lh-sm${0}"${2}>${"t1"}</strong>`;
+  var stc09 = {
     classMap: {
       "form-group": true
     },
     key: 0
   };
-  function tmpl8($api, $cmp, $slotset, $ctx) {
-    const { gid: api_scoped_id, st: api_static_fragment, d: api_dynamic_text, t: api_text, h: api_element, b: api_bind, sp: api_static_part, ncls: api_normalize_class_name } = $api;
+  var stc16 = {
+    "form-control-label": true
+  };
+  var stc23 = {
+    "edd-alert-text": true,
+    "text-danger": true,
+    "d-none": true,
+    "d-flex": true
+  };
+  var stc33 = {
+    classMap: {
+      "errorColor": true
+    },
+    key: 9
+  };
+  var stc43 = {
+    classMap: {
+      "errorColor": true
+    },
+    key: 12
+  };
+  var stc53 = {
+    classMap: {
+      "errorColor": true
+    },
+    key: 15
+  };
+  function tmpl11($api, $cmp, $slotset, $ctx) {
+    const { gid: api_scoped_id, st: api_static_fragment, d: api_dynamic_text, t: api_text, h: api_element, b: api_bind, sp: api_static_part } = $api;
     const { _m0, _m1 } = $ctx;
-    return [api_element("div", stc07, [api_element("label", {
+    return [api_element("div", stc09, [api_element("label", {
+      classMap: stc16,
       attrs: {
         "for": api_scoped_id($cmp.id)
       },
       key: 1
-    }, [$cmp.required ? api_static_fragment($fragment16, 3) : null, api_text(api_dynamic_text($cmp.label))]), api_static_fragment($fragment24, 5, [api_static_part(0, {
+    }, [$cmp.required ? api_static_fragment($fragment17, 3) : null, api_text(api_dynamic_text($cmp.label))]), api_static_fragment($fragment24, 5, [api_static_part(0, {
       on: _m1 || ($ctx._m1 = {
         "input": api_bind($cmp.handleChange)
       }),
@@ -9899,60 +10427,189 @@ ${stack}`;
         "placeholder": $cmp.placeholder,
         "maxlength": $cmp.maxLength
       }
-    }, null)]), api_static_fragment($fragment34, 7, [api_static_part(0, {
-      className: api_normalize_class_name($cmp.errorClass),
+    }, null)]), api_element("p", {
+      classMap: stc23,
       attrs: {
         "id": api_scoped_id("emailError")
-      }
-    }, null), api_static_part(3, null, api_dynamic_text($cmp.alertText))])])];
+      },
+      key: 6
+    }, [api_static_fragment($fragment33, 8), api_element("span", stc33, [$cmp.showLA ? api_static_fragment($fragment4, 11, [api_static_part(1, null, api_dynamic_text($cmp.spanishLead))]) : null, !$cmp.showTA ? api_element("span", stc43, [$cmp.showBoldError ? api_static_fragment($fragment5, 14, [api_static_part(1, null, api_dynamic_text($cmp.emailErrorTxt))]) : null, api_text(api_dynamic_text($cmp.alertText))]) : null, $cmp.showTA ? api_element("span", stc53, [api_text(api_dynamic_text($cmp.alertTextLead)), $cmp.showBoldError ? api_static_fragment($fragment6, 17, [api_static_part(1, null, api_dynamic_text($cmp.boldTail))]) : null]) : null])])])];
   }
-  var inputEmail_default2 = registerTemplate(tmpl8);
-  tmpl8.stylesheets = [];
-  tmpl8.stylesheetToken = "lwc-1c7o0dodh0t";
+  var inputEmail_default2 = registerTemplate(tmpl11);
+  tmpl11.stylesheets = [];
+  tmpl11.stylesheetToken = "lwc-1c7o0dodh0t";
   if (inputEmail_default) {
-    tmpl8.stylesheets.push.apply(tmpl8.stylesheets, inputEmail_default);
+    tmpl11.stylesheets.push.apply(tmpl11.stylesheets, inputEmail_default);
   }
   if (empty_scoped_default) {
-    tmpl8.stylesheets.push.apply(tmpl8.stylesheets, empty_scoped_default);
+    tmpl11.stylesheets.push.apply(tmpl11.stylesheets, empty_scoped_default);
   }
-  freezeTemplate(tmpl8);
+  freezeTemplate(tmpl11);
 
   // myedd-app/modules/c/inputEmail/inputEmail.js
+  var LEADING_SPACE_LANGUAGES = ["en_US", "es", "vi", "hy"];
+  var EMAIL_FORMAT = /^[0-9a-zA-Z!#$%&*+/=?^_{|}-]+(?:\.[0-9a-zA-Z!#$%&*+/=?^_{|}-]+)*@[0-9a-zA-Z]+(?:-[0-9a-zA-Z]+)*(?:\.[0-9a-zA-Z]+)+$/;
+  var blank = (v) => v == null || v === "" || v === "undefined";
+  var urlParam2 = (name) => new URL(window.location.href).searchParams.get(name);
   var InputEmail = class extends LightningElement {
     constructor(...args) {
       super(...args);
+      this.value = void 0;
+      this.required = void 0;
+      this.confirmvalue = void 0;
+      this.id = void 0;
+      this.placeholder = void 0;
       this.name = void 0;
       this.label = void 0;
-      this.id = void 0;
-      this.placeholder = "";
-      this.required = false;
+      this.alertText = void 0;
+      this.emailFieldvalue = void 0;
+      this.emailError = false;
+      this.emailValidate = false;
+      this.languageSelected = void 0;
+      this.exclude = false;
       this.maxLength = void 0;
-      this.alertText = "";
+      this.emailHasError = false;
+      this.showBoldError = false;
+      this.emailErrorTxt = void 0;
+      this.spanishText = "La";
+      this.showLA = false;
+      this.currentLanguage = void 0;
+      this.showTA = false;
+      this.blockedDomains = [];
+      this.labels = labels_default;
     }
-    get value() {
-      const el = this.template.querySelector("input");
-      return el ? el.value : "";
+    get spanishLead() {
+      return this.spanishText + " ";
     }
-    set value(v) {
-      const el = this.template.querySelector("input");
-      if (el) el.value = v;
+    get alertTextLead() {
+      return (this.alertText || "") + " ";
     }
-    get errorClass() {
-      return "edd-alert-text text-danger" + (this.alertText ? "" : " d-none");
+    get boldTail() {
+      return (this.emailErrorTxt || "") + this.labels.Dot_Change;
+    }
+    connectedCallback() {
+      if (!this.exclude) this.handleInit();
     }
     handleChange(e) {
+      this.template.querySelector(".edd-alert-text").classList.add("d-none");
+      this.value = e.target.value;
+      this.emailErrorTxt = this.labels.Email;
       this.dispatchEvent(new CustomEvent("change", {
-        detail: e.target.value
+        detail: {
+          name: this.name,
+          value: e.target.value
+        }
       }));
+      this.showLA = false;
+    }
+    /** The list of email domains the site will not accept. */
+    handleInit() {
+      getEmailDomain().then((rows) => {
+        this.blockedDomains = rows || [];
+      }).catch(() => {
+      });
+    }
+    showError(text) {
+      this.emailHasError = true;
+      const language = urlParam2("language");
+      if (language != null && language.length > 0 && language !== "undefined") this.currentLanguage = language;
+      this.template.querySelector(".edd-input").classList.add("edd-input-error");
+      this.template.querySelector(".edd-alert-text").classList.remove("d-none");
+      this.alertText = LEADING_SPACE_LANGUAGES.includes(this.currentLanguage) ? " " + text : text;
+    }
+    hideError() {
+      this.alertText = null;
+      this.emailHasError = false;
+      this.template.querySelector(".edd-input").classList.remove("edd-input-error");
+      this.template.querySelector(".edd-alert-text").classList.add("d-none");
+    }
+    get hasError() {
+      return this.emailHasError;
+    }
+    validateConfirmEmail() {
+      if (blank(this.value)) this.showError(this.labels.Confirm_Email_Validation);
+      else this.hideError();
+    }
+    validateEmail() {
+      this.showBoldError = false;
+      if (blank(this.value)) {
+        this.showError(this.labels.Invalid_Email_Error_Note);
+        return false;
+      }
+      this.hideError();
+      return this.spaceCheck();
+    }
+    spaceCheck() {
+      this.showBoldError = false;
+      if (/\s/.test(this.value)) {
+        this.showError(this.labels.Email_Space_Validation);
+        return false;
+      }
+      this.hideError();
+      return this.diacriticalMarksAccentsFormat();
+    }
+    diacriticalMarksAccentsFormat() {
+      this.showBoldError = false;
+      const local = this.value.substring(0, this.value.indexOf("@"));
+      if (!/(['~`]|[À-ž])/.test(local)) {
+        this.hideError();
+        return this.emailFormat();
+      }
+      this.showError(this.labels.Email_Address_Validation);
+      return void 0;
+    }
+    emailFormat() {
+      this.showBoldError = false;
+      if (EMAIL_FORMAT.test(this.value)) return this.emailLength();
+      this.showError(this.labels.Invalid_Email_Error_Note);
+      return false;
+    }
+    emailLength() {
+      const language = urlParam2("language");
+      if (this.value.length > 80) {
+        this.showLA = language === "es";
+        this.showTA = language === "tl";
+        this.showBoldError = true;
+        if (language === "hy") this.emailErrorTxt = this.emailErrorTxt.toLowerCase() + "\u0568";
+        if (this.showLA || this.showTA) this.emailErrorTxt = this.emailErrorTxt.toLowerCase();
+        this.showError(this.labels.Email_Length_Validation);
+        return false;
+      }
+      this.showLA = false;
+      this.showBoldError = false;
+      return this.domainValidate();
+    }
+    domainValidate() {
+      this.showBoldError = false;
+      const domain = this.value.substring(this.value.lastIndexOf("@") + 1).toLowerCase();
+      const blocked = this.blockedDomains.some((row) => String(row.Email_Domains__c).toLowerCase() === domain);
+      if (!blocked) return true;
+      this.showError(this.name === "email-change" ? this.labels.Validate_Email_Address : this.labels.Invalid_Email_Error_Note);
+      return false;
+    }
+    validateLoginEmail() {
+      this.showBoldError = false;
+      if (blank(this.value)) {
+        this.showError(this.labels.Email_Required);
+        return false;
+      }
+      this.hideError();
+      return true;
+    }
+    focusInput() {
+      this.template.querySelector("input").focus();
     }
     /*LWC compiler v9.7.1*/
   };
   registerDecorators(InputEmail, {
     publicProps: {
-      name: {
+      value: {
         config: 0
       },
-      label: {
+      required: {
+        config: 0
+      },
+      confirmvalue: {
         config: 0
       },
       id: {
@@ -9961,195 +10618,460 @@ ${stack}`;
       placeholder: {
         config: 0
       },
-      required: {
+      name: {
         config: 0
       },
-      maxLength: {
+      label: {
         config: 0
       },
       alertText: {
         config: 0
       },
-      value: {
-        config: 3
+      emailFieldvalue: {
+        config: 0
+      },
+      emailError: {
+        config: 0
+      },
+      emailValidate: {
+        config: 0
+      },
+      languageSelected: {
+        config: 0
+      },
+      exclude: {
+        config: 0
+      },
+      maxLength: {
+        config: 0
+      },
+      emailHasError: {
+        config: 0
+      },
+      hasError: {
+        config: 1
       }
-    }
+    },
+    publicMethods: ["showError", "hideError", "validateConfirmEmail", "validateEmail", "domainValidate", "validateLoginEmail", "focusInput"],
+    fields: ["showBoldError", "emailErrorTxt", "spanishText", "showLA", "currentLanguage", "showTA", "blockedDomains", "labels"]
   });
-  var __lwc_component_class_internal8 = registerComponent(InputEmail, {
+  var __lwc_component_class_internal11 = registerComponent(InputEmail, {
     tmpl: inputEmail_default2,
     sel: "c-input-email",
     apiVersion: 66
   });
-  var inputEmail_default3 = __lwc_component_class_internal8;
+  var inputEmail_default3 = __lwc_component_class_internal11;
 
   // myedd-app/modules/c/inputPassword/inputPassword.css
   function stylesheet10(token, useActualHostSelector, useNativeDirPseudoclass) {
     var shadowSelector = token ? "[" + token + "]" : "";
     var hostSelector = token ? "[" + token + "-host]" : "";
     var suffixToken = token ? "-" + token : "";
-    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}", shadowSelector, "{font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: rgb(255, 255, 255);}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ", h2", shadowSelector, ", h3", shadowSelector, ", h4", shadowSelector, ", h5", shadowSelector, ", h6", shadowSelector, ", button", shadowSelector, ", button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, ' {background-image: url("/sfsites/c/resource/ca_icons/caret-down-solid.svg") !important;}.white-background', shadowSelector, " {background-color: rgb(255, 255, 255);}.white-text", shadowSelector, " {color: rgb(255, 255, 255);}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0px 0px 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0px 0px 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0px 0px 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ", .slds-form-element__helper", shadowSelector, ' {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type="checkbox"], [type="radio"])', shadowSelector, ", select", shadowSelector, " {height: 60px;border-radius: 15px;border: 1px solid rgb(136, 136, 136);margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ", .form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ", .edd-input:focus", shadowSelector, " {border: 2px solid rgb(151, 70, 255);outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: rgb(0, 104, 146);line-height: 18px;}.ca-gov-icon-eye", shadowSelector, '::before {content: "\uE91F";color: rgb(0, 104, 146);font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: rgb(0, 104, 146);font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: rgb(51, 51, 51) !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: rgb(23, 162, 184);}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ", .edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border-width: medium;border-style: none;border-color: currentcolor;border-image: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: rgb(255, 255, 255);background-color: rgb(3, 83, 118);border: 1px solid rgb(3, 83, 118);}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: rgb(2, 55, 78);background-color: rgb(255, 255, 255);border: 1px solid rgb(0, 0, 0);}button", shadowSelector, " .edd-icon", shadowSelector, " {color: rgb(255, 255, 255);padding-right: 13px;font-size: 30px !important;}.valid", shadowSelector, ", .valid", shadowSelector, " i", shadowSelector, ", .valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ", .invalid", shadowSelector, " i", shadowSelector, ", .invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width: 300px) {.left-div-form", shadowSelector, " {margin: 31px 0px 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width: 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width: 768px) {.left-div-form", shadowSelector, " {margin: 42px 0px 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width: 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0px 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width: 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em !important;}.left-div-form", shadowSelector, " {margin: 40px 0px 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width: 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em !important;}}@media screen and (max-width: 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em !important;}}@media screen and (max-width: 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em !important;}}@media screen and (max-width: 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em !important;}}@media screen and (max-width: 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, '::after {content: "|";padding: 5px;color: rgb(255, 255, 255);}.btn-row', shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width: 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width: 768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, '::after {content: "";}}.message-header', shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width: 768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: rgb(218, 165, 32);}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ", .intro-text", shadowSelector, ", .help-text", shadowSelector, shadowSelector, " > , .intro-text", shadowSelector, shadowSelector, " > {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .body-text", shadowSelector, ", .body-text", shadowSelector, shadowSelector, " > {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ", button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ", .req-text", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width: 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, shadowSelector, " > , .intro-text", shadowSelector, shadowSelector, " > , .body-text", shadowSelector, shadowSelector, " > {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: rgb(210, 69, 50) !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: rgb(255, 251, 251);border-bottom-right-radius: 5px;padding: 0px 8px;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;left: 50% !important;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ', [type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, ', [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::before, [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::before {content: "";position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid rgb(136, 136, 136);background: rgb(255, 255, 255);border-radius: 2px;box-shadow: rgba(0, 0, 0, 0.1) 0px 1px 3px inset;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::after, [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::after {content: "";position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: rgb(0, 112, 210);transition: 0.2s;font-weight: bold;height: 15px;width: 9px;border-bottom: 4px solid rgb(0, 112, 210);border-right: 4px solid rgb(0, 112, 210);transform: rotate(45deg) !important;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, " + label", shadowSelector, '::before, [type="checkbox"]:disabled:checked', shadowSelector, " + label", shadowSelector, '::before {box-shadow: none;border-color: rgb(136, 136, 136);background-color: rgb(221, 221, 221);}[type="checkbox"]:disabled:checked', shadowSelector, " + label", shadowSelector, '::after {color: rgb(153, 153, 153);}[type="checkbox"]:disabled', shadowSelector, " + label", shadowSelector, " {color: rgb(170, 170, 170);}.noBottomMargin", shadowSelector, " {margin-bottom: 0px !important;}strong", shadowSelector, " {color: rgb(210, 69, 50);}.input-group-text", shadowSelector, " {height: 60px;font-weight: 500;border-radius: 15px;border-top: 1px solid rgb(136, 136, 136);border-right: 1px solid rgb(136, 136, 136);border-bottom: 1px solid rgb(136, 136, 136);border-image: none;background-color: white;border-left: unset;min-width: 117px;margin-bottom: 8px;margin-top: 8px;}input", shadowSelector, " {padding-right: 0px;border-right: unset !important;}.border-color", shadowSelector, " {border-top-color: ;border-top-style: ;border-top-width: ;border-right-color: ;border-right-style: ;border-right-width: ;border-bottom-color: ;border-bottom-style: ;border-bottom-width: ;border-image-source: ;border-image-slice: ;border-image-width: ;border-image-outset: ;border-image-repeat: ;border-left: unset;}.password-icon", shadowSelector, " {border: 2px solid var(--edd-input-focus-color);}.edd-password-toggle:focus", shadowSelector, ", .edd-password-toggle:focus-visible", shadowSelector, ", .input-group-text:focus", shadowSelector, ", .input-group-text:focus-visible", shadowSelector, " {outline: none !important;box-shadow: none !important;}.edd-password-toggle:focus-visible", shadowSelector, ", .edd-password-toggle.password-icon", shadowSelector, " {border: 2px solid var(--edd-input-focus-color) !important;}.width-auto", shadowSelector, " {width: auto;}.custom-width-input-password-vi", shadowSelector, " {width: 8.806rem;}.custom-width-input-password-hy", shadowSelector, " {width: 10.375rem;}.custom-width-input-password-tl", shadowSelector, " {width: 8.125rem;}.toAddCss", shadowSelector, " i", shadowSelector, " {display: inline-block;}.ulcs", shadowSelector, " {display: flex;align-items: baseline;}.ca-gov-icon-close-mark", shadowSelector, ", .ca-gov-icon-check-mark", shadowSelector, " {position: relative;font-size: 18px;padding-right: 8.5px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border-top-color: !important;border-top-style: !important;border-top-width: !important;border-right-color: !important;border-right-width: !important;border-bottom-color: !important;border-bottom-style: !important;border-bottom-width: !important;border-left-color: !important;border-left-style: !important;border-left-width: !important;border-image-source: !important;border-image-slice: !important;border-image-width: !important;border-image-outset: !important;border-image-repeat: !important;border-right-style: none !important;}.edd-input-toggle-error", shadowSelector, " {box-sizing: border-box;border-top-color: !important;border-top-style: !important;border-top-width: !important;border-right-color: !important;border-right-style: !important;border-right-width: !important;border-bottom-color: !important;border-bottom-style: !important;border-bottom-width: !important;border-left-color: !important;border-left-width: !important;border-image-source: !important;border-image-slice: !important;border-image-width: !important;border-image-outset: !important;border-image-repeat: !important;border-left-style: none !important;}.pwd-req-set", shadowSelector, " i", shadowSelector, " {font-weight: bold;font-size: 25px;}.pwd-req-set", shadowSelector, " p", shadowSelector, " {font-size: 20px;line-height: 18px;letter-spacing: 0.3px;margin-top: 8px;}.pwd-req-set", shadowSelector, " p", shadowSelector, " {}.pwd-req-set", shadowSelector, " p", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}.pwd-req-set", shadowSelector, " p:not(:first-child)", shadowSelector, " {margin-top: 16px;}.pwd-req-set", shadowSelector, " p:last-child", shadowSelector, " {margin-bottom: 16px;}.eye-m-icon", shadowSelector, " {margin-top: 4px;}.eye-width-spn", shadowSelector, " {width: 38px;}.set-icon", shadowSelector, " {padding-top: 0.2rem;}.form-control-label", shadowSelector, " {font-family: var(--input-label-font-family, var(--edd-default-font-family));font-style: normal;font-weight: var(--input-label-font-weight, 700);font-size: var(--input-label-font-size, var(--edd-default-font-size));line-height: var(--input-label-line-height, var(--edd-default-line-height));letter-spacing: var(--input-label-letter-spacing, var(--edd-default-letter-spacing));}.edd-password-toggle", shadowSelector, " {font-family: var(--password-toggle-font-family, var(--edd-default-font-family));font-style: normal;font-weight: var(--password-toggle-font-weight, 500);font-size: var(--password-toggle-font-size, 20px);line-height: var(--password-toggle-line-height, 18px);letter-spacing: var(--password-toggle-letter-spacing, 0.3px);color: var(--password-toggle-color, #006892);}.ca-gov-icon-eye", shadowSelector, ", .ca-gov-icon-eye-slash", shadowSelector, ", .ca-gov-icon-eye", shadowSelector, "::before, .ca-gov-icon-eye-slash", shadowSelector, "::before {color: var(--password-icon-color, #006892);font-size: var(--password-icon-size, 30px);line-height: var(--password-icon-line-height, 45px);}"].join("");
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}strong", shadowSelector, " {color: #D24532;}.input-group-text", shadowSelector, " {height: 60px;font-weight: 500;border-radius: 15px;border-color: #888888;border: 1px solid #888888;background-color: white;border-left: unset;min-width: 117px;margin-bottom: 8px;margin-top: 8px;}input", shadowSelector, " {border-right: unset !important;padding-right: 0;}.border-color", shadowSelector, " {border: 2px solid var(--edd-input-focus-color);border-left: unset;}.password-icon", shadowSelector, " {border: 2px solid var(--edd-input-focus-color);}.edd-password-toggle:focus", shadowSelector, ",.edd-password-toggle:focus-visible", shadowSelector, ",.input-group-text:focus", shadowSelector, ",.input-group-text:focus-visible", shadowSelector, " {outline: none !important;box-shadow: none !important;}.edd-password-toggle:focus-visible", shadowSelector, ",.edd-password-toggle.password-icon", shadowSelector, " {border: 2px solid var(--edd-input-focus-color) !important;}.width-auto", shadowSelector, " {width: auto;}.custom-width-input-password-vi", shadowSelector, " {width: 8.806rem;}.custom-width-input-password-hy", shadowSelector, " {width: 10.375rem;}.custom-width-input-password-tl", shadowSelector, " {width: 8.125rem;}.toAddCss", shadowSelector, " i", shadowSelector, " {display: inline-block;}.ulcs", shadowSelector, " {display: flex;align-items: baseline;}.ca-gov-icon-close-mark", shadowSelector, ",.ca-gov-icon-check-mark", shadowSelector, " {position: relative;font-size: 18px;padding-right: 8.5px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;border-right-style: none !important;}.edd-input-toggle-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;border-left-style: none !important;}.pwd-req-set", shadowSelector, " i", shadowSelector, " {font-weight: bold;font-size: 25px;}.pwd-req-set", shadowSelector, " p", shadowSelector, " {font-size: 20px;line-height: 18px;letter-spacing: 0.3px;margin-top: 8px;}.pwd-req-set", shadowSelector, " p", shadowSelector, " {}.pwd-req-set", shadowSelector, " p", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}.pwd-req-set", shadowSelector, " p:not(:first-child)", shadowSelector, " {margin-top: 16px;}.pwd-req-set", shadowSelector, " p:last-child", shadowSelector, " {margin-bottom: 16px;}.eye-m-icon", shadowSelector, " {margin-top: 4px;}.eye-width-spn", shadowSelector, " {width: 38px;}.set-icon", shadowSelector, " {padding-top: 0.2rem;}.form-control-label", shadowSelector, " {font-family: var(--input-label-font-family, var(--edd-default-font-family));font-style: normal;font-weight: var(--input-label-font-weight, 700);font-size: var(--input-label-font-size, var(--edd-default-font-size));line-height: var(--input-label-line-height, var(--edd-default-line-height));letter-spacing: var(--input-label-letter-spacing, var(--edd-default-letter-spacing));color: var(--input-label-color, var(--edd-default-font-color););}.edd-password-toggle", shadowSelector, " {font-family: var(--password-toggle-font-family, var(--edd-default-font-family));font-style: normal;font-weight: var(--password-toggle-font-weight, 500);font-size: var(--password-toggle-font-size, 20px);line-height: var(--password-toggle-line-height, 18px);letter-spacing: var(--password-toggle-letter-spacing, 0.3px);color: var(--password-toggle-color, #006892);}.ca-gov-icon-eye", shadowSelector, ",.ca-gov-icon-eye-slash", shadowSelector, ",.ca-gov-icon-eye", shadowSelector, "::before,.ca-gov-icon-eye-slash", shadowSelector, "::before {color: var(--password-icon-color, #006892);font-size: var(--password-icon-size, 30px);line-height: var(--password-icon-line-height, 45px);}"].join("");
   }
   var inputPassword_default = [stylesheet10];
 
   // myedd-app/modules/c/inputPassword/inputPassword.html
-  var $fragment17 = parseFragment`<span class="required-label${0}"${2}>*</span>`;
-  var $fragment25 = parseFragment`<div class="input-group${0}"${2}><input type="password" class="form-control password-field${0}"${"a1:name"}${"a1:id"}${"a1:aria-describedby"}${"a1:placeholder"}${"a1:maxlength"}${2}><span class="input-group-text edd-password-toggle set-visibility${0}" tabindex="0" role="button"${2}><i${"c3"}${2}></i>${"t4"}</span></div>`;
-  var $fragment35 = parseFragment`<p${"a0:data-id"}${"c0"}${2}><i${"c1"} role="img"${"a1:aria-label"} tabindex="-1"${2}></i>${"t2"}</p>`;
-  var $fragment4 = parseFragment`<p${"c0"}${"a0:id"}${2}><span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span><span class="errorColor${0}"${2}>${"t3"}</span></p>`;
-  var stc08 = {
+  var $fragment18 = parseFragment`<span class="required-label${0}"${2}>*</span>`;
+  var $fragment25 = parseFragment`<div class="input-group${0}"${2}><input type="password" class="form-control password-field${0}"${"a1:name"}${"a1:id"}${"a1:aria-describedby"}${"a1:placeholder"}${"a1:maxlength"}${2}><span class="input-group-text edd-password-toggle set-visibility${0}" tabindex="0" role="button"${2}><i class="ca-gov-icon-eye set-icon${0}"${2}></i>${"t4"}</span></div>`;
+  var $fragment34 = parseFragment`<i${"c0"} role="img"${"a0:aria-label"} tabindex="-1"${2}></i>`;
+  var $fragment42 = parseFragment`<p data-id="letter" class="toAddCss d-flex${0}"${2}><i${"c1"} role="img"${"a1:aria-label"} tabindex="-1"${2}></i>${"t2"}</p>`;
+  var $fragment52 = parseFragment`<p data-id="number" class="toAddCss d-flex${0}"${2}><i${"c1"} role="img"${"a1:aria-label"} tabindex="-1"${2}></i>${"t2"}</p>`;
+  var $fragment62 = parseFragment`<p data-id="sym" class="toAddCss d-flex${0}"${2}><i${"c1"} role="img"${"a1:aria-label"} tabindex="-1"${2}></i>${"t2"}</p>`;
+  var $fragment7 = parseFragment`<span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span>`;
+  var $fragment8 = parseFragment`<strong${3}>${"t1"}</strong>`;
+  var stc010 = {
     classMap: {
       "form-group": true
     },
     key: 0
   };
-  var stc15 = {
+  var stc17 = {
+    "form-control-label": true
+  };
+  var stc24 = {
     classMap: {
       "pwd-req-set": true
     },
     key: 6
   };
-  function tmpl9($api, $cmp, $slotset, $ctx) {
-    const { gid: api_scoped_id, st: api_static_fragment, d: api_dynamic_text, t: api_text, h: api_element, b: api_bind, ncls: api_normalize_class_name, sp: api_static_part, k: api_key, i: api_iterator } = $api;
+  var stc34 = {
+    classMap: {
+      "toAddCss": true,
+      "d-flex": true
+    },
+    attrs: {
+      "data-id": "length"
+    },
+    key: 7
+  };
+  var stc44 = {
+    "edd-alert-text": true,
+    "text-danger": true,
+    "pb-2": true,
+    "d-none": true,
+    "d-flex": true
+  };
+  function tmpl12($api, $cmp, $slotset, $ctx) {
+    const { gid: api_scoped_id, st: api_static_fragment, d: api_dynamic_text, t: api_text, h: api_element, b: api_bind, sp: api_static_part, ncls: api_normalize_class_name, c: api_custom_element } = $api;
     const { _m0, _m1 } = $ctx;
-    return [api_element("div", stc08, [api_element("label", {
+    return [api_element("div", stc010, [api_element("label", {
+      classMap: stc17,
       attrs: {
         "for": api_scoped_id($cmp.id)
       },
       key: 1
-    }, [$cmp.required ? api_static_fragment($fragment17, 3) : null, api_text(api_dynamic_text($cmp.label))]), api_static_fragment($fragment25, 5, [api_static_part(1, {
+    }, [$cmp.required ? api_static_fragment($fragment18, 3) : null, api_text(api_dynamic_text($cmp.label))]), api_static_fragment($fragment25, 5, [api_static_part(1, {
       on: _m0 || ($ctx._m0 = {
-        "input": api_bind($cmp.handleChange)
+        "input": api_bind($cmp.handleChange),
+        "focus": api_bind($cmp.focusPassword),
+        "focusout": api_bind($cmp.handleFoucsOut)
       }),
       attrs: {
         "name": $cmp.name,
         "id": api_scoped_id($cmp.id),
         "aria-describedby": api_scoped_id("passwordError"),
         "placeholder": $cmp.placeholder,
-        "maxlength": $cmp.maxLength
+        "maxlength": $cmp.maxlength
       }
     }, null), api_static_part(2, {
       on: _m1 || ($ctx._m1 = {
-        "click": api_bind($cmp.toggleVisibility),
-        "keydown": api_bind($cmp.handleKeyDown)
+        "click": api_bind($cmp.iconClicked),
+        "keydown": api_bind($cmp.handleKeyDownIcon),
+        "focus": api_bind($cmp.focusPasswordIcon),
+        "focusout": api_bind($cmp.handleFoucsOutIcon)
       })
-    }, null), api_static_part(3, {
-      className: api_normalize_class_name($cmp.toggleIconClass)
-    }, null), api_static_part(4, null, " " + api_dynamic_text($cmp.visibility))]), $cmp.validateSet ? api_element("div", stc15, api_iterator($cmp.rules, function(r) {
-      return api_static_fragment($fragment35, api_key(8, r.id), [api_static_part(0, {
-        className: api_normalize_class_name(r.rowClass),
-        attrs: {
-          "data-id": r.id
-        }
-      }, null), api_static_part(1, {
-        className: api_normalize_class_name(r.iconClass),
-        attrs: {
-          "aria-label": r.iconAria
-        }
-      }, null), api_static_part(2, null, api_dynamic_text(r.label))]);
-    })) : null, api_static_fragment($fragment4, 10, [api_static_part(0, {
-      className: api_normalize_class_name($cmp.errorClass),
+    }, null), api_static_part(4, null, " " + api_dynamic_text($cmp.visibility))]), $cmp.validateSet ? api_element("div", stc24, [$cmp.showMinLen ? api_element("p", stc34, [api_static_fragment($fragment34, 9, [api_static_part(0, {
+      className: api_normalize_class_name($cmp.lengthIconClass),
+      attrs: {
+        "aria-label": $cmp.lengthIconAria
+      }
+    }, null)]), api_custom_element("lightning-formatted-rich-text", formattedRichText_default3, {
+      props: {
+        "value": $cmp.minLengthCriteriaText
+      },
+      key: 10
+    })]) : null, $cmp.showMinUpperLowercase ? api_static_fragment($fragment42, 12, [api_static_part(1, {
+      className: api_normalize_class_name($cmp.letterIconClass),
+      attrs: {
+        "aria-label": $cmp.letterIconAria
+      }
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.labels.Use_UpperLowercases))]) : null, $cmp.showMinNumError ? api_static_fragment($fragment52, 14, [api_static_part(1, {
+      className: api_normalize_class_name($cmp.numberIconClass),
+      attrs: {
+        "aria-label": $cmp.numberIconAria
+      }
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.labels.Use_Number))]) : null, $cmp.showMinSym ? api_static_fragment($fragment62, 16, [api_static_part(1, {
+      className: api_normalize_class_name($cmp.symbolIconClass),
+      attrs: {
+        "aria-label": $cmp.symbolIconAria
+      }
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.labels.Use_Symbol))]) : null]) : null, api_element("p", {
+      classMap: stc44,
       attrs: {
         "id": api_scoped_id("passwordError")
-      }
-    }, null), api_static_part(3, null, api_dynamic_text($cmp.alertText))])])];
+      },
+      key: 17
+    }, [api_static_fragment($fragment7, 19), $cmp.makePasswordBold ? api_static_fragment($fragment8, 21, [api_static_part(1, null, api_dynamic_text($cmp.labels.Password))]) : null, api_text(api_dynamic_text($cmp.alertText))])])];
   }
-  var inputPassword_default2 = registerTemplate(tmpl9);
-  tmpl9.stylesheets = [];
-  tmpl9.stylesheetToken = "lwc-4qhiafgmhjp";
+  var inputPassword_default2 = registerTemplate(tmpl12);
+  tmpl12.stylesheets = [];
+  tmpl12.stylesheetToken = "lwc-4qhiafgmhjp";
   if (inputPassword_default) {
-    tmpl9.stylesheets.push.apply(tmpl9.stylesheets, inputPassword_default);
+    tmpl12.stylesheets.push.apply(tmpl12.stylesheets, inputPassword_default);
   }
   if (empty_scoped_default) {
-    tmpl9.stylesheets.push.apply(tmpl9.stylesheets, empty_scoped_default);
+    tmpl12.stylesheets.push.apply(tmpl12.stylesheets, empty_scoped_default);
   }
-  freezeTemplate(tmpl9);
+  freezeTemplate(tmpl12);
 
   // myedd-app/modules/c/inputPassword/inputPassword.js
-  var RULES = [{
-    id: "length",
-    label: "Use 8 to 72 characters",
-    test: (v) => v.length >= 8 && v.length <= 72
-  }, {
-    id: "letter",
-    label: "Use uppercase and lowercase letters",
-    test: (v) => /[a-z]/.test(v) && /[A-Z]/.test(v)
-  }, {
-    id: "number",
-    label: "Use a number",
-    test: (v) => /[0-9]/.test(v)
-  }, {
-    id: "sym",
-    label: "Use a symbol (such as !@#$)",
-    test: (v) => /[^A-Za-z0-9]/.test(v)
-  }];
+  var HIDDEN_MARK = "ca-gov-icon-close-mark invisible";
+  var CHECK = "ca-gov-icon-check-mark";
+  var CLOSE = "ca-gov-icon-close-mark";
+  var TOGGLE_WIDTH = {
+    es: "custom-width-input-password-vi",
+    vi: "custom-width-input-password-vi",
+    hy: "custom-width-input-password-hy",
+    tl: "custom-width-input-password-tl"
+  };
+  var blank2 = (v) => v == null || v === "";
   var InputPassword = class extends LightningElement {
     constructor(...args) {
       super(...args);
+      this.value = void 0;
+      this.id = void 0;
+      this.placeholder = void 0;
       this.name = void 0;
       this.label = void 0;
-      this.id = void 0;
-      this.placeholder = "";
-      this.required = false;
-      this.maxLength = 72;
-      this.validateSet = false;
-      this.alertText = "";
-      this.shown = false;
-      this.current = "";
+      this.required = void 0;
+      this.alertText = void 0;
+      this.passwordValue = void 0;
+      this.validateSet = void 0;
+      this.userEmail = void 0;
+      this.focus = void 0;
+      this.exclude = void 0;
+      this.minLength = void 0;
+      this.minLowercase = void 0;
+      this.minUppercase = void 0;
+      this.minSymbol = void 0;
+      this.minNumber = void 0;
+      this.showMinUpperLowercase = true;
+      this.showMinNumError = true;
+      this.showMinLen = true;
+      this.showMinSym = true;
+      this.checkValid = {};
+      this.passwordPolicySuccess = false;
+      this.checkOnlyForUpper = false;
+      this.checkOnlyForLower = false;
+      this.makePasswordBold = false;
+      this.supportedPassword = void 0;
+      this.runOnce = true;
+      this.maxlength = 72;
+      this.language = void 0;
+      this.letterIconClass = HIDDEN_MARK;
+      this.symbolIconClass = HIDDEN_MARK;
+      this.lengthIconClass = HIDDEN_MARK;
+      this.numberIconClass = HIDDEN_MARK;
+      this.passwordHasError = false;
+      this.labels = labels_default;
+      this.visibility = labels_default.Registration_Pwd_Show;
     }
-    get value() {
-      const el = this.template.querySelector("input");
-      return el ? el.value : "";
+    connectedCallback() {
+      this.language = new URL(window.location.href).searchParams.get("language") || "";
+      if (!this.exclude) this.handleInit();
     }
-    set value(v) {
-      const el = this.template.querySelector("input");
-      if (el) el.value = v;
+    get minLengthCriteriaText() {
+      if (this.language === "ko") return String(this.minLength) + this.labels.Korean_Password_Validation;
+      return this.labels.Use + String(this.minLength) + this.labels.Or_more_characters;
     }
-    get visibility() {
-      return this.shown ? "Hide" : "Show";
-    }
-    get toggleIconClass() {
-      return this.shown ? "ca-gov-icon-eye-slash set-icon" : "ca-gov-icon-eye set-icon";
-    }
-    get errorClass() {
-      return "edd-alert-text text-danger" + (this.alertText ? "" : " d-none");
-    }
-    get rules() {
-      return RULES.map((r) => {
-        const pass = this.current.length > 0 && r.test(this.current);
-        return {
-          id: r.id,
-          label: r.label,
-          rowClass: "toAddCss d-flex",
-          iconClass: this.current.length === 0 ? "ca-gov-icon-circle set-req-icon" : pass ? "ca-gov-icon-check-mark set-req-icon pass" : "ca-gov-icon-close-mark set-req-icon fail",
-          iconAria: pass ? "Pass" : "Fail"
-        };
+    /** The password rules come from the server, so the checklist shows only the rules in force. */
+    handleInit() {
+      getPasswordPolicy().then((rows) => {
+        const policy = rows[0];
+        this.minLength = policy.minLength__c;
+        this.minLowercase = policy.minLowerCase__c;
+        this.minNumber = policy.minNumber__c;
+        this.minSymbol = policy.minSymbol__c;
+        this.minUppercase = policy.minUpperCase__c;
+        if (this.minNumber == 0) this.showMinNumError = false;
+        else this.checkValid.checkNumCount = false;
+        if (this.minLength == 0) this.showMinLen = false;
+        else this.checkValid.checkPasswordLength = false;
+        if (this.minUppercase == 0 && this.minLowercase == 0) this.showMinUpperLowercase = false;
+        else {
+          if (this.minUppercase != 0) {
+            this.checkValid.checkUpper = false;
+            this.checkOnlyForUpper = true;
+          }
+          if (this.minLowercase != 0) {
+            this.checkValid.checkLower = false;
+            this.checkOnlyForLower = true;
+          }
+        }
+        if (this.minSymbol == 0) this.showMinSym = false;
+        else this.checkValid.checkSymbol = false;
+      }).catch(() => {
       });
     }
-    handleChange(e) {
-      this.current = e.target.value;
-      this.dispatchEvent(new CustomEvent("change", {
-        detail: e.target.value
-      }));
+    renderedCallback() {
+      if (!this.runOnce) return;
+      this.runOnce = false;
+      if (this.focus) this.focusInput();
+      const width = TOGGLE_WIDTH[this.language];
+      if (width) this.template.querySelector(".edd-password-toggle").classList.add(width);
     }
-    toggleVisibility() {
-      this.shown = !this.shown;
-      const el = this.template.querySelector("input");
-      if (el) el.type = this.shown ? "text" : "password";
+    get toggle() {
+      return this.template.querySelector(".edd-password-toggle");
     }
-    handleKeyDown(e) {
-      if (e.key === "Enter" || e.key === " ") {
+    focusPassword() {
+      this.toggle.classList.add("border-color");
+      this.makeValidationMessageFalse();
+    }
+    handleFoucsOut() {
+      this.toggle.classList.remove("border-color");
+    }
+    focusPasswordIcon() {
+      this.toggle.classList.add("password-icon");
+    }
+    handleFoucsOutIcon() {
+      this.toggle.classList.remove("password-icon");
+    }
+    showError(text) {
+      this.passwordHasError = true;
+      this.template.querySelector(".password-field").classList.add("edd-input-error");
+      this.toggle.classList.add("edd-input-toggle-error");
+      this.template.querySelector(".edd-alert-text").classList.remove("d-none");
+      this.alertText = text;
+    }
+    hideError() {
+      this.passwordHasError = false;
+      this.template.querySelector(".password-field").classList.remove("edd-input-error");
+      this.toggle.classList.remove("edd-input-toggle-error");
+      this.template.querySelector(".edd-alert-text").classList.add("d-none");
+    }
+    get hasError() {
+      return this.passwordHasError;
+    }
+    /** Show or hide what was typed; the field's type and the eye icon swap together. */
+    flipVisibility() {
+      const field = this.template.querySelector(".password-field");
+      const icon = this.template.querySelector(".set-icon");
+      const hidden = field.getAttribute("type") === "password";
+      field.removeAttribute("type");
+      field.setAttribute("type", hidden ? "text" : "password");
+      this.visibility = hidden ? this.labels.Registration_Pwd_Hide : this.labels.Registration_Pwd_Show;
+      icon.classList.remove(hidden ? "ca-gov-icon-eye" : "ca-gov-icon-eye-slash");
+      icon.classList.add(hidden ? "ca-gov-icon-eye-slash" : "ca-gov-icon-eye");
+    }
+    iconClicked() {
+      this.flipVisibility();
+    }
+    handleKeyDownIcon(e) {
+      if (e.key === "Enter" || e.code === "Space") {
+        this.flipVisibility();
         e.preventDefault();
-        this.toggleVisibility();
       }
+    }
+    mark(row, ok) {
+      const el = this.template.querySelector(`[data-id="${row}"]`);
+      if (!el) return;
+      el.classList.remove(ok ? "invalid" : "valid");
+      el.classList.add(ok ? "valid" : "invalid");
+    }
+    handleChange(e) {
+      this.template.querySelector(".edd-alert-text").classList.add("d-none");
+      const typed = e.target.value;
+      this.supportedPassword = typed.includes("\\") ? typed.replace(/[\\]/g, "\\\\") : typed;
+      this.passwordValue = typed;
+      if (this.name === "password" || this.name === "new-password") {
+        this.dispatchEvent(new CustomEvent("change", {
+          detail: {
+            name: this.name,
+            passwordField: true,
+            userPassword: this.supportedPassword
+          }
+        }));
+        const numbers = typed.replace(/[^0-9]/g, "").length;
+        const symbols = typed.replace(/[ <>0-9a-z]/gi, "").length;
+        const uppers = typed.replace(/[^A-Z]/g, "").length;
+        const lowers = typed.replace(/[^a-z]/g, "").length;
+        if (this.showMinUpperLowercase) {
+          this.checkValid.checkLower = lowers >= this.minLowercase;
+          this.checkValid.checkUpper = uppers >= this.minUppercase;
+          this.mark("letter", this.checkValid.checkLower && this.checkValid.checkUpper);
+        } else if (this.checkOnlyForUpper) {
+          this.checkValid.checkUpper = uppers >= this.minUppercase;
+          this.mark("letter", this.checkValid.checkUpper);
+        } else if (this.checkOnlyForLower) {
+          this.checkValid.checkLower = lowers >= this.minLowercase;
+          this.mark("letter", this.checkValid.checkLower);
+        }
+        if (this.showMinNumError) {
+          this.checkValid.checkNumCount = numbers >= this.minNumber;
+          this.mark("number", this.checkValid.checkNumCount);
+        }
+        if (this.showMinLen) {
+          this.checkValid.checkPasswordLength = typed.length >= this.minLength;
+          this.mark("length", this.checkValid.checkPasswordLength);
+        }
+        if (this.showMinSym) {
+          this.checkValid.checkSymbol = symbols >= this.minSymbol;
+          this.mark("sym", this.checkValid.checkSymbol);
+        }
+        this.passwordPolicySuccess = Object.values(this.checkValid).reduce((all, one) => all && one);
+      } else if (this.name === "Login password" || this.name === "Validate password") {
+        this.dispatchEvent(new CustomEvent("change", {
+          detail: {
+            name: this.name,
+            passwordField: true,
+            userPassword: typed
+          }
+        }));
+      } else {
+        this.dispatchEvent(new CustomEvent("change", {
+          detail: {
+            name: this.name,
+            passwordField: false,
+            userPassword: this.supportedPassword
+          }
+        }));
+      }
+      this.letterIconClass = this.checkValid.checkLower && this.checkValid.checkUpper ? CHECK : CLOSE;
+      this.symbolIconClass = this.checkValid.checkSymbol ? CHECK : CLOSE;
+      this.lengthIconClass = this.checkValid.checkPasswordLength ? CHECK : CLOSE;
+      this.numberIconClass = this.checkValid.checkNumCount ? CHECK : CLOSE;
+    }
+    /** Returns true, and shows the field's own message, when nothing was typed. */
+    throwValidationIfFieldEmpty() {
+      if (!blank2(this.passwordValue)) {
+        this.makePasswordBold = false;
+        this.hideError();
+        return false;
+      }
+      if (this.name === "Login password") this.showError(this.labels.PasswordRequired);
+      if (this.name === "Validate password") this.showError(this.labels.PasswordRequiredSecurity);
+      if (this.name === "password") {
+        this.makePasswordBold = false;
+        this.makeValidationMessageFalse();
+        this.showError(this.labels.does_not_meet_the_requirements);
+      }
+      if (this.name === "confirm-new-password") this.showError(this.labels.Password_does_not_match);
+      if (this.name === "confirm-password") this.showError(this.labels.Register_Enter_a_valid_password);
+      if (this.name === "current-password") this.showError(this.labels.Enter_Current_Passsword);
+      if (this.name === "new-password") {
+        this.makeValidationMessageFalse();
+        this.showError(this.labels.New_Password_Validation);
+      }
+      return true;
+    }
+    /** Once the field has been visited, every rule shows as unmet until it is met. */
+    makeValidationMessageFalse() {
+      this.template.querySelectorAll(".toAddCss").forEach((row) => {
+        row.classList.remove("toAddCss");
+        row.classList.add("invalid");
+      });
+      const input = this.template.querySelector("input");
+      if (input.value === null || input.value === void 0 || input.value === "") {
+        this.letterIconClass = CLOSE;
+        this.symbolIconClass = CLOSE;
+        this.lengthIconClass = CLOSE;
+        this.numberIconClass = CLOSE;
+      }
+    }
+    passwordResult() {
+      return this.passwordPolicySuccess;
+    }
+    focusInput() {
+      const input = this.template.querySelector("input");
+      if (input) input.focus();
+    }
+    checkPasswordSpecialCharacter() {
+      if (blank2(this.passwordValue)) return false;
+      if (this.passwordValue.includes("<") || this.passwordValue.includes(">") || /([à-ž]|[À-Ž]|¡|¿)/.test(this.passwordValue)) {
+        this.showError(this.labels.Accents_special_characters);
+        this.makePasswordBold = false;
+        return false;
+      }
+      return true;
+    }
+    get lengthIconAria() {
+      return this.lengthIconClass === CHECK ? "Pass" : "Fail";
+    }
+    get letterIconAria() {
+      return this.letterIconClass === CHECK ? "Pass" : "Fail";
+    }
+    get numberIconAria() {
+      return this.numberIconClass === CHECK ? "Pass" : "Fail";
+    }
+    get symbolIconAria() {
+      return this.symbolIconClass === CHECK ? "Pass" : "Fail";
     }
     /*LWC compiler v9.7.1*/
   };
   registerDecorators(InputPassword, {
     publicProps: {
-      name: {
-        config: 0
-      },
-      label: {
+      value: {
         config: 0
       },
       id: {
@@ -10158,46 +11080,62 @@ ${stack}`;
       placeholder: {
         config: 0
       },
+      name: {
+        config: 0
+      },
+      label: {
+        config: 0
+      },
       required: {
-        config: 0
-      },
-      maxLength: {
-        config: 0
-      },
-      validateSet: {
         config: 0
       },
       alertText: {
         config: 0
       },
-      value: {
-        config: 3
+      passwordValue: {
+        config: 0
+      },
+      validateSet: {
+        config: 0
+      },
+      userEmail: {
+        config: 0
+      },
+      focus: {
+        config: 0
+      },
+      exclude: {
+        config: 0
+      },
+      hasError: {
+        config: 1
       }
     },
-    fields: ["shown", "current"]
+    publicMethods: ["showError", "hideError", "throwValidationIfFieldEmpty", "passwordResult", "focusInput", "checkPasswordSpecialCharacter"],
+    fields: ["minLength", "minLowercase", "minUppercase", "minSymbol", "minNumber", "showMinUpperLowercase", "showMinNumError", "showMinLen", "showMinSym", "checkValid", "passwordPolicySuccess", "checkOnlyForUpper", "checkOnlyForLower", "makePasswordBold", "supportedPassword", "runOnce", "maxlength", "language", "letterIconClass", "symbolIconClass", "lengthIconClass", "numberIconClass", "passwordHasError", "labels", "visibility"]
   });
-  var __lwc_component_class_internal9 = registerComponent(InputPassword, {
+  var __lwc_component_class_internal12 = registerComponent(InputPassword, {
     tmpl: inputPassword_default2,
     sel: "c-input-password",
     apiVersion: 66
   });
-  var inputPassword_default3 = __lwc_component_class_internal9;
+  var inputPassword_default3 = __lwc_component_class_internal12;
 
   // myedd-app/modules/c/globalFooter/globalFooter.css
   function stylesheet11(token, useActualHostSelector, useNativeDirPseudoclass) {
     var shadowSelector = token ? "[" + token + "]" : "";
     var hostSelector = token ? "[" + token + "-host]" : "";
     var suffixToken = token ? "-" + token : "";
-    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}", shadowSelector, "{font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: rgb(255, 255, 255);}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ", h2", shadowSelector, ", h3", shadowSelector, ", h4", shadowSelector, ", h5", shadowSelector, ", h6", shadowSelector, ", button", shadowSelector, ", button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, ' {background-image: url("/sfsites/c/resource/ca_icons/caret-down-solid.svg") !important;}.white-background', shadowSelector, " {background-color: rgb(255, 255, 255);}.white-text", shadowSelector, " {color: rgb(255, 255, 255);}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0px 0px 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0px 0px 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0px 0px 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ", .slds-form-element__helper", shadowSelector, ' {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type="checkbox"], [type="radio"])', shadowSelector, ", select", shadowSelector, " {height: 60px;border-radius: 15px;border: 1px solid rgb(136, 136, 136);margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ", .form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ", .edd-input:focus", shadowSelector, " {border: 2px solid rgb(151, 70, 255);outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: rgb(0, 104, 146);line-height: 18px;}.ca-gov-icon-eye", shadowSelector, '::before {content: "\uE91F";color: rgb(0, 104, 146);font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: rgb(0, 104, 146);font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: rgb(51, 51, 51) !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: rgb(23, 162, 184);}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ", .edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border-width: medium;border-style: none;border-color: currentcolor;border-image: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: rgb(255, 255, 255);background-color: rgb(3, 83, 118);border: 1px solid rgb(3, 83, 118);}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: rgb(2, 55, 78);background-color: rgb(255, 255, 255);border: 1px solid rgb(0, 0, 0);}button", shadowSelector, " .edd-icon", shadowSelector, " {color: rgb(255, 255, 255);padding-right: 13px;font-size: 30px !important;}.valid", shadowSelector, ", .valid", shadowSelector, " i", shadowSelector, ", .valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ", .invalid", shadowSelector, " i", shadowSelector, ", .invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width: 300px) {.left-div-form", shadowSelector, " {margin: 31px 0px 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width: 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width: 768px) {.left-div-form", shadowSelector, " {margin: 42px 0px 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width: 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0px 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width: 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em !important;}.left-div-form", shadowSelector, " {margin: 40px 0px 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width: 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em !important;}}@media screen and (max-width: 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em !important;}}@media screen and (max-width: 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em !important;}}@media screen and (max-width: 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em !important;}}@media screen and (max-width: 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, '::after {content: "|";padding: 5px;color: rgb(255, 255, 255);}.btn-row', shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width: 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width: 768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, '::after {content: "";}}.message-header', shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width: 768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: rgb(218, 165, 32);}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ", .intro-text", shadowSelector, ", .help-text", shadowSelector, shadowSelector, " > , .intro-text", shadowSelector, shadowSelector, " > {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .body-text", shadowSelector, ", .body-text", shadowSelector, shadowSelector, " > {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ", button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ", .req-text", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width: 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, shadowSelector, " > , .intro-text", shadowSelector, shadowSelector, " > , .body-text", shadowSelector, shadowSelector, " > {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: rgb(210, 69, 50) !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: rgb(255, 251, 251);border-bottom-right-radius: 5px;padding: 0px 8px;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;left: 50% !important;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ', [type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, ', [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::before, [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::before {content: "";position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid rgb(136, 136, 136);background: rgb(255, 255, 255);border-radius: 2px;box-shadow: rgba(0, 0, 0, 0.1) 0px 1px 3px inset;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::after, [type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::after {content: "";position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: rgb(0, 112, 210);transition: 0.2s;font-weight: bold;height: 15px;width: 9px;border-bottom: 4px solid rgb(0, 112, 210);border-right: 4px solid rgb(0, 112, 210);transform: rotate(45deg) !important;}[type="checkbox"]:not(:checked)', shadowSelector, " + label", shadowSelector, '::after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, " + label", shadowSelector, '::after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, " + label", shadowSelector, '::before, [type="checkbox"]:disabled:checked', shadowSelector, " + label", shadowSelector, '::before {box-shadow: none;border-color: rgb(136, 136, 136);background-color: rgb(221, 221, 221);}[type="checkbox"]:disabled:checked', shadowSelector, " + label", shadowSelector, '::after {color: rgb(153, 153, 153);}[type="checkbox"]:disabled', shadowSelector, " + label", shadowSelector, " {color: rgb(170, 170, 170);}.noBottomMargin", shadowSelector, " {margin-bottom: 0px !important;}", shadowSelector, '{font-family: "Source Sans Pro", sans-serif;font-size: 16px;line-height: 17px;}footer', shadowSelector, " {font-size: 16px;}.bottom-footer", shadowSelector, " {background-color: rgb(239, 239, 239);color: rgb(51, 51, 51);}.social-icons", shadowSelector, " li", shadowSelector, " a", shadowSelector, " {font-size: 25px;}.social-icons", shadowSelector, " li", shadowSelector, " {padding: 7px;}footer", shadowSelector, " ul", shadowSelector, " li", shadowSelector, " {list-style: none;display: inline;}.top-footer", shadowSelector, " ul", shadowSelector, " li", shadowSelector, " a", shadowSelector, ", .mobile-help-links", shadowSelector, " p", shadowSelector, " a", shadowSelector, " {text-decoration: none;color: rgb(255, 255, 255);background-image: none;transition: 0.25s;}.top-footer", shadowSelector, " ul", shadowSelector, " li", shadowSelector, " a", shadowSelector, " span", shadowSelector, " {text-decoration: none;color: rgb(255, 255, 255);font-size: 25px;}.top-footer", shadowSelector, " {background-color: rgb(34, 34, 34);color: rgb(255, 255, 255);}.desktop", shadowSelector, " .help-links", shadowSelector, " li", shadowSelector, " a:hover", shadowSelector, " {color: var(--edd-warning-color);text-decoration: underline !important;}.desktop", shadowSelector, " .help-links", shadowSelector, " li", shadowSelector, " a:focus", shadowSelector, ", .mobile-help-links", shadowSelector, " li", shadowSelector, " a:focus", shadowSelector, ", .mobile-help-links", shadowSelector, " p", shadowSelector, " a:focus", shadowSelector, " {outline: -webkit-focus-ring-color auto 5px;color: var(--edd-warning-color) !important;text-decoration: underline !important;transition: unset !important;}.mobile-help-links", shadowSelector, " li", shadowSelector, " a:hover", shadowSelector, ", .mobile-help-links", shadowSelector, " p", shadowSelector, " a:hover", shadowSelector, " {outline: unset !important;color: var(--edd-warning-color) !important;text-decoration: underline !important;}@media only screen and (max-width: 769px) {", shadowSelector, "{}.d-inline-block", shadowSelector, " {line-height: 32px;}}"].join("");
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}*", shadowSelector, " {font-family: 'Source Sans Pro', sans-serif;font-size: 16px;line-height: 17px;}footer", shadowSelector, " {font-size: 16px;}.bottom-footer", shadowSelector, " {background-color: #EFEFEF;color: #333;}.social-icons", shadowSelector, " li", shadowSelector, " a", shadowSelector, " {font-size: 25px;}.social-icons", shadowSelector, " li", shadowSelector, " {padding: 7px;}footer", shadowSelector, " ul", shadowSelector, " li", shadowSelector, " {list-style: none;display: inline;}.top-footer", shadowSelector, " ul", shadowSelector, " li", shadowSelector, " a", shadowSelector, ",.mobile-help-links", shadowSelector, " p", shadowSelector, " a", shadowSelector, " {text-decoration: none;color: #fff;background-image: none;transition: all 0.25s;}.top-footer", shadowSelector, " ul", shadowSelector, " li", shadowSelector, " a", shadowSelector, " span", shadowSelector, " {text-decoration: none;color: #fff;font-size: 25px;}.top-footer", shadowSelector, " {background-color: #222222;color: #fff;}.desktop", shadowSelector, " .help-links", shadowSelector, " li", shadowSelector, " a:hover", shadowSelector, " {color: var(--edd-warning-color);text-decoration: underline !important;}.desktop", shadowSelector, " .help-links", shadowSelector, " li", shadowSelector, " a:focus", shadowSelector, ",.mobile-help-links", shadowSelector, " li", shadowSelector, " a:focus", shadowSelector, ",.mobile-help-links", shadowSelector, " p", shadowSelector, " a:focus", shadowSelector, " {color: var(--edd-warning-color) !important;text-decoration: underline !important;outline: 5px auto -webkit-focus-ring-color;transition: unset !important;}.mobile-help-links", shadowSelector, " li", shadowSelector, " a:hover", shadowSelector, ",.mobile-help-links", shadowSelector, " p", shadowSelector, " a:hover", shadowSelector, " {outline: unset !important;color: var(--edd-warning-color) !important;text-decoration: underline !important;}@media only screen and (max-width : 769px) {*", shadowSelector, " {line-height: auto;}.d-inline-block", shadowSelector, " {line-height: 32px;}}"].join("");
   }
   var globalFooter_default = [stylesheet11];
 
   // myedd-app/modules/c/globalFooter/globalFooter.html
-  var $fragment18 = parseFragment`<footer${3}><div class="top-footer p-3${0}"${2}><div class="container${0}"${2}><div class="row${0}"${2}><div class="d-flex desktop justify-content-between align-items-center${0}"${2}><ul class="px-0 help-links mb-0 text-sm-center d-none d-sm-none d-md-inline${0}"${2}><li${3}><a href="javascript:void(0)"${3}>${"t8"}</a></li><li${3}><a href="javascript:void(0)"${3}>${"t11"}</a></li><li${3}><a href="javascript:void(0)"${3}>${"t14"}</a></li><li${3}><a href="javascript:void(0)"${3}>${"t17"}</a></li></ul><ul class="social-icons mb-0 d-none${0}"${2}><li${3}><a href="javascript:void(0)"${3}><span class="ca-gov-icon-facebook${0}" aria-hidden="true"${2}></span><span class="visually-hidden${0}"${2}>Facebook</span></a></li><li${3}><a href="javascript:void(0)"${3}><span class="ca-gov-icon-twitter${0}" aria-hidden="true"${2}></span><span class="visually-hidden${0}"${2}>Twitter</span></a></li><li${3}><a href="javascript:void(0)"${3}><span class="ca-gov-icon-linkedin${0}" aria-hidden="true"${2}></span><span class="visually-hidden${0}"${2}>Linkedin</span></a></li><li${3}><a href="javascript:void(0)"${3}><span class="ca-gov-icon-instagram${0}" aria-hidden="true"${2}></span><span class="visually-hidden${0}"${2}>Instagram</span></a></li><li${3}><a href="javascript:void(0)"${3}><span class="ca-gov-icon-youtube${0}" aria-hidden="true"${2}></span><span class="visually-hidden${0}"${2}>Youtube</span></a></li></ul></div><div class="mobile-help-links d-md-none d-lg-none${0}"${2}><p class="text-center mb-2${0}"${2}><a href="javascript:void(0)"${3}>${"t47"}</a></p><ul class="help-links mb-0 text-sm-center${0}"${2}><li class="d-inline-block${0}"${2}><a href="javascript:void(0)"${3}>${"t51"}</a></li><li class="d-inline-block${0}"${2}><a href="javascript:void(0)"${3}>${"t54"}</a></li><li class="d-inline-block${0}"${2}><a href="javascript:void(0)"${3}>${"t57"}</a></li></ul></div></div></div></div><div class="bottom-footer p-3${0}"${2}><div class="container${0}"${2}><span${3}>${"t61"}</span></div></div></footer>`;
-  function tmpl10($api, $cmp, $slotset, $ctx) {
+  var $fragment19 = parseFragment`<footer${3}><div class="top-footer p-3${0}"${2}><div class="container${0}"${2}><div class="row${0}"${2}><div class="d-flex desktop justify-content-between align-items-center${0}"${2}><ul class="px-0 help-links mb-0 text-sm-center d-none d-sm-none d-md-inline${0}"${2}><li${3}><a href="javascript:void(0)"${3}>${"t8"}</a></li><li${3}><a href="javascript:void(0)"${3}>${"t11"}</a></li><li${3}><a href="javascript:void(0)"${3}>${"t14"}</a></li><li${3}><a href="javascript:void(0)"${3}>${"t17"}</a></li></ul><ul class="social-icons mb-0 d-none${0}"${2}><li${3}><a href="javascript:void(0)"${3}><span class="ca-gov-icon-facebook${0}" aria-hidden="true"${2}></span><span class="visually-hidden${0}"${2}>Facebook</span></a></li><li${3}><a href="javascript:void(0)"${3}><span class="ca-gov-icon-twitter${0}" aria-hidden="true"${2}></span><span class="visually-hidden${0}"${2}>Twitter</span></a></li><li${3}><a href="javascript:void(0)"${3}><span class="ca-gov-icon-linkedin${0}" aria-hidden="true"${2}></span><span class="visually-hidden${0}"${2}>Linkedin</span></a></li><li${3}><a href="javascript:void(0)"${3}><span class="ca-gov-icon-instagram${0}" aria-hidden="true"${2}></span><span class="visually-hidden${0}"${2}>Instagram</span></a></li><li${3}><a href="javascript:void(0)"${3}><span class="ca-gov-icon-youtube${0}" aria-hidden="true"${2}></span><span class="visually-hidden${0}"${2}>Youtube</span></a></li></ul></div><div class="mobile-help-links d-md-none d-lg-none${0}"${2}><p class="text-center mb-2${0}"${2}><a href="javascript:void(0)"${3}>${"t47"}</a></p><ul class="help-links mb-0 text-sm-center${0}"${2}><li class="d-inline-block${0}"${2}><a href="javascript:void(0)"${3}>${"t51"}</a></li><li class="d-inline-block${0}"${2}><a href="javascript:void(0)"${3}>${"t54"}</a></li><li class="d-inline-block${0}"${2}><a href="javascript:void(0)"${3}>${"t57"}</a></li></ul></div></div></div></div><div class="bottom-footer p-3${0}"${2}><div class="container${0}"${2}><span${3}>${"t61"}</span></div></div></footer>`;
+  function tmpl13($api, $cmp, $slotset, $ctx) {
     const { b: api_bind, d: api_dynamic_text, sp: api_static_part, st: api_static_fragment } = $api;
     const { _m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7 } = $ctx;
-    return [api_static_fragment($fragment18, 1, [api_static_part(7, {
+    return [api_static_fragment($fragment19, 1, [api_static_part(7, {
       on: _m0 || ($ctx._m0 = {
         "click": api_bind($cmp.contactEDD)
       })
@@ -10231,16 +11169,16 @@ ${stack}`;
       })
     }, null), api_static_part(57, null, api_dynamic_text($cmp.label.Accessibility)), api_static_part(61, null, api_dynamic_text($cmp.label.copyright))])];
   }
-  var globalFooter_default2 = registerTemplate(tmpl10);
-  tmpl10.stylesheets = [];
-  tmpl10.stylesheetToken = "lwc-1s7ala18p6c";
+  var globalFooter_default2 = registerTemplate(tmpl13);
+  tmpl13.stylesheets = [];
+  tmpl13.stylesheetToken = "lwc-1s7ala18p6c";
   if (globalFooter_default) {
-    tmpl10.stylesheets.push.apply(tmpl10.stylesheets, globalFooter_default);
+    tmpl13.stylesheets.push.apply(tmpl13.stylesheets, globalFooter_default);
   }
   if (empty_scoped_default) {
-    tmpl10.stylesheets.push.apply(tmpl10.stylesheets, empty_scoped_default);
+    tmpl13.stylesheets.push.apply(tmpl13.stylesheets, empty_scoped_default);
   }
-  freezeTemplate(tmpl10);
+  freezeTemplate(tmpl13);
 
   // myedd-app/modules/c/globalFooter/globalFooter.js
   var GlobalFooter = class extends LightningElement {
@@ -10273,35 +11211,35 @@ ${stack}`;
   registerDecorators(GlobalFooter, {
     fields: ["label", "showModalPopup"]
   });
-  var __lwc_component_class_internal10 = registerComponent(GlobalFooter, {
+  var __lwc_component_class_internal13 = registerComponent(GlobalFooter, {
     tmpl: globalFooter_default2,
     sel: "c-global-footer",
     apiVersion: 66
   });
-  var globalFooter_default3 = __lwc_component_class_internal10;
+  var globalFooter_default3 = __lwc_component_class_internal13;
 
   // myedd-app/modules/c/scpLogin/scpLogin.html
-  var $fragment19 = parseFragment`<div aria-live="assertive" role="status" class="slds-assistive-text${0}" data-id="srAnnouncer"${2}></div>`;
+  var $fragment110 = parseFragment`<div aria-live="assertive" role="status" class="slds-assistive-text${0}" data-id="srAnnouncer"${2}></div>`;
   var $fragment26 = parseFragment`<a href="javascript:void(0)" class="skip-link${0}"${2}>${"t1"}</a>`;
-  var $fragment36 = parseFragment`<div class="col col-lg-6 col-content left-section d-none d-lg-block${0}"${2}><div${3}><div class="edd-form-information${0}"${2}><div class="login-image-container${0}"${2}><img class="loginleftimg${0}"${"a4:src"} alt${2}><img class="swoosh${0}"${"a5:src"} alt${2}><div class="login-text-overlay${0}"${2}><div class="message-container${0}"${2}><div class="welcome-message-container${0}"${2}><h1 class="comp-header${0}" data-id="skip-content"${2}>${"t10"}</h1></div><div class="body-message-container${0}"${2}><p class="help-text edd-mr-bottom white-font${0}"${2}>${"t13"}</p></div></div></div></div></div></div></div>`;
-  var $fragment42 = parseFragment`<h1 class="comp-header d-lg-none d-md-block d-sm-block${0}" data-id="skip-content"${2}>${"t1"}</h1>`;
-  var $fragment5 = parseFragment`<p class="help-text edd-mr-bottom d-lg-none d-md-block d-none${0}"${2}>${"t1"}</p>`;
-  var $fragment6 = parseFragment`<h2 class="login-title d-lg-block d-md-block d-none${0}"${2}>${"t1"}</h2>`;
-  var $fragment7 = parseFragment`<p class="help-text edd-mr-bottom d-md-none${0}"${2}>${"t1"}</p>`;
-  var $fragment8 = parseFragment`<h2 class="login-title d-md-none${0}"${2}>${"t1"}</h2>`;
+  var $fragment35 = parseFragment`<div class="col col-lg-6 col-content left-section d-none d-lg-block${0}"${2}><div${3}><div class="edd-form-information${0}"${2}><div class="login-image-container${0}"${2}><img class="loginleftimg${0}"${"a4:src"} alt${2}><img class="swoosh${0}"${"a5:src"} alt${2}><div class="login-text-overlay${0}"${2}><div class="message-container${0}"${2}><div class="welcome-message-container${0}"${2}><h1 class="comp-header${0}" data-id="skip-content"${2}>${"t10"}</h1></div><div class="body-message-container${0}"${2}><p class="help-text edd-mr-bottom white-font${0}"${2}>${"t13"}</p></div></div></div></div></div></div></div>`;
+  var $fragment43 = parseFragment`<h1 class="comp-header d-lg-none d-md-block d-sm-block${0}" data-id="skip-content"${2}>${"t1"}</h1>`;
+  var $fragment53 = parseFragment`<p class="help-text edd-mr-bottom d-lg-none d-md-block d-none${0}"${2}>${"t1"}</p>`;
+  var $fragment63 = parseFragment`<h2 class="login-title d-lg-block d-md-block d-none${0}"${2}>${"t1"}</h2>`;
+  var $fragment72 = parseFragment`<p class="help-text edd-mr-bottom d-md-none${0}"${2}>${"t1"}</p>`;
+  var $fragment82 = parseFragment`<h2 class="login-title d-md-none${0}"${2}>${"t1"}</h2>`;
   var $fragment9 = parseFragment`<a href="javascript:void(0)" class="language-link forget-pwd${0}"${2}>${"t1"}</a>`;
   var $fragment10 = parseFragment`<div class="form-element edd-mr-bottom${0}"${2}><button type="submit" class="edd-btn edd-btn-primary${0}"${2}>${"t2"}</button></div>`;
   var $fragment11 = parseFragment`<p class="text-size${0}"${2}>${"t1"}</p>`;
   var $fragment122 = parseFragment`<div class="form-element${0}"${2}><button class="edd-btn edd-btn-secondary${0}"${2}>${"t2"}</button></div>`;
   var $fragment132 = parseFragment`<div class="illustration-height${0}"${2}></div>`;
   var $fragment142 = parseFragment`<div class="mobile-image-container d-block d-md-block d-lg-none${0}"${2}><img class="loginleftimg-sm d-block d-md-block d-lg-none${0}"${"a1:src"} alt${2}><img class="swoosh-sm d-block d-md-block d-lg-none${0}"${"a2:src"} alt${2}></div>`;
-  var stc09 = {
+  var stc011 = {
     classMap: {
       "container": true
     },
     key: 6
   };
-  var stc16 = {
+  var stc18 = {
     classMap: {
       "row": true,
       "justify-content-md-center": true,
@@ -10309,7 +11247,7 @@ ${stack}`;
     },
     key: 7
   };
-  var stc23 = {
+  var stc25 = {
     classMap: {
       "col": true,
       "col-lg-6": true,
@@ -10320,17 +11258,17 @@ ${stack}`;
     },
     key: 10
   };
-  var stc33 = {
+  var stc35 = {
     key: 15
   };
-  var stc43 = {
+  var stc45 = {
     classMap: {
       "edd-form-information": true,
       "error-info-desktop": true
     },
     key: 18
   };
-  var stc53 = {
+  var stc54 = {
     classMap: {
       "edd-mr-top-bottom": true
     },
@@ -10348,7 +11286,7 @@ ${stack}`;
     },
     key: 21
   };
-  var stc7 = {
+  var stc72 = {
     classMap: {
       "edd-mr-top-bottom": true
     },
@@ -10357,23 +11295,23 @@ ${stack}`;
     },
     key: 23
   };
-  var stc8 = {
+  var stc82 = {
     classMap: {
       "edd-form": true
     },
     key: 29
   };
-  var stc9 = {
+  var stc92 = {
     classMap: {
       "form-element": true,
       "edd-mr-bottom": true
     },
     key: 30
   };
-  var stc10 = {
+  var stc102 = {
     "data-comp": "email-input"
   };
-  var stc11 = {
+  var stc112 = {
     classMap: {
       "form-element": true,
       "edd-mr-bottom": true
@@ -10383,10 +11321,10 @@ ${stack}`;
   var stc122 = {
     "data-comp": "password-input"
   };
-  function tmpl11($api, $cmp, $slotset, $ctx) {
+  function tmpl14($api, $cmp, $slotset, $ctx) {
     const { st: api_static_fragment, b: api_bind, d: api_dynamic_text, sp: api_static_part, c: api_custom_element, ncls: api_normalize_class_name, h: api_element, gid: api_scoped_id } = $api;
-    const { _m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7 } = $ctx;
-    return [api_static_fragment($fragment19, 1), api_static_fragment($fragment26, 3, [api_static_part(0, {
+    const { _m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7, _m8, _m9 } = $ctx;
+    return [api_static_fragment($fragment110, 1), api_static_fragment($fragment26, 3, [api_static_part(0, {
       on: _m1 || ($ctx._m1 = {
         "click": api_bind($cmp.handleSkipLink)
       })
@@ -10398,7 +11336,7 @@ ${stack}`;
     }), api_element("div", {
       className: api_normalize_class_name($cmp.loginBgClass),
       key: 5
-    }, [api_element("div", stc09, [api_element("div", stc16, [$cmp.showLogin ? api_static_fragment($fragment36, 9, [api_static_part(4, {
+    }, [api_element("div", stc011, [api_element("div", stc18, [$cmp.showLogin ? api_static_fragment($fragment35, 9, [api_static_part(4, {
       attrs: {
         "src": $cmp.loginleftimg
       }
@@ -10406,7 +11344,7 @@ ${stack}`;
       attrs: {
         "src": $cmp.whiteSwoosh
       }
-    }, null), api_static_part(10, null, api_dynamic_text($cmp.label.Benefits_Portal)), api_static_part(13, null, api_dynamic_text($cmp.label.Welcome_Message))]) : null, $cmp.showLogin ? api_element("div", stc23, [api_static_fragment($fragment42, 12, [api_static_part(1, null, api_dynamic_text($cmp.label.Benefits_Portal))]), api_static_fragment($fragment5, 14, [api_static_part(1, null, api_dynamic_text($cmp.label.Welcome_Message))]), api_element("div", stc33, [api_static_fragment($fragment6, 17, [api_static_part(1, null, api_dynamic_text($cmp.label.Login))]), api_element("div", stc43, [$cmp.showError ? api_element("div", stc53, [api_custom_element("c-card", card_default3, {
+    }, null), api_static_part(10, null, api_dynamic_text($cmp.label.Benefits_Portal)), api_static_part(13, null, api_dynamic_text($cmp.label.Welcome_Message))]) : null, $cmp.showLogin ? api_element("div", stc25, [api_static_fragment($fragment43, 12, [api_static_part(1, null, api_dynamic_text($cmp.label.Benefits_Portal))]), api_static_fragment($fragment53, 14, [api_static_part(1, null, api_dynamic_text($cmp.label.Welcome_Message))]), api_element("div", stc35, [api_static_fragment($fragment63, 17, [api_static_part(1, null, api_dynamic_text($cmp.label.Login))]), api_element("div", stc45, [$cmp.showError ? api_element("div", stc54, [api_custom_element("c-card", card_default3, {
       props: {
         "type": $cmp.cardType,
         "header": $cmp.cardHeader,
@@ -10420,40 +11358,48 @@ ${stack}`;
         "body": $cmp.successMsg
       },
       key: 22
-    })]) : null, $cmp.showAlreadyRegister ? api_element("div", stc7, [api_custom_element("c-card", card_default3, {
+    })]) : null, $cmp.showAlreadyRegister ? api_element("div", stc72, [api_custom_element("c-card", card_default3, {
       props: {
         "type": "warning",
         "header": $cmp.alreadyRegHeader,
         "body": $cmp.alreadyRegMsg
       },
       key: 24
-    })]) : null]), api_static_fragment($fragment7, 26, [api_static_part(1, null, api_dynamic_text($cmp.label.Welcome_Message))]), api_static_fragment($fragment8, 28, [api_static_part(1, null, api_dynamic_text($cmp.label.Login))]), api_element("div", stc8, [api_element("div", stc9, [api_custom_element("c-input-email", inputEmail_default3, {
-      attrs: stc10,
+    })]) : null]), api_static_fragment($fragment72, 26, [api_static_part(1, null, api_dynamic_text($cmp.label.Welcome_Message))]), api_static_fragment($fragment82, 28, [api_static_part(1, null, api_dynamic_text($cmp.label.Login))]), api_element("div", stc82, [api_element("div", stc92, [api_custom_element("c-input-email", inputEmail_default3, {
+      attrs: stc102,
       props: {
         "name": "email",
         "label": $cmp.label.Email,
         "id": api_scoped_id("email-input"),
-        "required": $cmp.booleanFalse
+        "required": $cmp.booleanFalse,
+        "exclude": $cmp.booleanTrue
       },
-      key: 31
-    })]), api_element("div", stc11, [api_custom_element("c-input-password", inputPassword_default3, {
+      key: 31,
+      on: _m3 || ($ctx._m3 = {
+        "change": api_bind($cmp.handleChange)
+      })
+    })]), api_element("div", stc112, [api_custom_element("c-input-password", inputPassword_default3, {
       attrs: stc122,
       props: {
         "name": "Login password",
         "label": $cmp.label.Password,
-        "id": api_scoped_id("password-input")
+        "id": api_scoped_id("password-input"),
+        "exclude": $cmp.booleanTrue
       },
-      key: 33
-    }), api_static_fragment($fragment9, 35, [api_static_part(0, {
+      key: 33,
       on: _m4 || ($ctx._m4 = {
+        "change": api_bind($cmp.handleChange)
+      })
+    }), api_static_fragment($fragment9, 35, [api_static_part(0, {
+      on: _m6 || ($ctx._m6 = {
         "click": api_bind($cmp.handleForgotPassword)
       })
     }, null), api_static_part(1, null, api_dynamic_text($cmp.label.Forgot_your_password))])]), api_static_fragment($fragment10, 37, [api_static_part(1, {
-      on: _m5 || ($ctx._m5 = {
+      on: _m7 || ($ctx._m7 = {
         "click": api_bind($cmp.handleLogin)
       })
     }, null), api_static_part(2, null, api_dynamic_text($cmp.label.Login))]), api_static_fragment($fragment11, 39, [api_static_part(1, null, api_dynamic_text($cmp.label.Don_t_have_an_account))]), api_static_fragment($fragment122, 41, [api_static_part(1, {
-      on: _m6 || ($ctx._m6 = {
+      on: _m8 || ($ctx._m8 = {
         "click": api_bind($cmp.handleCreateAccount)
       })
     }, null), api_static_part(2, null, api_dynamic_text($cmp.label.Create_Account))]), api_static_fragment($fragment132, 43)])])]) : null])]), $cmp.showLogin ? api_static_fragment($fragment142, 45, [api_static_part(1, {
@@ -10466,36 +11412,21 @@ ${stack}`;
       }
     }, null)]) : null]), api_custom_element("c-global-footer", globalFooter_default3, {
       key: 46,
-      on: _m7 || ($ctx._m7 = {
+      on: _m9 || ($ctx._m9 = {
         "trackmodal": api_bind($cmp.handleModal)
       })
     })];
   }
-  var scpLogin_default2 = registerTemplate(tmpl11);
-  tmpl11.stylesheets = [];
-  tmpl11.stylesheetToken = "lwc-115mr80lka4";
+  var scpLogin_default2 = registerTemplate(tmpl14);
+  tmpl14.stylesheets = [];
+  tmpl14.stylesheetToken = "lwc-115mr80lka4";
   if (scpLogin_default) {
-    tmpl11.stylesheets.push.apply(tmpl11.stylesheets, scpLogin_default);
+    tmpl14.stylesheets.push.apply(tmpl14.stylesheets, scpLogin_default);
   }
   if (empty_scoped_default) {
-    tmpl11.stylesheets.push.apply(tmpl11.stylesheets, empty_scoped_default);
+    tmpl14.stylesheets.push.apply(tmpl14.stylesheets, empty_scoped_default);
   }
-  freezeTemplate(tmpl11);
-
-  // myedd-app/modules/c/api/api.js
-  async function call(method, params) {
-    const res = await fetch("/myedd/apex/" + method, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json"
-      },
-      body: JSON.stringify(params || {}),
-      credentials: "same-origin"
-    });
-    if (!res.ok) throw new Error("apex " + method + " -> " + res.status);
-    return res.json();
-  }
-  var dologin = (p) => call("SelfRegistration.dologin", p);
+  freezeTemplate(tmpl14);
 
   // myedd-app/modules/c/scpLogin/scpLogin.js
   var ScpLogin = class extends LightningElement {
@@ -10506,6 +11437,8 @@ ${stack}`;
       this.loginleftimg = "/myedd/static/img/login-left.svg";
       this.whiteSwoosh = "/myedd/static/img/swoosh.svg";
       this.booleanFalse = false;
+      this.booleanTrue = true;
+      this.passwordValue = "";
       this.showLogin = true;
       this.showError = false;
       this.showSuccess = false;
@@ -10518,6 +11451,11 @@ ${stack}`;
       this.successMsg = "";
       this.alreadyRegHeader = "";
       this.alreadyRegMsg = "";
+    }
+    // The live component names the tab after the page heading on every render.
+    renderedCallback() {
+      const heading = this.template.querySelector(".comp-header");
+      if (heading) document.title = heading.innerHTML;
     }
     connectedCallback() {
       const p = new URLSearchParams(window.location.search);
@@ -10550,15 +11488,19 @@ ${stack}`;
     }
     handleModal() {
     }
+    handleChange(e) {
+      this.showError = false;
+      if (e.detail.name === "Login password") this.passwordValue = e.detail.userPassword;
+    }
     async handleLogin(e) {
       if (e) e.preventDefault();
       this.showError = false;
       const emailEl = this.template.querySelector("c-input-email");
       const pwdEl = this.template.querySelector("c-input-password");
       const email = emailEl ? emailEl.value : "";
-      const pwd = pwdEl ? pwdEl.value : "";
-      emailEl.alertText = email ? "" : this.label.Email_Required;
-      pwdEl.alertText = pwd ? "" : this.label.Password_Required;
+      const pwd = this.passwordValue || "";
+      emailEl.validateLoginEmail();
+      pwdEl.throwValidationIfFieldEmpty();
       if (!email || !pwd) return;
       let r;
       try {
@@ -10601,23 +11543,1639 @@ ${stack}`;
     }
     handleCreateAccount(e) {
       if (e) e.preventDefault();
-      window.location.assign("/myedd/s/scpregistration");
+      window.location.assign("/myedd/s/scpregistration?language=" + (new URL(window.location.href).searchParams.get("language") || "en_US"));
     }
     /*LWC compiler v9.7.1*/
   };
   registerDecorators(ScpLogin, {
-    fields: ["label", "loginBgClass", "loginleftimg", "whiteSwoosh", "booleanFalse", "showLogin", "showError", "showSuccess", "showAlreadyRegister", "showSystemMaintenance", "cardType", "cardHeader", "cardBody", "successHeader", "successMsg", "alreadyRegHeader", "alreadyRegMsg"]
+    fields: ["label", "loginBgClass", "loginleftimg", "whiteSwoosh", "booleanFalse", "booleanTrue", "passwordValue", "showLogin", "showError", "showSuccess", "showAlreadyRegister", "showSystemMaintenance", "cardType", "cardHeader", "cardBody", "successHeader", "successMsg", "alreadyRegHeader", "alreadyRegMsg"]
   });
-  var __lwc_component_class_internal11 = registerComponent(ScpLogin, {
+  var __lwc_component_class_internal14 = registerComponent(ScpLogin, {
     tmpl: scpLogin_default2,
     sel: "c-scp-login",
     apiVersion: 66
   });
-  var scpLogin_default3 = __lwc_component_class_internal11;
+  var scpLogin_default3 = __lwc_component_class_internal14;
+
+  // myedd-app/modules/c/registration/registration.css
+  function stylesheet12(token, useActualHostSelector, useNativeDirPseudoclass) {
+    var shadowSelector = token ? "[" + token + "]" : "";
+    var hostSelector = token ? "[" + token + "-host]" : "";
+    var suffixToken = token ? "-" + token : "";
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}", useActualHostSelector ? ":host {" : hostSelector + " {", "display: grid;grid-template-rows: auto 1fr auto;grid-template-columns: 100%;min-height: 100vh;min-height: 100svh;--edd-default-font-family: 'Public Sans', sans-serif;--edd-default-font-size: 20px;--edd-default-line-height: 30px;--edd-default-letter-spacing: 0.3px;--edd-input-focus-color: #9746ff;}.button-width", shadowSelector, " {width: 100% !important;}@media only screen and (min-width : 1200px) {.button-width", shadowSelector, " {width: 30% !important;;}}.head-style", shadowSelector, " {font-size: 28.8px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px !important;}.alert-margin", shadowSelector, " {margin-top: 15px;}.edd-required", shadowSelector, " {line-height: unset;}.edd-checkbox", shadowSelector, " {position: relative;display: inline-flex;align-items: flex-start;}.edd-checkbox__input", shadowSelector, " {position: absolute;width: 25px;height: 25px;margin: 0;opacity: 0;z-index: 1;}.edd-checkbox__label", shadowSelector, " {position: relative;display: inline-block;padding-left: 2rem;line-height: 1.5;cursor: pointer;margin: 0;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;line-height: var(--edd-default-line-height) !important;letter-spacing: var(--edd-default-letter-spacing) !important;font-weight: 400 !important;color: #333333;}.edd-checkbox__label", shadowSelector, "::before {content: '';position: absolute;left: 0;top: 0.25em;width: 25px;height: 25px;border: 2px solid #888888;background: #fff;border-radius: 2px;}.edd-checkbox__input:checked", shadowSelector, " + .edd-checkbox__label", shadowSelector, "::after {content: '';position: absolute;left: 8px;top: 0.55em;width: 9px;height: 15px;border-right: 4px solid #0070d2;border-bottom: 4px solid #0070d2;transform: rotate(45deg);}.edd-checkbox__input:focus", shadowSelector, " + .edd-checkbox__label", shadowSelector, "::before,.edd-checkbox__input:focus-visible", shadowSelector, " + .edd-checkbox__label", shadowSelector, "::before {outline: 2px solid var(--edd-input-focus-color);outline-offset: 2px;box-shadow: none;}.edd-checkbox__input:not(:checked)", shadowSelector, " + .edd-checkbox__label", shadowSelector, ",.edd-checkbox__input:checked", shadowSelector, " + .edd-checkbox__label", shadowSelector, " {margin-left: 4px !important;}.edd-checkbox__input:disabled", shadowSelector, " + .edd-checkbox__label", shadowSelector, " {opacity: 0.6;cursor: not-allowed;}@media (forced-colors: active) {.edd-checkbox__input:focus", shadowSelector, " + .edd-checkbox__label", shadowSelector, "::before {border-color: Highlight;outline: 2px solid Highlight;}}"].join("");
+  }
+  var registration_default = [stylesheet12];
+
+  // myedd-app/modules/c/modalPopup/modalPopup.css
+  function stylesheet13(token, useActualHostSelector, useNativeDirPseudoclass) {
+    var shadowSelector = token ? "[" + token + "]" : "";
+    var hostSelector = token ? "[" + token + "-host]" : "";
+    var suffixToken = token ? "-" + token : "";
+    return ".modal-btn-row" + shadowSelector + " {display: flex;justify-content: flex-end;gap: 12px;padding: 16px 20px;}";
+  }
+  var modalPopup_default = [stylesheet13];
+
+  // myedd-app/modules/c/modalPopup/modalPopup.html
+  var $fragment111 = parseFragment`<div class="slds-is-absolute${0}"${2}><section${"c1"} role="dialog" tabindex="-1" aria-modal="true"${"a1:aria-labelledby"}${"a1:aria-describedby"} data-id="modalWrapper"${2}><div class="slds-modal-container-margin slds-modal__container slds-clearfix${0}"${2}><header${"c3"}${2}><button class="slds-button slds-modal__close${0}"${2}><span class="slds-assistive-text${0}"${2}>Close</span></button><h2${"a7:id"}${3}>${"t8"}</h2></header><div class="slds-modal__content slds-p-around_medium${0}"${"a9:id"} tabindex="-1"${2}><p${3}>${"t11"}</p></div><div class="slds-modal__footer modal-btn-row${0}"${2}><button class="edd-btn edd-btn-secondary${0}" tabindex="-1"${2}>${"t14"}</button><button class="edd-btn edd-btn-primary${0}" tabindex="-1"${2}>${"t16"}</button></div></div></section></div>`;
+  var $fragment27 = parseFragment`<div class="slds-backdrop slds-backdrop_open${0}"${2}></div>`;
+  function tmpl15($api, $cmp, $slotset, $ctx) {
+    const { ncls: api_normalize_class_name, gid: api_scoped_id, b: api_bind, d: api_dynamic_text, sp: api_static_part, st: api_static_fragment } = $api;
+    const { _m0, _m1, _m2 } = $ctx;
+    return [api_static_fragment($fragment111, 1, [api_static_part(1, {
+      className: api_normalize_class_name($cmp.wrapperStyle),
+      attrs: {
+        "aria-labelledby": api_scoped_id("modalHeader"),
+        "aria-describedby": api_scoped_id("modalBody")
+      }
+    }, null), api_static_part(3, {
+      className: api_normalize_class_name($cmp.headerStyle)
+    }, null), api_static_part(4, {
+      on: _m0 || ($ctx._m0 = {
+        "click": api_bind($cmp.closeModal)
+      })
+    }, null), api_static_part(7, {
+      attrs: {
+        "id": api_scoped_id("modalHeader")
+      }
+    }, null), api_static_part(8, null, api_dynamic_text($cmp.label.leaving_Popup_Header)), api_static_part(9, {
+      attrs: {
+        "id": api_scoped_id("modalBody")
+      }
+    }, null), api_static_part(11, null, api_dynamic_text($cmp.content)), api_static_part(13, {
+      on: _m1 || ($ctx._m1 = {
+        "click": api_bind($cmp.closeModal)
+      })
+    }, null), api_static_part(14, null, api_dynamic_text($cmp.label.Cancel_Button)), api_static_part(15, {
+      on: _m2 || ($ctx._m2 = {
+        "click": api_bind($cmp.handleContinue)
+      })
+    }, null), api_static_part(16, null, api_dynamic_text($cmp.label.Continue_Button))]), !$cmp.shouldHideBackdrop ? api_static_fragment($fragment27, 3) : null];
+  }
+  var modalPopup_default2 = registerTemplate(tmpl15);
+  tmpl15.stylesheets = [];
+  tmpl15.stylesheetToken = "lwc-2883tn0imnt";
+  if (modalPopup_default) {
+    tmpl15.stylesheets.push.apply(tmpl15.stylesheets, modalPopup_default);
+  }
+  if (empty_scoped_default) {
+    tmpl15.stylesheets.push.apply(tmpl15.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl15);
+
+  // myedd-app/modules/c/modalPopup/modalPopup.js
+  var ModalPopup = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this.navigate = void 0;
+      this.content = void 0;
+      this.modalSize = "small";
+      this.label = labels_default;
+      this.wrapperStyle = "slds-modal slds-fade-in-open slds-modal_small";
+      this.headerStyle = "slds-modal__header";
+      this.shouldHideBackdrop = false;
+    }
+    closeModal() {
+      this.dispatchEvent(new CustomEvent("closemodal"));
+    }
+    handleContinue() {
+      if (this.navigate) window.open(this.navigate, "_blank", "noopener");
+      this.closeModal();
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(ModalPopup, {
+    publicProps: {
+      navigate: {
+        config: 0
+      },
+      content: {
+        config: 0
+      },
+      modalSize: {
+        config: 0
+      }
+    },
+    fields: ["label", "wrapperStyle", "headerStyle", "shouldHideBackdrop"]
+  });
+  var __lwc_component_class_internal15 = registerComponent(ModalPopup, {
+    tmpl: modalPopup_default2,
+    sel: "c-modal-popup",
+    apiVersion: 66
+  });
+  var modalPopup_default3 = __lwc_component_class_internal15;
+
+  // myedd-app/modules/c/button/button.css
+  function stylesheet14(token, useActualHostSelector, useNativeDirPseudoclass) {
+    var shadowSelector = token ? "[" + token + "]" : "";
+    var hostSelector = token ? "[" + token + "-host]" : "";
+    var suffixToken = token ? "-" + token : "";
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}.button:focus", shadowSelector, " {background: red;}.edd-grp-btn-bottom1", shadowSelector, " {margin-bottom: 24px;}.edd-btn-fill", shadowSelector, " {min-height: 100%;}.inlineFlex", shadowSelector, " {display: inline-flex !important;box-sizing: border-box !important;overflow: hidden;white-space: nowrap;}"].join("");
+  }
+  var button_default = [stylesheet14];
+
+  // myedd-app/modules/c/button/button.html
+  var $fragment112 = parseFragment`<div class="d-flex align-items-center justify-content-center${0}"${2}><i${"c1"}${2}></i><label${3}>${"t3"}</label></div>`;
+  var $fragment28 = parseFragment`<label${3}>${"t1"}</label>`;
+  function tmpl16($api, $cmp, $slotset, $ctx) {
+    const { ncls: api_normalize_class_name, b: api_bind, d: api_dynamic_text, sp: api_static_part, st: api_static_fragment, h: api_element } = $api;
+    const { _m0 } = $ctx;
+    return [api_element("button", {
+      className: api_normalize_class_name($cmp.buttonClassList),
+      attrs: {
+        "name": $cmp.name
+      },
+      key: 0,
+      on: _m0 || ($ctx._m0 = {
+        "click": api_bind($cmp.onClickhandler)
+      })
+    }, [$cmp.icon ? api_static_fragment($fragment112, 2, [api_static_part(1, {
+      className: api_normalize_class_name($cmp.icon)
+    }, null), api_static_part(3, null, api_dynamic_text($cmp.label))]) : null, !$cmp.icon ? api_static_fragment($fragment28, 4, [api_static_part(1, null, api_dynamic_text($cmp.label))]) : null])];
+  }
+  var button_default2 = registerTemplate(tmpl16);
+  tmpl16.stylesheets = [];
+  tmpl16.stylesheetToken = "lwc-6b42rm0crq4";
+  if (button_default) {
+    tmpl16.stylesheets.push.apply(tmpl16.stylesheets, button_default);
+  }
+  if (empty_scoped_default) {
+    tmpl16.stylesheets.push.apply(tmpl16.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl16);
+
+  // myedd-app/modules/c/button/button.js
+  var BUTTON_TYPE = {
+    primary: "edd-btn-primary",
+    secondary: "edd-btn-secondary"
+  };
+  var Button = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this.type = void 0;
+      this.label = void 0;
+      this.name = void 0;
+      this.setMarginBottom = void 0;
+      this.notifyRendered = void 0;
+      this._icon = void 0;
+      this.buttonClassList = void 0;
+    }
+    get icon() {
+      return this._icon;
+    }
+    set icon(v) {
+      this._icon = v;
+    }
+    getButtonWidth() {
+      const b2 = this.template.querySelector("button");
+      return b2 ? b2.getBoundingClientRect().width : 0;
+    }
+    setButtonWidth(px) {
+      this.template.querySelector("button").style.width = px + "px";
+    }
+    resetWidth() {
+      this.template.querySelector("button").style.width = "";
+    }
+    connectedCallback() {
+      if (BUTTON_TYPE[this.type] == null) return;
+      this.buttonClassList = "edd-btn " + BUTTON_TYPE[this.type];
+      if (this._icon) this._icon = this._icon + " padding-after-icon";
+      if (this.setMarginBottom) this.buttonClassList += " edd-grp-btn-bottom  edd-grp-btn-bottom1";
+      this.buttonClassList += " edd-btn-fill inlineFlex justify-content-center";
+    }
+    renderedCallback() {
+      if (this.notifyRendered) this.notifyRendered();
+    }
+    onClickhandler() {
+      this.dispatchEvent(new CustomEvent("buttonclick"));
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(Button, {
+    publicProps: {
+      type: {
+        config: 0
+      },
+      label: {
+        config: 0
+      },
+      name: {
+        config: 0
+      },
+      setMarginBottom: {
+        config: 0
+      },
+      notifyRendered: {
+        config: 0
+      },
+      icon: {
+        config: 3
+      }
+    },
+    publicMethods: ["getButtonWidth", "setButtonWidth", "resetWidth"],
+    fields: ["_icon", "buttonClassList"]
+  });
+  var __lwc_component_class_internal16 = registerComponent(Button, {
+    tmpl: button_default2,
+    sel: "c-button",
+    apiVersion: 66
+  });
+  var button_default3 = __lwc_component_class_internal16;
+
+  // myedd-app/modules/c/enhancedDropdown/enhancedDropdown.css
+  function stylesheet15(token, useActualHostSelector, useNativeDirPseudoclass) {
+    var shadowSelector = token ? "[" + token + "]" : "";
+    var hostSelector = token ? "[" + token + "-host]" : "";
+    var suffixToken = token ? "-" + token : "";
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}", useActualHostSelector ? ":host {" : hostSelector + " {", "display: block;position: relative;}.button-width", shadowSelector, " {width: 100% !important;}.bold-weight-text", shadowSelector, " {font-weight: bold;}.vertical-align-text", shadowSelector, " {vertical-align: text-top !important;}.display-inline-block-text", shadowSelector, " {display: inline-block !important;}@media only screen and (min-width : 1200px) {.button-width", shadowSelector, " {width: 30% !important;}}.absolute-full", shadowSelector, " {position: absolute;width: 100%;}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 1rem !important;height: 60px;}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " .slds-form-element__help", shadowSelector, " {padding-left: 1.1875rem !important;}.error-icon-position-margin", shadowSelector, " {position: absolute;margin-top: 66px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.slds-custom_label", shadowSelector, " {font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;color: var(--edd-default-font-color) !important;}.slds-radio", shadowSelector, " [type=radio]:checked", shadowSelector, "+.slds-radio_faux", shadowSelector, ",.slds-radio", shadowSelector, " [type=radio]:checked", shadowSelector, "+.slds-radio--faux", shadowSelector, ",.slds-radio", shadowSelector, " [type=radio]:checked", shadowSelector, "~.slds-radio_faux", shadowSelector, ",.slds-radio", shadowSelector, " [type=radio]:checked", shadowSelector, "~.slds-radio--faux", shadowSelector, ",.slds-radio", shadowSelector, " [type=radio]:checked", shadowSelector, "+.slds-radio__label", shadowSelector, " .slds-radio_faux", shadowSelector, ",.slds-radio", shadowSelector, " [type=radio]:checked", shadowSelector, "+.slds-radio__label", shadowSelector, " .slds-radio--faux", shadowSelector, " {border-color: #0176d3;background: none;}.slds-radio", shadowSelector, " [type=radio]:checked", shadowSelector, "+.slds-radio_faux", shadowSelector, ":after,.slds-radio", shadowSelector, " [type=radio]:checked", shadowSelector, "+.slds-radio--faux", shadowSelector, ":after,.slds-radio", shadowSelector, " [type=radio]:checked", shadowSelector, "~.slds-radio_faux", shadowSelector, ":after,.slds-radio", shadowSelector, " [type=radio]:checked", shadowSelector, "~.slds-radio--faux", shadowSelector, ":after,.slds-radio", shadowSelector, " [type=radio]:checked", shadowSelector, "+.slds-radio__label", shadowSelector, " .slds-radio_faux", shadowSelector, ":after,.slds-radio", shadowSelector, " [type=radio]:checked", shadowSelector, "+.slds-radio__label", shadowSelector, " .slds-radio--faux", shadowSelector, ":after {border-color: #0176d3;background: none;background-color: #0176d3;text-shadow: none;box-shadow: none;}.slds-radio", shadowSelector, " [type=radio]:focus", shadowSelector, "+.slds-radio_faux", shadowSelector, ",.slds-radio", shadowSelector, " [type=radio]:focus", shadowSelector, "+.slds-radio--faux", shadowSelector, ",.slds-radio", shadowSelector, " [type=radio]:focus", shadowSelector, "~.slds-radio_faux", shadowSelector, ",.slds-radio", shadowSelector, " [type=radio]:focus", shadowSelector, "~.slds-radio--faux", shadowSelector, ",.slds-radio", shadowSelector, " [type=radio]:focus", shadowSelector, "+.slds-radio__label", shadowSelector, " .slds-radio_faux", shadowSelector, ",.slds-radio", shadowSelector, " [type=radio]:focus", shadowSelector, "+.slds-radio__label", shadowSelector, " .slds-radio--faux", shadowSelector, " {border-color: #0176d3;text-shadow: none;box-shadow: none;}.slds-radio_faux", shadowSelector, " {text-shadow: none;box-shadow: none;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 35px;}.custom-radio_border", shadowSelector, " {background: #FFFFFF !important;border-radius: 16px !important;height: 25px;width: 25px;margin-top: 5px;border-color: #999999;}.custom-radio_border", shadowSelector, "::after {height: 15px !important;width: 15px !important;transform: translate3d(-6%, -6%, 0) !important;top: 5px !important;left: 5px !important;}.form-control-label", shadowSelector, " {padding-bottom: 10px;}.body-text", shadowSelector, " {padding-bottom: 16px;}.slds-radio:last-child", shadowSelector, " {margin-bottom: 16.5px;}@media only screen and (max-width : 768px) {.slds-radio:last-child", shadowSelector, " {margin-bottom: 20px;}}.edd-mr-bottom3", shadowSelector, " {margin-bottom: 16.3px;}.separator-line", shadowSelector, " {border-top: 1px solid #d8dde6;margin: 0 12px;}.combobox-class", shadowSelector, " {position: relative;}.dropdown-class", shadowSelector, " {max-height: 200px;overflow-y: auto;z-index: 1000;position: absolute;top: 100%;left: 0;background: white;border: 1px solid #d8dde6;z-index: 1000;width: 100%;box-shadow: 0 2px 4px rgba(0,0,0,0.1)}ul", shadowSelector, " {padding-left: 0px;}.list", shadowSelector, " {padding-left: 1.5rem;}.display-list", shadowSelector, " {display: list-item;}.list-label", shadowSelector, " {padding-top: 1rem;}h4", shadowSelector, " {font-weight: bolder;}.slds-dropdown:focus", shadowSelector, " {outline: none;}hr", shadowSelector, " {margin: 0%;}.Listbox-header", shadowSelector, " {margin-top: 10px;margin-bottom: 0px;}.radioLabelDisplayBlock", shadowSelector, " {display: block !important;}.edd-mr-bottom", shadowSelector, " {margin-bottom: 20px;}.listboxoption-state", shadowSelector, " {min-height: 64px;padding: 8px 18px;}.icon-style", shadowSelector, " {--slds-c-icon-color-foreground-default: black;fill: black;height: 18px;width: 18px;position: relative;left: -8px;top: -8px;}.groupname-style", shadowSelector, " {font-weight: bold;}div.slds-listbox__option_plain.slds-has-focus:hover", shadowSelector, " span.slds-truncate", shadowSelector, " {}span.slds-media__figure.slds-listbox__option-icon", shadowSelector, " {display: none !important;}div.slds-listbox__option_plain.slds-has-focus", shadowSelector, " span.slds-truncate", shadowSelector, " {color: white !important;}.slds-listbox_vertical", shadowSelector, " .listboxoption-state.slds-has-focus1", shadowSelector, " {background-color: #e1f2f7 !important;color: #333333 !important;}.selected-option-color", shadowSelector, " {background-color: #f0f0f4;}.listboxoption-state", shadowSelector, " {min-height: 50px;padding: 8px 18px;display: flex;align-items: center;}.selected-display-wrapper", shadowSelector, " {display: flex;align-items: center;height: 100%;width: 100%;}.option-row", shadowSelector, " {display: grid;grid-template-columns: 2.5rem 1rem auto;white-space: normal;width: 100%;}.option-row", shadowSelector, " .state-code", shadowSelector, ",.option-row", shadowSelector, " .separator", shadowSelector, ",.option-row", shadowSelector, " .state-label", shadowSelector, " {line-height: var(--edd-default-line-height);}.option-row", shadowSelector, " .state-code", shadowSelector, ",.option-row", shadowSelector, " .separator", shadowSelector, " {}.option-row", shadowSelector, " .state-label", shadowSelector, " {padding-left: 0.5rem;text-align: left;font-weight: normal;}.selected-display-wrapper", shadowSelector, " .state-label", shadowSelector, " {overflow: hidden;text-overflow: ellipsis;white-space: nowrap;}.option-row-country", shadowSelector, " {display: grid;grid-template-columns: auto;white-space: normal;width: 100%;}.option-row-country", shadowSelector, " .country-label", shadowSelector, " {line-height: var(--edd-default-line-height);text-align: left;font-weight: normal;word-break: break-word;white-space: normal;}.slds-dropdown", shadowSelector, " ul.slds-listbox", shadowSelector, " {max-height: 350px;overflow-y: auto;overflow-x: hidden;list-style: none;padding: 0;margin: 0;box-sizing: border-box;}.slds-dropdown", shadowSelector, " {margin: 0 !important;padding: 0 !important;}.dropcountry", shadowSelector, ",.drop", shadowSelector, " {position: relative;}.top-spacer", shadowSelector, " {height: 13px;background: white;pointer-events: none;}.slds-combobox_container", shadowSelector, ",.slds-form-element__control", shadowSelector, " {overflow: visible !important;}.slds-combobox.slds-is-open", shadowSelector, " {position: relative;z-index: 1000;}.dropcountry", shadowSelector, " .slds-combobox__form-element", shadowSelector, ",.drop", shadowSelector, " .slds-combobox__form-element", shadowSelector, " {position: relative;z-index: 3;}.dropcountry", shadowSelector, " .slds-input_faux", shadowSelector, ",.drop", shadowSelector, " .slds-input_faux", shadowSelector, " {border: 2px solid #9746FF;border-radius: 15px;height: 60px;padding-left: 17px;background: #fff;position: relative;z-index: auto;}.dropdown-custom", shadowSelector, " {position: absolute;top: 100%;left: 0;width: 100%;border: 1px solid #888888;border-top: none;border-radius: 0 0 15px 15px;background: #fff;box-shadow: 0px 2px 3px 0px rgba(0,0,0,0.5);z-index: 2;overflow: hidden;max-height: none;}.dropdown-custom", shadowSelector, " ul.slds-listbox", shadowSelector, " {max-height: 350px;overflow-y: auto;overflow-x: hidden;margin: 0;padding: 0;margin-bottom: 6px;margin-top: 2px;}.slds-combobox.drop.slds-is-open", shadowSelector, " .dropdown-custom", shadowSelector, ",.slds-combobox.dropcountry.slds-is-open", shadowSelector, " .dropdown-custom", shadowSelector, " {top: calc(100% - 15px);z-index: 2;left: 0 !important;right: auto !important;transform: none !important;}.dropcountry", shadowSelector, " .slds-input__icon_right", shadowSelector, ",.drop", shadowSelector, " .slds-input__icon_right", shadowSelector, " {z-index: 4;}.hr-separator", shadowSelector, " {border-top: 0px;background-color: #888888;}"].join("");
+  }
+  var enhancedDropdown_default = [stylesheet15];
+
+  // myedd-app/modules/c/enhancedDropdown/enhancedDropdown.html
+  var $fragment113 = parseFragment`<div aria-live="assertive" role="status" class="slds-assistive-text${0}" data-id="srAnnouncer"${2}></div>`;
+  var $fragment29 = parseFragment`<label${"a0:id"} class="form-control-label pb-2${0}"${2}><span class="required-label${0}"${2}>*</span>${"t3"}</label>`;
+  var $fragment36 = parseFragment`<div${3}><p class="body-text edd-mr-bottom${0}"${2}>${"t2"}</p></div>`;
+  var $fragment44 = parseFragment`<div class="slds-input_faux slds-combobox__input${0}" role="combobox" tabindex="0"${"a0:aria-labelledby"}${"a0:id"}${"a0:aria-controls"} aria-haspopup="listbox"${"a0:aria-expanded"}${"a0:aria-invalid"}${"a0:aria-describedby"}${"a0:aria-activedescendant"}${2}><span class="slds-truncate${0}"${2}>${"t2"}</span></div>`;
+  var $fragment54 = parseFragment`<div class="top-spacer${0}"${2}></div>`;
+  var $fragment64 = parseFragment`<li class="slds-listbox__item${0}" role="presentation"${"a0:data-value"}${"a0:data-label"} data-option="drop" tabindex="-1"${2}><div class="listboxoption-state focusn${0}"${"a1:id"} role="option"${"a1:aria-selected"}${2}><span class="option-row-country${0}"${2}><span class="country-label${0}"${2}>${"t4"}</span></span></div></li>`;
+  var $fragment73 = parseFragment`<p${"a0:id"} class="edd-alert-text text-danger d-flex pt-2${0}"${2}><span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span>${"t2"}</p>`;
+  var stc012 = {
+    classMap: {
+      "form-group": true
+    },
+    key: 2
+  };
+  var stc19 = {
+    classMap: {
+      "slds-form-element": true
+    },
+    key: 7
+  };
+  var stc26 = {
+    classMap: {
+      "slds-form-element__control": true
+    },
+    key: 8
+  };
+  var stc36 = {
+    classMap: {
+      "slds-combobox_container": true
+    },
+    key: 9
+  };
+  var stc46 = {
+    "slds-combobox": true,
+    "slds-dropdown-trigger": true,
+    "slds-dropdown-trigger_click": true,
+    "input-width": true,
+    "drop": true
+  };
+  var stc55 = {
+    classMap: {
+      "slds-combobox__form-element": true,
+      "slds-input-has-icon": true,
+      "slds-input-has-icon_right": true
+    },
+    attrs: {
+      "role": "none"
+    },
+    key: 11
+  };
+  var stc64 = {
+    classMap: {
+      "slds-icon_container": true,
+      "slds-icon-utility-down": true,
+      "slds-input__icon": true,
+      "slds-input__icon_right": true,
+      "icon-container": true
+    },
+    key: 14
+  };
+  var stc73 = {
+    classMap: {
+      "slds-icon": true,
+      "slds-icon_x-small": true,
+      "slds-icon-text-default": true,
+      "icon-style": true
+    },
+    props: {
+      "iconName": "utility:down",
+      "size": "x-small",
+      "ariaHidden": "true"
+    },
+    key: 15
+  };
+  var stc83 = {
+    "slds-dropdown": true,
+    "slds-dropdown_fluid": true,
+    "slds-dropdown_length-7": true,
+    "dropdown-custom": true
+  };
+  var stc93 = {
+    classMap: {
+      "slds-listbox": true,
+      "slds-listbox_vertical": true
+    },
+    key: 19
+  };
+  function tmpl17($api, $cmp, $slotset, $ctx) {
+    const { st: api_static_fragment, gid: api_scoped_id, d: api_dynamic_text, sp: api_static_part, b: api_bind, c: api_custom_element, h: api_element, k: api_key, i: api_iterator } = $api;
+    const { _m0, _m1, _m2 } = $ctx;
+    return [api_static_fragment($fragment113, 1), api_element("div", stc012, [api_static_fragment($fragment29, 4, [api_static_part(0, {
+      attrs: {
+        "id": api_scoped_id($cmp.labelId)
+      }
+    }, null), api_static_part(3, null, api_dynamic_text($cmp.fieldName))]), $cmp.showFieldInstFlag ? api_static_fragment($fragment36, 6, [api_static_part(2, null, api_dynamic_text($cmp.instructionText))]) : null, api_element("div", stc19, [api_element("div", stc26, [api_element("div", stc36, [api_element("div", {
+      classMap: stc46,
+      attrs: {
+        "id": api_scoped_id("dropbox1")
+      },
+      key: 10,
+      on: _m0 || ($ctx._m0 = {
+        "click": api_bind($cmp.toggleVisibility),
+        "keydown": api_bind($cmp.handleKeyDown)
+      })
+    }, [api_element("div", stc55, [api_static_fragment($fragment44, 13, [api_static_part(0, {
+      attrs: {
+        "aria-labelledby": api_scoped_id($cmp.labelId),
+        "id": api_scoped_id($cmp.comboId),
+        "aria-controls": api_scoped_id($cmp.listboxId),
+        "aria-expanded": $cmp.expanded,
+        "aria-invalid": $cmp.invalid,
+        "aria-describedby": api_scoped_id($cmp.computedDescribedBy),
+        "aria-activedescendant": api_scoped_id($cmp.computedActiveDescendant)
+      }
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.selectedLabel))]), api_element("span", stc64, [api_custom_element("lightning-icon", icon_default3, stc73)])]), api_element("div", {
+      classMap: stc83,
+      attrs: {
+        "id": api_scoped_id($cmp.listboxId),
+        "role": "listbox"
+      },
+      key: 16
+    }, [api_static_fragment($fragment54, 18), api_element("ul", stc93, api_iterator($cmp.options, function(o) {
+      return api_static_fragment($fragment64, api_key(21, o.value), [api_static_part(0, {
+        on: _m2 || ($ctx._m2 = {
+          "mousedown": api_bind($cmp.preventOptionMouseDown),
+          "click": api_bind($cmp.handleOptionClick),
+          "keypress": api_bind($cmp.handleOptionClick)
+        }),
+        attrs: {
+          "data-value": o.value,
+          "data-label": o.label
+        }
+      }, null), api_static_part(1, {
+        attrs: {
+          "id": api_scoped_id(o.domId),
+          "aria-selected": o.isSelected
+        }
+      }, null), api_static_part(4, null, api_dynamic_text(o.label))]);
+    }))])])])])]), $cmp.errorMsgFlag ? api_static_fragment($fragment73, 23, [api_static_part(0, {
+      attrs: {
+        "id": api_scoped_id($cmp.errorId)
+      }
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.errorMsg))]) : null])];
+  }
+  var enhancedDropdown_default2 = registerTemplate(tmpl17);
+  tmpl17.stylesheets = [];
+  tmpl17.stylesheetToken = "lwc-29rc4skb4fg";
+  if (enhancedDropdown_default) {
+    tmpl17.stylesheets.push.apply(tmpl17.stylesheets, enhancedDropdown_default);
+  }
+  if (empty_scoped_default) {
+    tmpl17.stylesheets.push.apply(tmpl17.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl17);
+
+  // myedd-app/modules/lightning/platformResourceLoader/platformResourceLoader.js
+  var loaded = /* @__PURE__ */ new Map();
+  function loadStyle(_component, url) {
+    if (loaded.has(url)) return loaded.get(url);
+    const done = new Promise((resolve, reject) => {
+      const link = document.createElement("link");
+      link.href = url;
+      link.charset = "utf-8";
+      link.type = "text/css";
+      link.rel = "stylesheet";
+      link.addEventListener("load", () => resolve());
+      link.addEventListener("error", () => reject(new Error(`could not load ${url}`)));
+      document.head.appendChild(link);
+    });
+    loaded.set(url, done);
+    return done;
+  }
+  var resourceUrl = {
+    dropdown_ovrrides: "/resource/1773980442000/dropdown_ovrrides",
+    custom_lightning_input_css: "/resource/1687340227000/custom_lightning_input_css"
+  };
+
+  // myedd-app/modules/c/enhancedDropdown/enhancedDropdown.js
+  var truthy = (v) => v === true || v === "true";
+  var ITEMS = '.slds-listbox__item[data-option="drop"]';
+  var EnhancedDropdown = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this._showSeparator = false;
+      this._showFieldInstFlag = false;
+      this._separatorIndex = 0;
+      this._selectedLabel = "Select a Month";
+      this._selectedValue = void 0;
+      this._fieldName = "Country";
+      this._fieldInstruction = void 0;
+      this._errorMsgFlag = false;
+      this._errorMsg = void 0;
+      this._uid = Math.random().toString(36).slice(2);
+      this._rawOptions = void 0;
+      this._options = [];
+      this.hasError = false;
+      this.activeDescendantId = void 0;
+      this.isDropdownOpen = false;
+      this.lastFocusedIndex = void 0;
+      this.hoverWired = /* @__PURE__ */ new WeakSet();
+      this.handleDocumentClick = () => {
+        const drop = this.template.querySelector(".drop");
+        if (drop !== null) {
+          drop.classList.remove("slds-is-open");
+          this.isDropdownOpen = false;
+        }
+        const at = this.items().findIndex((el) => el.getAttribute("data-value") === this.selectedValue);
+        this.lastFocusedIndex = at !== -1 ? at : 0;
+        this.activeDescendantId = this._options[this.lastFocusedIndex]?.domId || null;
+      };
+      this.runOnce = true;
+      this.retryAttempts = 0;
+    }
+    setErrorState(on) {
+      this.hasError = !!on;
+      const box = this.template.querySelector(".slds-input_faux");
+      if (box) box.classList.toggle("edd-input-error", this.hasError);
+    }
+    clearError() {
+      this.setErrorState(false);
+    }
+    focusCombobox() {
+      const box = this.template.querySelector('[role="combobox"]') || this.template.querySelector(".slds-combobox__input");
+      if (box) box.focus({
+        preventScroll: false
+      });
+    }
+    /** Say a message to screen readers through the hidden live region. */
+    readError(message) {
+      const live = this.template.querySelector('[data-id="srAnnouncer"]');
+      if (!live) return;
+      setTimeout(() => {
+        setTimeout(() => {
+          live.textContent = "";
+          setTimeout(() => {
+            live.textContent = `${message}`;
+          }, 150);
+        }, 50);
+      }, 600);
+    }
+    get selectedValue() {
+      return this._selectedValue;
+    }
+    set selectedValue(v) {
+      this._selectedValue = v;
+      if (Array.isArray(this._rawOptions)) this._options = this.build(this._rawOptions);
+    }
+    get selectedLabel() {
+      return this._selectedLabel;
+    }
+    set selectedLabel(v) {
+      this._selectedLabel = v;
+    }
+    get fieldName() {
+      return this._fieldName;
+    }
+    set fieldName(v) {
+      this._fieldName = v;
+    }
+    get showSeparator() {
+      return this._showSeparator;
+    }
+    set showSeparator(v) {
+      this._showSeparator = truthy(v);
+    }
+    get showFieldInstFlag() {
+      return this._showFieldInstFlag;
+    }
+    set showFieldInstFlag(v) {
+      this._showFieldInstFlag = truthy(v);
+    }
+    get fieldInstruction() {
+      return this._fieldInstruction;
+    }
+    set fieldInstruction(v) {
+      this._fieldInstruction = v;
+    }
+    get separatorIndex() {
+      return this._separatorIndex;
+    }
+    set separatorIndex(v) {
+      this._separatorIndex = Number(v) || 0;
+    }
+    get options() {
+      return this._options;
+    }
+    set options(list) {
+      if (Array.isArray(list)) {
+        this._rawOptions = list;
+        this._options = this.build(list);
+      } else this._options = [];
+    }
+    get errorMsg() {
+      return this._errorMsg;
+    }
+    set errorMsg(v) {
+      this._errorMsg = v;
+    }
+    get errorMsgFlag() {
+      return this._errorMsgFlag;
+    }
+    set errorMsgFlag(v) {
+      this._errorMsgFlag = truthy(v);
+    }
+    get labelId() {
+      return `edd-label-${this._uid}`;
+    }
+    get comboId() {
+      return `edd-combo-${this._uid}`;
+    }
+    get listboxId() {
+      return `edd-listbox-${this._uid}`;
+    }
+    get errorId() {
+      return `edd-error-${this._uid}`;
+    }
+    get computedActiveDescendant() {
+      return this.activeDescendantId || null;
+    }
+    get computedDescribedBy() {
+      return this.errorMsgFlag ? this.errorId : null;
+    }
+    get instructionText() {
+      return (this.fieldInstruction || "") + " ";
+    }
+    get expanded() {
+      return this.isDropdownOpen ? "true" : "false";
+    }
+    get invalid() {
+      return this.hasError ? "true" : "false";
+    }
+    connectedCallback() {
+      document.addEventListener("click", this.handleDocumentClick);
+    }
+    disconnectedCallback() {
+      document.removeEventListener("click", this.handleDocumentClick);
+    }
+    renderedCallback() {
+      this.attachHoverListeners();
+      if (this.runOnce) {
+        this.runOnce = false;
+        this.loadStyleScripts();
+      }
+    }
+    // The site's own rules for the combobox and for Lightning inputs arrive after
+    // the first render, so they follow every component stylesheet in the head.
+    loadStyleScripts() {
+      Promise.all([loadStyle(this, resourceUrl.dropdown_ovrrides), loadStyle(this, resourceUrl.custom_lightning_input_css)]).catch(() => this.retryLoadResource());
+    }
+    retryLoadResource() {
+      if (this.retryAttempts >= 5) return;
+      this.retryAttempts++;
+      setTimeout(() => this.loadStyleScripts(), 500 * this.retryAttempts);
+    }
+    items() {
+      return Array.from(this.template.querySelectorAll(ITEMS));
+    }
+    build(list) {
+      return list.map((o, i2) => ({
+        label: o.label,
+        value: o.value,
+        domId: `edd-opt-${this._uid}-${o.value}`,
+        isSelected: o.value === this.selectedValue ? "true" : "false",
+        showSeparator: this.showSeparator ? this.separatorIndex === i2 : this.showSeparator
+      }));
+    }
+    attachHoverListeners() {
+      const items = this.items();
+      items.forEach((item, i2) => {
+        const row = item.querySelector(".focusn");
+        if (this.hoverWired.has(row)) return;
+        this.hoverWired.add(row);
+        row.addEventListener("mousemove", () => {
+          this.clearFocusStyles(items);
+          row.classList.add("slds-has-focus1");
+          this.lastFocusedIndex = i2;
+        });
+        row.addEventListener("mouseleave", () => row.classList.remove("slds-has-focus1"));
+      });
+    }
+    clearFocusStyles(items) {
+      items.forEach((item) => item.querySelector(".focusn").classList.remove("slds-has-focus1"));
+    }
+    /** Give one row a class and take it from the others. */
+    paint(cls, index) {
+      this.items().forEach((item, i2) => {
+        const row = item.querySelector(".focusn");
+        if (!row) return;
+        if (i2 === index) {
+          row.classList.add(cls);
+          row.scrollIntoView({
+            block: "nearest"
+          });
+        } else row.classList.remove(cls);
+      });
+    }
+    syncActive() {
+      this.activeDescendantId = this._options[this.lastFocusedIndex]?.domId || null;
+    }
+    toggleVisibility(e) {
+      this.template.querySelector(".drop").classList.add("slds-is-open");
+      this.isDropdownOpen = true;
+      e.stopPropagation();
+      const at = this.items().findIndex((el) => el.getAttribute("data-value") === this.selectedValue);
+      this.lastFocusedIndex = at;
+      requestAnimationFrame(() => {
+        this.paint("selected-option-color", at);
+        this.syncActive();
+      });
+    }
+    handleOptionClick(e) {
+      const byKey = e.type === "keypress";
+      if (byKey) e.preventDefault();
+      if (!byKey || e.key === "Enter") {
+        const drop = this.template.querySelector(".drop");
+        if (drop !== null) {
+          drop.classList.remove("slds-is-open");
+          this.isDropdownOpen = false;
+        }
+      }
+      e.stopPropagation();
+      if (e.currentTarget.getAttribute("data-option") === "drop") {
+        this.selectedLabel = e.currentTarget.getAttribute("data-label");
+        this.selectedValue = e.currentTarget.getAttribute("data-value");
+      }
+      this.paint("slds-has-focus11", this.lastFocusedIndex);
+      this.emitSelectionEvent();
+      this.syncActive();
+    }
+    handleKeyDown(e) {
+      const drop = this.template.querySelector(".drop");
+      const items = this.items();
+      const count = items.length;
+      const letter = e.key.toLowerCase();
+      if (e.key === "Escape" || e.key === "Tab") {
+        if (drop.classList.contains("slds-is-open")) {
+          drop.classList.remove("slds-is-open");
+          this.isDropdownOpen = false;
+        }
+        const at = items.findIndex((el) => el.getAttribute("data-value") === this.selectedValue);
+        this.lastFocusedIndex = at !== -1 ? at : 0;
+        return;
+      }
+      if (/^[a-zA-Z]$/.test(letter)) {
+        const from = (this.lastFocusedIndex + 1) % count;
+        const hit = items.findIndex((_, i2) => items[(from + i2) % count].getAttribute("data-label")?.toLowerCase().startsWith(letter));
+        if (hit !== -1) {
+          this.lastFocusedIndex = (from + hit) % count;
+          this.paint("slds-has-focus1", this.lastFocusedIndex);
+          this.syncActive();
+        }
+        e.preventDefault();
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (!this.isDropdownOpen || count === 0) return;
+        const step = e.key === "ArrowDown" ? 1 : -1;
+        if (this.lastFocusedIndex === void 0 || this.lastFocusedIndex === null) this.lastFocusedIndex = step === 1 ? 0 : count - 1;
+        else this.lastFocusedIndex = (this.lastFocusedIndex + step + count) % count;
+        this.paint("slds-has-focus1", this.lastFocusedIndex);
+        this.syncActive();
+        e.preventDefault();
+      } else if (e.key === "Enter" || e.code === "Space") {
+        const wasOpen = drop.classList.contains("slds-is-open");
+        drop.classList.toggle("slds-is-open", !wasOpen);
+        this.isDropdownOpen = !wasOpen;
+        if (this.lastFocusedIndex === void 0) {
+          const at = items.findIndex((el) => el.getAttribute("data-value") === this.selectedValue);
+          this.lastFocusedIndex = at !== -1 ? at : 0;
+        }
+        requestAnimationFrame(() => {
+          items.forEach((item, i2) => {
+            const row = item.querySelector(".focusn");
+            if (!row) return;
+            if (i2 === this.lastFocusedIndex) {
+              row.classList.add("selected-option-color");
+              row.classList.remove("slds-has-focus1");
+              row.scrollIntoView({
+                block: "nearest"
+              });
+              this.selectedLabel = item.getAttribute("data-label");
+              this.selectedValue = item.getAttribute("data-value");
+              this.emitSelectionEvent();
+            } else {
+              row.classList.remove("selected-option-color");
+              row.classList.remove("slds-has-focus1");
+            }
+          });
+          this.syncActive();
+        });
+        e.preventDefault();
+      }
+    }
+    emitSelectionEvent() {
+      this.dispatchEvent(new CustomEvent("dropdownchange", {
+        detail: {
+          value: this.selectedValue,
+          fieldName: this.fieldName
+        },
+        bubbles: true,
+        composed: true
+      }));
+    }
+    preventOptionMouseDown(e) {
+      e.preventDefault();
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(EnhancedDropdown, {
+    publicProps: {
+      selectedValue: {
+        config: 3
+      },
+      selectedLabel: {
+        config: 3
+      },
+      fieldName: {
+        config: 3
+      },
+      showSeparator: {
+        config: 3
+      },
+      showFieldInstFlag: {
+        config: 3
+      },
+      fieldInstruction: {
+        config: 3
+      },
+      separatorIndex: {
+        config: 3
+      },
+      options: {
+        config: 3
+      },
+      errorMsg: {
+        config: 3
+      },
+      errorMsgFlag: {
+        config: 3
+      }
+    },
+    publicMethods: ["setErrorState", "clearError", "focusCombobox", "readError"],
+    track: {
+      _options: 1,
+      hasError: 1
+    },
+    fields: ["_showSeparator", "_showFieldInstFlag", "_separatorIndex", "_selectedLabel", "_selectedValue", "_fieldName", "_fieldInstruction", "_errorMsgFlag", "_errorMsg", "_uid", "_rawOptions", "activeDescendantId", "isDropdownOpen", "lastFocusedIndex", "hoverWired", "handleDocumentClick", "runOnce", "retryAttempts"]
+  });
+  var __lwc_component_class_internal17 = registerComponent(EnhancedDropdown, {
+    tmpl: enhancedDropdown_default2,
+    sel: "c-enhanced-dropdown",
+    apiVersion: 66
+  });
+  var enhancedDropdown_default3 = __lwc_component_class_internal17;
+
+  // myedd-app/modules/c/registration/registration.html
+  var $fragment114 = parseFragment`<a href="javascript:void(0)" class="skip-link${0}"${2}>Skip to Main Content</a>`;
+  var $fragment210 = parseFragment`<strong${"a0:id"}${3}></strong>`;
+  var $fragment37 = parseFragment`<h1 class="edd-mr-bottom-header comp-header${0}" data-id="skip-content"${2}>${"t1"}</h1>`;
+  var $fragment45 = parseFragment`<a href="javascript:void(0)" class="intro-text${0}"${2}>${"t1"}</a>`;
+  var $fragment55 = parseFragment`<h1 class="edd-mr-bottom-header comp-header${0}" data-id="skip-content"${2}>${"t1"}</h1>`;
+  var $fragment65 = parseFragment`<div class="edd-form-information${0}"${2}><h1 class="edd-mr-bottom comp-header${0}" data-id="skip-content"${2}>${"t2"}</h1><p class="edd-mr-bottom intro-text${0}"${2}>${"t4"}</p><p class="edd-mr-bottom${0}"${2}><span class="edd-required fw-bold${0}"${2}>*</span>${"t8"}</p></div>`;
+  var $fragment74 = parseFragment`<div class="form-element edd-mr-bottom${0}"${2}><div class="d-flex${0}"${2}><span class="required-label${0}"${2}>*</span><div class="edd-checkbox${0}"${2}><input class="edd-checkbox__input${0}" type="checkbox"${"a5:id"} required autocomplete="off"${"a5:aria-label"}${"a5:aria-describedby"}${2}><label class="edd-checkbox__label body-text${0}"${"a6:for"}${2}>${"t7"}</label></div></div><div${3}><p${"a9:id"} class="edd-alert-text text-danger alert-margin d-none d-flex terms-conditions${0}"${2}><span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span>${"t11"}</p></div></div>`;
+  var $fragment83 = parseFragment`<div class="form-element edd-mr-bottom${0}"${2}><button type="submit" class="edd-btn edd-btn-primary${0}"${2}>${"t2"}</button></div>`;
+  var $fragment92 = parseFragment`<section role="dialog" tabindex="-1" aria-modal="true"${"a0:aria-labelledby"} class="slds-modal slds-fade-in-open${0}"${2}><div class="slds-modal__container modal_container_loader${0}"${2}><div class="slds-modal__content slds-p-around_medium${0}"${2}><div class="demo-only${0}" style="height: 6rem; position: relative;"${2}><div class="slds-spinner_container${0}"${2}><div role="status" class="slds-spinner slds-spinner_medium slds-spinner_brand${0}"${2}><span class="slds-assistive-text${0}"${2}>Loading</span><div class="slds-spinner__dot-a${0}"${2}></div><div class="slds-spinner__dot-b${0}"${2}></div></div></div></div></div></div></section>`;
+  var $fragment102 = parseFragment`<div class="slds-backdrop slds-backdrop_open${0}" role="presentation"${2}></div>`;
+  var $fragment115 = parseFragment`<div class="slds-modal__content slds-p-around_medium${0}"${"a0:id"}${2}><div class="body-text${0}"${2}>${"t2"}</div></div>`;
+  var $fragment123 = parseFragment`<div class="slds-text-align--center slds-clearfix${0}"${2}><button data-id="closeButton" class="edd-btn edd-btn-primary slds-p-around_xx-small slds-float_right${0}"${2}>${"t2"}</button></div>`;
+  var stc013 = {
+    "pageName": "scpregistration"
+  };
+  var stc110 = {
+    classMap: {
+      "container-fluid": true,
+      "white-background": true,
+      "main-content": true
+    },
+    key: 4
+  };
+  var stc27 = {
+    classMap: {
+      "row": true,
+      "justify-content-md-center": true,
+      "edd-body": true
+    },
+    key: 5
+  };
+  var stc37 = {
+    classMap: {
+      "col": true,
+      "col-lg-6": true,
+      "center-div": true
+    },
+    key: 6
+  };
+  var stc47 = {
+    classMap: {
+      "left-div-form": true
+    },
+    key: 7
+  };
+  var stc56 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 8
+  };
+  var stc65 = {
+    classMap: {
+      "intro-text": true
+    },
+    key: 13
+  };
+  var stc74 = {
+    classMap: {
+      "pt-30": true
+    },
+    key: 17
+  };
+  var stc84 = {
+    classMap: {
+      "intro-text": true
+    },
+    key: 21
+  };
+  var stc94 = {
+    classMap: {
+      "pt-30": true
+    },
+    key: 23
+  };
+  var stc103 = {
+    classMap: {
+      "edd-mr-top-bottom": true
+    },
+    attrs: {
+      "data-id": "systemMaintCard"
+    },
+    key: 25
+  };
+  var stc113 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 29
+  };
+  var stc123 = {
+    classMap: {
+      "form-element": true,
+      "edd-mr-bottom": true
+    },
+    key: 30
+  };
+  var stc132 = {
+    "data-comp": "email-input"
+  };
+  var stc142 = {
+    classMap: {
+      "form-element": true,
+      "edd-mr-bottom": true
+    },
+    key: 32
+  };
+  var stc152 = {
+    "data-comp": "confirm-email-input"
+  };
+  var stc162 = {
+    classMap: {
+      "form-element": true,
+      "edd-mr-bottom": true
+    },
+    key: 34
+  };
+  var stc172 = {
+    "data-comp": "password-input"
+  };
+  var stc182 = {
+    classMap: {
+      "form-element": true,
+      "edd-mr-bottom": true
+    },
+    key: 36
+  };
+  var stc192 = {
+    "data-comp": "confirm-password-input"
+  };
+  var stc20 = {
+    classMap: {
+      "form-element": true,
+      "edd-mr-bottom": true
+    },
+    key: 38
+  };
+  var stc21 = {
+    classMap: {
+      "form-group": true
+    },
+    key: 39
+  };
+  var stc222 = {
+    classMap: {
+      "form-element": true,
+      "edd-mr-bottom": true,
+      "selectQuestion-combo": true
+    },
+    key: 40
+  };
+  var stc232 = {
+    "data-id": "childModal"
+  };
+  var stc242 = {
+    slotAssignment: "content",
+    key: 51
+  };
+  var stc252 = {
+    slotAssignment: "footer",
+    key: 54
+  };
+  function tmpl18($api, $cmp, $slotset, $ctx) {
+    const { b: api_bind, sp: api_static_part, st: api_static_fragment, c: api_custom_element, gid: api_scoped_id, d: api_dynamic_text, t: api_text, h: api_element } = $api;
+    const { _m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7, _m8, _m9, _m10, _m11, _m12, _m13, _m14, _m15, _m16 } = $ctx;
+    return [api_static_fragment($fragment114, 1, [api_static_part(0, {
+      on: _m1 || ($ctx._m1 = {
+        "click": api_bind($cmp.handleSkipLink)
+      })
+    }, null)]), api_custom_element("c-global-header", globalHeader_default3, {
+      props: stc013,
+      key: 2,
+      on: _m2 || ($ctx._m2 = {
+        "trackmodal": api_bind($cmp.handleModal)
+      })
+    }), $cmp.showModalPopup ? api_custom_element("c-modal-popup", modalPopup_default3, {
+      props: {
+        "navigate": $cmp.navigate,
+        "content": $cmp.content,
+        "modalSize": "small"
+      },
+      key: 3,
+      on: _m3 || ($ctx._m3 = {
+        "modalclose": api_bind($cmp.modelPopupClicked)
+      })
+    }) : null, api_element("div", stc110, [api_element("div", stc27, [api_element("div", stc37, [api_element("div", stc47, [api_element("div", stc56, [$cmp.registrationSuccessful ? api_static_fragment($fragment210, 10, [api_static_part(0, {
+      attrs: {
+        "id": api_scoped_id("strongDemo")
+      }
+    }, null)]) : null, $cmp.registrationSuccessful ? api_static_fragment($fragment37, 12, [api_static_part(1, null, api_dynamic_text($cmp.label.successHeader))]) : null, $cmp.registrationSuccessful ? api_element("p", stc65, [api_custom_element("lightning-formatted-rich-text", formattedRichText_default3, {
+      props: {
+        "value": $cmp.successMessageWithEmail,
+        "disableLinkify": true
+      },
+      key: 14
+    }), api_static_fragment($fragment45, 16, [api_static_part(0, {
+      on: _m5 || ($ctx._m5 = {
+        "click": api_bind($cmp.sendEmailAfterEvent)
+      })
+    }, null), api_static_part(1, null, api_dynamic_text($cmp.label.successCardEmail))]), api_text(api_dynamic_text($cmp.label.Dot_Change))]) : null, $cmp.registrationSuccessful ? api_element("div", stc74, [api_custom_element("c-button", button_default3, {
+      props: {
+        "type": "primary",
+        "name": "btn1",
+        "label": $cmp.label.successCardButton
+      },
+      key: 18,
+      on: _m6 || ($ctx._m6 = {
+        "buttonclick": api_bind($cmp.redirectToLogin)
+      })
+    })]) : null, $cmp.registrationFailed ? api_static_fragment($fragment55, 20, [api_static_part(1, null, api_dynamic_text($cmp.label.failureHeader))]) : null, $cmp.registrationFailed ? api_element("p", stc84, [api_custom_element("lightning-formatted-rich-text", formattedRichText_default3, {
+      props: {
+        "value": $cmp.messages.failureMessage
+      },
+      key: 22
+    })]) : null, $cmp.registrationFailed ? api_element("div", stc94, [api_custom_element("c-button", button_default3, {
+      props: {
+        "type": "primary",
+        "name": "btn1",
+        "label": $cmp.label.failureCardButton
+      },
+      key: 24,
+      on: _m7 || ($ctx._m7 = {
+        "buttonclick": api_bind($cmp.redirectToRegister)
+      })
+    })]) : null, $cmp.showSystemMaintenance ? api_element("div", stc103, [api_custom_element("c-card", card_default3, {
+      props: {
+        "type": $cmp.cardType,
+        "header": $cmp.label.myEDDMaintenance,
+        "body": $cmp.label.myEDDMaintenance_Content
+      },
+      key: 26
+    })]) : null]), $cmp.showRegistrationComponent ? api_static_fragment($fragment65, 28, [api_static_part(2, null, api_dynamic_text($cmp.label.registerAccount)), api_static_part(4, null, api_dynamic_text($cmp.enterInformationText)), api_static_part(8, null, api_dynamic_text($cmp.label.required))]) : null, $cmp.showRegistrationComponent ? api_element("div", stc113, [api_element("div", stc123, [api_custom_element("c-input-email", inputEmail_default3, {
+      attrs: stc132,
+      props: {
+        "name": "email",
+        "label": $cmp.label.email,
+        "id": api_scoped_id("email-input"),
+        "placeholder": "",
+        "required": $cmp.requiredField,
+        "alertText": $cmp.emailAlertText,
+        "languageSelected": $cmp.languageSpanish,
+        "maxLength": $cmp.maxLength
+      },
+      key: 31,
+      on: _m8 || ($ctx._m8 = {
+        "change": api_bind($cmp.handleEmailChange)
+      })
+    })]), api_element("div", stc142, [api_custom_element("c-input-email", inputEmail_default3, {
+      attrs: stc152,
+      props: {
+        "name": "confirm-email",
+        "label": $cmp.label.confirmEmail,
+        "exclude": $cmp.passwordTrue,
+        "id": api_scoped_id("confirm-email-input"),
+        "placeholder": "",
+        "required": $cmp.requiredField,
+        "maxLength": $cmp.maxLength
+      },
+      key: 33,
+      on: _m9 || ($ctx._m9 = {
+        "change": api_bind($cmp.handleConfirmEmailChange)
+      })
+    })]), api_element("div", stc162, [api_custom_element("c-input-password", inputPassword_default3, {
+      attrs: stc172,
+      props: {
+        "name": "password",
+        "label": $cmp.label.password,
+        "id": api_scoped_id("password-input"),
+        "placeholder": "",
+        "validateSet": $cmp.passwordTrue,
+        "required": $cmp.requiredField,
+        "userEmail": $cmp.userEmail
+      },
+      key: 35,
+      on: _m10 || ($ctx._m10 = {
+        "change": api_bind($cmp.handlePasswordChange)
+      })
+    })]), api_element("div", stc182, [api_custom_element("c-input-password", inputPassword_default3, {
+      attrs: stc192,
+      props: {
+        "name": "confirm-password",
+        "label": $cmp.label.confirmPassword,
+        "exclude": $cmp.passwordTrue,
+        "id": api_scoped_id("confirm-password-input"),
+        "placeholder": "",
+        "validateSet": $cmp.passwordFalse,
+        "required": $cmp.requiredField
+      },
+      key: 37,
+      on: _m11 || ($ctx._m11 = {
+        "change": api_bind($cmp.handleConfirmPasswordChange)
+      })
+    })]), $cmp.showLanguageOption ? api_element("div", stc20, [api_element("div", stc21, [$cmp.loadDropdown ? api_element("div", stc222, [api_custom_element("c-enhanced-dropdown", enhancedDropdown_default3, {
+      props: {
+        "showFieldInstFlag": "true",
+        "fieldInstruction": $cmp.label.Registration_Written_Language_Instruction,
+        "selectedValue": $cmp.selectedLanguage,
+        "selectedLabel": $cmp.selectedLanguageLabel,
+        "fieldName": $cmp.label.languagePreference,
+        "options": $cmp.supportedLanguage
+      },
+      key: 41,
+      on: _m12 || ($ctx._m12 = {
+        "dropdownchange": api_bind($cmp.handleLanguageChange)
+      })
+    })]) : null])]) : null, $cmp.showAgreement ? api_static_fragment($fragment74, 43, [api_static_part(5, {
+      on: _m13 || ($ctx._m13 = {
+        "change": api_bind($cmp.checkboxChange),
+        "keydown": api_bind($cmp.handleCheckboxKeydown)
+      }),
+      attrs: {
+        "id": api_scoped_id("flexCheckDefault"),
+        "aria-label": $cmp.checkboxAriaLabel,
+        "aria-describedby": api_scoped_id("checkBoxError")
+      }
+    }, null), api_static_part(6, {
+      attrs: {
+        "for": api_scoped_id("flexCheckDefault")
+      }
+    }, null), api_static_part(7, null, api_dynamic_text($cmp.label.agreement)), api_static_part(9, {
+      attrs: {
+        "id": api_scoped_id("checkBoxError")
+      }
+    }, null), api_static_part(11, null, api_dynamic_text($cmp.alertText))]) : null, api_static_fragment($fragment83, 45, [api_static_part(1, {
+      on: _m14 || ($ctx._m14 = {
+        "click": api_bind($cmp.handleSubmit)
+      })
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.label.submit))])]) : null]), $cmp.showLoader ? api_static_fragment($fragment92, 47, [api_static_part(0, {
+      attrs: {
+        "aria-labelledby": api_scoped_id("modal-heading-01")
+      }
+    }, null)]) : null, $cmp.showLoader ? api_static_fragment($fragment102, 49) : null])])]), api_custom_element("c-app-modal", appModal_default3, {
+      attrs: stc232,
+      props: {
+        "headerName": $cmp.modalHeader,
+        "modalSize": "small"
+      },
+      key: 50
+    }, [api_element("div", stc242, [api_static_fragment($fragment115, 53, [api_static_part(0, {
+      attrs: {
+        "id": api_scoped_id("modal-content-id-1")
+      }
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.modalBodyMsg))])]), api_element("div", stc252, [api_static_fragment($fragment123, 56, [api_static_part(1, {
+      on: _m15 || ($ctx._m15 = {
+        "click": api_bind($cmp.closeModal)
+      })
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.label.Close))])])]), api_custom_element("c-global-footer", globalFooter_default3, {
+      key: 57,
+      on: _m16 || ($ctx._m16 = {
+        "trackmodal": api_bind($cmp.handleModal)
+      })
+    })];
+  }
+  var registration_default2 = registerTemplate(tmpl18);
+  tmpl18.stylesheets = [];
+  tmpl18.stylesheetToken = "lwc-39p8vev8vl0";
+  if (registration_default) {
+    tmpl18.stylesheets.push.apply(tmpl18.stylesheets, registration_default);
+  }
+  if (empty_scoped_default) {
+    tmpl18.stylesheets.push.apply(tmpl18.stylesheets, empty_scoped_default);
+  }
+  freezeTemplate(tmpl18);
+
+  // myedd-app/modules/c/registration/registration.js
+  var blank3 = (v) => v == null || v === "";
+  var Registration = class extends LightningElement {
+    constructor(...args) {
+      super(...args);
+      this.userEmail = void 0;
+      this.emailAlertText = void 0;
+      this.emailField = [];
+      this.confirmEmailField = [];
+      this.showRegistrationComponent = true;
+      this.passwordTrue = true;
+      this.passwordFalse = false;
+      this.passwordField = [];
+      this.confirmPasswordField = [];
+      this.showLoader = false;
+      this.gmailError = false;
+      this.registrationSuccessful = false;
+      this.registrationFailed = false;
+      this.alertText = void 0;
+      this.termsAndConditions = false;
+      this.languageValue = void 0;
+      this.localeValue = void 0;
+      this.requiredField = true;
+      this.successMessageWithEmail = void 0;
+      this.languageChosen = void 0;
+      this.runOnce = true;
+      this.bypassValidation = void 0;
+      this.languageSpanish = false;
+      this.maxLength = 128;
+      this.label = {
+        email: labels_default.Email,
+        confirmEmail: labels_default.Registration_Confirm_Email,
+        password: labels_default.Password,
+        confirmPassword: labels_default.Registration_Confirm_Password,
+        languagePreference: labels_default.Registration_Written_Language_Preference,
+        agreement: labels_default.Registration_Agreement,
+        submit: labels_default.Registration_Submit,
+        registerAccount: labels_default.Registration_Register_your_acc,
+        enterInformation: labels_default.Registration_Enter_your_information,
+        required: labels_default.Register_Reqiured,
+        Gmail_Validation: labels_default.Gmail_Validation,
+        languagePreferenceValidation: labels_default.Language_Preference,
+        termsandconditionsValidation: labels_default.Terms_and_Conditions_Validation,
+        Email_Address_Exists_in_Okta: labels_default.Email_Address_Exists_in_Okta,
+        Email_Address_Exists_in_SF: labels_default.Email_Address_Exists_in_SF,
+        Confirm_Email_Validation: labels_default.Confirm_Email_Validation,
+        passwordNotMatch: labels_default.Password_does_not_match,
+        passwordRequirements: labels_default.Registration_Password_must_meet_all_requirements,
+        successCardEmail: labels_default.Registration_Success_Card_Email,
+        successCardButton: labels_default.Back_To_Login,
+        failureCardButton: labels_default.Registration_Failure_Card_Button,
+        failureHeader: labels_default.Registration_Failed_Header,
+        successHeader: labels_default.Registration_Page_Success_Header,
+        Email_Resent: labels_default.Email_Resent,
+        Resend_Email_Registration: labels_default.Resend_Email_Registration,
+        Close: labels_default.Close,
+        Dot_Change: labels_default.Dot_Change,
+        Registration_Written_Language_Instruction: labels_default.Registration_Written_Language_Instruction,
+        myEDDMaintenance: labels_default.myEDDMaintenance,
+        myEDDMaintenance_Content: labels_default.myEDDMaintenance_Content
+      };
+      this.messages = {
+        successMessage: labels_default.registration_success_card,
+        failureMessage: labels_default.registration_failure_card
+      };
+      this.cardType = void 0;
+      this.userEmailAddress = void 0;
+      this.isModalActive = false;
+      this.showAgreement = false;
+      this.showLanguageOption = false;
+      this.selectedLanguage = void 0;
+      this.selectedLanguageLabel = void 0;
+      this.supportedLanguage = [];
+      this.supportedLanguageData = /* @__PURE__ */ new Map();
+      this.skipLinkTriggered = void 0;
+      this.validationsCompleted = false;
+      this.loadDropdown = false;
+      this.showSystemMaintenance = false;
+      this.scrollingToCard = false;
+      this.checkboxAriaLabel = void 0;
+      this.showModalPopup = false;
+      this.content = "You are about to leave myEDD. Your changes will not be saved.";
+      this.navigate = void 0;
+    }
+    get modalHeader() {
+      return this.label.Email_Resent;
+    }
+    get modalBodyMsg() {
+      return this.label.Resend_Email_Registration;
+    }
+    get enterInformationText() {
+      return this.label.enterInformation + " ";
+    }
+    field(which) {
+      return this.template.querySelector(`[data-comp=${which}]`);
+    }
+    /** The written languages on offer; the one in the address starts out chosen. */
+    loadSupportedLanguages() {
+      getSupportedLanguageList().then((rows) => {
+        if (!rows) return;
+        for (const row of rows) {
+          this.supportedLanguage = [...this.supportedLanguage, {
+            label: row.Language_Name__c,
+            value: row.Language_Code__c
+          }];
+          this.supportedLanguageData.set(row.Language_Code__c, row);
+        }
+        this.selectedLanguage = urlParam("language");
+        this.selectedLanguageLabel = this.supportedLanguage.find((o) => o.value === this.selectedLanguage)?.label || "";
+      }).catch(() => {
+      });
+    }
+    handleLanguageChange(e) {
+      this.selectedLanguage = e.detail.value;
+    }
+    modelPopupClicked() {
+      this.showModalPopup = false;
+      this.isModalActive = true;
+      window.sessionStorage.setItem("isModalPopup", true);
+    }
+    connectedCallback() {
+      const language = urlParam("language");
+      this.languageChosen = language != null && language.length > 0 ? language : "en_US";
+      if (language === "es") this.languageSpanish = true;
+      this.checkboxAriaLabel = this.handleCheckboxLabel();
+      this.showAgreement = false;
+      this.showLanguageOption = false;
+      this.loadSupportedLanguages();
+      const encoded = urlParam("userEmail");
+      if (encoded != null) {
+        decodeEmail({
+          encodedUserEmail: `${encodeURIComponent(encoded)}`,
+          compName: "registration.js"
+        }).then((email) => {
+          if (email == null) return;
+          this.successMessageWithEmail = this.messages.successMessage.replace("#", email);
+          this.registrationSuccessful = true;
+          this.userEmailAddress = email;
+        }).catch(() => {
+          this.cardType = "error";
+        });
+      }
+      this.handleGmailValidationByPass();
+      this.handleScreens();
+      this._handler = this.handleBackRefresh.bind(this);
+      window.addEventListener("hashchange", this._handler);
+      this.loadDropdown = true;
+    }
+    disconnectedCallback() {
+      window.removeEventListener("hashchange", this._handler);
+    }
+    handleBackRefresh() {
+      this.handleScreens();
+    }
+    handleGmailValidationByPass() {
+      byPassGmailValidation().then((row) => {
+        this.bypassValidation = row.Bypass_Gmail_Validation__c;
+      }).catch(() => {
+      });
+    }
+    renderedCallback() {
+      const heading = this.template.querySelector(".comp-header");
+      if (heading != null) document.title = heading.innerHTML;
+      if (!this.runOnce) return;
+      this.runOnce = false;
+      const submit = this.template.querySelector('button[type="submit"]');
+      const email = this.field("email-input");
+      if (email != null) email.focusInput();
+      document.addEventListener("keyup", (e) => {
+        if ((e.keyCode === 13 || e.key === "Enter") && submit != null) {
+          if (window.sessionStorage.getItem("isModalPopup") === "true") {
+            window.sessionStorage.setItem("isModalPopup", false);
+            return;
+          }
+          if (this.skipLinkTriggered) this.skipLinkTriggered = false;
+          else submit.click();
+        }
+      });
+      Promise.all([loadStyle(this, resourceUrl.dropdown_ovrrides)]).catch(() => {
+      });
+    }
+    handleEmailChange(e) {
+      this.emailField = {
+        email: e.detail.value,
+        name: e.detail.name
+      };
+      this.userEmail = this.emailField.email;
+    }
+    handleConfirmEmailChange(e) {
+      this.confirmEmailField = {
+        email: e.detail.value,
+        name: e.detail.name
+      };
+    }
+    handlePasswordChange(e) {
+      this.passwordField = {
+        name: e.detail.name,
+        passwordField: e.detail.passwordField,
+        value: e.detail.userPassword
+      };
+    }
+    handleConfirmPasswordChange(e) {
+      this.confirmPasswordField = {
+        name: e.detail.name,
+        passwordField: e.detail.passwordField,
+        value: e.detail.userPassword
+      };
+    }
+    checkboxChange() {
+      const note = this.template.querySelector(".terms-conditions");
+      if (this.template.querySelector(".edd-checkbox__input").checked) {
+        note.classList.add("d-none");
+        this.termsAndConditions = true;
+      } else {
+        note.classList.remove("d-none");
+        this.alertText = "" + this.label.termsandconditionsValidation;
+        this.termsAndConditions = false;
+      }
+    }
+    handleCheckboxKeydown(e) {
+      if (e.key !== " " && e.code !== "Space" && e.key !== "Enter") return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.checked = !e.currentTarget.checked;
+      this.checkboxChange();
+    }
+    /**
+     * Check every field, show each field's own message, then ask the server
+     * whether the email is free. The account is made only when all of it passes.
+     */
+    validateInputFields() {
+      const email = this.field("email-input");
+      const confirmEmail = this.field("confirm-email-input");
+      const password = this.field("password-input");
+      const confirmPassword = this.field("confirm-password-input");
+      const typed = this.passwordField.value;
+      const retyped = this.confirmPasswordField.value;
+      const mismatch = blank3(retyped) || typed !== retyped;
+      let passwordsOk = false;
+      const emailOk = email.validateEmail();
+      this.validationsCompleted = !emailOk;
+      confirmEmail.validateConfirmEmail();
+      if (this.emailField.email !== this.confirmEmailField.email) confirmEmail.showError(this.label.Confirm_Email_Validation);
+      password.throwValidationIfFieldEmpty();
+      const charactersOk = password.checkPasswordSpecialCharacter();
+      confirmPassword.throwValidationIfFieldEmpty();
+      if (password.passwordResult() == true) {
+        if (mismatch) confirmPassword.showError(this.label.passwordNotMatch);
+        else {
+          confirmPassword.hideError();
+          passwordsOk = true;
+        }
+      } else if (!blank3(typed)) {
+        password.showError(this.label.passwordRequirements);
+        if (mismatch) confirmPassword.showError(this.label.passwordNotMatch);
+        else confirmPassword.hideError();
+      } else if (!blank3(retyped)) {
+        if (typed !== retyped) confirmPassword.showError(this.label.passwordNotMatch);
+      } else confirmPassword.showError(this.label.passwordNotMatch);
+      if (emailOk != true) return;
+      const address = this.emailField.email;
+      this.domain = address.substring(address.lastIndexOf("@") + 1);
+      const proceed = () => {
+        this.gmailError = true;
+        if (address === this.confirmEmailField.email) {
+          confirmEmail.hideError();
+          if (passwordsOk && charactersOk) {
+            this.validationsCompleted = true;
+            this.creatingUserInOkta();
+          }
+        }
+      };
+      const taken = () => {
+        email.showError(this.label.Email_Address_Exists_in_SF);
+        this.gmailError = false;
+        this.showLoader = false;
+        this.validationsCompleted = true;
+        this.focusOnFirstError();
+      };
+      getUniqueName({
+        searchKey: address,
+        pageName: "scpregistration"
+      }).then((exists) => {
+        if (exists == true) return taken();
+        if (this.domain != "gmail.com" || this.bypassValidation) {
+          proceed();
+          this.validationsCompleted = true;
+          this.focusOnFirstError();
+          return void 0;
+        }
+        const local = address.substring(0, address.indexOf("@"));
+        const mailbox = local.replace(/[,+.]/g, "");
+        if (local.match(/[^.0-9A-Za-z!#$%&*/=?^_{|}-]/g) || local.split("").filter((ch) => ch == ".").length > 2) {
+          this.gmailError = false;
+          this.showLoader = false;
+          email.showError(this.label.Gmail_Validation);
+          this.validationsCompleted = true;
+          this.focusOnFirstError();
+          return void 0;
+        }
+        return getUniqueName({
+          searchKey: mailbox
+        }).then((sameMailbox) => sameMailbox == true ? taken() : proceed());
+      });
+    }
+    resetSelectedValues() {
+      this.showAgreement = true;
+      this.showLanguageOption = true;
+      this.termsAndConditions = false;
+    }
+    creatingUserInOkta() {
+      const chosen = this.selectedLanguage != null ? this.supportedLanguageData.get(this.selectedLanguage) : null;
+      if (chosen != null) {
+        this.languageValue = chosen.Preferred_Language__c;
+        this.localeValue = chosen.Locale__c;
+        this.languageChosen = chosen.Language_Code__c;
+      } else {
+        this.languageValue = "en-US";
+        this.localeValue = "en_US";
+        this.languageChosen = "en_US";
+      }
+      if (!this.selectedLanguage || this.termsAndConditions !== true) return;
+      this.showLoader = true;
+      const failed = () => {
+        this.showLoader = false;
+        openSitePage("/s/scpregistration?language=" + this.languageChosen + "#failed");
+      };
+      oktaUserCreation({
+        email: this.emailField.email,
+        password: this.passwordField.value,
+        language: this.languageValue,
+        locale: this.localeValue
+      }).then((result) => {
+        if (result == "Created") {
+          encodeEmail({
+            userEmail: this.emailField.email
+          }).then((encoded) => openSitePage("/s/scpregistration?language=" + this.languageChosen + "&userEmail=" + encoded + "#success")).catch(() => {
+          });
+        } else if (result == "User_exist_in_okta") {
+          this.showLoader = false;
+          this.field("email-input").showError(this.label.Email_Address_Exists_in_Okta);
+          this.showRegistrationComponent = true;
+        } else if (result == "Failed" || result == "CISIL Error") failed();
+        else if (result === "IN_MAINTENANCE_MODE") {
+          this.showLoader = false;
+          this.cardType = "error";
+          this.showSystemMaintenance = true;
+        }
+        this.focusOnFirstError();
+      }).catch(failed);
+    }
+    /** Which screen to show follows the address hash: none, "success" or "failed". */
+    handleScreens() {
+      this.showAgreement = false;
+      this.showLanguageOption = false;
+      const state = hashState();
+      if (state == "success") this.showRegistrationComponent = false;
+      else if (state == "failed") {
+        this.registrationFailed = true;
+        this.showRegistrationComponent = false;
+        this.registrationSuccessful = false;
+      } else if (window.location.hash.length == 0) {
+        this.showRegistrationComponent = true;
+        this.registrationSuccessful = false;
+        this.registrationFailed = false;
+      }
+      this.showLoader = false;
+      this.resetSelectedValues();
+    }
+    handleSubmit() {
+      this.validateInputFields();
+      this.checkboxChange();
+      this.focusOnFirstError();
+    }
+    focusOnFirstError() {
+      if (!this.validationsCompleted) return;
+      const fields = [this.field("email-input"), this.field("confirm-email-input"), this.field("password-input"), this.field("confirm-password-input")];
+      let first = fields.find((f2) => f2?.hasError) || null;
+      const checkbox = this.template.querySelector(".edd-checkbox__input");
+      const note = this.template.querySelector(".terms-conditions");
+      if (note && !note.classList.contains("d-none") && !first) first = checkbox;
+      if (this.showSystemMaintenance && !first) {
+        this.focusOnStatusCard();
+        return;
+      }
+      if (!first) return;
+      first.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+      if (typeof first.focusInput === "function") first.focusInput();
+      else first.focus();
+    }
+    focusOnStatusCard() {
+      if (this.scrollingToCard) return;
+      this.scrollingToCard = true;
+      const card = Array.from(this.template.querySelectorAll('[data-id="systemMaintCard"]')).find((el) => el.offsetHeight > 0);
+      if (!card) {
+        requestAnimationFrame(() => {
+          this.scrollingToCard = false;
+          this.focusOnStatusCard();
+        });
+        return;
+      }
+      const top = (window.pageYOffset || document.documentElement.scrollTop) + card.getBoundingClientRect().top - 70;
+      window.scrollTo({
+        top,
+        behavior: "smooth"
+      });
+      this.scrollingToCard = false;
+    }
+    redirectToLogin() {
+      openSitePage("/s/scplogin?language=" + this.languageChosen);
+    }
+    redirectToRegister() {
+      window.history.replaceState({}, "", window.location.href.split("#")[0]);
+      window.location.reload();
+    }
+    sendEmailAfterEvent() {
+      sendEmailToControllerResend({
+        emailAddress: this.userEmailAddress
+      }).then(() => {
+        this.template.querySelector('c-app-modal[data-id="childModal"]').displayModal(true);
+        window.localStorage.setItem("modalClosed", true);
+      }).catch(() => {
+      });
+    }
+    closeModal() {
+      const modal = this.template.querySelector('c-app-modal[data-id="childModal"]');
+      if (!modal) return;
+      modal.displayModal(false);
+      window.localStorage.setItem("modalClosed", true);
+    }
+    handleModal(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.isModalActive = e.detail;
+      window.sessionStorage.setItem("isModalPopup", true);
+    }
+    handleSkipLink() {
+      this.skipLinkTriggered = true;
+      const heading = this.template.querySelector('h1[data-id="skip-content"]');
+      if (heading === null) return;
+      this.template.querySelector(".main-content").scrollIntoView({
+        behavior: "smooth"
+      });
+      heading.focus();
+    }
+    handleCheckboxLabel() {
+      return "* " + this.label.agreement;
+    }
+    /*LWC compiler v9.7.1*/
+  };
+  registerDecorators(Registration, {
+    fields: ["userEmail", "emailAlertText", "emailField", "confirmEmailField", "showRegistrationComponent", "passwordTrue", "passwordFalse", "passwordField", "confirmPasswordField", "showLoader", "gmailError", "registrationSuccessful", "registrationFailed", "alertText", "termsAndConditions", "languageValue", "localeValue", "requiredField", "successMessageWithEmail", "languageChosen", "runOnce", "bypassValidation", "languageSpanish", "maxLength", "label", "messages", "cardType", "userEmailAddress", "isModalActive", "showAgreement", "showLanguageOption", "selectedLanguage", "selectedLanguageLabel", "supportedLanguage", "supportedLanguageData", "skipLinkTriggered", "validationsCompleted", "loadDropdown", "showSystemMaintenance", "scrollingToCard", "checkboxAriaLabel", "showModalPopup", "content", "navigate"]
+  });
+  var __lwc_component_class_internal18 = registerComponent(Registration, {
+    tmpl: registration_default2,
+    sel: "c-registration",
+    apiVersion: 66
+  });
+  var registration_default3 = __lwc_component_class_internal18;
 
   // myedd-app/entry.js
   var ROOTS = {
-    "c-scp-login": scpLogin_default3
+    "c-scp-login": scpLogin_default3,
+    "c-registration": registration_default3
   };
   function boot() {
     const cfg = window.__MYEDD || {};
@@ -10625,7 +13183,9 @@ ${stack}`;
     const Ctor = ROOTS[tag];
     if (!Ctor) throw new Error("unknown myedd root " + tag);
     const el = createElement(tag, { is: Ctor });
-    const mount2 = document.getElementById("app") || document.body;
+    el.setAttribute("data-data-rendering-service-uid", "40");
+    el.setAttribute("data-aura-rendered-by", "360:0");
+    const mount2 = document.querySelector('#CustomerPortalTemplate [data-region-name="1"] > .ui-widget') || document.body;
     mount2.appendChild(el);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

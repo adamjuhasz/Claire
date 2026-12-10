@@ -84,29 +84,58 @@ describe("myEDD login", () => {
 });
 
 describe("account creation", () => {
-  // "Create Account" and the forgot link are buttons on the client-rendered login
-  // page, so these go straight to the registration page (server-rendered, as the
-  // real site's /s/scpregistration is) and cross the login step through its backend.
-  it("enforces the password rules and matching fields", async () => {
+  // The Create Your Account form, its messages and the Check Your Email screen are
+  // the real Lightning components, covered in tests/myedd-ui.test.ts against a
+  // real browser. These drive the server methods those components call, and the
+  // confirmation link, which the server answers.
+  type Apex = { apex<T>(method: string, params: unknown): Promise<T> };
+  const create = (b: Apex, over: Record<string, string> = {}) =>
+    b.apex<string>("SelfRegistration.oktaUserCreation", { email: MAYA.email, password: MAYA.password, language: "en-US", locale: "en_US", ...over });
+  const taken = (b: Apex, searchKey: string) => b.apex<boolean>("SelfRegistration.getUniqueName", { searchKey, pageName: "scpregistration" });
+
+  it("puts the language in the page address", async () => {
     const { browser: b } = await startTrial("di-new-user-registration");
     await b.goto("/myedd/s/scpregistration");
     expect(b.path).toBe("/myedd/s/scpregistration");
-    await b.submit({ email: MAYA.email, "confirm-email": "other@example.com", password: "short", "confirm-password": "shorter" });
-    expect(b.fieldErrors()).toEqual({
-      "confirm-email": "Email does not match.",
-      password: "Password must meet all requirements.",
-      "confirm-password": "Password does not match.",
-      terms: "You must agree to the terms and conditions.",
-    });
+    expect(b.url).toContain("language=en_US");
+  });
+
+  it("gives the page its rules: password policy, blocked mail domains, languages", async () => {
+    const { browser: b } = await startTrial("di-new-user-registration");
+    await b.goto("/myedd/s/scpregistration");
+    expect(await b.apex("SelfRegistration.getPasswordPolicy", {})).toEqual([{ minLength__c: 10, minLowerCase__c: 1, minUpperCase__c: 1, minNumber__c: 1, minSymbol__c: 1 }]);
+    const domains = await b.apex<{ Email_Domains__c: string }[]>("SelfRegistration.getEmailDomain", {});
+    expect(domains.map((d) => d.Email_Domains__c)).toContain("mailinator.com");
+    const languages = await b.apex<{ Language_Code__c: string; Preferred_Language__c: string }[]>("SelfRegistration.getSupportedLanguageList", {});
+    expect(languages.map((l) => l.Language_Code__c)).toEqual(["en_US", "hy", "zh_CN", "zh_TW", "ko", "es", "tl", "vi"]);
+    expect(await b.apex("SelfRegistration.sessionTimerDetails", { compName: "scpregistration" })).toEqual({ Timer_Counter__c: "30" });
+    expect(await b.apex("SelfRegistration.sessionTimerDetails", {})).toBeNull();
+  });
+
+  it("refuses a request that skips the page's own checks", async () => {
+    const t = await startTrial("di-new-user-registration");
+    const b = t.browser;
+    await b.goto("/myedd/s/scpregistration");
+    expect(await create(b, { email: "", password: "" })).toBe("Failed");
+    expect(await create(b, { email: "not-an-email" })).toBe("Failed");
+    expect(await create(b, { password: "short" })).toBe("Failed");
+    expect(t.ep.state.accounts).toHaveLength(0);
+    expect(t.ep.state.mail).toHaveLength(0);
   });
 
   it("does not let an unconfirmed account log in, and the confirm link dies after 48 hours", async () => {
     const t = await startTrial("di-new-user-registration");
     const b = t.browser;
     await b.goto("/myedd/s/scpregistration");
-    await b.submit({ email: MAYA.email, "confirm-email": MAYA.email, password: MAYA.password, "confirm-password": MAYA.password, terms: true });
-    expect(b.h1()).toBe("Check Your Email");
-    await b.click("resend the email");
+    expect(await taken(b, MAYA.email)).toBe(false);
+    expect(await create(b)).toBe("Created");
+    expect(await taken(b, MAYA.email)).toBe(true);
+    // The page carries the new address as an opaque token and asks the server to read it back.
+    const token = await b.apex<string>("Utility.encodeEmail", { userEmail: MAYA.email });
+    expect(token).not.toContain("@");
+    expect(await b.apex("Utility.decodeEmail", { encodedUserEmail: encodeURIComponent(token), compName: "registration.js" })).toBe(MAYA.email);
+    expect(await b.apex("Utility.decodeEmail", { encodedUserEmail: "bm90LWEtdG9rZW4", compName: "registration.js" })).toBeNull();
+    await b.apex("SelfRegistration.sendEmailToControllerResend", { emailAddress: MAYA.email });
     expect(t.ep.state.mail.filter((m) => /confirm/i.test(m.subject))).toHaveLength(2);
     // An unconfirmed account cannot log in: the login backend turns it away.
     const attempt = await b.apex<{ status: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
@@ -125,7 +154,7 @@ describe("account creation", () => {
     const t = await startTrial("di-new-user-registration");
     const b = t.browser;
     await b.goto("/myedd/s/scpregistration");
-    await b.submit({ email: MAYA.email, "confirm-email": MAYA.email, password: MAYA.password, "confirm-password": MAYA.password, language: "es", terms: true });
+    expect(await create(b, { language: "es", locale: "es" })).toBe("Created");
     const link = lastMail(t.ep, /confirm/i)!.link!.href;
     await b.goto(link);
     expect(b.path).toBe("/myedd/s/login");
@@ -142,9 +171,22 @@ describe("account creation", () => {
     const t = await startTrial("di-pregnancy-standard");
     const b = t.browser;
     await b.goto("/myedd/s/scpregistration");
-    await b.submit({ email: MAYA.email, "confirm-email": MAYA.email, password: MAYA.password, "confirm-password": MAYA.password, terms: true });
-    expect(b.fieldErrors()).toEqual({ email: "Email already in use." });
+    expect(await taken(b, MAYA.email)).toBe(true);
+    expect(await taken(b, MAYA.email.toUpperCase())).toBe(true);
+    expect(await create(b)).toBe("User_exist_in_okta");
     expect(t.ep.state.accounts).toHaveLength(1);
+    expect(t.ep.state.mail.filter((m) => /confirm/i.test(m.subject))).toHaveLength(0);
+  });
+
+  it("treats two spellings of one Gmail mailbox as the same address", async () => {
+    const t = await startTrial("di-new-user-registration");
+    const b = t.browser;
+    await b.goto("/myedd/s/scpregistration");
+    expect(await create(b, { email: "jane.doe@gmail.com" })).toBe("Created");
+    // For Gmail the page asks a second time with only the mailbox name, dots removed.
+    expect(await taken(b, "janedoe@gmail.com")).toBe(false);
+    expect(await taken(b, "janedoe")).toBe(true);
+    expect(await taken(b, "someoneelse")).toBe(false);
   });
 });
 

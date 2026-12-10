@@ -14,6 +14,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { serve } from "@hono/node-server";
 import { createRequire } from "node:module";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Server } from "node:http";
 // `playwright` is a pre-installed tool in the cloud test environment, not a
 // package dependency, so it is resolved through Node (not the bundler) and the
@@ -22,8 +23,9 @@ type Browser = { newContext(): Promise<BrowserContext>; close(): Promise<void> }
 type BrowserContext = { newPage(): Promise<Page>; close(): Promise<void> };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Page = any;
-import { createApp, EpisodeStore } from "../src/index.ts";
+import { createApp, EpisodeStore, type EpisodeRuntime } from "../src/index.ts";
 import { MAYA } from "../src/scenarios/people.ts";
+import { skeleton } from "./support/dom-skeleton.ts";
 
 const SCENARIO = "di-pregnancy-standard";
 
@@ -65,6 +67,25 @@ async function openLogin(query = ""): Promise<{ page: Page; close: () => Promise
   return { page, close: () => context.close() };
 }
 
+/** Open a fresh tab on an arbitrary myEDD page, tied to a new episode of a scenario. */
+async function openPage(scenarioId: string, pagePath: string): Promise<{ page: Page; ep: EpisodeRuntime; close: () => Promise<void> }> {
+  const ep = store.create({ scenarioId, timeScale: 0 });
+  const context = await browser!.newContext();
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1280, height: 1800 });
+  await page.goto(`${base}/__gym/enter/${ep.id}`);
+  await page.goto(`${base}${pagePath}`);
+  return { page, ep, close: () => context.close() };
+}
+
+/** Set DUMP_SHOTS to a folder to keep a full-page picture of each test's last screen. */
+async function snap(page: Page, name: string): Promise<void> {
+  const dir = process.env.DUMP_SHOTS;
+  if (!dir) return;
+  mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: `${dir}/${name.replace(/[^a-z0-9]+/gi, "-").slice(0, 60)}.png`, fullPage: true });
+}
+
 /** The text of the first match, once it is on the page. */
 async function textOf(page: Page, selector: string): Promise<string> {
   const loc = page.locator(selector).first();
@@ -83,6 +104,7 @@ const run = (name: string, fn: (page: Page) => Promise<void>, query = "") =>
     const { page, close } = await openLogin(query);
     try {
       await fn(page);
+      await snap(page, `login-${name}`);
     } finally {
       await close();
     }
@@ -114,7 +136,7 @@ describe("myEDD login page (real Lightning components)", () => {
     page.on("pageerror", (e: unknown) => errors.push(String(e)));
     await page.getByRole("button", { name: "Log In" }).click();
     expect(await textOf(page, "[id^=emailError] .errorColor")).toBe("Email is required.");
-    expect(await textOf(page, "[id^=passwordError] .errorColor")).toBe("Password is required.");
+    expect(await textOf(page, "[id^=passwordError]")).toBe("Password is required.");
     expect(path(page)).toBe("/myedd/s/login");
     expect(errors).toEqual([]);
   });
@@ -162,7 +184,7 @@ describe("myEDD login page (real Lightning components)", () => {
   });
 
   run("Create Account goes to registration", async (page) => {
-    await Promise.all([page.waitForURL("**/myedd/s/scpregistration"), page.getByRole("button", { name: "Create Account" }).click()]);
+    await Promise.all([page.waitForURL("**/myedd/s/scpregistration?language=en_US"), page.getByRole("button", { name: "Create Account" }).click()]);
     expect(path(page)).toBe("/myedd/s/scpregistration");
   });
 
@@ -189,4 +211,337 @@ describe("myEDD login page (real Lightning components)", () => {
     },
     "?notice=expired",
   );
+});
+
+const REG_SCENARIO = "di-new-user-registration";
+const GOOD_PASSWORD = "Sunflower#2026x";
+
+/** The outline of a real page, read off a capture of the live site. */
+const realOutline = (name: string): string[] => readFileSync(new URL(`./fixtures/myedd/${name}.outline.txt`, import.meta.url), "utf8").trimEnd().split("\n");
+
+/**
+ * The page's own outline. `page.content()` reads the document from outside the
+ * page's script world, so it sees through the component boundaries.
+ * Set DUMP_OUTLINE to a folder to keep a copy for a side-by-side diff.
+ */
+async function outlineOf(page: Page, root: string, name: string): Promise<string[]> {
+  const lines = skeleton(await page.content(), root);
+  const dir = process.env.DUMP_OUTLINE;
+  if (dir) {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(`${dir}/${name}.txt`, lines.join("\n") + "\n");
+  }
+  return lines;
+}
+
+/** The four registration fields and their error lines. */
+const REG = {
+  email: 'c-input-email[data-comp="email-input"]',
+  confirmEmail: 'c-input-email[data-comp="confirm-email-input"]',
+  password: 'c-input-password[data-comp="password-input"]',
+  confirmPassword: 'c-input-password[data-comp="confirm-password-input"]',
+  terms: "p.terms-conditions",
+};
+
+/** What a field's error line says, or "" while the line is hidden. */
+async function errorOf(page: Page, field: string): Promise<string> {
+  const line = page.locator(field === REG.terms ? field : `${field} p.edd-alert-text`);
+  await line.waitFor({ state: "attached" });
+  if (((await line.getAttribute("class")) ?? "").split(/\s+/).includes("d-none")) return "";
+  return ((await line.textContent()) ?? "").replace(/\s+/g, " ").trim();
+}
+
+/** Wait until a field's error line says `text`. */
+async function expectError(page: Page, field: string, text: string): Promise<void> {
+  const deadline = Date.now() + 4000;
+  let seen = "";
+  while (Date.now() < deadline) {
+    seen = await errorOf(page, field);
+    if (seen === text) return;
+    await page.waitForTimeout(40);
+  }
+  expect(seen).toBe(text);
+}
+
+/** Fill the four registration fields, agree to the terms, choose a language. */
+async function fillRegistration(page: Page, email: string, pwd: string, opts: { confirmEmail?: string; confirmPwd?: string; language?: string; terms?: boolean } = {}): Promise<void> {
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="confirm-email"]').fill(opts.confirmEmail ?? email);
+  await page.locator('input[name="password"]').fill(pwd);
+  await page.locator('input[name="confirm-password"]').fill(opts.confirmPwd ?? pwd);
+  if (opts.language) {
+    await page.locator(".slds-combobox__input").click();
+    await page.locator(`li[data-value="${opts.language}"]`).click();
+  }
+  if (opts.terms !== false) await page.locator("label.edd-checkbox__label").click(); // the checkbox input is visually hidden
+}
+
+const submit = (page: Page) => page.locator('button[type="submit"]').dispatchEvent("click");
+
+/** Submit, then wait for the reload that lands on Check Your Email. */
+async function submitAndLand(page: Page): Promise<void> {
+  await Promise.all([page.waitForURL((u: URL) => u.hash === "#success"), submit(page)]);
+  await page.locator('a:has-text("resend the email")').waitFor({ state: "visible" });
+}
+
+/** The registration form, loaded and ready: fields, password rules and language menu. */
+async function formReady(page: Page): Promise<void> {
+  await page.locator('input[name="email"]').waitFor({ state: "visible" });
+  await page.locator("c-enhanced-dropdown .country-label").nth(7).waitFor({ state: "attached" });
+  await page.locator('.pwd-req-set [data-id="length"] :text("Use 10 or more characters")').waitFor({ state: "attached" });
+}
+
+const regTest = (name: string, fn: (page: Page, ep: EpisodeRuntime) => Promise<void>, pagePath = "/myedd/s/scpregistration") =>
+  it(name, async () => {
+    if (!browser) {
+      console.warn(`[myedd-ui] no browser available, skipping: ${name}`);
+      return;
+    }
+    const { page, ep, close } = await openPage(REG_SCENARIO, pagePath);
+    const errors: string[] = [];
+    page.on("pageerror", (e: unknown) => errors.push(String(e)));
+    try {
+      if (!pagePath.includes("#")) await formReady(page);
+      await fn(page, ep);
+      await snap(page, `reg-${name}`);
+      expect(errors).toEqual([]);
+    } finally {
+      await close();
+    }
+  }, 20_000);
+
+describe("myEDD registration page (real Lightning components)", () => {
+  regTest("renders the real Create Your Account shape", async (page) => {
+    expect(new URL(page.url()).search).toBe("?language=en_US"); // the site puts the language in every address
+    expect(await page.locator("body").getAttribute("class")).toBe("null comm-page-custom-scpregistration");
+    expect(await page.locator("form").count()).toBe(0);
+    expect(await textOf(page, "h1")).toBe("Create Your Account");
+    expect(await page.title()).toBe("Create Your Account");
+    expect(await page.locator('input[name="email"]').getAttribute("maxlength")).toBe("128");
+    expect(await page.locator('input[name="confirm-email"]').getAttribute("maxlength")).toBe("128");
+    expect(await page.locator('input[name="password"]').getAttribute("maxlength")).toBe("72");
+    expect(await page.locator('input[name="confirm-password"]').count()).toBe(1);
+    // The password requirement checklist, in the live wording. Only the first password field has it.
+    // The first rule is a rich-text label inside its own component, so it is read there.
+    expect(await textOf(page, '.pwd-req-set [data-id="length"] lightning-formatted-rich-text.slds-rich-text-editor__output > span[part="formatted-rich-text"]')).toBe(
+      "Use 10 or more characters",
+    );
+    expect((await page.locator(".pwd-req-set p:not([data-id=length])").allTextContents()).map((s: string) => s.replace(/\s+/g, " ").trim())).toEqual([
+      "Use uppercase and lowercase letters",
+      "Use a number",
+      "Use a symbol (such as !@#$)",
+    ]);
+    expect(await page.locator(".pwd-req-set p").evaluateAll((rows: { getAttribute(n: string): string | null }[]) => rows.map((r) => r.getAttribute("data-id")))).toEqual([
+      "length",
+      "letter",
+      "number",
+      "sym",
+    ]);
+    expect(await page.locator(`${REG.confirmPassword} .pwd-req-set`).count()).toBe(0);
+    // The language menu, full labels as the real list shows them, English chosen.
+    expect(await page.locator("c-enhanced-dropdown .country-label").allTextContents()).toEqual([
+      "English",
+      "հայերեն (Armenian)",
+      "简体中文 (Chinese, Simplified)",
+      "繁體中文 (Chinese, Traditional)",
+      "한국어 (Korean)",
+      "Español (Spanish)",
+      "Tagalog",
+      "Tiếng Việt (Vietnamese)",
+    ]);
+    expect(await textOf(page, "c-enhanced-dropdown .slds-truncate")).toBe("English");
+    expect(await page.locator("c-enhanced-dropdown select, c-enhanced-dropdown input").count()).toBe(0);
+    expect(await page.locator("c-utility-header li.selected-language a").getAttribute("data-code")).toBe("en_US");
+    expect(await page.locator("c-utility-header a.dropdown-toggle").getAttribute("aria-label")).toBe("Language DropdownEnglish");
+    // The shell the site wraps every page in, down to the component.
+    const want = [
+      'body > #CustomerPortalTemplate.siteforceCptBody > .cCenterPanel[role="main"] > .siteforceDynamicLayout.siteforceContentArea > [data-region-name="content"] > .ui-widget > .cb-section.forceCommunitySection > .cb-section_row.slds-grid.slds-wrap.slds-large-nowrap > .cb-section_column.slds-size_12-of-12 > [data-region-name="1"] > .ui-widget > c-registration',
+      "#CustomerPortalTemplate > a.forceSkipLink",
+      "body > #sf-aria-live",
+      "body > #auraLoadingBox",
+      "body > siteforce-record-api-refresh-handler",
+      "#CustomerPortalTemplate > .cFooterPanel[role=contentinfo]",
+    ];
+    const absent: string[] = [];
+    for (const sel of want) if ((await page.locator(sel).count()) === 0) absent.push(sel);
+    expect(absent).toEqual([]);
+    expect(await page.locator("#sf-aria-live").textContent()).toBe("scpRegistration");
+    // The stand-in logos answer at the addresses the live page asks for.
+    expect(await page.locator("c-utility-header img.logo-height").getAttribute("src")).toBe("/resource/1732588578000/new_ca_image");
+    expect(await page.locator("c-utility-header img.logo-height").evaluate((img: { naturalWidth: number }) => img.naturalWidth > 0)).toBe(true);
+    expect(await textOf(page, '[data-gym="simulation-banner"]')).toContain("This is not the Employment Development Department");
+  });
+
+  regTest("has the same DOM layout as the real page, element for element", async (page) => {
+    // The capture was taken after a click on the page, which is when the language
+    // menu first points at its chosen option.
+    await page.locator("h1").click();
+    await page.locator("[aria-activedescendant]").waitFor({ state: "attached" });
+    expect(await outlineOf(page, "c-registration", "registration")).toEqual(realOutline("registration"));
+  });
+
+  regTest("Check Your Email has the same DOM layout as the real page", async (page) => {
+    await fillRegistration(page, "new.user@example.com", GOOD_PASSWORD);
+    await submitAndLand(page);
+    expect(await outlineOf(page, "c-registration", "registration-check-email")).toEqual(realOutline("registration-check-email"));
+  });
+
+  regTest("an empty form shows each field's own message and makes no account", async (page, ep) => {
+    await submit(page);
+    await expectError(page, REG.email, "Enter a valid email such as example@mail.com.");
+    await expectError(page, REG.confirmEmail, "Email does not match.");
+    await expectError(page, REG.password, "Password must meet all requirements.");
+    await expectError(page, REG.confirmPassword, "Password does not match.");
+    await expectError(page, REG.terms, "You must agree to the terms and conditions.");
+    // The fields turn red and every password rule shows as unmet.
+    expect(await page.locator('input[name="email"]').getAttribute("class")).toContain("edd-input-error");
+    expect(await page.locator('input[name="password"]').getAttribute("class")).toContain("edd-input-error");
+    expect(await page.locator(`${REG.password} .edd-password-toggle`).getAttribute("class")).toContain("edd-input-toggle-error");
+    expect(await page.locator(".pwd-req-set p.invalid").count()).toBe(4);
+    expect(await page.locator(".pwd-req-set i.ca-gov-icon-close-mark:not(.invisible)").count()).toBe(4);
+    expect(ep.state.accounts).toHaveLength(0);
+    expect(path(page)).toBe("/myedd/s/scpregistration");
+  });
+
+  regTest("the password checklist ticks off each rule as it is met", async (page) => {
+    const rule = async (id: string) => ({
+      row: ((await page.locator(`.pwd-req-set [data-id="${id}"]`).getAttribute("class")) ?? "").split(/\s+/).filter((c: string) => c === "valid" || c === "invalid")[0],
+      icon: await page.locator(`.pwd-req-set [data-id="${id}"] i`).getAttribute("aria-label"),
+    });
+    // Before typing: hidden marks, no verdict.
+    expect(await page.locator(".pwd-req-set i.ca-gov-icon-close-mark.invisible").count()).toBe(4);
+    await page.locator('input[name="password"]').fill("sunflower");
+    expect(await rule("length")).toEqual({ row: "invalid", icon: "Fail" });
+    expect(await rule("letter")).toEqual({ row: "invalid", icon: "Fail" });
+    expect(await rule("number")).toEqual({ row: "invalid", icon: "Fail" });
+    expect(await rule("sym")).toEqual({ row: "invalid", icon: "Fail" });
+    await page.locator('input[name="password"]').fill("Sunflower2026");
+    expect(await rule("length")).toEqual({ row: "valid", icon: "Pass" });
+    expect(await rule("letter")).toEqual({ row: "valid", icon: "Pass" });
+    expect(await rule("number")).toEqual({ row: "valid", icon: "Pass" });
+    expect(await rule("sym")).toEqual({ row: "invalid", icon: "Fail" });
+    await page.locator('input[name="password"]').fill(GOOD_PASSWORD);
+    expect(await page.locator(".pwd-req-set p.valid i.ca-gov-icon-check-mark").count()).toBe(4);
+  });
+
+  regTest("catches mismatched fields and a weak password", async (page, ep) => {
+    await fillRegistration(page, "new.user@example.com", "short", { confirmEmail: "other@example.com", confirmPwd: "different" });
+    await submit(page);
+    await expectError(page, REG.confirmEmail, "Email does not match.");
+    await expectError(page, REG.password, "Password must meet all requirements.");
+    await expectError(page, REG.confirmPassword, "Password does not match.");
+    expect(await errorOf(page, REG.email)).toBe("");
+    expect(await errorOf(page, REG.terms)).toBe("");
+    expect(ep.state.accounts).toHaveLength(0);
+  });
+
+  regTest("checks the shape of the email before asking the server", async (page, ep) => {
+    const tryEmail = async (value: string, message: string) => {
+      await page.locator('input[name="email"]').fill(value);
+      await submit(page);
+      await expectError(page, REG.email, message);
+    };
+    await tryEmail("no-at-sign", "Enter a valid email such as example@mail.com.");
+    await tryEmail("new user@example.com", "Email cannot include spaces.");
+    await tryEmail("josé@example.com", "Email cannot include accents or special characters.");
+    await tryEmail("someone@mailinator.com", "Enter a valid email such as example@mail.com.");
+    await tryEmail("a.b.c.d@gmail.com", "Enter a valid email such as example@gmail.com.");
+    expect(ep.state.accounts).toHaveLength(0);
+  });
+
+  regTest("turns away a password with accents or angle brackets", async (page, ep) => {
+    await fillRegistration(page, "new.user@example.com", "Sunflowér#2026x");
+    await submit(page);
+    await expectError(page, REG.password, "Password cannot include accents or special characters.");
+    await page.waitForTimeout(200);
+    expect(ep.state.accounts).toHaveLength(0);
+  });
+
+  regTest("will not make the account until the terms box is ticked", async (page, ep) => {
+    await fillRegistration(page, "new.user@example.com", GOOD_PASSWORD, { terms: false });
+    await submit(page);
+    await expectError(page, REG.terms, "You must agree to the terms and conditions.");
+    await page.waitForTimeout(200);
+    expect(ep.state.accounts).toHaveLength(0);
+    // Ticking the box clears the message; the next submit goes through.
+    await page.locator("label.edd-checkbox__label").click();
+    expect(await errorOf(page, REG.terms)).toBe("");
+    await submitAndLand(page);
+    expect(ep.state.accounts).toHaveLength(1);
+  });
+
+  regTest("creates the account, reloads to Check Your Email, and can resend", async (page, ep) => {
+    await fillRegistration(page, "new.user@example.com", GOOD_PASSWORD, { language: "es" });
+    expect(await textOf(page, "c-enhanced-dropdown .slds-truncate")).toBe("Español (Spanish)");
+    await submitAndLand(page);
+    // Same page, new address: the language chosen, the email as an opaque token, and #success.
+    const here = new URL(page.url());
+    expect(here.pathname).toBe("/myedd/s/scpregistration");
+    expect(here.searchParams.get("language")).toBe("es");
+    expect(here.searchParams.get("userEmail")).toBeTruthy();
+    expect(here.searchParams.get("userEmail")).not.toContain("@");
+    expect(await textOf(page, "h1")).toBe("Check Your Email");
+    expect(await page.title()).toBe("Check Your Email");
+    expect(((await page.locator("p.intro-text").innerText()) as string).replace(/\s+/g, " ").trim()).toBe(
+      "We sent an email to new.user@example.com. Check your email to confirm your myEDD account. You have 48 hours to finish setting up your account. Didn't get the email? Check your spam folder or resend the email.",
+    );
+    expect(await page.locator('input[name="email"]').count()).toBe(0);
+    const account = ep.state.accounts.find((a) => a.email === "new.user@example.com");
+    expect(account?.emailConfirmed).toBe(false);
+    expect(account?.language).toBe("es");
+    expect(ep.state.mail.filter((m) => /confirm/i.test(m.subject))).toHaveLength(1);
+    // Resend sends a second email and says so in a dialog.
+    await page.locator('a:has-text("resend the email")').click();
+    expect(await textOf(page, 'c-app-modal section[role="dialog"] h2')).toBe("Email Resent");
+    expect(await textOf(page, "c-app-modal .body-text")).toBe("If you need to use a different email, you can create your account again.");
+    expect(ep.state.mail.filter((m) => /confirm/i.test(m.subject))).toHaveLength(2);
+    await page.locator('c-app-modal button[data-id="closeButton"]').click();
+    await page.locator('c-app-modal section[role="dialog"]').waitFor({ state: "detached" });
+    // Back to Login returns to the login page, keeping the language.
+    await Promise.all([page.waitForURL("**/myedd/s/login?language=es"), page.getByRole("button", { name: "Back to Login" }).click()]);
+    expect(path(page)).toBe("/myedd/s/login");
+  });
+
+  regTest("Enter submits the form", async (page, ep) => {
+    await fillRegistration(page, "new.user@example.com", GOOD_PASSWORD);
+    await Promise.all([page.waitForURL((u: URL) => u.hash === "#success"), page.locator('input[name="confirm-password"]').press("Enter")]);
+    expect(ep.state.accounts).toHaveLength(1);
+  });
+
+  regTest("refuses an email already in use, and a second spelling of a Gmail address", async (page, ep) => {
+    await fillRegistration(page, "jane.doe@gmail.com", GOOD_PASSWORD);
+    await submitAndLand(page);
+    // Gmail ignores dots in the name, so both of these are the mailbox already signed up.
+    for (const again of ["jane.doe@gmail.com", "janedoe@gmail.com"]) {
+      await page.goto(`${base}/myedd/s/scpregistration`);
+      await formReady(page);
+      await fillRegistration(page, again, GOOD_PASSWORD);
+      await submit(page);
+      await expectError(page, REG.email, "Email already in use.");
+    }
+    expect(ep.state.accounts).toHaveLength(1);
+  });
+
+  regTest(
+    "shows the failure screen for #failed, with a way back to the form",
+    async (page) => {
+      expect(await textOf(page, "h1")).toBe("Oops, That Didn't Work");
+      expect(await textOf(page, "p.intro-text")).toBe("We're working to fix the problem. Please try creating your account later or call 1-833-876-9333.");
+      expect(await page.locator('input[name="email"]').count()).toBe(0);
+      await page.getByRole("button", { name: "Create Your Account" }).click();
+      await formReady(page);
+      expect(new URL(page.url()).hash).toBe("");
+      expect(await textOf(page, "h1")).toBe("Create Your Account");
+    },
+    "/myedd/s/scpregistration?language=en_US#failed",
+  );
+
+  regTest("choosing a language in the header reloads the page in that language's address", async (page) => {
+    await page.locator("c-utility-header a.dropdown-toggle").click();
+    await Promise.all([page.waitForURL("**/myedd/s/scpregistration?language=es"), page.locator('c-utility-header a.dropdown-item[data-code="es"]').click()]);
+    await formReady(page);
+    expect(await page.locator("c-utility-header li.selected-language a").getAttribute("data-code")).toBe("es");
+    expect(await page.locator("c-utility-header a.dropdown-toggle").getAttribute("aria-label")).toBe("Language DropdownEspañol");
+    expect(await textOf(page, "c-enhanced-dropdown .slds-truncate")).toBe("Español (Spanish)");
+  });
 });

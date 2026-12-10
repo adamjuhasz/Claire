@@ -1,6 +1,6 @@
 <template>
   <div class="form-group">
-    <label for={id}>
+    <label class="form-control-label" for={id}>
       <template if:true={required}><span class="required-label">*</span></template>
       {label}
     </label>
@@ -15,9 +15,23 @@
       autocomplete="off"
       oninput={handleChange}
     />
-    <p class={errorClass} id="emailError">
+    <p class="edd-alert-text text-danger d-none d-flex" id="emailError">
       <span class="ca-gov-icon-warning-circle edd-required pe-2"></span>
-      <span class="errorColor">{alertText}</span>
+      <span class="errorColor">
+        <template if:true={showLA}><span class="errorColor">{spanishLead}</span></template>
+        <template if:false={showTA}>
+          <span class="errorColor">
+            <template if:true={showBoldError}><strong class="errorColor lh-sm">{emailErrorTxt}</strong></template>
+            {alertText}
+          </span>
+        </template>
+        <template if:true={showTA}>
+          <span class="errorColor">
+            {alertTextLead}
+            <template if:true={showBoldError}><strong class="errorColor lh-sm">{boldTail}</strong></template>
+          </span>
+        </template>
+      </span>
     </p>
   </div>
 </template>

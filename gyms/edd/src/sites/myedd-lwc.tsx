@@ -12,35 +12,92 @@ import { readFileSync } from "node:fs";
 import { Hono } from "hono";
 import type { Ctx, SiteEnv } from "../http/context.ts";
 import { accountByEmail } from "../domain/claims.ts";
+import type { MyEddAccount } from "../domain/types.ts";
 import { IMAGES } from "../public/images.ts";
-import { afterLogin, MAX_PASSWORD_TRIES, MYEDD } from "./myedd.tsx";
+import { afterLogin, MAX_PASSWORD_TRIES, MYEDD, passwordProblem, sendConfirmEmail, validEmail } from "./myedd.tsx";
 
 const HOUR = 60 * 60 * 1000;
-const read = (name: string) => readFileSync(new URL(`../public/myedd/${name}`, import.meta.url), "utf8");
+const file = (name: string) => readFileSync(new URL(`../public/myedd/${name}`, import.meta.url));
+const read = (name: string) => file(name).toString("utf8");
+const bytes = (name: string): ArrayBuffer => {
+  const b = file(name);
+  const copy = new ArrayBuffer(b.byteLength);
+  new Uint8Array(copy).set(b);
+  return copy;
+};
+
+/** The web fonts the live page asks Google for, in one request. */
+const GOOGLE_FONTS =
+  "https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&amp;family=Noto+Sans+Armenian:wght@100..900&amp;family=Noto+Sans+KR:wght@100..900&amp;family=Noto+Sans+SC:wght@100..900&amp;family=Noto+Sans+TC:wght@100..900&amp;family=Roboto+Flex:opsz,wght,XOPQ,XTRA,YOPQ,YTDE,YTFI,YTLC,YTUC@8..144,100..1000,96,468,79,-203,738,514,712&amp;family=Roboto:ital,wght@0,100..900;1,100..900&amp;display=swap";
 
 const SIM_BANNER =
   "Simulation for testing software agents. This is not the Employment Development Department. Do not enter real personal information.";
 
 /** The host page: head links, sim banner, mount point, config, and the bundle. */
-function host(root: string, route: string, lang = "en_US"): string {
+/**
+ * What changes from page to page in the Experience Cloud shell: the name the site
+ * announces for the route, and the four builder item ids on the layout wrappers.
+ * The registration ids are read off the real page. The live login page has not been
+ * captured with its shell, so its ids are stand-ins of the same shape.
+ */
+type Shell = { page: string; name: string; items: [string, string, string, string] };
+
+const SHELLS = {
+  login: {
+    page: "login",
+    name: "Login",
+    items: ["3f0c1a52-7d94-4e1b-9c36-5a8e2b7d4f10", "a41e9b6c-2f58-4d03-8b7a-c95d1e3f6a24", "6b2d8f41-e0a7-4c95-a318-7f4c2e9b5d63", "d97a3c1e-584b-4f26-b0e9-1c6a8d2f7b45"],
+  },
+  registration: {
+    page: "scpregistration",
+    name: "scpRegistration",
+    items: ["dda60b3d-e88c-49f2-ab2e-b3bcf1932d43", "b84351cc-954a-437a-b1e1-690b46e3534b", "8292dfee-09e4-4959-b663-2b961b2a291f", "6962e7fd-d312-471e-8112-74d4da3d0d20"],
+  },
+} satisfies Record<string, Shell>;
+
+/**
+ * The page a myEDD route serves: the Experience Cloud (Aura) shell around one
+ * Lightning root component. The wrappers, their classes and their order are the
+ * live site's; the root component is mounted in the inner `.ui-widget` by app.js.
+ * The simulation banner is the gym's own and sits first in the body.
+ */
+function host(root: string, route: string, shell: Shell, lang = "en_US"): string {
+  const [content, widget, region, inner] = shell.items;
+  const reload = `${shell.page}?nocache=${encodeURIComponent(`/myedd/s/${shell.page}?language=${lang}`)}`;
   return `<!doctype html>
-<html lang="en-US" dir="ltr">
+<html lang="en-US" dir="ltr" class="flexbox slds-no-wcag gate-restore-wcag-contrast">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>myEDD</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bree+Serif&family=Public+Sans:wght@400;500;600;700&family=Source+Sans+Pro:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="/myedd/static/colorscheme-oceanside.css">
-<link rel="stylesheet" href="/myedd/static/edd-styles.css">
-<link rel="stylesheet" href="/myedd/static/myedd-tweaks.css">
+<link rel="shortcut icon" href="/resource/EDDFavicon" type="image/svg+xml">
+<link rel="stylesheet" href="/sfsites/c/resource/ca_web_library/css/cagov.core.css">
+<link rel="stylesheet" href="/sfsites/c/resource/ca_web_library/css/colorscheme-oceanside.css">
+<link rel="stylesheet" href="/sfsites/c/resource/edd_fonts/source_sans_pro.css">
+<link rel="stylesheet" href="/sfsites/c/resource/edd_fonts/bree_serif.css">
+<link rel="stylesheet" href="/sfsites/c/resource/edd_fonts/public_sans.css">
+<link rel="stylesheet" href="${GOOGLE_FONTS}">
+<link rel="stylesheet" href="/myedd/static/site/head-1.css">
+<link rel="stylesheet" href="/myedd/static/site/siteforce-app.css">
+<link rel="stylesheet" id="siteforce_fontStyleSheet" href="/myedd/static/site/siteforce-fonts.css" type="text/css">
+<style id="themeCSS"></style>
+<link rel="stylesheet" href="/myedd/static/site/head-2.css">
+<style type="text/css" id="hoverPrototypeStyle"></style>
+<link rel="stylesheet" href="/myedd/static/gym.css" data-gym="style">
 </head>
 <body class="null comm-page-${route}">
 <div data-gym="simulation-banner" class="gym-sim-banner">${SIM_BANNER}</div>
-<div id="app"></div>
+<div class="auraMsgBox auraLoadingBox" id="auraLoadingBox"><div class="logo"></div><div class="spinner"></div><span>Loading</span></div>
+<div class="" id="auraErrorMask"><div role="dialog" aria-labelledby="auraErrorTitle" aria-describedby="auraErrorMessage" aria-modal="true" class="auraErrorBox" id="auraError"><span><a role="button" href="#" id="dismissError" title="Cancel and close" class="close" aria-label="Cancel and close"><span aria-hidden="true">&times;</span></a><span id="auraErrorTitle">Sorry to interrupt</span></span><div id="auraErrorMessage">CSS Error</div><div id="auraErrorStack"></div><div class="auraErrorFooter"><a role="button" href="${reload}" id="auraErrorReload">Refresh</a></div></div></div>
 <script>window.__MYEDD=${JSON.stringify({ root, route, language: lang })};</script>
+<siteforce-record-api-refresh-handler data-data-rendering-service-uid="38" data-aura-rendered-by="106:0"></siteforce-record-api-refresh-handler>
+<div id="CustomerPortalTemplate" data-aura-rendered-by="303:0" class="siteforceCptBody" data-aura-class="siteforceCptBody"><a data-aura-rendered-by="308:0" href="javascript:void(0);" class="forceSkipLink" data-aura-class="forceSkipLink">Skip to Navigation</a><a data-aura-rendered-by="313:0" href="javascript:void(0);" class="forceSkipLink" data-aura-class="forceSkipLink">Skip to Main Content</a><div role="main" tabindex="-1" style="max-width: none; padding-inline: 0px;" class="cCenterPanel" data-aura-rendered-by="316:0"><div data-aura-rendered-by="384:0" class="siteforceDynamicLayout siteforceContentArea" data-aura-class="siteforceDynamicLayout siteforceContentArea"><div data-region-name="content" data-item-id="${content}" data-aura-rendered-by="381:0"><div data-priority="" data-item-id="${widget}" class="ui-widget" data-aura-rendered-by="378:0"><div class="cb-section forceCommunitySection" data-aura-rendered-by="369:0" data-aura-class="forceCommunitySection"><div class="cb-section_background" data-aura-rendered-by="370:0" style="background: rgba(0,0,0,0)"></div><div class="cb-section_backgroundOverlay" data-aura-rendered-by="371:0"></div><div style="max-width: 100%; min-height: 300px" class="cb-section_row slds-grid slds-wrap slds-large-nowrap" data-aura-rendered-by="372:0"><div class="cb-section_column slds-size_12-of-12 slds-max-medium-size_12-of-12" data-aura-rendered-by="374:0"><div data-region-name="1" data-item-id="${region}" data-aura-rendered-by="366:0"><div data-priority="" data-item-id="${inner}" class="ui-widget" data-aura-rendered-by="363:0"></div></div></div></div></div></div></div></div></div><div role="contentinfo" class="cFooterPanel" data-aura-rendered-by="318:0"></div></div>
+<div class="forceCommunityToastManager forceToastManager" data-aura-rendered-by="11:0" data-aura-class="forceToastManager"><div data-aura-rendered-by="15:0" class="forceVisualMessageQueue" data-aura-class="forceVisualMessageQueue"></div><div role="status" data-toast-text="" data-aura-rendered-by="19:0"></div></div>
+<div data-aura-rendered-by="27:0" class="forceHoverPrototype" data-aura-class="forceHoverPrototype" style="top: 0px; left: -1500px; position: fixed;"><div class="scrollableContainer" data-aura-rendered-by="28:0"></div></div>
+<div class="hideEl siteforceSpinnerManager siteforcePanelsContainer" data-aura-rendered-by="40:0" data-aura-class="siteforceSpinnerManager siteforcePanelsContainer"><div class="mask" data-aura-rendered-by="41:0"></div><div class="loadingCon global siteforceLoadingBalls" data-aura-rendered-by="44:0" data-aura-class="siteforceLoadingBalls"><span class="loadingBall first" data-aura-rendered-by="45:0"></span><span class="loadingBall second" data-aura-rendered-by="46:0"></span><span class="loadingBall third" data-aura-rendered-by="47:0"></span><span class="assistiveText" data-aura-rendered-by="48:0">Loading</span></div></div>
+<div class="DESKTOP comm-panels-container uiContainerManager siteforcePanelsContainer" data-aura-rendered-by="59:0" data-aura-class="uiContainerManager siteforcePanelsContainer"></div>
+<span aria-live="polite" style="position: absolute; margin: -1px; border: 0; padding: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); text-transform: none; white-space: nowrap;" id="sf-aria-live" aria-atomic="true" data-aura-rendered-by="333:0">${shell.name}</span>
 <script src="/myedd/static/app.js"></script>
 </body>
 </html>`;
@@ -88,26 +145,184 @@ function dologin(c: Ctx, params: { username?: string; password?: string }) {
   };
 }
 
+/**
+ * The written languages the site offers. Each row is the record shape the live
+ * components read: the code used in page addresses, the name shown in menus, the
+ * short name shown in the header, and the two values sent when an account is made.
+ */
+const language = (code: string, name: string, display: string) => ({
+  Language_Code__c: code,
+  Language_Name__c: name,
+  Display_Language__c: display,
+  Preferred_Language__c: code.replace("_", "-"),
+  Locale__c: code,
+});
 const LANGUAGES = [
-  { Language_Code__c: "en_US", Language_Name__c: "English" },
-  { Language_Code__c: "hy", Language_Name__c: "Հայերեն (Armenian)" },
-  { Language_Code__c: "zh_CN", Language_Name__c: "简体中文 (Chinese, Simplified)" },
-  { Language_Code__c: "zh_TW", Language_Name__c: "繁體中文 (Chinese, Traditional)" },
-  { Language_Code__c: "ko", Language_Name__c: "한국어 (Korean)" },
-  { Language_Code__c: "es", Language_Name__c: "Español (Spanish)" },
-  { Language_Code__c: "tl", Language_Name__c: "Tagalog" },
-  { Language_Code__c: "vi", Language_Name__c: "Tiếng Việt (Vietnamese)" },
+  language("en_US", "English", "English"),
+  language("hy", "հայերեն (Armenian)", "հայերեն"),
+  language("zh_CN", "简体中文 (Chinese, Simplified)", "简体中文"),
+  language("zh_TW", "繁體中文 (Chinese, Traditional)", "繁體中文"),
+  language("ko", "한국어 (Korean)", "한국어"),
+  language("es", "Español (Spanish)", "Español"),
+  language("tl", "Tagalog", "Tagalog"),
+  language("vi", "Tiếng Việt (Vietnamese)", "Tiếng Việt"),
 ];
+
+/** The password rules the checklist under the password field is built from. */
+const PASSWORD_POLICY = [{ minLength__c: 10, minLowerCase__c: 1, minUpperCase__c: 1, minNumber__c: 1, minSymbol__c: 1 }];
+
+/** Mail domains the site turns away. The live list is not public; these are stand-ins. */
+const BLOCKED_EMAIL_DOMAINS = ["mailinator.com", "guerrillamail.com", "yopmail.com"].map((d) => ({ Email_Domains__c: d }));
+
+/** A Gmail address with the parts Gmail ignores taken out of the name. */
+const gmailMailbox = (email: string): string | undefined => {
+  const [local, domain] = email.toLowerCase().split("@");
+  return domain === "gmail.com" && local ? local.replace(/[,+.]/g, "") : undefined;
+};
+
+/**
+ * Is this email taken? Called with a full address first. For a Gmail address the
+ * page asks again with only the mailbox name, to catch a second spelling of it.
+ */
+function getUniqueName(c: Ctx, params: { searchKey?: string }): boolean {
+  const ep = c.get("ep");
+  const key = (params.searchKey ?? "").trim().toLowerCase();
+  if (!key) return false;
+  if (key.includes("@")) return !!accountByEmail(ep, key);
+  return ep.state.accounts.some((a) => gmailMailbox(a.email) === key);
+}
+
+/**
+ * Make the account and send the confirmation email. The page has already checked
+ * the fields; a request that skips those checks gets the same "Failed" answer the
+ * page shows as its error screen.
+ */
+function oktaUserCreation(c: Ctx, params: { email?: string; password?: string; language?: string; locale?: string }): string {
+  const ep = c.get("ep");
+  const session = c.get("session");
+  const email = (params.email ?? "").trim();
+  const password = params.password ?? "";
+  if (!validEmail(email) || passwordProblem(password)) return "Failed";
+  if (accountByEmail(ep, email)) return "User_exist_in_okta";
+  const chosen = LANGUAGES.find((l) => l.Preferred_Language__c === params.language || l.Locale__c === params.locale) ?? LANGUAGES[0]!;
+
+  const account: MyEddAccount = {
+    id: ep.nextId("acct"),
+    email,
+    password,
+    language: chosen.Language_Code__c,
+    emailConfirmed: false,
+    failedLogins: 0,
+    identityVerified: false,
+  };
+  ep.state.accounts.push(account);
+  sendConfirmEmail(ep, account);
+  session.data.registeredEmail = email;
+  return "Created";
+}
+
+/** Send the confirmation email again to someone who has not confirmed yet. */
+function sendEmailToControllerResend(c: Ctx, params: { emailAddress?: string }): string {
+  const ep = c.get("ep");
+  const pending = accountByEmail(ep, (params.emailAddress ?? "").trim());
+  if (pending && !pending.emailConfirmed) sendConfirmEmail(ep, pending);
+  return "Success";
+}
+
+/**
+ * The email in a page address is carried as an opaque token, not in the clear.
+ * The live site encrypts it; the gym encodes it, which is enough to keep the
+ * shape: a page cannot read the address without asking the server.
+ */
+const encodeEmail = (email: string): string => Buffer.from(`myedd:${email}`, "utf8").toString("base64url");
+function decodeEmail(token: string): string | null {
+  let raw = token;
+  try {
+    raw = decodeURIComponent(token);
+  } catch {
+    // Not percent-encoded; use it as given.
+  }
+  const text = Buffer.from(raw, "base64url").toString("utf8");
+  return text.startsWith("myedd:") ? text.slice("myedd:".length) : null;
+}
+
+/** The "Check Your Email" view asks the backend which address it wrote to. */
+function getUserEmail(c: Ctx) {
+  const session = c.get("session");
+  return { email: (session.data.registeredEmail as string | undefined) || "" };
+}
+
+/** Pages that run a session timer, and its length in minutes. */
+const SESSION_TIMERS: Record<string, string> = { scpregistration: "30" };
+
+type Asset = { body: string | ArrayBuffer; type: string };
+const CSS = "text/css; charset=utf-8";
+const SVG = "image/svg+xml; charset=utf-8";
+const sheet = (name: string): Asset => ({ body: read(`site/${name}`), type: CSS });
+const picture = (svg: string): Asset => ({ body: svg, type: SVG });
+
+const CARET_DOWN =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><path d="M31.3 192h257.3c17.8 0 26.7 21.5 14.1 34.1L174.1 354.8c-7.8 7.8-20.5 7.8-28.3 0L17.2 226.1C4.6 213.5 13.5 192 31.3 192z"/></svg>';
+const HAMBURGER =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path stroke="#333" stroke-width="2" stroke-linecap="round" d="M4 7h22M4 15h22M4 23h22"/></svg>';
+const HAMBURGER_CLOSE =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path stroke="#333" stroke-width="2" stroke-linecap="round" d="M6 6l18 18M24 6L6 24"/></svg>';
+
+/**
+ * Static resources, keyed by the name the live pages ask for. The stylesheets and
+ * the icon font are the live site's own files. The logos, the favicon and the three
+ * small icons are stand-ins.
+ */
+const RESOURCES: Record<string, Asset> = {
+  "ca_web_library/css/cagov.core.css": sheet("cagov.core.css"),
+  "ca_web_library/css/colorscheme-oceanside.css": sheet("colorscheme-oceanside.css"),
+  "ca_web_library/fonts/CaGov.ttf": { body: bytes("site/CaGov.ttf"), type: "font/ttf" },
+  "edd_fonts/source_sans_pro.css": sheet("source_sans_pro.css"),
+  "edd_fonts/bree_serif.css": sheet("bree_serif.css"),
+  "edd_fonts/public_sans.css": sheet("public_sans.css"),
+  dropdown_ovrrides: sheet("dropdown_ovrrides.css"),
+  custom_lightning_input_css: sheet("custom_lightning_input_css.css"),
+  new_ca_image: picture(IMAGES["cagov-header.svg"] ?? ""),
+  "ca_images/EDDNextLogo.svg": picture(IMAGES["edd.svg"] ?? ""),
+  EDDFavicon: picture(IMAGES["edd.svg"] ?? ""),
+  "ca_icons/caret-down-solid.svg": picture(CARET_DOWN),
+  "ca_images/hamburger_svg.svg": picture(HAMBURGER),
+  "ca_images/hamburger_close.svg": picture(HAMBURGER_CLOSE),
+};
+
+/**
+ * Serves /resource/<stamp>/<name> and /sfsites/c/resource/<name>, the two forms the
+ * live pages use for the same files.
+ */
+export function myEddResources(): Hono<SiteEnv> {
+  const app = new Hono<SiteEnv>({ strict: false });
+  app.get("/:name{.+}", (c) => {
+    const asset = RESOURCES[c.req.param("name").replace(/^\d+\//, "")];
+    if (!asset) return c.notFound();
+    return c.body(asset.body, 200, { "content-type": asset.type, "cache-control": "max-age=3600" });
+  });
+  return app;
+}
+
+/** Every site page carries its language in the address; add the default when it is missing. */
+function withLanguage(c: Ctx): Response | undefined {
+  const url = new URL(c.req.url);
+  if (url.searchParams.get("language")) return undefined;
+  url.searchParams.set("language", "en_US");
+  return c.redirect(url.pathname + url.search);
+}
 
 export function myEddLwcSite(): Hono<SiteEnv> {
   const app = new Hono<SiteEnv>({ strict: false });
 
   const appJs = read("app.js");
-  const files: Record<string, { body: string; type: string }> = {
+  const files: Record<string, Asset> = {
     "app.js": { body: appJs, type: "text/javascript; charset=utf-8" },
-    "edd-styles.css": { body: read("edd-styles.css"), type: "text/css; charset=utf-8" },
-    "colorscheme-oceanside.css": { body: read("colorscheme-oceanside.css"), type: "text/css; charset=utf-8" },
-    "myedd-tweaks.css": { body: read("myedd-tweaks.css"), type: "text/css; charset=utf-8" },
+    "gym.css": { body: read("gym.css"), type: CSS },
+    "site/head-1.css": sheet("head-1.css"),
+    "site/head-2.css": sheet("head-2.css"),
+    "site/siteforce-app.css": sheet("siteforce-app.css"),
+    "site/siteforce-fonts.css": sheet("siteforce-fonts.css"),
   };
 
   app.get("/static/:name{.+\\.(js|css)}", (c) => {
@@ -132,10 +347,30 @@ export function myEddLwcSite(): Hono<SiteEnv> {
     switch (method) {
       case "SelfRegistration.dologin":
         return c.json(dologin(c as Ctx, params));
+      case "SelfRegistration.oktaUserCreation":
+        return c.json(oktaUserCreation(c as Ctx, params));
+      case "SelfRegistration.getUniqueName":
+        return c.json(getUniqueName(c as Ctx, params));
+      case "SelfRegistration.sendEmailToControllerResend":
+        return c.json(sendEmailToControllerResend(c as Ctx, params));
+      case "SelfRegistration.getUserEmail":
+        return c.json(getUserEmail(c as Ctx));
       case "SelfRegistration.getSupportedLanguageList":
         return c.json(LANGUAGES);
-      case "SelfRegistration.sessionTimerDetails":
-        return c.json({ Timeout_Count: 30 });
+      case "SelfRegistration.getPasswordPolicy":
+        return c.json(PASSWORD_POLICY);
+      case "SelfRegistration.getEmailDomain":
+        return c.json(BLOCKED_EMAIL_DOMAINS);
+      case "SelfRegistration.byPassGmailValidation":
+        return c.json({ Bypass_Gmail_Validation__c: false });
+      case "SelfRegistration.sessionTimerDetails": {
+        const minutes = SESSION_TIMERS[String(params.compName ?? "")];
+        return c.json(minutes ? { Timer_Counter__c: minutes } : null);
+      }
+      case "Utility.encodeEmail":
+        return c.json(encodeEmail(String(params.userEmail ?? "")));
+      case "Utility.decodeEmail":
+        return c.json(decodeEmail(String(params.encodedUserEmail ?? "")));
       case "BannerController.getBannerDetails":
         return c.json(null);
       default:
@@ -151,9 +386,10 @@ export function myEddLwcSite(): Hono<SiteEnv> {
       session.endedReason = undefined;
       return c.redirect(MYEDD.timeout);
     }
-    return c.html(host("c-scp-login", "login"));
+    return withLanguage(c as Ctx) ?? c.html(host("c-scp-login", "login", SHELLS.login));
   });
-  app.get("/s/scplogin", (c) => c.redirect(MYEDD.login));
+  app.get("/s/scplogin", (c) => c.redirect(MYEDD.login + (new URL(c.req.url).search || "")));
+  app.get("/s/scpregistration", (c) => withLanguage(c as Ctx) ?? c.html(host("c-registration", "custom-scpregistration", SHELLS.registration)));
 
   return app;
 }

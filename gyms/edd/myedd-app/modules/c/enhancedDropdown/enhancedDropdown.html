@@ -1,0 +1,65 @@
+<template>
+  <div aria-live="assertive" role="status" class="slds-assistive-text" data-id="srAnnouncer"></div>
+  <div class="form-group">
+    <label id={labelId} class="form-control-label pb-2"><span class="required-label">*</span>{fieldName}</label>
+    <template if:true={showFieldInstFlag}>
+      <div>
+        <p class="body-text edd-mr-bottom">{instructionText}</p>
+      </div>
+    </template>
+    <div class="slds-form-element">
+      <div class="slds-form-element__control">
+        <div class="slds-combobox_container">
+          <div class="slds-combobox slds-dropdown-trigger slds-dropdown-trigger_click input-width drop" id="dropbox1" onclick={toggleVisibility} onkeydown={handleKeyDown}>
+            <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right" role="none">
+              <div
+                class="slds-input_faux slds-combobox__input"
+                role="combobox"
+                tabindex="0"
+                aria-labelledby={labelId}
+                id={comboId}
+                aria-controls={listboxId}
+                aria-haspopup="listbox"
+                aria-expanded={expanded}
+                aria-invalid={invalid}
+                aria-describedby={computedDescribedBy}
+                aria-activedescendant={computedActiveDescendant}
+              >
+                <span class="slds-truncate">{selectedLabel}</span>
+              </div>
+              <span class="slds-icon_container slds-icon-utility-down slds-input__icon slds-input__icon_right icon-container">
+                <lightning-icon class="slds-icon slds-icon_x-small slds-icon-text-default icon-style" icon-name="utility:down" size="x-small" aria-hidden="true"></lightning-icon>
+              </span>
+            </div>
+            <div class="slds-dropdown slds-dropdown_fluid slds-dropdown_length-7 dropdown-custom" id={listboxId} role="listbox">
+              <div class="top-spacer"></div>
+              <ul class="slds-listbox slds-listbox_vertical">
+                <template for:each={options} for:item="o">
+                  <li
+                    key={o.value}
+                    class="slds-listbox__item"
+                    role="presentation"
+                    data-value={o.value}
+                    data-label={o.label}
+                    data-option="drop"
+                    tabindex="-1"
+                    onmousedown={preventOptionMouseDown}
+                    onclick={handleOptionClick}
+                    onkeypress={handleOptionClick}
+                  >
+                    <div class="listboxoption-state focusn" id={o.domId} role="option" aria-selected={o.isSelected}>
+                      <span class="option-row-country"><span class="country-label">{o.label}</span></span>
+                    </div>
+                  </li>
+                </template>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <template if:true={errorMsgFlag}>
+      <p id={errorId} class="edd-alert-text text-danger d-flex pt-2"><span class="ca-gov-icon-warning-circle edd-required pe-2"></span>{errorMsg}</p>
+    </template>
+  </div>
+</template>

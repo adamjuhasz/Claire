@@ -11,6 +11,12 @@ export const IMAGES: Record<string, string> = {
     34,
     `<rect width="96" height="34" fill="none"/><text x="2" y="25" font-family="Georgia,serif" font-size="24" font-weight="700" fill="#fff">CA</text><text x="42" y="25" font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#fff">.GOV</text>`,
   ),
+  // Same 150 x 85 frame as the live header mark, so it takes the same room.
+  "cagov-header.svg": svg(
+    150,
+    85,
+    `<rect width="150" height="85" fill="none"/><text x="2" y="62" font-family="Georgia,serif" font-size="56" font-weight="700" fill="#fff">CA</text><text x="88" y="62" font-family="Arial,sans-serif" font-size="24" font-weight="700" fill="#fff">.GOV</text>`,
+  ),
   "edd.svg": svg(
     111,
     65,

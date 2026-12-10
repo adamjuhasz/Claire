@@ -4,9 +4,11 @@
 import "@lwc/synthetic-shadow";
 import { createElement } from "lwc";
 import ScpLogin from "c/scpLogin";
+import Registration from "c/registration";
 
 const ROOTS = {
   "c-scp-login": ScpLogin,
+  "c-registration": Registration,
 };
 
 function boot() {
@@ -15,7 +17,11 @@ function boot() {
   const Ctor = ROOTS[tag];
   if (!Ctor) throw new Error("unknown myedd root " + tag);
   const el = createElement(tag, { is: Ctor });
-  const mount = document.getElementById("app") || document.body;
+  // The site builder marks the component it places; the live root carries both.
+  el.setAttribute("data-data-rendering-service-uid", "40");
+  el.setAttribute("data-aura-rendered-by", "360:0");
+  // The Experience Cloud shell holds the root in its inner content widget.
+  const mount = document.querySelector('#CustomerPortalTemplate [data-region-name="1"] > .ui-widget') || document.body;
   mount.appendChild(el);
 }
 

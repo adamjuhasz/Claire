@@ -14,8 +14,8 @@
           <div class="col-lg-5 col-md-2 col-sm-6 text-right">
             <template if:true={hasLanguageOptions}>
               <div class="dropdown">
-                <a aria-label={languageAriaLabel} tabindex="0" name="custom" class="dropdown-toggle body-text" data-bs-toggle="dropdown" aria-expanded="false" onclick={toggleDropdown}>
-                  <i class="ca-gov-icon-globe"></i> {displayLanguage} <i class="ca-gov-icon-caret-down"></i>
+                <a aria-label={languageAriaLabel} tabindex="0" name="custom" class="dropdown-toggle body-text" data-bs-toggle="dropdown" aria-expanded="false" onclick={toggleDropdown} onkeyup={handleEnterDropdown}>
+                  <i class="ca-gov-icon-globe"></i>&nbsp; {displayLanguage} &nbsp;<i class="ca-gov-icon-caret-down"></i>
                 </a>
                 <ul class="dropdown-menu" aria-setsize="-1">
                   <template for:each={languageOptions} for:item="o">
