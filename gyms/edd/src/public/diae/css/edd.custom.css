@@ -1483,14 +1483,26 @@ table.grid-view tr.GridEmptyRow td {
   text-indent: -30.5px;
 }
 
-/* Its picture starts at the heading: the gap above it is taken from the payment page, which is in the same step. */
-.main-content .pfl-declaration > h2:first-child {
-  margin-top: 47px;
+/* The bonding picture starts at the heading. The header is read off the foster care picture of this page (foster
+   tutorial p24, drawn 1:1): the step bar 54px under the top of the title, the status line at 148, the note at 187. */
+.main-content .processbar:has(~ .pfl-declaration) {
+  margin-top: -2px;
 }
 
+.main-content .processbar-status:has(~ .pfl-declaration) {
+  margin-bottom: 14px;
+  margin-top: -1px;
+}
+
+.main-content .pfl-declaration > h2:first-child {
+  margin-top: 48px;
+}
+
+/* The box stands 2px clear of the red star. */
 .main-content .pfl-declaration .checkbox-row input,
 .main-content .pfl-esign .checkbox-row input {
-  margin-right: 8.5px;
+  margin-left: 2px;
+  margin-right: 6.5px;
 }
 
 .main-content .pfl-declaration p + .row.form-group,
@@ -1506,6 +1518,44 @@ table.grid-view tr.GridEmptyRow td {
 
 .main-content .pfl-declaration .row.form-group + .row.form-group {
   padding-top: 2px;
+}
+
+/* The bonding form's page, with its two boxes: the lead-in lines stand 24px apart. */
+.main-content .pfl-declaration:has([id*="prtBondingCertificationAgreed"]) > p {
+  line-height: 24px;
+}
+
+.main-content .pfl-declaration:has([id*="prtBondingCertificationAgreed"]) p + .row.form-group {
+  margin-top: -15.6px;
+}
+
+.main-content .pfl-declaration:has([id*="prtBondingCertificationAgreed"]) .row.form-group + .row.form-group {
+  padding-top: 2.4px;
+}
+
+.main-content .pfl-declaration:has([id*="prtBondingCertificationAgreed"]) .row.form-group:last-child {
+  margin-bottom: 34.6px;
+}
+
+/* The New Mother form's page (New Mother tutorial p20, drawn at 80%): the box stands further from the star, and the
+   lines are 22.6px apart. */
+.main-content .pfl-declaration:not(:has([id*="prtBondingCertificationAgreed"])) .checkbox-row > span {
+  line-height: 22.6px;
+  padding-left: 34.5px;
+  text-indent: -34.5px;
+}
+
+.main-content .pfl-declaration:not(:has([id*="prtBondingCertificationAgreed"])) .checkbox-row input {
+  margin-left: 5.5px;
+  margin-right: 7px;
+}
+
+.main-content .pfl-declaration:not(:has([id*="prtBondingCertificationAgreed"])) p + .row.form-group {
+  margin-top: -15px;
+}
+
+.main-content .pfl-declaration:not(:has([id*="prtBondingCertificationAgreed"])) .row.form-group:last-child {
+  margin-bottom: 35.7px;
 }
 
 /* The same on the instructions page, where the box stands clear of the red star. */
@@ -1583,7 +1633,11 @@ table.grid-view tr.GridEmptyRow td {
 
 /* New Mother signature page: the heading keeps its place under the note. */
 .main-content .pfl-esign > h2:first-child {
-  margin-top: -5px;
+  margin-top: -3.4px;
+}
+
+.main-content .pfl-esign .row.form-group:last-child {
+  margin-bottom: 35.6px;
 }
 
 /* New Mother, Initial Questions: the grey box is roomier than on the DI pages. */
