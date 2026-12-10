@@ -557,6 +557,7 @@ export class WorkflowEngine {
       subject: run.subject,
       workflow: run.workflow,
       activity: row.name,
+      callId: `${row.execution}.${row.cmd}`,
       attempt,
       now: () => this.now(),
       events: (filter) => this.store.events(filter),

@@ -1,6 +1,5 @@
 /** Named lists of models, so an eval can say `--models default` instead of six long names. */
-import type { AgentModel } from "@claire/agent";
-import { parseModel } from "./trial.ts";
+import { parseModel, type AgentModel } from "@claire/agent";
 
 /**
  * All through OpenRouter, so one key covers every vendor. Each can read

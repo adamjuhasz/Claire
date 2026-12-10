@@ -199,6 +199,8 @@ export interface ActivityContext {
   subject: string;
   workflow: string;
   activity: string;
+  /** Names this call of the activity within its run. The same for every attempt, and after a restart of the process, so it can key work that must not be done twice. */
+  callId: string;
   /** 1 for the first try. */
   attempt: number;
   now(): Promise<Date>;

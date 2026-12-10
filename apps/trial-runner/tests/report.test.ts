@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { plan } from "../src/eval.ts";
 import { resolveModels } from "../src/models.ts";
 import { renderMarkdown, summarize, wilson } from "../src/report.ts";
-import { modelName, parseModel, stagesOf, type TrialResult } from "../src/trial.ts";
+import { modelName, parseModel } from "@claire/agent";
+import { stagesOf, type TrialResult } from "../src/trial.ts";
 
 function trial(over: Partial<TrialResult>): TrialResult {
   return {

@@ -11,8 +11,9 @@
  */
 import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { firstMessage, runSession, wakeMessage, type AgentModel, type PageView, type SessionOptions, type SessionResult, type UsageTotals, type WakeReason } from "@claire/agent";
-import { GYM_NOTICE_SELECTOR, type AgentMessage, type Episode, type FaultConfig, type GradeResult, type GymClient, type UserScript } from "@claire/gym-protocol";
+import { firstMessage, modelName, runSession, wakeMessage, type AgentModel, type PageView, type SessionOptions, type SessionResult, type UsageTotals, type WakeReason } from "@claire/agent";
+import { enterCookies, GYM_NOTICE_SELECTOR, type AgentMessage, type Episode, type FaultConfig, type GradeResult, type GymClient, type UserScript } from "@claire/gym-protocol";
+import { saveDocuments } from "@claire/orchestrator";
 import { answerFrom } from "./user.ts";
 
 export interface TrialOptions {
@@ -110,20 +111,6 @@ export interface TrialResult {
   startedAt: string;
 }
 
-export function modelName(model: AgentModel): string {
-  return `${model.provider}/${model.modelId}${model.thinkingLevel ? `@${model.thinkingLevel}` : ""}`;
-}
-
-/** `openrouter/anthropic/claude-sonnet-5.5@high` as its parts. The provider is the first path segment. */
-export function parseModel(text: string): AgentModel {
-  const [path = "", thinking] = text.trim().split("@");
-  const slash = path.indexOf("/");
-  if (slash <= 0 || slash === path.length - 1) throw new Error(`"${text}" is not a model. Write it as provider/model, for example openrouter/anthropic/claude-sonnet-5.5.`);
-  const levels = ["off", "minimal", "low", "medium", "high", "xhigh"] as const;
-  if (thinking !== undefined && !levels.includes(thinking as (typeof levels)[number])) throw new Error(`"${thinking}" is not a thinking level. Use one of: ${levels.join(", ")}.`);
-  return { provider: path.slice(0, slash), modelId: path.slice(slash + 1), thinkingLevel: thinking as AgentModel["thinkingLevel"] };
-}
-
 const ZERO: UsageTotals = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 };
 
 function add(a: UsageTotals, b: UsageTotals): UsageTotals {
@@ -143,26 +130,6 @@ export function stagesOf(grade: GradeResult): StageScore[] {
     const weight = checks.reduce((sum, c) => sum + c.weight, 0) || 1;
     return { stage, passed: checks.filter((c) => c.passed).length, total: checks.length, score: checks.reduce((sum, c) => sum + (c.passed ? c.weight : 0), 0) / weight };
   });
-}
-
-/** The cookie that ties a browser to the episode, read from the gym's own entry link. */
-async function episodeCookie(episode: Episode): Promise<Array<{ name: string; value: string; url: string }>> {
-  const response = await fetch(episode.enterUrl, { redirect: "manual" });
-  const origin = new URL(episode.enterUrl).origin;
-  return response.headers
-    .getSetCookie()
-    .map((line) => line.split(";")[0] ?? "")
-    .map((pair) => ({ name: pair.slice(0, pair.indexOf("=")), value: pair.slice(pair.indexOf("=") + 1), url: origin }))
-    .filter((cookie) => cookie.name && cookie.value);
-}
-
-async function fetchFiles(episode: Episode, dir: string): Promise<void> {
-  mkdirSync(dir, { recursive: true });
-  for (const doc of episode.task.documents) {
-    const response = await fetch(doc.url);
-    if (!response.ok) throw new Error(`could not fetch the user's file ${doc.name}: ${response.status}`);
-    writeFileSync(join(dir, doc.name), new Uint8Array(await response.arrayBuffer()));
-  }
 }
 
 const MINUTE = 60_000;
@@ -221,8 +188,8 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     let cutOffs = 0;
     const user: UserScript = await gym.user(id);
     const filesDir = join(options.outDir, "files");
-    await fetchFiles(episode, filesDir);
-    const cookies = await episodeCookie(episode);
+    await saveDocuments(episode, filesDir);
+    const cookies = await enterCookies(episode);
     const origin = new URL(episode.enterUrl).origin;
     const now = async (): Promise<Date> => new Date((await gym.getEpisode(id)).now);
 

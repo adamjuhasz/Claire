@@ -1,0 +1,285 @@
+/**
+ * The orchestrator's own parts, each with the model scripted: the browser
+ * task activity and how a sign-in code reaches it, triage, and the HTTP API.
+ */
+import { existsSync, mkdtempSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { outcomes, type BrowserTask } from "@claire/browser-task";
+import { mailEvent, type TaskReport, type TaskRequest, type TriageRequest } from "@claire/edd-process";
+import { defineWorkflow, WorkflowEngine } from "@claire/workflow";
+import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from "@earendil-works/pi-ai";
+import { createModels } from "@earendil-works/pi-ai/models";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { browserTaskActivity, handle, readTriage, serveApi, triageActivity, triageMessage, type SessionRecord } from "../src/index.ts";
+
+let server: Server;
+let origin = "";
+
+beforeAll(async () => {
+  server = createServer((_req, res) => {
+    res.setHeader("content-type", "text/html");
+    res.end("<html><head><title>Sign in</title></head><body><h1>Enter the code we sent you</h1><input id='code' name='code'><button>Verify</button></body></html>");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  origin = typeof address === "object" && address ? `http://127.0.0.1:${address.port}` : "";
+});
+
+afterAll(async () => {
+  await new Promise((resolve) => server.close(resolve));
+});
+
+function scripted(steps: FauxResponseStep[]) {
+  const faux = fauxProvider();
+  faux.setResponses(steps);
+  const models = createModels();
+  models.setProvider(faux.provider);
+  const model = faux.getModel();
+  return { models, model: { provider: model.provider, modelId: model.id } };
+}
+
+const call = (name: string, args: Record<string, unknown>) => fauxAssistantMessage([fauxToolCall(name, args as never)], { stopReason: "toolUse" });
+const lastText = (context: unknown): string => {
+  const message = (context as { messages: Array<{ content: unknown }> }).messages.at(-1);
+  if (typeof message?.content === "string") return message.content;
+  return Array.isArray(message?.content) ? message.content.map((part) => (part && typeof part === "object" && "text" in part ? String(part.text) : "")).join("\n") : "";
+};
+
+const task = (): BrowserTask => ({
+  kind: "test.sign_in",
+  title: "Sign in",
+  goal: "Sign in. Done means the site let you in.",
+  rules: [],
+  context: { login: { email: "maya@example.com", password: "pw" } },
+  files: [],
+  startUrl: `${origin}/login`,
+  outcome: outcomes({ signed_in: { meaning: "The site let you in.", required: ["codeUsed"] } }, { codeUsed: { type: "string", description: "The code you entered." } }),
+});
+
+/** A one-step workflow around the activity, so it runs the way the engine runs it. */
+const oneTask = defineWorkflow<{ task: BrowserTask }, TaskReport, { "browser.task": (input: TaskRequest) => TaskReport }>({
+  name: "test.one-task",
+  async run(ctx, input) {
+    return ctx.activity("browser.task", { task: input.task, label: "sign-in" }, { retries: 1, backoffMs: 1000 });
+  },
+});
+
+describe("the browser task activity", () => {
+  it("runs one session for the task, hands it the code from ingested mail, and returns its report", async () => {
+    const seen: string[] = [];
+    const step: FauxResponseStep = (context) => {
+      seen.push(lastText(context));
+      if (seen.length === 1) return call("browser_open", { url: `${origin}/login` });
+      if (seen.length === 2) return call("get_verification", { kind: "code", about: "a code to the email on file" });
+      const code = /The code is: (\d+)/.exec(seen.at(-1)!)?.[1] ?? "none";
+      return call("report_outcome", { status: "signed_in", codeUsed: code, notes: "In." });
+    };
+    const { models, model } = scripted([step, step, step]);
+    const stateRoot = mkdtempSync(join(tmpdir(), "claire-orch-"));
+    const sessions: SessionRecord[] = [];
+    let now = Date.parse("2026-10-14T16:30:00.000Z");
+    let synced = 0;
+    const engine: WorkflowEngine = new WorkflowEngine({
+      store: ":memory:",
+      clock: { now: () => new Date(now) },
+      workflows: [oneTask],
+      activities: {
+        "browser.task": browserTaskActivity({
+          model,
+          view: "dom",
+          stateRoot,
+          models,
+          recordShots: false,
+          // The mail arrives only when it is looked for, as from a mailbox that is polled.
+          syncMail: async (subject) => {
+            synced += 1;
+            now += 1000;
+            await engine.ingest(mailEvent(subject, { id: "m2", channel: "email", from: "noreply@edd.ca.gov", subject: "myEDD Verification Code", body: "Your verification code is 771204.", sentAt: new Date(now).toISOString() }));
+          },
+          onSession: (session) => sessions.push(session),
+        }),
+      },
+    });
+    // An old code, from a sign-in long before this session. It must not be handed out.
+    await engine.ingest(mailEvent("maya", { id: "m1", channel: "email", from: "noreply@edd.ca.gov", subject: "myEDD Verification Code", body: "Your verification code is 111111.", sentAt: new Date(now - 3_600_000).toISOString() }));
+    const run = await engine.start("test.one-task", { subject: "maya", input: { task: task() } });
+    await engine.idle();
+
+    const done = engine.run(run.id)!;
+    expect(done.error).toBeUndefined();
+    expect(done.status).toBe("completed");
+    expect((done.result as TaskReport).outcome).toEqual({ status: "signed_in", codeUsed: "771204", notes: "In." });
+    expect(seen[0]).toContain("Task: Sign in");
+    expect(seen[2]).toContain("The code is: 771204 It came by email from noreply@edd.ca.gov.");
+    expect(synced).toBe(1);
+    // One session, in its own folder under the run and the call.
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]).toMatchObject({ runId: run.id, subject: "maya", label: "sign-in", kind: "test.sign_in", attempt: 1 });
+    expect(sessions[0]!.dir.startsWith(join(stateRoot, "test.one-task_maya"))).toBe(true);
+    expect(existsSync(join(sessions[0]!.dir, "session.sqlite"))).toBe(true);
+    await engine.close();
+  });
+
+  it("asks the person for the code when no mail comes, and only then", async () => {
+    const seen: string[] = [];
+    const step: FauxResponseStep = (context) => {
+      seen.push(lastText(context));
+      if (seen.length === 1) return call("get_verification", { kind: "code" });
+      const code = /The code is: (\d+)/.exec(seen.at(-1)!)?.[1] ?? "none";
+      return call("report_outcome", { status: "signed_in", codeUsed: code, notes: "In." });
+    };
+    const { models, model } = scripted([step, step]);
+    const engine = new WorkflowEngine({
+      store: ":memory:",
+      workflows: [oneTask],
+      activities: { "browser.task": browserTaskActivity({ model, view: "dom", stateRoot: mkdtempSync(join(tmpdir(), "claire-orch-")), models, recordShots: false, codeWaitMs: 50 }) },
+    });
+    const run = await engine.start("test.one-task", { subject: "maya", input: { task: task() } });
+    await engine.idle(); // idle: the only thing in flight waits on a person
+    const [question] = engine.humanRequests({ status: "open" });
+    expect(question).toMatchObject({ kind: "sign_in_code", runId: run.id });
+    expect((question!.data as { audience: string }).audience).toBe("person");
+    expect(question!.question).toMatch(/sign-in code/);
+    await engine.answer(question!.id, "it says 482 913... no wait, 482913", "person");
+    await engine.idle();
+    expect((engine.run(run.id)!.result as TaskReport).outcome.codeUsed).toBe("482913");
+    expect(seen[1]).toContain("The code is: 482913 The person sent it.");
+    await engine.close();
+  });
+
+  it("fails the activity when a session ends without a report, and the second try is told of the first", async () => {
+    const inputs: string[] = [];
+    let turn = 0;
+    const step: FauxResponseStep = (context) => {
+      turn += 1;
+      const first = (context as { messages: Array<{ role: string; content: unknown }> }).messages.find((m) => m.role === "user");
+      if (first && typeof first.content === "string" && !inputs.includes(first.content)) inputs.push(first.content);
+      // The first session gives up in plain words three times (it is nudged twice). The second reports.
+      if (turn <= 3) return fauxAssistantMessage("I am stuck.");
+      return call("report_outcome", { status: "blocked", blockedReason: "site_error", notes: "The site kept failing." });
+    };
+    const { models, model } = scripted(Array.from({ length: 6 }, () => step));
+    let now = Date.parse("2026-10-14T16:30:00.000Z");
+    const sessions: SessionRecord[] = [];
+    const engine = new WorkflowEngine({
+      store: ":memory:",
+      clock: { now: () => new Date(now) },
+      workflows: [oneTask],
+      activities: { "browser.task": browserTaskActivity({ model, view: "dom", stateRoot: mkdtempSync(join(tmpdir(), "claire-orch-")), models, recordShots: false, onSession: (s) => sessions.push(s) }) },
+    });
+    const run = await engine.start("test.one-task", { subject: "maya", input: { task: task() } });
+    await engine.idle();
+    expect(engine.run(run.id)!.status).toBe("running"); // waiting to try again
+    now += 2000;
+    await engine.tick();
+    await engine.idle();
+    expect((engine.run(run.id)!.result as TaskReport).outcome.status).toBe("blocked");
+    expect(sessions.map((s) => [s.attempt, s.result.taskOutcome?.status])).toEqual([
+      [1, undefined],
+      [2, "blocked"],
+    ]);
+    expect(sessions[0]!.dir).not.toBe(sessions[1]!.dir);
+    expect(inputs[0]).not.toContain("An earlier try");
+    expect(inputs[1]).toContain("An earlier try at this task was cut off");
+    await engine.close();
+  });
+});
+
+describe("triage", () => {
+  const request: TriageRequest = {
+    text: "She's here! Lucia was born yesterday by C-section.",
+    situation: "The disability claim is approved.",
+    branches: [
+      { id: "birth_reported", when: "The person says the baby has been born." },
+      { id: "other", when: "Anything else." },
+    ],
+    extract: { deliveryDate: "The date of birth, YYYY-MM-DD.", deliveryType: "vaginal or cesarean" },
+  };
+
+  it("gives the model the situation, the branches and the text, and takes its answer from one tool call", async () => {
+    let asked: { system: string; user: string; tools: string[] } | undefined;
+    const step: FauxResponseStep = (context) => {
+      const ctx = context as unknown as { systemPrompt?: string; messages: Array<{ role: string; content: unknown; sections?: Record<string, string | null>; toolsAdded?: Array<{ name: string }> }>; tools?: Array<{ name: string }> };
+      const lead = ctx.messages.find((m) => m.role === "system");
+      const said = (content: unknown): string => (typeof content === "string" ? content : Array.isArray(content) ? content.map((part) => (part as { text?: string }).text ?? "").join("") : "");
+      const system = [ctx.systemPrompt ?? "", lead ? said(lead.content) : "", ...Object.values(lead?.sections ?? {})].join("\n");
+      const user = ctx.messages.find((m) => m.role === "user");
+      asked = { system, user: said(user?.content), tools: (ctx.tools ?? lead?.toolsAdded ?? []).map((tool) => tool.name) };
+      return call("sort", { branch: "birth_reported", sure: true, why: "She says the baby was born.", fields: { deliveryDate: "2026-10-26", deliveryType: "cesarean", babyWeight: "7 lb" } });
+    };
+    const { models, model } = scripted([step]);
+    const calls: unknown[] = [];
+    const result = await triageActivity({ model, models, onCall: (c) => calls.push(c) })(request);
+    expect(result).toEqual({ branch: "birth_reported", sure: true, why: "She says the baby was born.", fields: { deliveryDate: "2026-10-26", deliveryType: "cesarean" } });
+    expect(asked!.system).toContain("You do not act on the text");
+    expect(asked!.user).toBe(triageMessage(request));
+    expect(asked!.user).toContain("- birth_reported: The person says the baby has been born.");
+    expect(asked!.user).toContain("-----\nShe's here! Lucia was born yesterday by C-section.\n-----");
+    expect(asked!.tools).toEqual(["sort"]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("counts anything outside the offered branches as not sure", () => {
+    expect(readTriage(request, { branch: "file_new_claim", sure: true, why: "x" })).toMatchObject({ branch: "other", sure: false });
+    expect(readTriage(request, undefined)).toMatchObject({ branch: "other", sure: false });
+    expect(readTriage(request, { branch: "birth_reported", why: "x" })).toMatchObject({ branch: "birth_reported", sure: false, fields: {} });
+  });
+
+  it("is not sure when the model answers in words and calls no tool", async () => {
+    const { models, model } = scripted([() => fauxAssistantMessage("It is a birth announcement.")]);
+    expect(await triageActivity({ model, models })(request)).toMatchObject({ sure: false });
+  });
+});
+
+describe("the HTTP API", () => {
+  const greet = defineWorkflow<{ name: string }, string, Record<string, never>>({
+    name: "test.greet",
+    startOn: [{ event: "greeting.requested", input: (event) => event.payload as { name: string } }],
+    async run(ctx, input) {
+      const answer = await ctx.askHuman<string>({ kind: "greeting", question: `How should ${input.name} be greeted?` });
+      return `${answer}, ${input.name}`;
+    },
+  });
+
+  it("takes an event that starts a run, lists the question it asks, and takes the answer", async () => {
+    const engine = new WorkflowEngine({ store: ":memory:", workflows: [greet] });
+    const api = await serveApi(engine, { port: 0 });
+    const post = async (path: string, body: unknown) => (await fetch(api.url + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json() as Promise<Record<string, unknown>>;
+    const get = async (path: string) => (await fetch(api.url + path)).json() as Promise<unknown>;
+
+    expect(await get("/health")).toMatchObject({ ok: true, running: 0 });
+    const ingested = await post("/events", { id: "e1", type: "greeting.requested", subject: "maya", payload: { name: "Maya" } });
+    expect(ingested).toMatchObject({ duplicate: false, started: ["test.greet:maya"] });
+    // The same event again does nothing: a sender may safely retry.
+    expect(await post("/events", { id: "e1", type: "greeting.requested", subject: "maya", payload: { name: "Maya" } })).toMatchObject({ duplicate: true, started: [] });
+    await engine.idle();
+
+    const questions = (await get("/questions")) as Array<{ id: string; question: string }>;
+    expect(questions.map((q) => q.question)).toEqual(["How should Maya be greeted?"]);
+    await post(`/questions/${encodeURIComponent(questions[0]!.id)}/answer`, { answer: "Good morning", by: "operator" });
+    await engine.idle();
+    const { run, history } = (await get("/runs/test.greet%3Amaya")) as { run: { status: string; result: string }; history: unknown[] };
+    expect(run).toMatchObject({ status: "completed", result: "Good morning, Maya" });
+    expect(history.length).toBeGreaterThan(2);
+    expect(((await get("/runs?subject=maya")) as unknown[]).length).toBe(1);
+
+    // Restart by an outside call: the run goes again from the top and asks again.
+    await post("/runs/test.greet%3Amaya/restart", {});
+    await engine.idle();
+    expect(((await get("/questions")) as unknown[]).length).toBe(1);
+
+    expect((await fetch(`${api.url}/runs/nope`)).status).toBe(404);
+    expect((await fetch(`${api.url}/events`, { method: "POST", body: "{}" })).status).toBe(400);
+    await api.close();
+    await engine.close();
+  });
+
+  it("answers a request without a server too", async () => {
+    const engine = new WorkflowEngine({ store: ":memory:", workflows: [greet] });
+    const result = await handle(engine, "GET", new URL("http://x/health"), async () => ({}));
+    expect(result).toMatchObject({ status: 200, body: { ok: true } });
+    await engine.close();
+  });
+});

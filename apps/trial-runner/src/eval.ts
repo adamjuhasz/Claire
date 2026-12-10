@@ -8,7 +8,8 @@ import { join } from "node:path";
 import type { AgentModel, PageView } from "@claire/agent";
 import type { GymClient } from "@claire/gym-protocol";
 import { renderMarkdown, summarize, type Summary } from "./report.ts";
-import { modelName, runTrial, type TrialOptions, type TrialResult } from "./trial.ts";
+import { modelName } from "@claire/agent";
+import { runTrial, type TrialOptions, type TrialResult } from "./trial.ts";
 
 export interface EvalOptions {
   gym: GymClient;

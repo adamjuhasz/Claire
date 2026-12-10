@@ -14,7 +14,8 @@ import { GymClient } from "@claire/gym-protocol";
 import { runEval, writeSummary } from "./eval.ts";
 import { MODEL_SETS, resolveModels } from "./models.ts";
 import { renderMarkdown } from "./report.ts";
-import { modelName, runTrial } from "./trial.ts";
+import { modelName } from "@claire/agent";
+import { runTrial } from "./trial.ts";
 
 function parseArgs(argv: string[]): { command: string; flags: Map<string, string> } {
   const [command = "help", ...rest] = argv;

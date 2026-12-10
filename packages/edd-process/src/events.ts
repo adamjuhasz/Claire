@@ -88,16 +88,19 @@ export function isFromEdd(mail: MailPayload): boolean {
 
 /**
  * The newest sign-in code or link among ingested mail, for a session that was
- * told one was sent. Only mail that came after `after` counts, so a code from
- * an earlier sign-in is not handed out again.
+ * told one was sent. Only mail that came at or after `after` counts, and not
+ * mail named in `used`, so a code is not handed out twice.
  */
-export function findVerification(events: StoredEvent[], want: { kind: "code" | "link"; after: string }): { value: string; mail: MailPayload; at: string } | undefined {
+export function findVerification(
+  events: StoredEvent[],
+  want: { kind: "code" | "link"; after: string; used?: ReadonlySet<string> },
+): { value: string; mail: MailPayload; at: string; eventId: string } | undefined {
   const since = new Date(want.after).getTime();
-  const mail = events.filter((event) => event.type === MAIL_RECEIVED && new Date(event.at).getTime() >= since).reverse();
+  const mail = events.filter((event) => event.type === MAIL_RECEIVED && new Date(event.at).getTime() >= since && !want.used?.has(event.id)).reverse();
   for (const event of mail) {
     const payload = event.payload as MailPayload;
     const value = want.kind === "code" ? codeIn(payload) : isSecurityMail(payload) || /confirm|reset|verify/i.test(payload.subject) ? linkIn(payload) : undefined;
-    if (value) return { value, mail: payload, at: event.at };
+    if (value) return { value, mail: payload, at: event.at, eventId: event.id };
   }
   return undefined;
 }
