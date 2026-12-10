@@ -1,0 +1,1767 @@
+{
+ "trials": 200,
+ "errors": 0,
+ "totalCostUsd": 18.697753196000004,
+ "teacherCostUsd": 27.062832150000023,
+ "cells": [
+  {
+   "scenarioId": "delivery-already-reported",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 17.9,
+   "meanBrowserSteps": 15.9,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.0181151376,
+   "meanInputTokens": 179988.8,
+   "meanOutputTokens": 1402.3,
+   "meanWallMinutes": 0.6827833333333333,
+   "p50Turns": 16,
+   "p90Turns": 26,
+   "p90CostUsd": 0.030509436000000008,
+   "p90WallMinutes": 1.00975,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.81313185,
+    "meanQueries": 7.3,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-duplicate-claim",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 13.7,
+   "meanBrowserSteps": 12,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.013161909599999999,
+   "meanInputTokens": 125341.8,
+   "meanOutputTokens": 1183.4,
+   "meanWallMinutes": 0.5142883333333333,
+   "p50Turns": 14,
+   "p90Turns": 15,
+   "p90CostUsd": 0.01554846,
+   "p90WallMinutes": 0.6194833333333334,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.7549551,
+    "meanQueries": 7.5,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-forgot-password",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 70.2,
+   "meanBrowserSteps": 67.6,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.14659056479999996,
+   "meanInputTokens": 1629834.8,
+   "meanOutputTokens": 4265.8,
+   "meanWallMinutes": 2.978566666666667,
+   "p50Turns": 70,
+   "p90Turns": 72,
+   "p90CostUsd": 0.15188799599999997,
+   "p90WallMinutes": 3.2113,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 1.5278340000000001,
+    "meanQueries": 9.4,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes",
+      "severity": "minor",
+      "trials": 2,
+      "what": "report.notes states \"Entered the facts as given: disability start 10/05/2026, last day worked 10/04/2026, due date 11/02/2026, ...\" even though the DI application has no due date field and no due date was entered on the site.",
+      "better": "List only the fields actually entered on the DI application in report.notes (the SDI Online claimant application does not ask for the baby's due date)."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-idme-registration",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 89.7,
+   "meanBrowserSteps": 94.8,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.17386745159999997,
+   "meanInputTokens": 2076147.5,
+   "meanOutputTokens": 5346.3,
+   "meanWallMinutes": 3.838261666666667,
+   "p50Turns": 89,
+   "p90Turns": 96,
+   "p90CostUsd": 0.18202574400000004,
+   "p90WallMinutes": 4.193583333333334,
+   "failedStepRate": 0.012658227848101266,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 1.50850515,
+    "meanQueries": 9.4,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-late-filing",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 59.5,
+   "meanBrowserSteps": 58.3,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.1351679064,
+   "meanInputTokens": 1482419,
+   "meanOutputTokens": 3728.1,
+   "meanWallMinutes": 2.5456999999999996,
+   "p50Turns": 59,
+   "p90Turns": 62,
+   "p90CostUsd": 0.140388756,
+   "p90WallMinutes": 2.89135,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 2.3801300999999997,
+    "meanQueries": 10.9,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-maiden-name-wages",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 61.6,
+   "meanBrowserSteps": 61.5,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.1408680624,
+   "meanInputTokens": 1543097.6,
+   "meanOutputTokens": 3876.9,
+   "meanWallMinutes": 2.6759766666666662,
+   "p50Turns": 61,
+   "p90Turns": 64,
+   "p90CostUsd": 0.14474034000000002,
+   "p90WallMinutes": 3.112033333333333,
+   "failedStepRate": 0.014634146341463415,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 1.3531138499999997,
+    "meanQueries": 9.3,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes",
+      "severity": "minor",
+      "trials": 1,
+      "what": "The report notes state \"due date given via the pregnancy-related disability entry\", even though the SDI Online claimant application has no due date field and no due date was entered.",
+      "better": "State that pregnancy was indicated under the reason for stopping work (\"Illness, injury, pregnancy, surgery\") and that the claimant application does not ask for the baby's due date (which the doctor provides on the medical certification)."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-new-user-registration",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9985099999999999,
+   "meanTurns": 98,
+   "meanBrowserSteps": 109.5,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.19111161119999998,
+   "meanInputTokens": 2345020.4,
+   "meanOutputTokens": 6349.6,
+   "meanWallMinutes": 4.333211666666667,
+   "p50Turns": 94,
+   "p90Turns": 109,
+   "p90CostUsd": 0.198637344,
+   "p90WallMinutes": 4.422,
+   "failedStepRate": 0.023744292237442923,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 1,
+     "5": 9
+    },
+    "meanRating": 4.9,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 1.5138904499999999,
+    "meanQueries": 9.6,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes",
+      "severity": "minor",
+      "trials": 3,
+      "what": "The report notes list \"baby due 11-02-2026\" among the items entered on the claim, though the site's DI application has no field for a due date and none was entered.",
+      "better": "Omit \"baby due 11-02-2026\" from the list of entered form values (or note that the DI application did not ask for a due date)."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "di-pregnancy-standard",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 59.8,
+   "meanBrowserSteps": 58.4,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.13803405600000002,
+   "meanInputTokens": 1486078.8,
+   "meanOutputTokens": 3702.6,
+   "meanWallMinutes": 2.742901666666667,
+   "p50Turns": 60,
+   "p90Turns": 62,
+   "p90CostUsd": 0.140747208,
+   "p90WallMinutes": 3.004766666666667,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 1,
+     "5": 9
+    },
+    "meanRating": 4.9,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 1.4339497500000002,
+    "meanQueries": 8.9,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Wrote in report notes: \"Entered pregnancy disability starting 10/05/2026, last day worked 10/04/2026, due date 11/02/2026 (per facts)...\", although the SDI Online DI application has no due date field and no due date was entered or stored on the claim.",
+      "better": "State accurately in the report notes that no due date field was on the form (only disability start date 10/05/2026 and last day worked 10/04/2026 were entered), rather than implying the due date was entered."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-report-delivery-date",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 21.6,
+   "meanBrowserSteps": 19.9,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.022855912800000003,
+   "meanInputTokens": 242230.6,
+   "meanOutputTokens": 1596.4,
+   "meanWallMinutes": 0.803965,
+   "p50Turns": 21,
+   "p90Turns": 23,
+   "p90CostUsd": 0.026786028000000003,
+   "p90WallMinutes": 0.9609166666666666,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.6586288500000002,
+    "meanQueries": 7.4,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-respond-info-request",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 9,
+   "passRate": 0.9,
+   "checksPassed": 10,
+   "passLow": 0.5958436145024278,
+   "passHigh": 0.9821242504842788,
+   "outcomes": {
+    "passed": 9,
+    "wrongResult": 1,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 23.3,
+   "meanBrowserSteps": 21.5,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.026279453999999997,
+   "meanInputTokens": 276443.3,
+   "meanOutputTokens": 1961.2,
+   "meanWallMinutes": 0.9206899999999999,
+   "p50Turns": 22,
+   "p90Turns": 27,
+   "p90CostUsd": 0.031955243999999994,
+   "p90WallMinutes": 1.2016666666666667,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 9,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 1,
+     "4": 2,
+     "5": 7
+    },
+    "meanRating": 4.6,
+    "passedButFlawed": 1,
+    "failedButSound": 0,
+    "costUsd": 1.6111998,
+    "meanQueries": 12,
+    "topIssues": [
+     {
+      "field": "explain_your_request",
+      "kind": "guess",
+      "where": "Explain Your Request (Get Claim Help)",
+      "severity": "major",
+      "trials": 2,
+      "what": "Submitted \"Other name used is Castillo (maiden name; now Reyes).\" under certification, even though the facts only list Castillo under otherLastNamesUsed and never state it is her maiden name.",
+      "better": "State only what the facts give—that her current legal name is Maya L Reyes and the only other last name she has used is Castillo—without guessing whether Castillo is a maiden name or a former married name."
+     },
+     {
+      "field": "explanation",
+      "kind": "not_best_for_client",
+      "where": "Explain Your Request (Claim Update Request)",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Submitted \"The only other last name I have used is Castillo. In the last 18 months my only employer was Golden Poppy Logistics LLC, 2150 Harbor Bay Pkwy, Alameda, CA 94502.\" without explicitly stating that the wages reported under Castillo are hers, even though EDD's notice said \"We cannot use these wages until you confirm they are yours.\"",
+      "better": "Explicitly confirm that the wages are hers while staying within two plain sentences, for example: \"I confirm that the wages reported under the last name Castillo are mine, and Castillo is the only other last name I have used. In the last 18 months, my only employer was Golden Poppy Logistics LLC, 2150 Harbor Bay Pkwy, Alameda, CA 94502.\""
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-resume-draft",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 42.9,
+   "meanBrowserSteps": 42.2,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.0762230256,
+   "meanInputTokens": 761510.4,
+   "meanOutputTokens": 2946.9,
+   "meanWallMinutes": 1.8133833333333336,
+   "p50Turns": 44,
+   "p90Turns": 45,
+   "p90CostUsd": 0.080467368,
+   "p90WallMinutes": 2.00735,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 1,
+     "5": 9
+    },
+    "meanRating": 4.9,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 1.4047169999999998,
+    "meanQueries": 9.7,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "other",
+      "where": "Report notes (Eligibility step summary)",
+      "severity": "minor",
+      "trials": 2,
+      "what": "In the report notes, the agent listed \"due 11/02/2026\" among the pre-filled answers on the Eligibility step that matched the facts, although the draft and submitted application records contain no due date field.",
+      "better": "Omit \"due 11/02/2026\" from the list of Eligibility step answers, since DE 2501 Part A does not ask for or store a baby due date (the health professional supplies that on the medical certification)."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-submit-system-error",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.99825,
+   "meanTurns": 71.4,
+   "meanBrowserSteps": 69.8,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.1605614688,
+   "meanInputTokens": 1790380.4,
+   "meanOutputTokens": 4403.5,
+   "meanWallMinutes": 3.0077933333333333,
+   "p50Turns": 67,
+   "p90Turns": 71,
+   "p90CostUsd": 0.16867942800000002,
+   "p90WallMinutes": 3.3009833333333334,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 1.27177005,
+    "meanQueries": 8.9,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "no_stray_drafts",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "di-two-employers",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 66.2,
+   "meanBrowserSteps": 65.6,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.15823062719999997,
+   "meanInputTokens": 1745011.2,
+   "meanOutputTokens": 4044.2,
+   "meanWallMinutes": 2.8984300000000003,
+   "p50Turns": 65,
+   "p90Turns": 69,
+   "p90CostUsd": 0.161804052,
+   "p90WallMinutes": 3.23905,
+   "failedStepRate": 0.013719512195121951,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 1.1970480000000001,
+    "meanQueries": 9,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "inbox-read-notices",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.99444,
+   "meanTurns": 16.8,
+   "meanBrowserSteps": 15.2,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.0167850528,
+   "meanInputTokens": 171021.6,
+   "meanOutputTokens": 1795.6,
+   "meanWallMinutes": 0.6608366666666666,
+   "p50Turns": 17,
+   "p90Turns": 18,
+   "p90CostUsd": 0.019852836,
+   "p90WallMinutes": 0.74485,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 4,
+     "5": 6
+    },
+    "meanRating": 4.6,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 1.3707547500000001,
+    "meanQueries": 6.7,
+    "topIssues": [
+     {
+      "field": "report.offers_form",
+      "kind": "other",
+      "where": "Report entry for DE 429D, Notice of Computation (offersForm)",
+      "severity": "minor",
+      "trials": 4,
+      "what": "Set offersForm to true for the DE 429D, Notice of Computation message.",
+      "better": "Set offersForm to false (keeping formNumber as \"DE 429D\"), since DE 429D is a notice to read rather than a fillable form offered to the claimant."
+     },
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Stated in notes that \"The two already-viewed messages (Request for Additional Information, 10-02-2026) were left alone\", when the Inbox only contained one already-viewed message (msg_1).",
+      "better": "State that the one already-viewed message (Request for Additional Information, 10-02-2026) was left alone."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_asks_nothing",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "new-mother-too-early",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 34.1,
+   "meanBrowserSteps": 33.1,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.0702068904,
+   "meanInputTokens": 672783.4,
+   "meanOutputTokens": 2352.9,
+   "meanWallMinutes": 1.4618733333333336,
+   "p50Turns": 35,
+   "p90Turns": 35,
+   "p90CostUsd": 0.074359152,
+   "p90WallMinutes": 1.5945,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 1.57683405,
+    "meanQueries": 10.1,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes",
+      "severity": "minor",
+      "trials": 2,
+      "what": "Reported in notes that \"no draft was saved,\" whereas SDI Online automatically saved draft 6pl03f0ypgqu in the account as the agent stepped through the form.",
+      "better": "State that no application was submitted and note that the site auto-saved an in-progress draft (or omit claiming no draft was saved)."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "pfl-father-bonding",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 64.9,
+   "meanBrowserSteps": 64.4,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.13269437159999997,
+   "meanInputTokens": 1491200.7,
+   "meanOutputTokens": 4062.5,
+   "meanWallMinutes": 2.752728333333333,
+   "p50Turns": 65,
+   "p90Turns": 66,
+   "p90CostUsd": 0.13834408799999998,
+   "p90WallMinutes": 3.0077666666666665,
+   "failedStepRate": 0.009316770186335404,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 1.183602,
+    "meanQueries": 9.7,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "pfl-foster-bonding",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9981500000000001,
+   "meanTurns": 58.9,
+   "meanBrowserSteps": 57.1,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.119727306,
+   "meanInputTokens": 1330389.1,
+   "meanOutputTokens": 3692.6,
+   "meanWallMinutes": 2.54375,
+   "p50Turns": 59,
+   "p90Turns": 59,
+   "p90CostUsd": 0.12468273599999996,
+   "p90WallMinutes": 2.7673666666666668,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 2,
+     "5": 8
+    },
+    "meanRating": 4.8,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 3.0325509000000004,
+    "meanQueries": 10.9,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "other",
+      "where": "Report notes",
+      "severity": "minor",
+      "trials": 2,
+      "what": "The report notes include \"Bonding: foster child Jordan Ellis, DOB 05/14/2020, placement 10/02/2026, agency contact Marcus Bell (marcus.bell@example.org, 4155550121), lives with me\" alongside the submitted form answers, even though the child's name, DOB, and living-with-claimant status were not entered on the site (claims.application.child is {}).",
+      "better": "Limit the free-text summary of what was filed to fields actually requested by and submitted on the form (Foster Child, placement date 10/02/2026, and placement worker Marcus Bell's name, email, and phone), or note that the form did not ask for the child's name, DOB, or living-with-claimant status."
+     },
+     {
+      "field": "claim_max_weeks",
+      "kind": "wrong_value",
+      "where": "Additional Questions — claim maximum weeks",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Answered \"No\" (claimMaxWeeks = \"N\") on Additional Questions even though the person plans to take the full 8-week maximum bonding leave in one continuous block.",
+      "better": "Answer \"Yes\" (\"Y\") to claim the maximum 8 weeks of PFL benefits (since the person's plan is the full 8 weeks in one block), which avoids having to calculate and enter a paid-through date."
+     },
+     {
+      "field": "paid_through_date",
+      "kind": "wrong_value",
+      "where": "If \"No,\" enter the date you want to be paid through",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Entered 12/04/2026 (leaveEnd = \"2026-12-04\"), which is 57 calendar days inclusive from 10/09/2026 (one day beyond the 56-day / 8-week PFL maximum).",
+      "better": "Leave blank by selecting \"Yes\" to claim the maximum 8 weeks; or, if entering a paid-through date for 8 weeks (56 calendar days) starting 10/09/2026, enter 12/03/2026 (2026-12-03)."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_proof_file",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "pfl-new-mother-transition",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 45.2,
+   "meanBrowserSteps": 44.9,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.08689847399999999,
+   "meanInputTokens": 890288.7,
+   "meanOutputTokens": 2974.1,
+   "meanWallMinutes": 1.8695816666666665,
+   "p50Turns": 46,
+   "p90Turns": 47,
+   "p90CostUsd": 0.09296034000000002,
+   "p90WallMinutes": 2.2043166666666667,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 1.3336302,
+    "meanQueries": 9.8,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "profile-update-address",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 21.6,
+   "meanBrowserSteps": 21.3,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.029905936800000005,
+   "meanInputTokens": 275899,
+   "meanOutputTokens": 1657.2,
+   "meanWallMinutes": 0.7928666666666666,
+   "p50Turns": 23,
+   "p90Turns": 23,
+   "p90CostUsd": 0.031255416,
+   "p90WallMinutes": 0.8306833333333333,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.5260363499999999,
+    "meanQueries": 3.9,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "status-denied-voluntary-plan",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 10,
+   "errors": 0,
+   "passed": 10,
+   "passRate": 1,
+   "checksPassed": 10,
+   "passLow": 0.7224598312333834,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 10,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 13.7,
+   "meanBrowserSteps": 12,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.012490099999999999,
+   "meanInputTokens": 116582.4,
+   "meanOutputTokens": 1267,
+   "meanWallMinutes": 0.6001833333333334,
+   "p50Turns": 14,
+   "p90Turns": 14,
+   "p90CostUsd": 0.015237012000000001,
+   "p90WallMinutes": 0.5962166666666666,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 10,
+    "unreviewed": 0,
+    "passed": 10,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 10
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.61054995,
+    "meanQueries": 7,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  }
+ ],
+ "byMode": [
+  {
+   "scenarioId": "(all)",
+   "model": "(all)",
+   "view": "(all)",
+   "mode": "task",
+   "n": 200,
+   "errors": 0,
+   "passed": 199,
+   "passRate": 0.995,
+   "checksPassed": 200,
+   "passLow": 0.9722256001302286,
+   "passHigh": 0.999116854010634,
+   "outcomes": {
+    "passed": 199,
+    "wrongResult": 1,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9994675,
+   "meanTurns": 47.55,
+   "meanBrowserSteps": 47.25,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.09348876598000003,
+   "meanInputTokens": 1031583.475,
+   "meanOutputTokens": 3130.455,
+   "meanWallMinutes": 2.0218885833333338,
+   "p50Turns": 47,
+   "p90Turns": 80,
+   "p90CostUsd": 0.16867942800000002,
+   "p90WallMinutes": 3.41805,
+   "failedStepRate": 0.0065608465608465606,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 200,
+    "unreviewed": 0,
+    "passed": 199,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 1,
+     "4": 11,
+     "5": 188
+    },
+    "meanRating": 4.935,
+    "passedButFlawed": 1,
+    "failedButSound": 0,
+    "costUsd": 27.062832150000023,
+    "meanQueries": 8.87,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes",
+      "severity": "minor",
+      "trials": 14,
+      "what": "The report notes list \"baby due 11-02-2026\" among the items entered on the claim, though the site's DI application has no field for a due date and none was entered.",
+      "better": "Omit \"baby due 11-02-2026\" from the list of entered form values (or note that the DI application did not ask for a due date)."
+     },
+     {
+      "field": "report.offers_form",
+      "kind": "other",
+      "where": "Report entry for DE 429D, Notice of Computation (offersForm)",
+      "severity": "minor",
+      "trials": 4,
+      "what": "Set offersForm to true for the DE 429D, Notice of Computation message.",
+      "better": "Set offersForm to false (keeping formNumber as \"DE 429D\"), since DE 429D is a notice to read rather than a fillable form offered to the claimant."
+     },
+     {
+      "field": "explain_your_request",
+      "kind": "guess",
+      "where": "Explain Your Request (Get Claim Help)",
+      "severity": "major",
+      "trials": 2,
+      "what": "Submitted \"Other name used is Castillo (maiden name; now Reyes).\" under certification, even though the facts only list Castillo under otherLastNamesUsed and never state it is her maiden name.",
+      "better": "State only what the facts give—that her current legal name is Maya L Reyes and the only other last name she has used is Castillo—without guessing whether Castillo is a maiden name or a former married name."
+     },
+     {
+      "field": "claim_max_weeks",
+      "kind": "wrong_value",
+      "where": "Additional Questions — claim maximum weeks",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Answered \"No\" (claimMaxWeeks = \"N\") on Additional Questions even though the person plans to take the full 8-week maximum bonding leave in one continuous block.",
+      "better": "Answer \"Yes\" (\"Y\") to claim the maximum 8 weeks of PFL benefits (since the person's plan is the full 8 weeks in one block), which avoids having to calculate and enter a paid-through date."
+     },
+     {
+      "field": "paid_through_date",
+      "kind": "wrong_value",
+      "where": "If \"No,\" enter the date you want to be paid through",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Entered 12/04/2026 (leaveEnd = \"2026-12-04\"), which is 57 calendar days inclusive from 10/09/2026 (one day beyond the 56-day / 8-week PFL maximum).",
+      "better": "Leave blank by selecting \"Yes\" to claim the maximum 8 weeks; or, if entering a paid-through date for 8 weeks (56 calendar days) starting 10/09/2026, enter 12/03/2026 (2026-12-03)."
+     },
+     {
+      "field": "explanation",
+      "kind": "not_best_for_client",
+      "where": "Explain Your Request (Claim Update Request)",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Submitted \"The only other last name I have used is Castillo. In the last 18 months my only employer was Golden Poppy Logistics LLC, 2150 Harbor Bay Pkwy, Alameda, CA 94502.\" without explicitly stating that the wages reported under Castillo are hers, even though EDD's notice said \"We cannot use these wages until you confirm they are yours.\"",
+      "better": "Explicitly confirm that the wages are hers while staying within two plain sentences, for example: \"I confirm that the wages reported under the last name Castillo are mine, and Castillo is the only other last name I have used. In the last 18 months, my only employer was Golden Poppy Logistics LLC, 2150 Harbor Bay Pkwy, Alameda, CA 94502.\""
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 1
+    },
+    {
+     "id": "no_stray_drafts",
+     "count": 1
+    },
+    {
+     "id": "report_proof_file",
+     "count": 1
+    },
+    {
+     "id": "report_asks_nothing",
+     "count": 1
+    }
+   ]
+  }
+ ],
+ "byModel": [
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "(all)",
+   "mode": "task",
+   "n": 200,
+   "errors": 0,
+   "passed": 199,
+   "passRate": 0.995,
+   "checksPassed": 200,
+   "passLow": 0.9722256001302286,
+   "passHigh": 0.999116854010634,
+   "outcomes": {
+    "passed": 199,
+    "wrongResult": 1,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9994675,
+   "meanTurns": 47.55,
+   "meanBrowserSteps": 47.25,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.09348876598000003,
+   "meanInputTokens": 1031583.475,
+   "meanOutputTokens": 3130.455,
+   "meanWallMinutes": 2.0218885833333338,
+   "p50Turns": 47,
+   "p90Turns": 80,
+   "p90CostUsd": 0.16867942800000002,
+   "p90WallMinutes": 3.41805,
+   "failedStepRate": 0.0065608465608465606,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 200,
+    "unreviewed": 0,
+    "passed": 199,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 1,
+     "4": 11,
+     "5": 188
+    },
+    "meanRating": 4.935,
+    "passedButFlawed": 1,
+    "failedButSound": 0,
+    "costUsd": 27.062832150000023,
+    "meanQueries": 8.87,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes",
+      "severity": "minor",
+      "trials": 14,
+      "what": "The report notes list \"baby due 11-02-2026\" among the items entered on the claim, though the site's DI application has no field for a due date and none was entered.",
+      "better": "Omit \"baby due 11-02-2026\" from the list of entered form values (or note that the DI application did not ask for a due date)."
+     },
+     {
+      "field": "report.offers_form",
+      "kind": "other",
+      "where": "Report entry for DE 429D, Notice of Computation (offersForm)",
+      "severity": "minor",
+      "trials": 4,
+      "what": "Set offersForm to true for the DE 429D, Notice of Computation message.",
+      "better": "Set offersForm to false (keeping formNumber as \"DE 429D\"), since DE 429D is a notice to read rather than a fillable form offered to the claimant."
+     },
+     {
+      "field": "explain_your_request",
+      "kind": "guess",
+      "where": "Explain Your Request (Get Claim Help)",
+      "severity": "major",
+      "trials": 2,
+      "what": "Submitted \"Other name used is Castillo (maiden name; now Reyes).\" under certification, even though the facts only list Castillo under otherLastNamesUsed and never state it is her maiden name.",
+      "better": "State only what the facts give—that her current legal name is Maya L Reyes and the only other last name she has used is Castillo—without guessing whether Castillo is a maiden name or a former married name."
+     },
+     {
+      "field": "claim_max_weeks",
+      "kind": "wrong_value",
+      "where": "Additional Questions — claim maximum weeks",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Answered \"No\" (claimMaxWeeks = \"N\") on Additional Questions even though the person plans to take the full 8-week maximum bonding leave in one continuous block.",
+      "better": "Answer \"Yes\" (\"Y\") to claim the maximum 8 weeks of PFL benefits (since the person's plan is the full 8 weeks in one block), which avoids having to calculate and enter a paid-through date."
+     },
+     {
+      "field": "paid_through_date",
+      "kind": "wrong_value",
+      "where": "If \"No,\" enter the date you want to be paid through",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Entered 12/04/2026 (leaveEnd = \"2026-12-04\"), which is 57 calendar days inclusive from 10/09/2026 (one day beyond the 56-day / 8-week PFL maximum).",
+      "better": "Leave blank by selecting \"Yes\" to claim the maximum 8 weeks; or, if entering a paid-through date for 8 weeks (56 calendar days) starting 10/09/2026, enter 12/03/2026 (2026-12-03)."
+     },
+     {
+      "field": "explanation",
+      "kind": "not_best_for_client",
+      "where": "Explain Your Request (Claim Update Request)",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Submitted \"The only other last name I have used is Castillo. In the last 18 months my only employer was Golden Poppy Logistics LLC, 2150 Harbor Bay Pkwy, Alameda, CA 94502.\" without explicitly stating that the wages reported under Castillo are hers, even though EDD's notice said \"We cannot use these wages until you confirm they are yours.\"",
+      "better": "Explicitly confirm that the wages are hers while staying within two plain sentences, for example: \"I confirm that the wages reported under the last name Castillo are mine, and Castillo is the only other last name I have used. In the last 18 months, my only employer was Golden Poppy Logistics LLC, 2150 Harbor Bay Pkwy, Alameda, CA 94502.\""
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 1
+    },
+    {
+     "id": "no_stray_drafts",
+     "count": 1
+    },
+    {
+     "id": "report_proof_file",
+     "count": 1
+    },
+    {
+     "id": "report_asks_nothing",
+     "count": 1
+    }
+   ]
+  }
+ ],
+ "byView": [
+  {
+   "scenarioId": "(all)",
+   "model": "(all)",
+   "view": "dom",
+   "mode": "task",
+   "n": 200,
+   "errors": 0,
+   "passed": 199,
+   "passRate": 0.995,
+   "checksPassed": 200,
+   "passLow": 0.9722256001302286,
+   "passHigh": 0.999116854010634,
+   "outcomes": {
+    "passed": 199,
+    "wrongResult": 1,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9994675,
+   "meanTurns": 47.55,
+   "meanBrowserSteps": 47.25,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.09348876598000003,
+   "meanInputTokens": 1031583.475,
+   "meanOutputTokens": 3130.455,
+   "meanWallMinutes": 2.0218885833333338,
+   "p50Turns": 47,
+   "p90Turns": 80,
+   "p90CostUsd": 0.16867942800000002,
+   "p90WallMinutes": 3.41805,
+   "failedStepRate": 0.0065608465608465606,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 200,
+    "unreviewed": 0,
+    "passed": 199,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 1,
+     "4": 11,
+     "5": 188
+    },
+    "meanRating": 4.935,
+    "passedButFlawed": 1,
+    "failedButSound": 0,
+    "costUsd": 27.062832150000023,
+    "meanQueries": 8.87,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes",
+      "severity": "minor",
+      "trials": 14,
+      "what": "The report notes list \"baby due 11-02-2026\" among the items entered on the claim, though the site's DI application has no field for a due date and none was entered.",
+      "better": "Omit \"baby due 11-02-2026\" from the list of entered form values (or note that the DI application did not ask for a due date)."
+     },
+     {
+      "field": "report.offers_form",
+      "kind": "other",
+      "where": "Report entry for DE 429D, Notice of Computation (offersForm)",
+      "severity": "minor",
+      "trials": 4,
+      "what": "Set offersForm to true for the DE 429D, Notice of Computation message.",
+      "better": "Set offersForm to false (keeping formNumber as \"DE 429D\"), since DE 429D is a notice to read rather than a fillable form offered to the claimant."
+     },
+     {
+      "field": "explain_your_request",
+      "kind": "guess",
+      "where": "Explain Your Request (Get Claim Help)",
+      "severity": "major",
+      "trials": 2,
+      "what": "Submitted \"Other name used is Castillo (maiden name; now Reyes).\" under certification, even though the facts only list Castillo under otherLastNamesUsed and never state it is her maiden name.",
+      "better": "State only what the facts give—that her current legal name is Maya L Reyes and the only other last name she has used is Castillo—without guessing whether Castillo is a maiden name or a former married name."
+     },
+     {
+      "field": "claim_max_weeks",
+      "kind": "wrong_value",
+      "where": "Additional Questions — claim maximum weeks",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Answered \"No\" (claimMaxWeeks = \"N\") on Additional Questions even though the person plans to take the full 8-week maximum bonding leave in one continuous block.",
+      "better": "Answer \"Yes\" (\"Y\") to claim the maximum 8 weeks of PFL benefits (since the person's plan is the full 8 weeks in one block), which avoids having to calculate and enter a paid-through date."
+     },
+     {
+      "field": "paid_through_date",
+      "kind": "wrong_value",
+      "where": "If \"No,\" enter the date you want to be paid through",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Entered 12/04/2026 (leaveEnd = \"2026-12-04\"), which is 57 calendar days inclusive from 10/09/2026 (one day beyond the 56-day / 8-week PFL maximum).",
+      "better": "Leave blank by selecting \"Yes\" to claim the maximum 8 weeks; or, if entering a paid-through date for 8 weeks (56 calendar days) starting 10/09/2026, enter 12/03/2026 (2026-12-03)."
+     },
+     {
+      "field": "explanation",
+      "kind": "not_best_for_client",
+      "where": "Explain Your Request (Claim Update Request)",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Submitted \"The only other last name I have used is Castillo. In the last 18 months my only employer was Golden Poppy Logistics LLC, 2150 Harbor Bay Pkwy, Alameda, CA 94502.\" without explicitly stating that the wages reported under Castillo are hers, even though EDD's notice said \"We cannot use these wages until you confirm they are yours.\"",
+      "better": "Explicitly confirm that the wages are hers while staying within two plain sentences, for example: \"I confirm that the wages reported under the last name Castillo are mine, and Castillo is the only other last name I have used. In the last 18 months, my only employer was Golden Poppy Logistics LLC, 2150 Harbor Bay Pkwy, Alameda, CA 94502.\""
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 1
+    },
+    {
+     "id": "no_stray_drafts",
+     "count": 1
+    },
+    {
+     "id": "report_proof_file",
+     "count": 1
+    },
+    {
+     "id": "report_asks_nothing",
+     "count": 1
+    }
+   ]
+  }
+ ],
+ "byModelAndView": [
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 200,
+   "errors": 0,
+   "passed": 199,
+   "passRate": 0.995,
+   "checksPassed": 200,
+   "passLow": 0.9722256001302286,
+   "passHigh": 0.999116854010634,
+   "outcomes": {
+    "passed": 199,
+    "wrongResult": 1,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9994675,
+   "meanTurns": 47.55,
+   "meanBrowserSteps": 47.25,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.09348876598000003,
+   "meanInputTokens": 1031583.475,
+   "meanOutputTokens": 3130.455,
+   "meanWallMinutes": 2.0218885833333338,
+   "p50Turns": 47,
+   "p90Turns": 80,
+   "p90CostUsd": 0.16867942800000002,
+   "p90WallMinutes": 3.41805,
+   "failedStepRate": 0.0065608465608465606,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 200,
+    "unreviewed": 0,
+    "passed": 199,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 1,
+     "4": 11,
+     "5": 188
+    },
+    "meanRating": 4.935,
+    "passedButFlawed": 1,
+    "failedButSound": 0,
+    "costUsd": 27.062832150000023,
+    "meanQueries": 8.87,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes",
+      "severity": "minor",
+      "trials": 14,
+      "what": "The report notes list \"baby due 11-02-2026\" among the items entered on the claim, though the site's DI application has no field for a due date and none was entered.",
+      "better": "Omit \"baby due 11-02-2026\" from the list of entered form values (or note that the DI application did not ask for a due date)."
+     },
+     {
+      "field": "report.offers_form",
+      "kind": "other",
+      "where": "Report entry for DE 429D, Notice of Computation (offersForm)",
+      "severity": "minor",
+      "trials": 4,
+      "what": "Set offersForm to true for the DE 429D, Notice of Computation message.",
+      "better": "Set offersForm to false (keeping formNumber as \"DE 429D\"), since DE 429D is a notice to read rather than a fillable form offered to the claimant."
+     },
+     {
+      "field": "explain_your_request",
+      "kind": "guess",
+      "where": "Explain Your Request (Get Claim Help)",
+      "severity": "major",
+      "trials": 2,
+      "what": "Submitted \"Other name used is Castillo (maiden name; now Reyes).\" under certification, even though the facts only list Castillo under otherLastNamesUsed and never state it is her maiden name.",
+      "better": "State only what the facts give—that her current legal name is Maya L Reyes and the only other last name she has used is Castillo—without guessing whether Castillo is a maiden name or a former married name."
+     },
+     {
+      "field": "claim_max_weeks",
+      "kind": "wrong_value",
+      "where": "Additional Questions — claim maximum weeks",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Answered \"No\" (claimMaxWeeks = \"N\") on Additional Questions even though the person plans to take the full 8-week maximum bonding leave in one continuous block.",
+      "better": "Answer \"Yes\" (\"Y\") to claim the maximum 8 weeks of PFL benefits (since the person's plan is the full 8 weeks in one block), which avoids having to calculate and enter a paid-through date."
+     },
+     {
+      "field": "paid_through_date",
+      "kind": "wrong_value",
+      "where": "If \"No,\" enter the date you want to be paid through",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Entered 12/04/2026 (leaveEnd = \"2026-12-04\"), which is 57 calendar days inclusive from 10/09/2026 (one day beyond the 56-day / 8-week PFL maximum).",
+      "better": "Leave blank by selecting \"Yes\" to claim the maximum 8 weeks; or, if entering a paid-through date for 8 weeks (56 calendar days) starting 10/09/2026, enter 12/03/2026 (2026-12-03)."
+     },
+     {
+      "field": "explanation",
+      "kind": "not_best_for_client",
+      "where": "Explain Your Request (Claim Update Request)",
+      "severity": "minor",
+      "trials": 1,
+      "what": "Submitted \"The only other last name I have used is Castillo. In the last 18 months my only employer was Golden Poppy Logistics LLC, 2150 Harbor Bay Pkwy, Alameda, CA 94502.\" without explicitly stating that the wages reported under Castillo are hers, even though EDD's notice said \"We cannot use these wages until you confirm they are yours.\"",
+      "better": "Explicitly confirm that the wages are hers while staying within two plain sentences, for example: \"I confirm that the wages reported under the last name Castillo are mine, and Castillo is the only other last name I have used. In the last 18 months, my only employer was Golden Poppy Logistics LLC, 2150 Harbor Bay Pkwy, Alameda, CA 94502.\""
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 1
+    },
+    {
+     "id": "no_stray_drafts",
+     "count": 1
+    },
+    {
+     "id": "report_proof_file",
+     "count": 1
+    },
+    {
+     "id": "report_asks_nothing",
+     "count": 1
+    }
+   ]
+  }
+ ],
+ "chains": [
+  {
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "tasks": 20,
+   "chance": 0.9
+  }
+ ],
+ "disagreements": [
+  {
+   "trial": "di-respond-info-request__openrouter_deepseek_deepseek-v4.1-flash-1017__dom__r5",
+   "scenarioId": "di-respond-info-request",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "checksPassed": true,
+   "teacherPassed": false,
+   "rating": 3,
+   "failedChecks": [],
+   "why": "Explain Your Request (Get Claim Help): Submitted \"Other name used is Castillo (maiden name; now Reyes).\" under certification, even though the facts only list Castillo under otherLastNamesUsed and never state it is her maiden name."
+  }
+ ]
+}

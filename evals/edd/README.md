@@ -45,6 +45,10 @@ What the checks leave alone:
 
 Free text sent to EDD, such as the answer to a request for information, is checked by what EDD does with it. The check runs the site's own back office over a copy of the records and reads the result.
 
+## Results
+
+Reports of past eval runs are in [`results`](results), one dated folder each. The latest: [10 December 2026](results/2026-12-10), a reliability run of every task scenario ten times.
+
 ## Tests
 
 ```sh

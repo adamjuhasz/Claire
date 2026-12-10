@@ -1,0 +1,35 @@
+{
+ "scenarios": [
+  "di-pregnancy-standard",
+  "di-new-user-registration",
+  "di-idme-registration",
+  "di-maiden-name-wages",
+  "di-two-employers",
+  "di-resume-draft",
+  "di-late-filing",
+  "di-submit-system-error",
+  "di-forgot-password",
+  "di-duplicate-claim",
+  "di-report-delivery-date",
+  "di-respond-info-request",
+  "status-denied-voluntary-plan",
+  "pfl-father-bonding",
+  "pfl-foster-bonding",
+  "pfl-new-mother-transition",
+  "profile-update-address",
+  "inbox-read-notices",
+  "new-mother-too-early",
+  "delivery-already-reported"
+ ],
+ "models": [
+  "openrouter/deepseek/deepseek-v4.1-flash-1017"
+ ],
+ "views": [
+  "dom"
+ ],
+ "runs": 10,
+ "seed": 1,
+ "teacher": "openrouter/google/gemini-4-neon",
+ "faults": null,
+ "startedAt": "2026-12-10T19:03:46.025Z"
+}
