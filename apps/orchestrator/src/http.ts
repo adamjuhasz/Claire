@@ -6,6 +6,11 @@
  * API shows the runs and the open questions and takes the answers. It binds
  * to this machine only and has no login; put it behind something that has
  * one before it leaves a developer's machine.
+ *
+ * Binding to this machine keeps other machines out, not the web pages open in
+ * a browser on this one: any page can make that browser send a request here.
+ * So a request that a page sent is refused (see `refusal`): programs on this
+ * machine are the callers, and they send none of the marks a browser leaves.
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { IngestEvent, WorkflowEngine } from "@claire/workflow";
@@ -31,6 +36,32 @@ async function body(request: IncomingMessage): Promise<Record<string, unknown>> 
   } catch {
     throw new HttpError(400, "The request body must be a JSON object.");
   }
+}
+
+/**
+ * Why a request is not let in, if it is not.
+ *
+ * - The Host must be this server's own name. A page that points a name of its
+ *   own at this machine reaches the port, and is known by the name it used.
+ * - A browser says where a request came from (`Origin`, `Sec-Fetch-Site`).
+ *   A page from anywhere else is refused, before anything is read or done.
+ * - A body must be sent as JSON. A page may send text across origins without
+ *   asking first, and may not send JSON.
+ */
+export function refusal(request: Pick<IncomingMessage, "method" | "headers">, names: ReadonlySet<string>): { status: number; error: string } | undefined {
+  const header = (name: string): string | undefined => {
+    const value = request.headers[name];
+    return Array.isArray(value) ? value[0] : value;
+  };
+  const host = header("host")?.toLowerCase();
+  if (!host || !names.has(host)) return { status: 403, error: "This API answers only under its own address on this machine." };
+  const origin = header("origin")?.toLowerCase();
+  if (origin !== undefined && !names.has(origin.replace(/^http:\/\//, ""))) return { status: 403, error: "Requests from web pages are not accepted." };
+  const site = header("sec-fetch-site");
+  if (site !== undefined && site !== "same-origin" && site !== "none") return { status: 403, error: "Requests from web pages are not accepted." };
+  const hasBody = Number(header("content-length") ?? 0) > 0 || header("transfer-encoding") !== undefined;
+  if (hasBody && !/^application\/json\b/i.test(header("content-type") ?? "")) return { status: 415, error: 'Send the body as JSON, with "content-type: application/json".' };
+  return undefined;
 }
 
 class HttpError extends Error {
@@ -94,6 +125,13 @@ export function serveApi(engine: WorkflowEngine, options: ApiOptions = {}): Prom
       response.writeHead(status, { "content-type": "application/json" });
       response.end(JSON.stringify(value));
     };
+    const address = server.address();
+    const port = typeof address === "object" && address ? address.port : options.port;
+    const refused = refusal(request, new Set([host, "127.0.0.1", "localhost", "[::1]"].map((name) => `${name.toLowerCase()}:${port}`)));
+    if (refused) {
+      request.resume();
+      return send(refused.status, { error: refused.error });
+    }
     handle(engine, request.method ?? "GET", new URL(request.url ?? "/", `http://${host}`), () => body(request)).then(
       (result) => send(result.status, result.body),
       (error: unknown) => (error instanceof HttpError ? send(error.status, { error: error.message }) : send(/not found|no such|unknown/i.test(String(error)) ? 404 : 400, { error: error instanceof Error ? error.message : String(error) })),

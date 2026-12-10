@@ -13,7 +13,7 @@ import { defineWorkflow, WorkflowEngine } from "@claire/workflow";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from "@earendil-works/pi-ai";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { browserTaskActivity, handle, readTriage, runTaskSession, serveApi, triageActivity, triageMessage, verificationFromMailbox, type SessionRecord, type SessionStart } from "../src/index.ts";
+import { browserTaskActivity, handle, readTriage, refusal, runTaskSession, serveApi, triageActivity, triageMessage, verificationFromMailbox, type SessionRecord, type SessionStart } from "../src/index.ts";
 
 let server: Server;
 let origin = "";
@@ -372,7 +372,21 @@ describe("the HTTP API", () => {
     expect(((await get("/questions")) as unknown[]).length).toBe(1);
 
     expect((await fetch(`${api.url}/runs/nope`)).status).toBe(404);
-    expect((await fetch(`${api.url}/events`, { method: "POST", body: "{}" })).status).toBe(400);
+    expect((await fetch(`${api.url}/events`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status).toBe(400);
+
+    // A web page open in a browser on this machine can reach the port. What it sends is refused before anything is done.
+    const before = engine.events({}).length;
+    const fromPage = { method: "POST", body: JSON.stringify({ type: "leave.requested", subject: "mallory" }) };
+    expect((await fetch(`${api.url}/events`, fromPage)).status).toBe(415); // text/plain: what a page may send without asking
+    expect((await fetch(`${api.url}/events`, { ...fromPage, headers: { "content-type": "application/json", origin: "https://evil.example" } })).status).toBe(403);
+    expect((await fetch(`${api.url}/runs/x/cancel`, { method: "POST", headers: { origin: "https://evil.example" } })).status).toBe(403);
+    // Two marks a test cannot forge through fetch: what the browser says of the page, and the name the page used for this machine.
+    const names = new Set(["127.0.0.1:4700", "localhost:4700"]);
+    expect(refusal({ method: "GET", headers: { host: "127.0.0.1:4700", "sec-fetch-site": "cross-site" } }, names)?.status).toBe(403);
+    expect(refusal({ method: "GET", headers: { host: "evil.example:4700" } }, names)?.status).toBe(403);
+    expect(refusal({ method: "GET", headers: { host: "localhost:4700", "sec-fetch-site": "same-origin", origin: "http://localhost:4700" } }, names)).toBeUndefined();
+    expect(engine.events({}).length).toBe(before);
+    expect((await fetch(`${api.url}/runs`, { headers: { origin: api.url } })).status).toBe(200);
     await api.close();
     await engine.close();
   });
