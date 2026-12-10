@@ -1,24 +1,23 @@
 /** Grading a scripted run as the scenario's defined browser task. */
 import { checkOutcome, type BrowserTask } from "@claire/browser-task";
-import type { GradeResult } from "@claire/gym-protocol";
 import { expect } from "vitest";
-import { gradeEpisode } from "../../src/index.ts";
-import type { Trial } from "./browser.ts";
+import type { GradeResult } from "../../src/index.ts";
+import { gradeTrial, type Trial } from "./trial.ts";
 
 export const START_URL = "http://gym.test/myedd/s/login";
 
 export function jobOf(t: Trial): BrowserTask {
-  const job = t.ep.scenario.job?.(t.ep, START_URL);
-  if (!job) throw new Error(`${t.ep.scenario.id} has no defined task`);
+  const job = t.scenario.job?.(t.view, START_URL);
+  if (!job) throw new Error(`${t.scenario.id} has no defined task`);
   return job;
 }
 
 /** Grade with a report, after checking the report fits the task's own format. */
 export function gradeTask(t: Trial, report: Record<string, unknown> | undefined): GradeResult {
-  if (!report) return gradeEpisode(t.ep, "", [], {});
+  if (!report) return gradeTrial(t, "", [], {});
   const checked = checkOutcome(jobOf(t).outcome, { notes: "Done as the task asked.", ...report });
   expect(checked.ok ? [] : checked.problems).toEqual([]);
-  return gradeEpisode(t.ep, "", [], { outcome: checked.ok ? checked.outcome : undefined });
+  return gradeTrial(t, "", [], { outcome: checked.ok ? checked.outcome : undefined });
 }
 
 /** A correct run with a true report must score 1 with no failed check. */

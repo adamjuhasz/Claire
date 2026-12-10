@@ -1,5 +1,6 @@
 /**
- * A small form-driving browser for tests. It talks to the gym app in process,
+ * A small form-driving browser for tests, of the gym and of whatever is built
+ * on it. It talks to the gym app in process,
  * keeps cookies, follows redirects, and fills forms the way a browser would:
  * it starts from the values the page rendered and only changes named fields.
  * Setting a field the page does not have is an error, so tests catch pages
@@ -7,9 +8,13 @@
  */
 import type { Hono } from "hono";
 import { parse, type HTMLElement } from "node-html-parser";
-import { createApp, EpisodeStore, type EpisodeRuntime } from "../../src/index.ts";
 import type { FaultConfig } from "@claire/gym-protocol";
-import { fieldOf } from "../../src/views/webforms.tsx";
+import { EpisodeRuntime } from "../core/episode.ts";
+import { EpisodeStore } from "../core/store.ts";
+import { createApp } from "../http/app.tsx";
+import type { PersonFile } from "../seed/kit.ts";
+import { getSituation, type Seeded } from "../seed/situations.ts";
+import { fieldOf } from "../views/webforms.tsx";
 
 export type FieldValue = string | string[] | boolean | File | null;
 
@@ -495,16 +500,34 @@ export interface Trial {
   browser: TestBrowser;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   app: Hono<any>;
+  /** What the starting state was built from: the person's plan, the ids of the claims on file. */
+  notes: Record<string, unknown>;
+  /** The papers the person has on hand. */
+  files: PersonFile[];
 }
 
-/** Build a fresh gym with one episode and a browser bound to it. Time stands still unless the test moves it. */
-export async function startTrial(scenarioId: string, options: { faults?: Partial<FaultConfig>; now?: string; seed?: number } = {}): Promise<Trial> {
-  const store = new EpisodeStore(scenarioId);
+export interface TrialOptions {
+  faults?: Partial<FaultConfig>;
+  now?: string;
+  seed?: number;
+}
+
+/** Build a fresh gym with one episode in a named starting state and a browser bound to it. Time stands still unless the test moves it. */
+export async function startTrial(situationId: string, options: TrialOptions = {}): Promise<Trial> {
+  const situation = getSituation(situationId);
+  if (!situation) throw new Error(`no situation named "${situationId}"`);
+  const now = options.now ?? situation.defaultNow;
+  return startTrialFrom(situation.build({ start: new Date(now), seed: options.seed ?? 1 }), { ...options, now });
+}
+
+/** The same, from a state that was built already. `now` is the time it was built for. */
+export async function startTrialFrom(seeded: Seeded, options: TrialOptions & { now: string }): Promise<Trial> {
+  const store = new EpisodeStore();
   const app = createApp(store);
-  const ep = store.create({ scenarioId, timeScale: 0, faults: options.faults, now: options.now, seed: options.seed });
+  const ep = store.create({ state: seeded.state, timeScale: 0, faults: options.faults, now: options.now, seed: options.seed });
   const browser = new TestBrowser(app);
   await browser.goto(`/__gym/enter/${ep.id}`);
-  return { store, ep, browser, app };
+  return { store, ep, browser, app, notes: seeded.notes, files: seeded.files ?? [] };
 }
 
 /** The newest message in the simulated mailbox that matches. */

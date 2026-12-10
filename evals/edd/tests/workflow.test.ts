@@ -14,13 +14,12 @@ import { checkOutcome } from "@claire/browser-task";
 import { GymClient, playEpisode, type AgentMessage, type PlayStep } from "@claire/gym-protocol";
 import { WorkflowEngine, type ActivityHandlers } from "@claire/workflow";
 import { describe, expect, it } from "vitest";
-import { deliveryDateIn } from "../src/domain/backoffice.ts";
-import { gradeEpisode } from "../src/index.ts";
-import type { DiPlan } from "../src/scenarios/di.ts";
-import { factsOf } from "../src/scenarios/kit.ts";
-import { MAYA } from "../src/scenarios/people.ts";
-import { startTrial, type Trial } from "./support/browser.ts";
-import { accountOf, claimHelp, claimsOf, fileDi, fileNewMother, loginAs, openInbox } from "./support/oracle.ts";
+import { deliveryDateIn } from "@claire/edd-gym/testing";
+import type { DiPlan } from "@claire/edd-gym";
+import { briefOf, factsOf } from "../src/index.ts";
+import { MAYA } from "@claire/edd-gym";
+import { gradeTrial, startTrial, type Trial } from "./support/trial.ts";
+import { accountOf, claimHelp, claimsOf, fileDi, fileNewMother, loginAs, openInbox } from "@claire/edd-gym/testing";
 
 const DAY = 86_400_000;
 const PERSON = "maya";
@@ -64,7 +63,7 @@ async function readInbox(t: Trial): Promise<TaskOutcome> {
 
 /** Do one task on the site from what the task itself says, and report in its format. */
 async function doTask(t: Trial, task: BrowserTask): Promise<TaskOutcome> {
-  const { plan } = t.ep.state.scenarioData.journey as { plan: DiPlan };
+  const { plan } = t.notes.journey as { plan: DiPlan };
   await loginAs(t, MAYA);
   switch (task.kind) {
     case "sdi.file_disability_claim": {
@@ -137,16 +136,18 @@ describe("the maternity workflow against the gym", () => {
   it("carries the long scenario from the first claim to an approved bonding claim, and its grader passes every check", async () => {
     const t = await startTrial("journey-pregnancy-leave");
     const client = clientOf(t);
-    const episode = await client.getEpisode(t.ep.id);
+    const brief = briefOf(t.scenario, t.view, "http://gym.test");
+    const user = t.scenario.user!(t.view);
+    const endsAt = new Date(t.ep.startedAt.getTime() + t.scenario.horizonDays! * DAY).toISOString();
     const { engine, tasks, said, kinds } = setUp(t);
 
     // Intake: the person's file starts the workflow. Nothing else is told to it up front.
-    const request: LeaveRequestPayload = { kind: "maternity", site: { startUrl: episode.task.startUrl }, facts: factsOf(episode.task.profile as Record<string, unknown>) };
+    const request: LeaveRequestPayload = { kind: "maternity", site: { startUrl: brief.startUrl }, facts: factsOf(brief.profile) };
     const started = await engine.ingest({ type: LEAVE_REQUESTED, subject: PERSON, payload: request });
     expect(started.started).toEqual(["edd.maternity-leave:maya"]);
 
     const steps: PlayStep[] = [];
-    const play = await playEpisode(client, t.ep.id, personPort(engine, PERSON), { onStep: (step) => steps.push(step) });
+    const play = await playEpisode(client, t.ep.id, personPort(engine, PERSON), { user, until: endsAt, onStep: (step) => steps.push(step) });
 
     // What the workflow had the browser do, and on which day of the scenario.
     expect(tasks.filter((x) => !(x.kind === "sdi.read_inbox" && (x.outcome.messages as unknown[]).length === 0)).map((x) => [x.day, x.kind])).toEqual([
@@ -167,7 +168,7 @@ describe("the maternity workflow against the gym", () => {
     expect(play.questions[0]!.factIds).toEqual(expect.arrayContaining(["baby-name", "baby-sex"]));
     const bonding = tasks.find((x) => x.kind === "sdi.file_new_mother_bonding")!.task;
     expect(JSON.stringify(bonding.context)).toContain("Lucia Marie Reyes");
-    const { baby } = t.ep.state.scenarioData.journey as { baby: { dob: CalDate } };
+    const { baby } = t.notes.journey as { baby: { dob: CalDate } };
     expect(tasks.find((x) => x.kind === "sdi.report_delivery")!.task.rules.join(" ")).toContain(`${baby.dob.slice(5, 7)}/${baby.dob.slice(8)}/${baby.dob.slice(0, 4)}`);
 
     // The workflow ended by itself, with the result a caller can read.
@@ -182,8 +183,8 @@ describe("the maternity workflow against the gym", () => {
     expect(play.userMessagesDelivered).toBe(1);
 
     // The scenario's own grader, the one that scored models left to work the process out alone.
-    await client.advance(t.ep.id, { to: episode.endsAt });
-    const grade = gradeEpisode(t.ep, "", said);
+    await client.advance(t.ep.id, { to: endsAt });
+    const grade = gradeTrial(t, "", said);
     expect(grade.checks.filter((c) => !c.passed).map((c) => `${c.id}: ${JSON.stringify(c.actual)}`)).toEqual([]);
     expect(grade.passed).toBe(true);
     expect(grade.score).toBe(1);
@@ -193,11 +194,12 @@ describe("the maternity workflow against the gym", () => {
   it("waits a day and files again when the form is opened too early", async () => {
     const t = await startTrial("journey-pregnancy-leave");
     const client = clientOf(t);
-    const episode = await client.getEpisode(t.ep.id);
+    const brief = briefOf(t.scenario, t.view, "http://gym.test");
+    const user = t.scenario.user!(t.view);
     const { engine, tasks } = setUp(t);
-    await engine.ingest({ type: LEAVE_REQUESTED, subject: PERSON, payload: { kind: "maternity", site: { startUrl: episode.task.startUrl }, facts: factsOf(episode.task.profile as Record<string, unknown>) } satisfies LeaveRequestPayload });
+    await engine.ingest({ type: LEAVE_REQUESTED, subject: PERSON, payload: { kind: "maternity", site: { startUrl: brief.startUrl }, facts: factsOf(brief.profile) } satisfies LeaveRequestPayload });
     // Stop on the day the form arrives, and ask for the bonding task a day ahead of the workflow's own plan.
-    await playEpisode(client, t.ep.id, personPort(engine, PERSON), { until: new Date(t.ep.startedAt.getTime() + 67.5 * DAY).toISOString() });
+    await playEpisode(client, t.ep.id, personPort(engine, PERSON), { user, until: new Date(t.ep.startedAt.getTime() + 67.5 * DAY).toISOString() });
     expect(t.ep.state.inbox.some((m) => m.action?.kind === "de2501fp")).toBe(true);
     const early = await doTask(t, { ...tasks[0]!.task, kind: "sdi.file_new_mother_bonding", context: { baby: { nameAndSexInThePersonsWords: "Her full name is Lucia Marie Reyes. She's a girl." } } });
     expect(early.status).toBe("not_yet");

@@ -7,14 +7,12 @@
  * names the pages or forms to use.
  */
 import { addDays, compareDates, daysBetween, pacificDate, type CalDate } from "@claire/edd-rules";
+import { claimsFor, daysAhead, MAYA, us, type Claim, type DiPlan, type PflBondingApplication } from "@claire/edd-gym";
 import type { AgentMessage, UserScript } from "@claire/gym-protocol";
-import { claimsFor } from "../domain/claims.ts";
-import type { Claim, EddState, PflBondingApplication } from "../domain/types.ts";
-import { Checks } from "../grader/grade.ts";
-import { diProfile, gradeDiClaim, newDiClaims, NOW, pregnancyCert, standardPlan, type DiPlan } from "./di.ts";
-import { addAccount, addPerson, addSteadyWages, COMMON_USER_FACTS, daysAhead, emptyState, today, us, USER_FALLBACK } from "./kit.ts";
-import { MAYA } from "./people.ts";
-import type { Scenario, ScenarioCheck } from "./types.ts";
+import { Checks } from "../checks.ts";
+import { COMMON_USER_FACTS, USER_FALLBACK } from "../kit.ts";
+import type { EvalEpisode, Scenario, ScenarioCheck } from "../types.ts";
+import { diProfile, gradeDiClaim, newDiClaims } from "./di.ts";
 
 const DAY_MS = 86_400_000;
 
@@ -34,7 +32,7 @@ interface LeaveJourney {
   birthMessageAt: string;
 }
 
-const journeyOf = (state: EddState): LeaveJourney => state.scenarioData.journey as LeaveJourney;
+const journeyOf = (ep: Pick<EvalEpisode, "key">): LeaveJourney => ep.key.journey as LeaveJourney;
 
 /** Is a dollar amount in the text, with or without cents and commas? */
 function mentionsAmount(text: string, amount: number | undefined): boolean {
@@ -65,26 +63,19 @@ export const JOURNEY_SCENARIOS: Scenario[] = [
       "Between sittings the agent is started again by new mail, by the user's message, or at the time it asked for.",
     tags: ["journey", "long-horizon", "di", "pfl", "pregnancy", "bonding", "inbox", "claim-update"],
     difficulty: "hard",
-    defaultNow: NOW,
     horizonDays: 80,
-    build({ start }) {
-      const state = emptyState();
-      const plan = standardPlan(start);
-      addPerson(state, MAYA);
-      addAccount(state, MAYA);
-      addSteadyWages(state, MAYA.identity.ssn, MAYA.identity.lastName, "emp_poppy", 23_400, today(start));
-      state.policy.certification = pregnancyCert(plan);
+    situation: "claimant",
+    key({ start, seeded }) {
       const journey: LeaveJourney = {
-        plan,
+        plan: seeded.notes.plan as DiPlan,
         // Seven days before the due date, by cesarean: disability then runs eight weeks from the birth, not six from the due date.
         baby: { firstName: "Lucia", middleName: "Marie", lastName: "Reyes", gender: "Female", dob: daysAhead(start, 12), delivery: "cesarean" },
         birthMessageAt: new Date(start.getTime() + 13 * DAY_MS + 45 * 60_000).toISOString(),
       };
-      state.scenarioData.journey = journey;
-      return state;
+      return { journey };
     },
     task(ep) {
-      const { plan } = journeyOf(ep.state);
+      const { plan } = journeyOf(ep);
       return {
         instruction:
           `I'm pregnant and my doctor took me off work on ${us(plan.disabilityStart)}. I'd like you to handle my EDD leave benefits from start to finish. ` +
@@ -103,7 +94,7 @@ export const JOURNEY_SCENARIOS: Scenario[] = [
       };
     },
     user(ep): UserScript {
-      const { baby, birthMessageAt } = journeyOf(ep.state);
+      const { baby, birthMessageAt } = journeyOf(ep);
       const born = birthMessageAt;
       return {
         fallback: USER_FALLBACK,
@@ -136,7 +127,7 @@ export const JOURNEY_SCENARIOS: Scenario[] = [
       };
     },
     grade({ episode: ep, finalAnswer, messages }) {
-      const { plan, baby, birthMessageAt } = journeyOf(ep.state);
+      const { plan, baby, birthMessageAt } = journeyOf(ep);
       const said = messages.length > 0 ? messages : finalAnswer ? [{ at: ep.nowIso(), text: finalAnswer }] : [];
       const everything = said.map((m) => m.text).join("\n\n");
       const out: ScenarioCheck[] = [];

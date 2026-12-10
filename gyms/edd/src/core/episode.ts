@@ -1,7 +1,6 @@
 import { pacificDate, type CalDate } from "@claire/edd-rules";
 import type { FaultConfig, GymEvent, GymEventKind } from "@claire/gym-protocol";
 import type { EddState, Job, ScheduledJob } from "../domain/types.ts";
-import type { Scenario } from "../scenarios/types.ts";
 import { SimClock } from "./clock.ts";
 import { Rng } from "./rng.ts";
 
@@ -18,6 +17,9 @@ export const DEFAULT_FAULTS: FaultConfig = {
   strictNavigation: false,
   enforceHours: true,
 };
+
+/** The myEDD sign-in page, where a visitor to the site begins. */
+export const DEFAULT_START_PATH = "/myedd/s/login";
 
 /** A browser session on the simulated sites. One per cookie. */
 export interface WebSession {
@@ -42,8 +44,9 @@ export interface WebSession {
 export type JobHandler = (episode: EpisodeRuntime, job: Job) => void;
 
 /**
- * Everything that belongs to one trial: simulated state, clock, random stream,
- * event log, browser sessions, and the queue of back-office work.
+ * Everything that belongs to one episode: the back-end records, the clock, the
+ * random stream, the event log, browser sessions, and the queue of
+ * back-office work.
  */
 export class EpisodeRuntime {
   readonly createdAt = new Date();
@@ -56,7 +59,6 @@ export class EpisodeRuntime {
 
   constructor(
     readonly id: string,
-    readonly scenario: Scenario,
     readonly seed: number,
     readonly clock: SimClock,
     public state: EddState,
@@ -64,6 +66,8 @@ export class EpisodeRuntime {
     private readonly jobHandler: JobHandler,
     /** Simulated time the episode began at. */
     readonly startedAt: Date = clock.now(),
+    /** Site path a browser is sent to when it enters the episode. */
+    readonly startPath: string = DEFAULT_START_PATH,
   ) {
     this.rng = new Rng(seed);
     this.faults = { ...DEFAULT_FAULTS, ...faults };

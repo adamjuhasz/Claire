@@ -493,7 +493,7 @@ export interface ScheduledJob {
   job: Job;
 }
 
-/** How the simulated physician and EDD staff behave for a scenario. */
+/** How the simulated physician and EDD staff behave in an episode. */
 export interface BackOfficePolicy {
   /** Simulated days after submission before the physician certifies. null = never, unless the harness does it. */
   physicianCertifiesAfterDays: number | null;
@@ -524,8 +524,6 @@ export interface EddState {
    * upload that is not listed here is treated as unreadable.
    */
   knownFiles: Record<string, KnownFile>;
-  /** Whatever the scenario wants to remember from build time (its answer key). */
-  scenarioData: Record<string, unknown>;
   counters: Record<string, number>;
 }
 

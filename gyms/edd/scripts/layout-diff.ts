@@ -142,7 +142,7 @@ const ref = await measure(refContext, refPage);
 if (out) await refPage.screenshot({ path: join(out, "live.png"), fullPage: true });
 
 // The gym's page, with outside requests (fonts) answered from the same folder.
-const store = new EpisodeStore("di-pregnancy-standard");
+const store = new EpisodeStore();
 const app = createApp(store);
 let server: { close(): void } | undefined;
 const base = await new Promise<string>((resolve) => {
@@ -157,7 +157,7 @@ await gymContext.route("**/*", (route: any) => {
   return hit ? route.fulfill(hit) : route.abort();
 });
 const gymPage = await gymContext.newPage();
-const ep = store.create({ scenarioId: "di-pregnancy-standard", timeScale: 0 });
+const ep = store.create({ situation: "claimant", timeScale: 0 });
 await gymPage.goto(`${base}/__gym/enter/${ep.id}`);
 await gymPage.goto(base + gymPath);
 await gymPage.locator(rootSel).first().waitFor({ state: "attached" });

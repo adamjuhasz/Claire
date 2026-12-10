@@ -1,4 +1,4 @@
-/** The made-up people scenarios are about. None of this data belongs to anyone. */
+/** The made-up people who live in the simulated state. None of this data belongs to anyone. */
 import type { BankAccount } from "../domain/types.ts";
 import type { Persona } from "./kit.ts";
 

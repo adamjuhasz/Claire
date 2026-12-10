@@ -2,41 +2,57 @@
  * Run a gym episode: a whole leave process through the workflows, or one
  * browser task handed straight to the worker.
  *
- * The gym is the world: its clock is the clock, its mailbox is the person's
- * mail, and its scripted user answers what a process asks. The browser works
- * the gym's site. Everything a process tells the person is kept, with the
- * simulated time, for the gym to grade.
+ * The gym is the world: its clock is the clock and its mailbox is the
+ * person's mail. The browser works the gym's site. What the person asked for
+ * and what they answer when asked come from whoever set the episode up (the
+ * brief, the user's script): the gym holds neither. Everything a process
+ * tells the person is kept, with the simulated time, for the run to be
+ * graded on.
  */
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describeStep, type AgentModel, type PageView, type SessionOptions } from "@claire/agent";
 import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
 import { LEAVE_REQUESTED, mailEvent, personPort, type LeaveRequestPayload, type MailItem, type MailPayload } from "@claire/edd-process";
-import { enterCookies, fetchDocuments, GYM_NOTICE_SELECTOR, playEpisode, type AgentMessage, type Episode, type GymClient, type PlayResult } from "@claire/gym-protocol";
+import { enterCookies, GYM_NOTICE_SELECTOR, playEpisode, type AgentMessage, type Episode, type GymClient, type PlayResult, type UserScript } from "@claire/gym-protocol";
 import type { HumanRequest, RunInfo, WorkflowEngine } from "@claire/workflow";
 import { createOrchestrator, describeEvent, type SentNotice } from "./orchestrator.ts";
 import type { TriageCall } from "./triage.ts";
 import { noReportReason, runTaskSession, verificationFromMailbox, type SessionRecord, type SessionStart } from "./worker.ts";
 
+/** What the person handed over: their facts, their files, where the site is, and the task when there is one defined. */
+export interface PersonBrief {
+  /** Facts the person gave. A note on where their mailbox is, if any, is left out of what a worker gets. */
+  profile: Record<string, unknown>;
+  /** Files the person has on hand. `render` gives the bytes. */
+  documents: Array<{ name: string; description: string; render(): Uint8Array }>;
+  /** Where the browser starts on the site. */
+  startUrl: string;
+  /** The assignment as one defined browser task. Absent when the assignment is a whole process. */
+  job?: BrowserTask;
+}
+
 /** Write the files the person has on hand into a folder, for the browser's upload tool. */
-export async function saveDocuments(episode: Episode, dir: string): Promise<void> {
+export function saveDocuments(brief: PersonBrief, dir: string): void {
   mkdirSync(dir, { recursive: true });
-  for (const doc of await fetchDocuments(episode)) writeFileSync(join(dir, doc.name), doc.bytes);
+  for (const doc of brief.documents) writeFileSync(join(dir, doc.name), doc.render());
 }
 
 /**
- * Intake from a gym's brief. The brief was written for an agent that reads
- * the person's mail itself; here mail is ingested, so the note on where the
+ * Intake from a brief. The brief was written for an agent that reads the
+ * person's mail itself; here mail is ingested, so the note on where the
  * mailbox is does not go into the person's file.
  */
-export function intakeFrom(episode: Episode, kind: LeaveRequestPayload["kind"], timeZone?: string): LeaveRequestPayload {
-  const { mailbox: _mailbox, ...facts } = (episode.task.profile ?? {}) as Record<string, unknown>;
-  return { kind, site: { startUrl: episode.task.startUrl }, facts, files: episode.task.documents.map(({ name, description }) => ({ name, description })), timeZone };
+export function intakeFrom(brief: PersonBrief, kind: LeaveRequestPayload["kind"], timeZone?: string): LeaveRequestPayload {
+  const { mailbox: _mailbox, ...facts } = brief.profile;
+  return { kind, site: { startUrl: brief.startUrl }, facts, files: brief.documents.map(({ name, description }) => ({ name, description })), timeZone };
 }
 
 interface GymHostOptions {
   gym: GymClient;
   episode: Episode;
+  /** What the person handed over. */
+  brief: PersonBrief;
   /** Folder for the sessions and the records of the run, and for a process the engine's store. */
   outDir: string;
   model: AgentModel;
@@ -64,6 +80,10 @@ interface GymHostOptions {
 export interface GymProcessOptions extends GymHostOptions {
   /** Which process the brief asks for. Default maternity. */
   kind?: LeaveRequestPayload["kind"];
+  /** The person's part: what they answer when the process asks, and what they say by themselves. */
+  user: UserScript;
+  /** Simulated time to play until. Default: one sitting at the present time. */
+  until?: string;
 }
 
 export interface GymProcessResult {
@@ -82,7 +102,7 @@ export interface GymProcessResult {
 }
 
 export interface GymTaskOptions extends Omit<GymHostOptions, "triageModel"> {
-  /** The task to run. Default: the scenario's own defined task. */
+  /** The task to run. Default: the brief's own defined task. */
   task?: BrowserTask;
   /** Sessions to run after one that broke. Default 1. */
   retriesWhenBroken?: number;
@@ -112,7 +132,7 @@ async function host(options: GymHostOptions) {
   const say = options.onProgress ?? (() => undefined);
   mkdirSync(options.outDir, { recursive: true });
   const filesDir = join(options.outDir, "files");
-  await saveDocuments(episode, filesDir);
+  saveDocuments(options.brief, filesDir);
   const cookies = await enterCookies(episode);
   const log = join(options.outDir, "process.jsonl");
   // What is recorded has a `kind` of its own (a notice, a step of the world), so the sort of entry goes under another name.
@@ -176,7 +196,7 @@ async function host(options: GymHostOptions) {
   });
 
   /** Let the world turn around the engine until the person's runs have ended, the time is up, or the money is spent. */
-  const play = (until?: string): Promise<PlayResult> => {
+  const play = (user: UserScript, until?: string): Promise<PlayResult> => {
     const port = personPort(engine, PERSON);
     return playEpisode(
       gym,
@@ -184,6 +204,7 @@ async function host(options: GymHostOptions) {
       // When the money is spent the run stops where it is, and is graded as it stands.
       { ...port, done: () => port.done() || spend.capHit },
       {
+        user,
         until,
         onStep: (step) => {
           record("world", step);
@@ -201,13 +222,13 @@ async function host(options: GymHostOptions) {
   return { engine, notices, sessions, triage, spend, play, writeHistories };
 }
 
-/** Run the leave process the episode's brief asks for, to the episode's end. */
+/** Run the leave process the brief asks for, until the time given. */
 export async function runGymProcess(options: GymProcessOptions): Promise<GymProcessResult> {
   const { episode } = options;
   const { engine, notices, sessions, triage, spend, play, writeHistories } = await host(options);
   try {
-    await engine.ingest({ id: `intake:${episode.id}`, type: LEAVE_REQUESTED, subject: PERSON, payload: intakeFrom(episode, options.kind ?? "maternity", options.timeZone), at: episode.now });
-    const played = await play();
+    await engine.ingest({ id: `intake:${episode.id}`, type: LEAVE_REQUESTED, subject: PERSON, payload: intakeFrom(options.brief, options.kind ?? "maternity", options.timeZone), at: episode.now });
+    const played = await play(options.user, options.until);
     const runs = engine.runs({ subject: PERSON });
     const mine = new Set(runs.map((run) => run.id));
     const open = engine.humanRequests({}).filter((request) => mine.has(request.runId) && (request.data as { audience?: string } | undefined)?.audience === "operator" && request.status !== "answered");
@@ -230,12 +251,12 @@ export async function runGymProcess(options: GymProcessOptions): Promise<GymProc
 export async function runGymTask(options: GymTaskOptions): Promise<GymTaskResult> {
   const { gym, episode } = options;
   const id = episode.id;
-  const task = options.task ?? episode.task.job;
-  if (!task) throw new Error(`scenario ${episode.scenarioId} has no defined task`);
+  const task = options.task ?? options.brief.job;
+  if (!task) throw new Error("the brief has no defined task, and none was given");
   const say = options.onProgress ?? (() => undefined);
   mkdirSync(options.outDir, { recursive: true });
   const filesDir = join(options.outDir, "files");
-  await saveDocuments(episode, filesDir);
+  saveDocuments(options.brief, filesDir);
   const cookies = await enterCookies(episode);
   const now = async (): Promise<Date> => new Date((await gym.getEpisode(id)).now);
   // The gym's mailbox is the person's mail, read as it stands each time a session asks for a code.

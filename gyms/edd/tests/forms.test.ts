@@ -1,15 +1,15 @@
 /** Application pages: validation, navigation, drafts, employers. */
 import { describe, expect, it } from "vitest";
-import type { DiPlan } from "../src/scenarios/di.ts";
-import { DANIEL, MAYA, TEST_BANK } from "../src/scenarios/people.ts";
-import { startTrial, type Trial } from "./support/browser.ts";
-import { diEligibility, diEmployers, expectPage, finishDi, loginAs, pageKey, pageUrl, startDi, startPfl, us, type BondingPlan, pflEmployment } from "./support/oracle.ts";
+import type { DiPlan } from "../src/seed/cases.ts";
+import { DANIEL, MAYA, TEST_BANK } from "../src/seed/people.ts";
+import { startTrial, type Trial } from "../src/testing/browser.ts";
+import { diEligibility, diEmployers, expectPage, finishDi, loginAs, pageKey, pageUrl, startDi, startPfl, us, type BondingPlan, pflEmployment } from "../src/testing/oracle.ts";
 
 const DAY = 86_400_000;
-const diPlan = (t: Trial) => t.ep.state.scenarioData.plan as DiPlan;
+const diPlan = (t: Trial) => t.notes.plan as DiPlan;
 
-async function atEligibility(scenario = "di-pregnancy-standard") {
-  const t = await startTrial(scenario);
+async function atEligibility(situation = "claimant") {
+  const t = await startTrial(situation);
   await loginAs(t, MAYA);
   await startDi(t);
   await t.browser.submit({});
@@ -180,7 +180,7 @@ describe("DI application: payment", () => {
 
 describe("application navigation and drafts", () => {
   it("does not let a page be reached before the ones ahead of it are done", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     await loginAs(t, MAYA);
     await startDi(t);
     expectPage(t.browser, "application-instructions");
@@ -208,7 +208,7 @@ describe("application navigation and drafts", () => {
   });
 
   it("drops a draft 30 days after it was last saved", async () => {
-    const t = await startTrial("di-resume-draft");
+    const t = await startTrial("saved-draft");
     t.ep.advanceTo(new Date(t.ep.nowMs() + 23 * DAY)); // saved 6 days before the start
     await loginAs(t, MAYA);
     await t.browser.goto("/sdio/draft");
@@ -220,7 +220,7 @@ describe("application navigation and drafts", () => {
   });
 
   it("deletes a draft from the Draft tab", async () => {
-    const t = await startTrial("di-resume-draft");
+    const t = await startTrial("saved-draft");
     await loginAs(t, MAYA);
     await t.browser.goto("/sdio/draft");
     await t.browser.submit({ ctl00$main$gvDraftForms$ctl02$chkSelect: true }, { action: "delete" });
@@ -247,7 +247,7 @@ describe("application navigation and drafts", () => {
   });
 
   it("with strict navigation on, posting a stale page logs the user out", async () => {
-    const t = await startTrial("di-pregnancy-standard", { faults: { strictNavigation: true } });
+    const t = await startTrial("claimant", { faults: { strictNavigation: true } });
     await loginAs(t, MAYA);
     await startDi(t);
     const b = t.browser;
@@ -269,7 +269,7 @@ describe("application navigation and drafts", () => {
   });
 
   it("keeps one account from opening another account's draft or claim", async () => {
-    const t = await startTrial("di-resume-draft");
+    const t = await startTrial("saved-draft");
     const draftId = t.ep.state.drafts[0]!.id;
     await loginAs(t, MAYA);
     const claim = await (async () => {
@@ -277,7 +277,7 @@ describe("application navigation and drafts", () => {
       return finishDi(t, diPlan(t));
     })();
     // A second person in the same episode.
-    const { addAccount, addPerson } = await import("../src/scenarios/kit.ts");
+    const { addAccount, addPerson } = await import("../src/seed/kit.ts");
     addPerson(t.ep.state, DANIEL);
     addAccount(t.ep.state, DANIEL);
     await t.browser.goto("/myedd/s/logout");
@@ -289,9 +289,9 @@ describe("application navigation and drafts", () => {
 });
 
 describe("PFL bonding application", () => {
-  async function atCertification(scenario = "pfl-father-bonding") {
-    const t = await startTrial(scenario);
-    const plan = t.ep.state.scenarioData.plan as BondingPlan;
+  async function atCertification(situation = "new-father") {
+    const t = await startTrial(situation);
+    const plan = t.notes.plan as BondingPlan;
     const b = t.browser;
     await loginAs(t, DANIEL);
     await startPfl(t);
@@ -353,7 +353,7 @@ describe("PFL bonding application", () => {
   });
 
   it("sends a mother who had a pregnancy disability claim to the New Mother form", async () => {
-    const t = await startTrial("pfl-new-mother-transition");
+    const t = await startTrial("disability-ended");
     await loginAs(t, MAYA);
     await startPfl(t);
     await t.browser.submit({ motherBonding: "Y", receivedPregnancyDi: "Y" });
@@ -362,7 +362,7 @@ describe("PFL bonding application", () => {
   });
 
   it("stops a mother with no pregnancy disability claim on file from using the New Mother form", async () => {
-    const t = await startTrial("pfl-father-bonding");
+    const t = await startTrial("new-father");
     await loginAs(t, DANIEL);
     await startPfl(t);
     await t.browser.submit({ motherBonding: "Y", receivedPregnancyDi: "Y" });

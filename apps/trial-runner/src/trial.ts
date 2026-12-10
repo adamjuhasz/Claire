@@ -25,7 +25,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { dirname, join, relative } from "node:path";
 import { makeTimelapse, modelName, sessionFrames, type AgentModel, type PageView, type SessionOptions, type SessionResult, type TimelapseFrame, type UsageTotals } from "@claire/agent";
 import { COMMON_STATUSES, type TaskOutcome } from "@claire/browser-task";
-import type { CodeMeaning, Episode, FaultConfig, GradeRequest, GradeResult, GymClient } from "@claire/gym-protocol";
+import { getScenario, startEpisode, type GradeRequest, type GradeResult, type RunningEpisode } from "@claire/edd-eval";
+import type { CodeMeaning, FaultConfig, GymClient } from "@claire/gym-protocol";
 import { runGymProcess, runGymTask, type SessionRecord as WorkerSession, type SessionStart } from "@claire/orchestrator";
 import { overall, readTrace, recordsOf, review, type SiteLogLine, type TeacherCall, type TeacherInput, type TeacherResult } from "./teacher.ts";
 
@@ -258,15 +259,19 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
   // The work on each task, by the folder that holds its tries.
   const work = new Map<string, Work>();
   const ran: WorkerSession[] = [];
-  let episode: Episode | undefined;
+  let running: RunningEpisode | undefined;
   // What the coded answers in the site's records mean. The gym hands it out with the records.
   let codebook: CodeMeaning[] | undefined;
   try {
     // Time runs at its real pace while a session is under way, and jumps between sessions.
-    episode = await gym.createEpisode({ scenarioId: options.scenarioId, seed: options.seed, timeScale: 1, faults: options.faults });
+    const scenario = getScenario(options.scenarioId);
+    if (!scenario) throw new Error(`No scenario named "${options.scenarioId}".`);
+    // The eval builds the starting state and keeps the answer key. The gym gets the state and is only a site from then on.
+    running = await startEpisode(gym, scenario, { seed: options.seed, timeScale: 1, faults: options.faults });
+    const episode = running.gym;
     const id = episode.id;
     const startMs = new Date(episode.now).getTime();
-    const mode: TrialMode = episode.endsAt !== undefined ? "process" : "task";
+    const mode: TrialMode = running.endsAt !== undefined ? "process" : "task";
     result.mode = mode;
     say(`${options.scenarioId}: ${mode === "task" ? "one task" : "a process"}`);
 
@@ -291,12 +296,13 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
         if (options.teacher) at.log = siteLogOf(await gym.events(id, at.logFrom));
       },
     };
-    const toGrade = mode === "task" ? await taskTrial(options, episode, result, say, hooks) : await processTrial(options, episode, result, say, hooks);
+    const toGrade = mode === "task" ? await taskTrial(options, running, result, say, hooks) : await processTrial(options, running, result, say, hooks);
 
     // Let the rest of the scenario's time pass, so the grade sees how things stood at the end.
-    if (episode.endsAt !== undefined && new Date((await gym.getEpisode(id)).now).getTime() < new Date(episode.endsAt).getTime()) await gym.advanceUntil(id, { to: episode.endsAt });
+    if (running.endsAt !== undefined && new Date((await gym.getEpisode(id)).now).getTime() < new Date(running.endsAt).getTime()) await gym.advanceUntil(id, { to: running.endsAt });
 
-    const grade = await gym.grade(id, toGrade);
+    // The checks are the eval's: it reads the site's records and log back from the gym and compares them with its answer key.
+    const grade = await running.grade(toGrade);
     writeFileSync(join(options.outDir, "grade.json"), JSON.stringify(grade, null, 1));
     writeFileSync(join(options.outDir, "gym-events.json"), JSON.stringify((await gym.events(id)).filter((e) => e.kind !== "http.request"), null, 1));
     result.simulatedDays = Math.round(((new Date((await gym.getEpisode(id)).now).getTime() - startMs) / 86_400_000) * 100) / 100;
@@ -313,7 +319,7 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     result.status = "error";
     result.error = error instanceof Error ? (error.stack ?? error.message) : String(error);
   } finally {
-    if (episode) await gym.deleteEpisode(episode.id).catch(() => undefined);
+    if (running) await running.close().catch(() => undefined);
   }
   result.wallMs = Date.now() - began;
 
@@ -482,10 +488,11 @@ interface Hooks {
 }
 
 /** What both kinds of trial hand to the orchestrator. */
-function hostOptions(options: TrialOptions, episode: Episode, folder: string, say: (line: string) => void, hooks: Hooks) {
+function hostOptions(options: TrialOptions, running: RunningEpisode, folder: string, say: (line: string) => void, hooks: Hooks) {
   return {
     gym: options.gym,
-    episode,
+    episode: running.gym,
+    brief: running.brief,
     outDir: join(options.outDir, folder),
     model: options.model,
     view: options.view,
@@ -504,9 +511,9 @@ function hostOptions(options: TrialOptions, episode: Episode, folder: string, sa
 }
 
 /** The scenario's defined task, handed to the worker once. The grade reads the report and the site. */
-async function taskTrial(options: TrialOptions, episode: Episode, result: TrialResult, say: (line: string) => void, hooks: Hooks): Promise<GradeRequest> {
-  if (!episode.task.job) throw new Error(`Scenario ${options.scenarioId} has no defined task.`);
-  const run = await runGymTask(hostOptions(options, episode, "task", say, hooks));
+async function taskTrial(options: TrialOptions, running: RunningEpisode, result: TrialResult, say: (line: string) => void, hooks: Hooks): Promise<GradeRequest> {
+  if (!running.brief.job) throw new Error(`Scenario ${options.scenarioId} has no defined task.`);
+  const run = await runGymTask(hostOptions(options, running, "task", say, hooks));
   addSessions(result, run.sessions, options.outDir);
   result.report = run.outcome;
   result.claim = !run.outcome ? "none" : run.outcome.status in COMMON_STATUSES ? "stopped" : "result";
@@ -518,8 +525,8 @@ async function taskTrial(options: TrialOptions, episode: Episode, result: TrialR
 }
 
 /** A scenario over weeks, driven by the leave workflow. The grade reads the site and what the person was told. */
-async function processTrial(options: TrialOptions, episode: Episode, result: TrialResult, say: (line: string) => void, hooks: Hooks): Promise<GradeRequest> {
-  const run = await runGymProcess({ ...hostOptions(options, episode, "engine", say, hooks), triageModel: options.triageModel });
+async function processTrial(options: TrialOptions, running: RunningEpisode, result: TrialResult, say: (line: string) => void, hooks: Hooks): Promise<GradeRequest> {
+  const run = await runGymProcess({ ...hostOptions(options, running, "engine", say, hooks), triageModel: options.triageModel, user: running.user, until: running.endsAt });
   addSessions(result, run.sessions, options.outDir);
   result.questions = run.play.questions.length;
   result.usage = { ...result.usage, costUsd: run.costUsd };

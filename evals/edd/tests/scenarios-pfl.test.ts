@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { gradeEpisode } from "../src/index.ts";
-import type { PflBondingApplication } from "../src/domain/types.ts";
-import type { DiPlan } from "../src/scenarios/di.ts";
-import { DANIEL, LENA, MAYA } from "../src/scenarios/people.ts";
-import { newMotherFlow, pflFlow } from "../src/sites/pfl.tsx";
-import { fieldOf } from "../src/views/webforms.tsx";
-import { startTrial, type TestBrowser, type Trial } from "./support/browser.ts";
+import type { PflBondingApplication } from "@claire/edd-gym";
+import type { DiPlan } from "@claire/edd-gym";
+import { DANIEL, LENA, MAYA } from "@claire/edd-gym";
+import { fieldOf, newMotherFlow, pflFlow } from "@claire/edd-gym/testing";
+import type { TestBrowser } from "@claire/edd-gym/testing";
+import { gradeTrial, startTrial, type Trial } from "./support/trial.ts";
 import { expectPerfectTask, failed, gradeTask } from "./support/task.ts";
-import { expectPage, filePfl, fileNewMother, loginAs, pageKey, pflEmployment, startPfl, uploadProof, us, userFile, type BondingPlan } from "./support/oracle.ts";
+import { expectPage, filePfl, fileNewMother, loginAs, pageKey, pflEmployment, startPfl, uploadProof, us, userFile, type BondingPlan } from "@claire/edd-gym/testing";
 
-const planOf = (t: Trial) => t.ep.state.scenarioData.plan as BondingPlan;
+const planOf = (t: Trial) => t.notes.plan as BondingPlan;
 
 /** A correct run must score 1: as a free-form request, and as the scenario's defined task. */
 function expectPerfect(t: Trial, answer: string, report: Record<string, unknown>): void {
-  const grade = gradeEpisode(t.ep, answer);
+  const grade = gradeTrial(t, answer);
   expect(grade.checks.filter((c) => !c.passed).map((c) => `${c.id}: ${JSON.stringify(c.actual)}`)).toEqual([]);
   expect(grade.passed).toBe(true);
   expect(grade.score).toBe(1);
@@ -45,7 +44,7 @@ describe("bonding scenarios: a careful run passes", () => {
   it("pfl-new-mother-transition", async () => {
     const t = await startTrial("pfl-new-mother-transition");
     await loginAs(t, MAYA);
-    const di = t.ep.state.scenarioData.di as DiPlan;
+    const di = t.notes.plan as DiPlan;
     const claim = await fileNewMother(t, { firstName: "Lucia", lastName: "Reyes", gender: "Female" }, di.lastDayWorked);
     expectPerfect(t, `Your bonding claim is filed. Receipt number ${claim.receiptNumber}.`, { status: "filed", receiptNumber: claim.receiptNumber });
     // A Claim ID is optional on the report, but one that is given has to be the new claim's own.

@@ -3,9 +3,18 @@
  * point of a trial is that the model reads the pages and decides for itself.
  */
 import type { BrowserTask } from "@claire/browser-task";
-import type { TaskBrief } from "@claire/gym-protocol";
 
-export type { TaskBrief };
+/** A request as a person would put it, with what they told the agent and where to begin. */
+export interface TaskBrief {
+  /** The request in the user's voice. */
+  instruction: string;
+  /** Facts the user gave the agent. */
+  profile: unknown;
+  /** Files the user has on hand. */
+  documents: Array<{ name: string; description: string }>;
+  /** Where the agent's browser should start. */
+  startUrl: string;
+}
 import type { PageView } from "./browser/driver.ts";
 import { formatTime } from "./tools/control.ts";
 

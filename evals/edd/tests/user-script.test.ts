@@ -1,17 +1,14 @@
-/** The scripted user of the long scenario, as a harness reads it from the control API. */
-import { answerFrom, GymClient } from "@claire/gym-protocol";
+/** The scripted user of the long scenario, as a harness plays it. */
+import { answerFrom } from "@claire/gym-protocol";
 import { describe, expect, it } from "vitest";
-import { createApp, EpisodeStore } from "../src/index.ts";
+import { getScenario, prepare, viewOf } from "../src/index.ts";
 
 describe("the long scenario's user, asked what models asked in live runs", () => {
   it("answers each question from the right facts", async () => {
-    const store = new EpisodeStore("journey-pregnancy-leave");
-    const app = createApp(store);
-    const gym = new GymClient({ baseUrl: "http://gym.test", fetch: ((input: string | URL | Request, init?: RequestInit) => app.request(String(input), init)) as typeof fetch });
-    const episode = await gym.createEpisode({ scenarioId: "journey-pregnancy-leave" });
-    const script = await gym.user(episode.id);
-    await gym.deleteEpisode(episode.id);
-    const start = new Date(episode.now).getTime();
+    const scenario = getScenario("journey-pregnancy-leave")!;
+    const prepared = prepare(scenario);
+    const start = prepared.start.getTime();
+    const script = scenario.user!(viewOf(prepared, { state: prepared.state, events: [], nowMs: () => start }));
     const day = (n: number) => new Date(start + n * 86_400_000);
     const ids = (question: string, at: Date) => answerFrom(script, question, at).factIds;
 

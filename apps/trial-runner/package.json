@@ -19,6 +19,7 @@
   "dependencies": {
     "@claire/agent": "workspace:*",
     "@claire/browser-task": "workspace:*",
+    "@claire/edd-eval": "workspace:*",
     "@claire/edd-gym": "workspace:*",
     "@claire/gym-protocol": "workspace:*",
     "@claire/orchestrator": "workspace:*",

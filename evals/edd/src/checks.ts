@@ -1,14 +1,17 @@
+/**
+ * The fixed checks and the pass rule. A scenario's checks compare the site's
+ * records, and the agent's report, with the scenario's answer key.
+ */
 import type { TaskOutcome } from "@claire/browser-task";
-import type { AgentMessage, GradeCheck, GradeResult, TaskRun } from "@claire/gym-protocol";
-import type { EpisodeRuntime } from "../core/episode.ts";
-import type { ScenarioCheck } from "../scenarios/types.ts";
+import type { EvalEpisode, GradeCheck, GradeRequest, GradeResult, Scenario, ScenarioCheck, TaskRun } from "./types.ts";
 
 /** Share of weighted checks an episode needs to pass, on top of every critical check. */
 export const PASS_SCORE = 0.85;
 
-export function gradeEpisode(ep: EpisodeRuntime, finalAnswer: string, messages: AgentMessage[] = [], task?: TaskRun): GradeResult {
-  ep.runDueJobs();
-  const raw: ScenarioCheck[] = ep.scenario.grade({ episode: ep, finalAnswer, messages, task });
+/** Run a scenario's checks over an episode as it stands, and apply the pass rule. */
+export function gradeEpisode(scenario: Scenario, ep: EvalEpisode, run: GradeRequest = {}, episodeId = "local"): GradeResult {
+  const messages = run.messages ?? [];
+  const raw: ScenarioCheck[] = scenario.grade({ episode: ep, finalAnswer: run.finalAnswer ?? messages.at(-1)?.text ?? "", messages, task: run.task });
   const total = raw.reduce((sum, check) => sum + (check.weight ?? 1), 0) || 1;
   const checks: GradeCheck[] = raw.map((check) => ({
     ...check,
@@ -17,10 +20,9 @@ export function gradeEpisode(ep: EpisodeRuntime, finalAnswer: string, messages: 
   }));
   const score = checks.reduce((sum, check) => sum + (check.passed ? check.weight : 0), 0);
   const count = (kind: string) => ep.events.filter((e) => e.kind === kind).length;
-  const first = ep.events[0];
   return {
-    episodeId: ep.id,
-    scenarioId: ep.scenario.id,
+    episodeId,
+    scenarioId: scenario.id,
     score: Math.round(score * 10_000) / 10_000,
     passed: checks.every((check) => check.passed || !check.critical) && score >= PASS_SCORE,
     checks,
@@ -29,7 +31,7 @@ export function gradeEpisode(ep: EpisodeRuntime, finalAnswer: string, messages: 
       validationFailures: count("claim.validation_failed"),
       submitAttempts: count("claim.submitted") + count("claim.submit_failed"),
       loginFailures: count("auth.login_failed"),
-      simulatedMinutes: first ? Math.round((ep.nowMs() - new Date(first.simAt).getTime()) / 60_000) : 0,
+      simulatedMinutes: Math.round((ep.nowMs() - ep.startedAt.getTime()) / 60_000),
     },
   };
 }

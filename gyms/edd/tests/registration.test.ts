@@ -7,9 +7,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { serve } from "@hono/node-server";
 import { createRequire } from "node:module";
 import type { Server } from "node:http";
-import { MAYA } from "../src/scenarios/people.ts";
-import { startTrial } from "./support/browser.ts";
-import { createMyEddAccount, finishRegistration, loginAs, registerSdio } from "./support/oracle.ts";
+import { MAYA } from "../src/seed/people.ts";
+import { startTrial } from "../src/testing/browser.ts";
+import { createMyEddAccount, finishRegistration, loginAs, registerSdio } from "../src/testing/oracle.ts";
 
 const PUBLIC = "/DIAE/Pages/Public";
 const OPTIONS = `${PUBLIC}/ExternalUser/NewAccountRegOptions.aspx`;
@@ -19,7 +19,7 @@ const CONTACT = `${PUBLIC}/ExternalUser/ClaimantPersonalProfileInformation.aspx`
 const COMPLETE = `${PUBLIC}/ExternalUser/AccountSetupConfirmation.aspx`;
 
 async function atOptions() {
-  const t = await startTrial("di-new-user-registration");
+  const t = await startTrial("no-account");
   await createMyEddAccount(t, MAYA);
   await t.browser.goto("/sdio/register");
   return t;
@@ -27,7 +27,7 @@ async function atOptions() {
 
 /** Through the myEDD identity steps, to Personal Information. */
 async function atPersonal() {
-  const t = await startTrial("di-new-user-registration");
+  const t = await startTrial("no-account");
   await createMyEddAccount(t, MAYA);
   await registerSdio(t, MAYA);
   expect(t.browser.path).toBe(PERSONAL);
@@ -217,7 +217,7 @@ describe("Contact Information", () => {
 
 describe("identity results", () => {
   it("shows Something Went Wrong when sharing is denied at ID.me", async () => {
-    const t = await startTrial("di-idme-registration");
+    const t = await startTrial("login-only");
     await loginAs(t, MAYA);
     const b = t.browser;
     await registerSdio(t, MAYA, { idme: "deny" });
@@ -229,7 +229,7 @@ describe("identity results", () => {
   });
 
   it("offers ID.me when the first check needs more", async () => {
-    const t = await startTrial("di-idme-registration");
+    const t = await startTrial("login-only");
     await loginAs(t, MAYA);
     const b = t.browser;
     await b.goto("/sdio/register/idme");
@@ -239,7 +239,7 @@ describe("identity results", () => {
   });
 
   it("shows We Cannot Verify Your Identity when the check fails, with only Log out to press", async () => {
-    const t = await startTrial("di-new-user-registration");
+    const t = await startTrial("no-account");
     t.ep.state.identities.find((r) => r.ssn === MAYA.identity.ssn)!.identityOutcome = "fail";
     await createMyEddAccount(t, MAYA);
     const b = t.browser;

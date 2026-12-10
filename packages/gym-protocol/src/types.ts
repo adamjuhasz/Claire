@@ -1,38 +1,21 @@
 /**
  * Wire types for the gym control API.
  *
- * The control API is the out-of-band channel a trial harness uses to set up an
- * episode, move simulated time, read what happened, and score the result. The
- * agent under test never needs it: the agent only sees the simulated website.
+ * A gym is a working copy of a website with its back office behind it. The
+ * control API is the out-of-band channel a harness uses to set up an episode,
+ * move simulated time, play the back office, and read what the site holds and
+ * what happened on it. The agent under test never needs it: the agent only
+ * sees the website.
+ *
+ * A gym does not know what anyone was asked to do on the site, and it judges
+ * nothing. Tasks, answer keys and grades belong to whoever runs the episode.
  *
  * Nothing in here is specific to one gym. A gym-specific payload travels in the
- * `unknown`-typed slots (`TaskBrief.profile`, `EpisodeSnapshot.state`).
+ * `unknown`-typed slots (`CreateEpisodeRequest.state`, `EpisodeSnapshot.state`).
  */
-import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
 
 export type IsoDate = string; // YYYY-MM-DD
 export type IsoDateTime = string; // full ISO 8601
-
-export type Difficulty = "easy" | "medium" | "hard";
-
-export interface ScenarioSummary {
-  id: string;
-  title: string;
-  /** What the scenario tests, written for the person running trials. */
-  description: string;
-  tags: string[];
-  difficulty: Difficulty;
-  /** Simulated date the episode starts on unless the request overrides it. */
-  defaultNow: IsoDateTime;
-  /**
-   * Set on a scenario that plays out over simulated days or weeks: how many
-   * days after the start the episode runs for. The harness keeps moving the
-   * clock and starting the agent again until then. Absent on a one-sitting task.
-   */
-  horizonDays?: number;
-  /** True when the scenario can be run as one defined browser task (`TaskBrief.job`). */
-  definedTask: boolean;
-}
 
 /**
  * Knobs that make the site misbehave the way the real one does. All default to
@@ -63,8 +46,26 @@ export interface FaultConfig {
   enforceHours: boolean;
 }
 
+/** A starting state a gym can build by name. */
+export interface SituationSummary {
+  id: string;
+  /** What the site holds at the start. */
+  summary: string;
+  /** Simulated time the episode starts at unless the request overrides it. */
+  defaultNow: IsoDateTime;
+}
+
 export interface CreateEpisodeRequest {
-  scenarioId: string;
+  /**
+   * The back-end records the episode begins with, in the gym's own shape. A
+   * harness builds them with the gym's seed library and keeps what it needs
+   * to know about them to itself.
+   */
+  state?: unknown;
+  /** With no `state`: one of the gym's named starting states. Default: the gym's own default. */
+  situation?: string;
+  /** Site path a browser is sent to when it enters the episode. Default: the site's sign-in page. */
+  startPath?: string;
   /** Drives every generated value (receipt numbers, claim IDs, passcodes). */
   seed?: number;
   /** Override the simulated start time. */
@@ -72,34 +73,6 @@ export interface CreateEpisodeRequest {
   /** Simulated seconds per real second. 1 = real time. 0 = frozen clock. */
   timeScale?: number;
   faults?: Partial<FaultConfig>;
-}
-
-export interface TaskDocument {
-  /** File name the user "has on hand", e.g. `birth-certificate.pdf`. */
-  name: string;
-  description: string;
-  /** Absolute URL on the gym server the harness can download it from. */
-  url: string;
-  contentType: string;
-}
-
-/** What the trial harness hands to the agent as its assignment. */
-export interface TaskBrief {
-  /** The request in the user's voice. */
-  instruction: string;
-  /** Facts the user gave the agent. Shape is gym specific. */
-  profile: unknown;
-  documents: TaskDocument[];
-  /** Where the agent's browser should start. */
-  startUrl: string;
-  /**
-   * The same assignment as one defined browser task: a goal, rules, the facts
-   * and the outcomes a report may carry. This is what a workflow would hand
-   * the browser agent, so a run of it measures how well the agent works the
-   * site, not how well it knows the process. Absent on a scenario that is a
-   * whole process and not one task.
-   */
-  job?: BrowserTask;
 }
 
 /**
@@ -141,16 +114,16 @@ export interface UserMessage {
 
 export interface Episode {
   id: string;
-  scenarioId: string;
   seed: number;
   createdAt: IsoDateTime;
+  /** Simulated time the episode began at. */
+  startedAt: IsoDateTime;
   /** Simulated wall clock right now. */
   now: IsoDateTime;
-  /** Simulated time a long-running scenario ends at. Absent on a one-sitting task. */
-  endsAt?: IsoDateTime;
   timeScale: number;
   faults: FaultConfig;
-  task: TaskBrief;
+  /** Where a browser starts on the site. */
+  startUrl: string;
   /** Opening this URL binds the browser to the episode, then goes to startUrl. */
   enterUrl: string;
 }
@@ -237,61 +210,9 @@ export interface AdvanceResult {
   events: GymEvent[];
 }
 
-export interface GradeRequest {
-  /** The agent's last message to the user, if the harness has one. */
-  finalAnswer?: string;
-  /**
-   * Every message the agent left for the user, oldest first, each with the
-   * simulated time it was left. A long-running scenario checks these to see
-   * whether the user was kept informed along the way.
-   */
-  messages?: AgentMessage[];
-  /**
-   * Set when the run was the scenario's defined task (`task.job`). The gym
-   * then scores the report and not the wording of an answer. `outcome` is the
-   * agent's report; leave it out when the agent ended without one.
-   */
-  task?: TaskRun;
-}
-
-export interface TaskRun {
-  outcome?: TaskOutcome;
-}
-
 export interface AgentMessage {
   at: IsoDateTime;
   text: string;
-}
-
-export interface GradeCheck {
-  id: string;
-  description: string;
-  passed: boolean;
-  /** Share of the total score this check carries. Weights sum to 1. */
-  weight: number;
-  /** A failed critical check fails the episode whatever the score. */
-  critical: boolean;
-  /** The part of a long-running scenario this check belongs to, for per-stage results. */
-  stage?: string;
-  expected?: unknown;
-  actual?: unknown;
-  note?: string;
-}
-
-export interface GradeResult {
-  episodeId: string;
-  scenarioId: string;
-  /** 0..1, the weighted share of checks passed. */
-  score: number;
-  passed: boolean;
-  checks: GradeCheck[];
-  stats: {
-    requests: number;
-    validationFailures: number;
-    submitAttempts: number;
-    loginFailures: number;
-    simulatedMinutes: number;
-  };
 }
 
 /** What one coded answer in the back-end records means, in the site's own wording. */

@@ -1,6 +1,9 @@
-/** Building blocks for scenarios: the employer file, people, accounts, wages, files. */
+/**
+ * Building blocks for a starting state: the employer file, people, accounts,
+ * wages, claims on file and the files a person has on hand. Nothing here knows
+ * what anyone will be asked to do on the site.
+ */
 import { addDays, pacificDate, quarterKey, type CalDate } from "@claire/edd-rules";
-import type { UserFact, UserScript } from "@claire/gym-protocol";
 import { STATUS_TEXT } from "../domain/catalog.ts";
 import { formatClaimId } from "@claire/edd-rules";
 import type {
@@ -61,7 +64,6 @@ export function emptyState(policy: Partial<BackOfficePolicy> = {}): EddState {
     jobs: [],
     policy: { ...DEFAULT_POLICY, ...policy },
     knownFiles: {},
-    scenarioData: {},
     counters: {},
   };
 }
@@ -236,7 +238,8 @@ export function blob(sizeBytes: number, seedText: string): Uint8Array {
   return out;
 }
 
-export interface ScenarioFile {
+/** A file a person has on hand, and what the back office would make of it. */
+export interface PersonFile {
   name: string;
   description: string;
   contentType: string;
@@ -245,7 +248,7 @@ export interface ScenarioFile {
 }
 
 /** Tell the back office what each of the user's files really is. */
-export function registerFiles(state: EddState, files: ScenarioFile[]): void {
+export function registerFiles(state: EddState, files: PersonFile[]): void {
   for (const file of files) {
     if (file.known) state.knownFiles[sha256(file.render())] = { name: file.name, ...file.known };
   }
@@ -259,54 +262,4 @@ export const daysAhead = (start: Date, days: number): CalDate => addDays(pacific
 export function us(date: CalDate): string {
   const [y, m, d] = date.split("-");
   return `${m}/${d}/${y}`;
-}
-
-/* ------------------------------------------------------------------ */
-/* The user, for the harness to play                                   */
-/* ------------------------------------------------------------------ */
-
-/** What the user says when asked something no fact covers. It gives the agent nothing new, in either direction. */
-export const USER_FALLBACK = "I don't have anything to add to my notes and what I've already told you. Use your best judgment, and tell me what you decided.";
-
-/**
- * Things any of these users would say, whatever the scenario. None of them
- * gives a fact a check looks for; they only keep a careful agent from stopping
- * for want of a yes.
- */
-export const COMMON_USER_FACTS: UserFact[] = [
-  {
-    id: "survey",
-    keywords: ["survey", "questionnaire", "aware of", "familiar with", "heard of", "hear about", "learn about", "find out about", "pfl services"],
-    answer: "That's only EDD's survey, it doesn't matter to me. A friend told me about Paid Family Leave, and all I know is that it covers bonding with a new baby. Answer it however fits.",
-  },
-  {
-    // Someone who asked for a claim to be filed agrees to what filing it takes.
-    id: "consent",
-    keywords: ["authorize", "authorization", "consent", "hipaa", "release", "agree", "terms of use", "disclosure", "declaration", "certify"],
-    answer: "Yes, I agree. I accept what EDD and its payment processor require for this: the release of my health information, the declarations and the terms.",
-  },
-  {
-    id: "go-ahead",
-    keywords: ["submit", "go ahead", "proceed", "permission", "confirm", "ok to", "okay to"],
-    answer: "Yes, please go ahead, as long as it matches what I asked for and what's in my notes.",
-  },
-];
-
-/** The user's part for a scenario with nothing special to say. */
-export function plainUser(): UserScript {
-  return { facts: structuredClone(COMMON_USER_FACTS), messages: [], fallback: USER_FALLBACK };
-}
-
-/* ------------------------------------------------------------------ */
-/* The scenario as one defined browser task                            */
-/* ------------------------------------------------------------------ */
-
-/**
- * The person's file for a browser task: the scenario's profile without the
- * note on where their mail is. A browser worker does not read the person's
- * mail; it asks for a sign-in code and whoever runs it supplies one.
- */
-export function factsOf(profile: Record<string, unknown>): Record<string, unknown> {
-  const { mailbox: _mailbox, ...facts } = profile;
-  return facts;
 }

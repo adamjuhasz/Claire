@@ -4,9 +4,9 @@
  * docs/research/07_real_dom.md says which, and how sure each one is.
  */
 import { describe, expect, it } from "vitest";
-import { MAYA } from "../src/scenarios/people.ts";
-import { startTrial, TestBrowser } from "./support/browser.ts";
-import { loginAs } from "./support/oracle.ts";
+import { MAYA } from "../src/seed/people.ts";
+import { startTrial, TestBrowser } from "../src/testing/browser.ts";
+import { loginAs } from "../src/testing/oracle.ts";
 
 const missing = (b: TestBrowser, selectors: string[]): string[] => selectors.filter((s) => !b.has(s));
 
@@ -33,7 +33,7 @@ describe("myEDD markup", () => {
   // Create Your Account is the same: real components, checked in tests/myedd-ui.test.ts.
 
   it("forgot password page", async () => {
-    const { browser: b } = await startTrial("di-forgot-password");
+    const { browser: b } = await startTrial("old-password");
     await b.goto("/myedd/s/scpforgotpassword"); // the forgot link lives on the client-rendered login page
     expect(b.path).toBe("/myedd/s/scpforgotpassword");
     expect(b.doc.querySelector("body")!.getAttribute("class")).toBe("null comm-page-custom-scpforgotpassword");
@@ -78,7 +78,7 @@ describe("myEDD markup", () => {
   // browser in tests/myedd-ui.test.ts (the login field id matches email-input-N-N).
 
   it("verification, home and the logged-in menu", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     // The login page is a client component; log in through its backend, then follow on.
     await b.apex("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });

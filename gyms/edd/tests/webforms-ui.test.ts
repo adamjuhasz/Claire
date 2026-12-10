@@ -12,10 +12,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { serve } from "@hono/node-server";
 import { createRequire } from "node:module";
 import type { Server } from "node:http";
-import type { DiPlan } from "../src/scenarios/di.ts";
-import { MAYA, TEST_BANK } from "../src/scenarios/people.ts";
-import { startTrial, type Trial } from "./support/browser.ts";
-import { diEligibility, diEmployers, expectPage, loginAs, startDi, us } from "./support/oracle.ts";
+import type { DiPlan } from "../src/seed/cases.ts";
+import { MAYA, TEST_BANK } from "../src/seed/people.ts";
+import { startTrial, type Trial } from "../src/testing/browser.ts";
+import { diEligibility, diEmployers, expectPage, loginAs, startDi, us } from "../src/testing/oracle.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Page = any;
@@ -44,7 +44,7 @@ const Q = "#main_frmInitialQuestions_prt";
 
 /** A logged-in tab on the Eligibility page, with a note of every failed file and script error. */
 async function atEligibility(): Promise<{ t: Trial; page: Page; problems: string[] }> {
-  const t = await startTrial("di-pregnancy-standard");
+  const t = await startTrial("claimant");
   await loginAs(t, MAYA);
   await startDi(t);
   await t.browser.submit({});
@@ -70,11 +70,11 @@ const path = (page: Page) => new URL(page.url()).pathname.split("/").pop();
 
 /** A logged-in tab on the direct deposit page. */
 async function atBanking(): Promise<{ t: Trial; page: Page; problems: string[] }> {
-  const t = await startTrial("di-pregnancy-standard");
+  const t = await startTrial("claimant");
   await loginAs(t, MAYA);
   await startDi(t);
   const b = t.browser;
-  const plan = t.ep.state.scenarioData.plan as DiPlan;
+  const plan = t.notes.plan as DiPlan;
   await b.submit({});
   await b.submit({});
   await diEligibility(b, plan);
@@ -183,7 +183,7 @@ describe("DI claim form in Chromium", () => {
   it("goes from Eligibility to an employer picked from the search results, by clicks alone", async (ctx) => {
     if (!browser) return ctx.skip();
     const { t, page, problems } = await atEligibility();
-    const plan = t.ep.state.scenarioData.plan as DiPlan;
+    const plan = t.notes.plan as DiPlan;
     const pick = async (field: string, index: number) => {
       const id = `${Q.slice(1)}${field}_ctl00_rblValue_${index}`;
       const posts = ((await page.getAttribute(`#${id}`, "onclick")) ?? "").includes("__doPostBack");
@@ -218,7 +218,7 @@ describe("DI claim form in Chromium", () => {
 describe("SDI Online Home in Chromium", () => {
   it("leads by clicks alone from Home, past the past claim page, into the disability form", async (ctx) => {
     if (!browser) return ctx.skip();
-    const t = await startTrial("di-duplicate-claim");
+    const t = await startTrial("claim-waiting-on-doctor");
     await loginAs(t, MAYA);
     const base = await new Promise<string>((resolve) => {
       const s = serve({ fetch: t.app.fetch, hostname: "127.0.0.1", port: 0 }, (info) => resolve(`http://127.0.0.1:${info.port}`));
@@ -258,7 +258,7 @@ describe("SDI Online Home in Chromium", () => {
 
   it("opens a claim's summary from Home and sends a claim update by clicks and typing alone", async (ctx) => {
     if (!browser) return ctx.skip();
-    const t = await startTrial("di-report-delivery-date");
+    const t = await startTrial("claim-paying");
     await loginAs(t, MAYA);
     const base = await new Promise<string>((resolve) => {
       const s = serve({ fetch: t.app.fetch, hostname: "127.0.0.1", port: 0 }, (info) => resolve(`http://127.0.0.1:${info.port}`));
@@ -303,7 +303,7 @@ describe("SDI Online Home in Chromium", () => {
 describe("SDI Online Profile in Chromium", () => {
   it("draws three boxes to a row, and changes an address by clicks, typing and the Enter key", async (ctx) => {
     if (!browser) return ctx.skip();
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     await loginAs(t, MAYA);
     const base = await new Promise<string>((resolve) => {
       const s = serve({ fetch: t.app.fetch, hostname: "127.0.0.1", port: 0 }, (info) => resolve(`http://127.0.0.1:${info.port}`));

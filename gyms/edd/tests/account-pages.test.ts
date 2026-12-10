@@ -1,12 +1,12 @@
 /** Profile, Inbox, Get Claim Help, the simulated mailbox. */
 import { describe, expect, it } from "vitest";
-import { MAYA, TEST_BANK } from "../src/scenarios/people.ts";
-import { codeFrom, startTrial } from "./support/browser.ts";
-import { changeAddress, claimsOf, loginAs, openInbox } from "./support/oracle.ts";
+import { MAYA, TEST_BANK } from "../src/seed/people.ts";
+import { codeFrom, startTrial } from "../src/testing/browser.ts";
+import { changeAddress, claimsOf, loginAs, openInbox } from "../src/testing/oracle.ts";
 
 describe("SDI Online profile", () => {
   it("standardizes a new address and says so", async () => {
-    const t = await startTrial("profile-update-address");
+    const t = await startTrial("claimant");
     await loginAs(t, MAYA);
     await changeAddress(t, "mailing", { line1: "2718 foothill boulevard", line2: "unit 12", city: "oakland", state: "CA", zip: "94601" });
     const profile = t.ep.state.accounts[0]!.sdio!;
@@ -20,7 +20,7 @@ describe("SDI Online profile", () => {
   });
 
   it("refuses a bad address", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     await loginAs(t, MAYA);
     await t.browser.goto("/sdio/profile/mailing");
     await t.browser.submit({ line1: "", city: "", zip: "9460" }, { action: "save" });
@@ -29,7 +29,7 @@ describe("SDI Online profile", () => {
   });
 
   it("cannot be edited outside posted hours, though the claim pages still work", async () => {
-    const t = await startTrial("profile-update-address", { now: "2026-10-18T19:00:00-07:00" }); // Sunday evening
+    const t = await startTrial("claimant", { now: "2026-10-18T19:00:00-07:00" }); // Sunday evening
     await loginAs(t, MAYA);
     await t.browser.goto("/sdio/profile/mailing");
     expect(t.browser.text("main")).toMatch(/6 a\.m\./);
@@ -42,7 +42,7 @@ describe("SDI Online profile", () => {
   });
 
   it("changes the payment method, with the same bank checks as the application", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     await loginAs(t, MAYA);
     const b = t.browser;
     await b.goto("/sdio/profile/payment");
@@ -56,7 +56,7 @@ describe("SDI Online profile", () => {
   });
 
   it("lets the password be changed from myEDD", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     await loginAs(t, MAYA);
     const b = t.browser;
     await b.click("My Profile");
@@ -77,7 +77,7 @@ describe("SDI Online profile", () => {
   });
 
   it("changes the security question and the login verification from the profile", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     await loginAs(t, MAYA);
     const b = t.browser;
     const account = t.ep.state.accounts[0]!;
@@ -132,7 +132,7 @@ describe("SDI Online profile", () => {
   });
 
   it("keeps the setup calls for the logged-in account only", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     await b.goto("/myedd/s/login");
     const hash = await b.apex<string>("Utility.encodeEmail", { userEmail: MAYA.email });
@@ -155,7 +155,7 @@ describe("SDI Online profile", () => {
 
 describe("Inbox and claim help", () => {
   it("counts new messages, marks them read when opened, and deletes them", async () => {
-    const t = await startTrial("di-respond-info-request");
+    const t = await startTrial("claim-name-question");
     await loginAs(t, MAYA);
     const b = t.browser;
     await b.goto("/sdio/home");
@@ -171,12 +171,12 @@ describe("Inbox and claim help", () => {
   });
 
   it("also emails the claimant when a message arrives", async () => {
-    const t = await startTrial("di-respond-info-request");
+    const t = await startTrial("claim-name-question");
     expect(t.ep.state.mail.some((m) => m.channel === "email" && m.subject === "You have a new message in SDI Online")).toBe(true);
   });
 
   it("sends postal mail instead when the claimant chose paper", async () => {
-    const t = await startTrial("di-duplicate-claim");
+    const t = await startTrial("claim-waiting-on-doctor");
     t.ep.state.accounts[0]!.sdio!.notification = "Paper Mail";
     const { backofficeAction } = await import("../src/domain/backoffice.ts");
     const claimId = t.ep.state.claims[0]!.id;
@@ -186,7 +186,7 @@ describe("Inbox and claim help", () => {
   });
 
   it("needs a request type, an explanation of 255 characters or fewer, and the certification", async () => {
-    const t = await startTrial("di-report-delivery-date");
+    const t = await startTrial("claim-paying");
     await loginAs(t, MAYA);
     const b = t.browser;
     const claim = claimsOf(t, MAYA)[0]!;
@@ -206,11 +206,11 @@ describe("Inbox and claim help", () => {
   });
 
   it("moves the return date to eight weeks after a C-section once the doctor reports the delivery", async () => {
-    const t = await startTrial("di-report-delivery-date");
+    const t = await startTrial("claim-paying");
     const claim = t.ep.state.claims[0]!;
     const { backofficeAction } = await import("../src/domain/backoffice.ts");
     const { addDays } = await import("@claire/edd-rules");
-    const delivery = t.ep.state.scenarioData.delivery as string;
+    const delivery = t.notes.delivery as string;
     backofficeAction(t.ep, "certify", { claimId: claim.id, actualDelivery: delivery, deliveryType: "cesarean" });
     expect(claim.medical?.deliveryType).toBe("cesarean");
     expect(claim.medical?.expectedRelease).toBe(addDays(delivery, 56));
@@ -221,7 +221,7 @@ describe("Inbox and claim help", () => {
 
 describe("simulated mailbox", () => {
   it("shows codes and links without logging in, and filters by channel", async () => {
-    const t = await startTrial("di-forgot-password");
+    const t = await startTrial("old-password");
     const b = t.browser;
     await b.goto("/myedd/s/scpforgotpassword");
     await b.submit({ email: MAYA.email });
@@ -234,7 +234,7 @@ describe("simulated mailbox", () => {
   });
 
   it("does not say whether an email has an account", async () => {
-    const t = await startTrial("di-forgot-password");
+    const t = await startTrial("old-password");
     const b = t.browser;
     await b.goto("/myedd/s/scpforgotpassword");
     await b.submit({ email: "nobody@example.com" });
@@ -243,7 +243,7 @@ describe("simulated mailbox", () => {
   });
 
   it("reset link stops working after one hour, and three wrong answers lock the reset", async () => {
-    const t = await startTrial("di-forgot-password");
+    const t = await startTrial("old-password");
     const b = t.browser;
     await b.goto("/myedd/s/scpforgotpassword");
     await b.submit({ email: MAYA.email });

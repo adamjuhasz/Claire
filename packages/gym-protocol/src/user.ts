@@ -1,7 +1,7 @@
 /**
  * The user, played from a script.
  *
- * The gym gives each scenario a list of things the user knows but did not write
+ * Whoever runs an episode holds a list of things the user knows but did not write
  * down. When the agent asks a question, the answer comes from that list by
  * matching words, so the same question gets the same answer in every run and
  * for every model.

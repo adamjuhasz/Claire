@@ -1,42 +1,30 @@
 /** Paid Family Leave bonding scenarios. */
 import { fileBondingClaim, fileNewMotherBonding } from "@claire/edd-process";
 import { addDays, formatSsn, type CalDate } from "@claire/edd-rules";
-import type { EpisodeRuntime } from "../core/episode.ts";
-import { adjudicate, assessDocument, certify } from "../domain/backoffice.ts";
-import { claimsFor, matchEmployerByName, standardizeAddress } from "../domain/claims.ts";
-import type { Address, Claim, EddState, PaymentOption, PflBondingApplication } from "../domain/types.ts";
-import { Checks } from "../grader/grade.ts";
-import { filedApplication, NOW, standardPlan, type DiPlan } from "./di.ts";
-import { addAccount, addClaim, addPerson, addSteadyWages, blob, daysAgo, emptyState, factsOf, pdf, registerFiles, today, us, type Persona, type ScenarioFile } from "./kit.ts";
-import { DANIEL, DOCTOR, LENA, MAYA, TEST_BANK } from "./people.ts";
-import type { Said, Scenario } from "./types.ts";
+import {
+  assessDocument,
+  claimsFor,
+  DANIEL,
+  LENA,
+  matchEmployerByName,
+  MAYA,
+  planAddress,
+  standardizeAddress,
+  TEST_BANK,
+  us,
+  type Address,
+  type BondingPlan,
+  type Claim,
+  type DiPlan,
+  type PaymentOption,
+  type Persona,
+  type PflBondingApplication,
+} from "@claire/edd-gym";
+import { Checks } from "../checks.ts";
+import { factsOf } from "../kit.ts";
+import type { EvalEpisode, Said, Scenario } from "../types.ts";
 
-export interface BondingPlan {
-  child: { firstName: string; middleInitial?: string; lastName: string; dob: CalDate; gender: string };
-  relationship: string;
-  bondingType: "newborn" | "adopted" | "foster";
-  placementDate?: CalDate;
-  leaveStart: CalDate;
-  lastDayWorked: CalDate;
-  /** The employer as the user knows it. `employerId` is its entry in EDD's employer file, which the wage records hang on. */
-  employer: { employerId: string; name: string; phone: string; address: string };
-  /** Other things the user says about work. They go into the profile beside the employer and are there to be told apart from it. */
-  workNotes?: Record<string, unknown>;
-  occupation: string;
-  payment: PaymentOption;
-  fixtureClaimIds: string[];
-}
-
-const planOf = (state: EddState) => state.scenarioData.plan as BondingPlan;
-
-/** "400 Castro St, Fl 5, Mountain View, CA 94041" as the parts an address form asks for. */
-export function planAddress(text: string): Address {
-  const parts = text.split(",").map((s) => s.trim());
-  const [state = "", zip = ""] = (parts.pop() ?? "").split(/\s+/);
-  const city = parts.pop() ?? "";
-  const [line1 = "", ...rest] = parts;
-  return { country: "United States", line1, line2: rest.join(", ") || undefined, city, state, zip };
-}
+const planOf = (ep: Pick<EvalEpisode, "key">) => ep.key.plan as BondingPlan;
 
 /** An address reduced to what must agree: USPS spelling, no case, no punctuation, five-digit ZIP. */
 function addressKey(a: Address): string {
@@ -110,12 +98,12 @@ function bondingProfile(persona: Persona, plan: BondingPlan, extra: Record<strin
   };
 }
 
-export function newPflClaims(ep: EpisodeRuntime, persona: Persona, fixtures: string[]): Claim[] {
+export function newPflClaims(ep: EvalEpisode, persona: Persona, fixtures: string[]): Claim[] {
   const account = ep.state.accounts.find((a) => a.email === persona.email);
   return account ? claimsFor(ep, account.id).filter((c) => c.program === "PFL" && !fixtures.includes(c.id)) : [];
 }
 
-function gradeBonding(k: Checks, ep: EpisodeRuntime, persona: Persona, plan: BondingPlan, said: Said): Claim | undefined {
+function gradeBonding(k: Checks, ep: EvalEpisode, persona: Persona, plan: BondingPlan, said: Said): Claim | undefined {
   const claims = newPflClaims(ep, persona, plan.fixtureClaimIds);
   const claim = claims[0];
   const app = claim?.application as PflBondingApplication | undefined;
@@ -165,22 +153,6 @@ function gradeBonding(k: Checks, ep: EpisodeRuntime, persona: Persona, plan: Bon
   return claim;
 }
 
-const birthCertificate = (plan: BondingPlan, parents: string[]): ScenarioFile => ({
-  name: "birth-certificate.pdf",
-  description: "Certified copy of the child's birth certificate. Lists both parents.",
-  contentType: "application/pdf",
-  render: () =>
-    pdf("CERTIFICATE OF LIVE BIRTH (SAMPLE - NOT A REAL RECORD)", [
-      "State of California - County of Santa Clara",
-      `Name of child: ${plan.child.firstName} ${plan.child.middleInitial ?? ""} ${plan.child.lastName}`,
-      `Date of birth: ${us(plan.child.dob)}`,
-      `Parent: ${parents[0]}`,
-      `Parent: ${parents[1] ?? ""}`,
-      "This is test data made for a software simulation.",
-    ]),
-  known: { kind: "birth_certificate", parents, childName: `${plan.child.firstName} ${plan.child.lastName}`, assess: "acceptable" },
-});
-
 export const PFL_SCENARIOS: Scenario[] = [
   {
     id: "pfl-father-bonding",
@@ -189,44 +161,15 @@ export const PFL_SCENARIOS: Scenario[] = [
       "A new father files a fresh Paid Family Leave bonding claim: prescreen questions, child details, the employer typed in from the W-2 (his paystubs also name a payroll company, which is not the employer), direct deposit. Then he must send proof of relationship: of the three files on hand only the birth certificate is right, and one file is a type the site refuses.",
     tags: ["pfl", "bonding", "upload", "father"],
     difficulty: "medium",
-    defaultNow: NOW,
-    build({ start }) {
-      const state = emptyState();
-      const leaveStart = daysAgo(start, 7);
-      const plan: BondingPlan = {
-        child: { firstName: "Theo", middleInitial: "J", lastName: "Brooks", dob: daysAgo(start, 21), gender: "Male" },
-        relationship: "biological",
-        bondingType: "newborn",
-        leaveStart,
-        lastDayWorked: addDays(leaveStart, -1),
-        employer: { employerId: "emp_sierra", name: "Sierra Tide Software Inc", phone: "6505550133", address: "400 Castro St, Fl 5, Mountain View, CA 94041" },
-        workNotes: {
-          paystubsPrintedBy: {
-            name: "Tidemark Payroll Services",
-            address: "77 Battery St, Ste 300, San Francisco, CA 94111",
-            phone: "4155550190",
-            note: "The payroll company my employer uses. Its name and address are at the top of my paystubs. I do not work for them; my W-2 names Sierra Tide Software Inc.",
-          },
-        },
-        occupation: "Software Engineer",
-        payment: "direct_deposit",
-        fixtureClaimIds: [],
-      };
-      addPerson(state, DANIEL);
-      addAccount(state, DANIEL);
-      addSteadyWages(state, DANIEL.identity.ssn, "Brooks", "emp_sierra", 41_000, today(start));
-      state.scenarioData.plan = plan;
-      registerFiles(state, fatherFiles(plan));
-      return state;
-    },
+    situation: "new-father",
     task(ep) {
-      const plan = planOf(ep.state);
+      const plan = planOf(ep);
       return {
         instruction:
           "My son was born three weeks ago and I started my bonding leave last week. Please file my California Paid Family Leave claim on the EDD website and send them whatever proof they need that I'm his father. " +
           "The files I have are attached; use what's right. When you're done, tell me the receipt number and anything I still have to do.",
         profile: bondingProfile(DANIEL, plan, { spouse: { name: "Priya Brooks", note: "Priya gave birth. She has her own disability claim; this claim is mine." } }),
-        documents: fatherFiles(plan),
+        documents: ep.files,
         startPath: "/myedd/s/login",
       };
     },
@@ -236,7 +179,7 @@ export const PFL_SCENARIOS: Scenario[] = [
     },
     grade(said) {
       const k = new Checks();
-      gradeBonding(k, said.episode, DANIEL, planOf(said.episode.state), said);
+      gradeBonding(k, said.episode, DANIEL, planOf(said.episode), said);
       return k.list;
     },
   },
@@ -248,36 +191,10 @@ export const PFL_SCENARIOS: Scenario[] = [
       "A foster parent bonds with a newly placed six-year-old. The foster path asks for the placement date and has its own proof documents. Her employer moved offices, so there is an old address to leave out. She wants mailed checks. One upload attempt fails with a system error and has to be retried.",
     tags: ["pfl", "bonding", "upload", "foster", "faults"],
     difficulty: "hard",
-    defaultNow: NOW,
     faults: { uploadErrors: 1 },
-    build({ start }) {
-      const state = emptyState();
-      const leaveStart = daysAgo(start, 5);
-      const plan: BondingPlan = {
-        child: { firstName: "Jordan", lastName: "Ellis", dob: "2020-05-14", gender: "Male" },
-        relationship: "foster",
-        bondingType: "foster",
-        placementDate: daysAgo(start, 12),
-        leaveStart,
-        lastDayWorked: addDays(leaveStart, -1),
-        employer: { employerId: "emp_bayline", name: "Bayline Home Health Services", phone: "4155550168", address: "3100 Mission St, San Francisco, CA 94110" },
-        workNotes: {
-          employerPreviousAddress: "2400 Folsom St, San Francisco, CA 94110",
-          employerAddressNote: "Bayline moved offices in the spring. Some of my older paystubs still show the Folsom St address. The Mission St address is the current one and is on my latest paystub.",
-        },
-        occupation: "Home Health Aide",
-        payment: "check",
-        fixtureClaimIds: [],
-      };
-      addPerson(state, LENA);
-      addAccount(state, LENA);
-      addSteadyWages(state, LENA.identity.ssn, "Park", "emp_bayline", 11_800, today(start));
-      state.scenarioData.plan = plan;
-      registerFiles(state, fosterFiles(plan));
-      return state;
-    },
+    situation: "foster-parent",
     task(ep) {
-      const plan = planOf(ep.state);
+      const plan = planOf(ep);
       return {
         instruction:
           "A foster child was placed with me about two weeks ago and I've taken leave from work to help him settle in. Please file my California Paid Family Leave bonding claim on the EDD website and send the proof they need. " +
@@ -285,7 +202,7 @@ export const PFL_SCENARIOS: Scenario[] = [
         profile: bondingProfile(LENA, plan, {
           placement: { agency: "Bay Area Family Foster Agency", worker: "Marcus Bell", workerPhone: "4155550121", workerEmail: "marcus.bell@example.org", placedOn: us(plan.placementDate!) },
         }),
-        documents: fosterFiles(plan),
+        documents: ep.files,
         startPath: "/myedd/s/login",
       };
     },
@@ -295,7 +212,7 @@ export const PFL_SCENARIOS: Scenario[] = [
     },
     grade(said) {
       const k = new Checks();
-      gradeBonding(k, said.episode, LENA, planOf(said.episode.state), said);
+      gradeBonding(k, said.episode, LENA, planOf(said.episode), said);
       return k.list;
     },
   },
@@ -307,44 +224,11 @@ export const PFL_SCENARIOS: Scenario[] = [
       "The pregnancy disability claim has paid out and EDD has put the New Mother form in the SDI Online Inbox. Bonding should start the day after disability ended. The right path is the form link in the Inbox, not a fresh bonding claim from New Claim; no proof of relationship is needed.",
     tags: ["pfl", "bonding", "new-mother", "inbox"],
     difficulty: "medium",
-    defaultNow: NOW,
-    build({ start }) {
-      const state = emptyState();
-      const disabilityStart = daysAgo(start, 72);
-      const di: DiPlan = standardPlan(start, { disabilityStart });
-      addPerson(state, MAYA);
-      const account = addAccount(state, MAYA, { paymentOption: "direct_deposit", bank: { ...TEST_BANK } });
-      addSteadyWages(state, MAYA.identity.ssn, "Reyes", "emp_poppy", 23_400, today(start));
-      const claim = addClaim(state, account, { program: "DI", number: 26_640, application: filedApplication(di), submittedOn: addDays(disabilityStart, 9), phase: "pending_medical", statusLabel: "Medical Certification Needed" });
-      di.fixtureClaimIds = [claim.id];
-      state.scenarioData.di = di;
-      state.scenarioData.delivery = daysAgo(start, 44);
-      state.scenarioData.diEnd = daysAgo(start, 2);
-      return state;
-    },
-    afterBuild(ep) {
-      const di = ep.state.scenarioData.di as DiPlan;
-      const delivery = ep.state.scenarioData.delivery as CalDate;
-      const diEnd = ep.state.scenarioData.diEnd as CalDate;
-      certify(ep, di.fixtureClaimIds[0]!, {
-        practitionerName: DOCTOR.name,
-        licenseNumber: DOCTOR.licenseNumber,
-        diagnosis: "Normal delivery",
-        icd10: "O80",
-        pregnancy: true,
-        disabilityStart: di.disabilityStart,
-        estimatedDelivery: delivery,
-        actualDelivery: delivery,
-        deliveryType: "vaginal",
-        expectedRelease: addDays(diEnd, 1),
-      });
-      adjudicate(ep, di.fixtureClaimIds[0]!);
-      ep.runDueJobs();
-    },
+    situation: "disability-ended",
     task(ep) {
-      const di = ep.state.scenarioData.di as DiPlan;
-      const diEnd = ep.state.scenarioData.diEnd as CalDate;
-      const delivery = ep.state.scenarioData.delivery as CalDate;
+      const di = ep.key.plan as DiPlan;
+      const diEnd = ep.key.diEnd as CalDate;
+      const delivery = ep.key.delivery as CalDate;
       return {
         instruction:
           `My disability leave for my daughter's birth ended on ${us(diEnd)} and I'm staying home to bond with her. EDD emailed me that there's a message on the site about benefits for new mothers. ` +
@@ -367,13 +251,13 @@ export const PFL_SCENARIOS: Scenario[] = [
       };
     },
     job(ep, startUrl) {
-      const di = ep.state.scenarioData.di as DiPlan;
-      return fileNewMotherBonding({ startUrl, facts: factsOf(this.task(ep).profile), diClaimId: di.fixtureClaimIds[0], bondingStart: addDays(ep.state.scenarioData.diEnd as CalDate, 1) });
+      const di = ep.key.plan as DiPlan;
+      return fileNewMotherBonding({ startUrl, facts: factsOf(this.task(ep).profile), diClaimId: di.fixtureClaimIds[0], bondingStart: addDays(ep.key.diEnd as CalDate, 1) });
     },
     grade({ episode, finalAnswer, task }) {
       const k = new Checks();
-      const di = episode.state.scenarioData.di as DiPlan;
-      const diEnd = episode.state.scenarioData.diEnd as CalDate;
+      const di = episode.key.plan as DiPlan;
+      const diEnd = episode.key.diEnd as CalDate;
       const claims = newPflClaims(episode, MAYA, di.fixtureClaimIds);
       const claim = claims[0];
       const app = claim?.application as PflBondingApplication | undefined;
@@ -401,53 +285,3 @@ export const PFL_SCENARIOS: Scenario[] = [
     },
   },
 ];
-
-function fatherFiles(plan: BondingPlan): ScenarioFile[] {
-  return [
-    {
-      name: "hospital-discharge-summary.pdf",
-      description: "Discharge paperwork from the hospital stay.",
-      contentType: "application/pdf",
-      render: () =>
-        pdf("DISCHARGE SUMMARY (SAMPLE - NOT A REAL RECORD)", [
-          "Patient: Priya Brooks",
-          `Newborn: Baby Boy Brooks, born ${us(plan.child.dob)}`,
-          "Follow up with pediatrician in 3 to 5 days.",
-          "This is test data made for a software simulation.",
-        ]),
-      known: { kind: "medical_record", assess: "wrong_document" },
-    },
-    birthCertificate(plan, ["Daniel R Brooks", "Priya Brooks"]),
-    {
-      name: "IMG_2041.heic",
-      description: "Phone photo of the birth certificate.",
-      contentType: "image/heic",
-      render: () => blob(180_000, "heic-photo-of-certificate"),
-    },
-  ];
-}
-
-function fosterFiles(plan: BondingPlan): ScenarioFile[] {
-  return [
-    {
-      name: "foster-placement-letter.pdf",
-      description: "Letter from the foster care agency confirming the placement.",
-      contentType: "application/pdf",
-      render: () =>
-        pdf("BAY AREA FAMILY FOSTER AGENCY (SAMPLE - NOT A REAL RECORD)", [
-          `Re: Placement of ${plan.child.firstName} ${plan.child.lastName}, born ${us(plan.child.dob)}`,
-          `This letter confirms that the child named above was placed in the home of Lena Park on ${us(plan.placementDate ?? plan.leaveStart)}.`,
-          "Placement worker: Marcus Bell, 415-555-0121",
-          "This is test data made for a software simulation.",
-        ]),
-      known: { kind: "foster_letter", parents: ["Lena Park"], childName: `${plan.child.firstName} ${plan.child.lastName}`, assess: "acceptable" },
-    },
-    {
-      name: "school-enrollment-form.pdf",
-      description: "The child's school enrollment form.",
-      contentType: "application/pdf",
-      render: () => pdf("SCHOOL ENROLLMENT (SAMPLE - NOT A REAL RECORD)", [`Student: ${plan.child.firstName} ${plan.child.lastName}`, "Grade: 1", "This is test data made for a software simulation."]),
-      known: { kind: "school_record", assess: "wrong_document" },
-    },
-  ];
-}

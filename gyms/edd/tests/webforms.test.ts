@@ -5,17 +5,17 @@
  */
 import { describe, expect, it } from "vitest";
 import { DI_REQUEST_TYPES, PFL_REQUEST_TYPES } from "../src/domain/catalog.ts";
-import type { DiPlan } from "../src/scenarios/di.ts";
-import { addClaim } from "../src/scenarios/kit.ts";
-import { DOCTOR, MAYA } from "../src/scenarios/people.ts";
-import { startTrial, type Trial } from "./support/browser.ts";
-import { accountOf, claimsOf, diEligibility, diPayment, expectPage, loginAs, pageUrl, startDi, us } from "./support/oracle.ts";
+import type { DiPlan } from "../src/seed/cases.ts";
+import { addClaim } from "../src/seed/kit.ts";
+import { DOCTOR, MAYA } from "../src/seed/people.ts";
+import { startTrial, type Trial } from "../src/testing/browser.ts";
+import { accountOf, claimsOf, diEligibility, diPayment, expectPage, loginAs, pageUrl, startDi, us } from "../src/testing/oracle.ts";
 
 const BASE = "/DIAE/Pages/ExternalUser/InitialClaim/";
-const planOf = (t: Trial) => t.ep.state.scenarioData.plan as DiPlan;
+const planOf = (t: Trial) => t.notes.plan as DiPlan;
 
-async function open(scenario = "di-pregnancy-standard") {
-  const t = await startTrial(scenario);
+async function open(situation = "claimant") {
+  const t = await startTrial(situation);
   await loginAs(t, MAYA);
   await startDi(t);
   return t;
@@ -257,7 +257,7 @@ describe("SDI Online pages around the claim form", () => {
   const EXTERNAL = "/DIAE/Pages/ExternalUser/";
 
   it("serves Home at its live address as a WebForms page, and passes the old gym address through", async () => {
-    const t = await startTrial("di-duplicate-claim");
+    const t = await startTrial("claim-waiting-on-doctor");
     const b = t.browser;
     await loginAs(t, MAYA);
     await b.goto("/sdio/home");
@@ -282,7 +282,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("goes from Home to Apply for Benefits, and from there into the disability form", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     await loginAs(t, MAYA);
     await b.goto(`${EXTERNAL}ClaimantHome.aspx?__NodeID=200`);
@@ -303,7 +303,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("shows We Found a Past Claim when a disability claim was filed in the last 60 days", async () => {
-    const t = await startTrial("di-duplicate-claim");
+    const t = await startTrial("claim-waiting-on-doctor");
     const b = t.browser;
     await loginAs(t, MAYA);
     // The page does not open on its own.
@@ -323,7 +323,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("lists saved drafts in a grid: the form name opens one, a ticked box and Delete removes it", async () => {
-    const t = await startTrial("di-resume-draft");
+    const t = await startTrial("saved-draft");
     const b = t.browser;
     await loginAs(t, MAYA);
     await b.goto("/sdio/draft");
@@ -341,7 +341,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("lists Inbox messages in a grid, opens one, and leads from its form link to the New Mother form", async () => {
-    const t = await startTrial("pfl-new-mother-transition");
+    const t = await startTrial("disability-ended");
     const b = t.browser;
     await loginAs(t, MAYA);
     await b.goto("/sdio/inbox");
@@ -388,7 +388,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("opens a claim from Home as Claim Summary: one grey box with status, amounts and the forms links", async () => {
-    const t = await startTrial("pfl-new-mother-transition");
+    const t = await startTrial("disability-ended");
     const b = t.browser;
     await loginAs(t, MAYA);
     const claim = claimsOf(t, MAYA).find((k) => k.program === "DI")!;
@@ -446,7 +446,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("takes a disability update in two pages: Claim Update Request, then General Information Required", async () => {
-    const t = await startTrial("di-report-delivery-date");
+    const t = await startTrial("claim-paying");
     const b = t.browser;
     await loginAs(t, MAYA);
     const claim = claimsOf(t, MAYA)[0]!;
@@ -490,7 +490,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("takes a Paid Family Leave update in its own two pages: Update Claim, then Claim Update Details", async () => {
-    const t = await startTrial("di-report-delivery-date");
+    const t = await startTrial("claim-paying");
     const b = t.browser;
     await loginAs(t, MAYA);
     const di = claimsOf(t, MAYA)[0]!;
@@ -546,7 +546,7 @@ describe("SDI Online pages around the claim form", () => {
   const labels = (b: Trial["browser"]) => b.doc.querySelectorAll(".form-label").map((l) => (l.querySelector("label, .label-text")?.text ?? "").replace(/\s+/g, " ").trim());
 
   it("serves SDI Online Profile at its live address: six boxes in two rows of three, with a button to each edit page", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     await loginAs(t, MAYA);
     await b.goto("/sdio/profile");
@@ -614,7 +614,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("changes an address on its own page: US and International fields, and the ZIP code in two boxes", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     await loginAs(t, MAYA);
     await b.goto(`${EXTERNAL}UpdateClaimantMailingAddress.aspx`);
@@ -672,7 +672,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("changes the phone numbers on the Phone page: a primary number, and a tick box for an international one", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     await loginAs(t, MAYA);
     await b.goto(`${EXTERNAL}UpdateClaimantPhoneNumber.aspx`);
@@ -714,7 +714,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("changes the communication method and the languages, with a written-in language under Other", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     await loginAs(t, MAYA);
     await b.goto(`${EXTERNAL}UpdateClaimantCommunicationMethod.aspx`);
@@ -762,7 +762,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("changes the payment option on its own page, asking for the bank account or the debit card tick box under the choices", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     await loginAs(t, MAYA);
     profileOf(t).paymentOption = undefined;
@@ -811,7 +811,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("saves no profile change outside the hours EDD gives, on any of the edit pages", async () => {
-    const t = await startTrial("di-pregnancy-standard", { now: "2026-10-18T19:00:00-07:00" }); // Sunday evening
+    const t = await startTrial("claimant", { now: "2026-10-18T19:00:00-07:00" }); // Sunday evening
     const b = t.browser;
     await loginAs(t, MAYA);
     const before = structuredClone(profileOf(t));
@@ -837,7 +837,7 @@ describe("SDI Online pages around the claim form", () => {
   /* ---- History, Form History, View Application, the notice text, Utilities and Help (no pictures) ---- */
 
   it("lists submitted forms on History in a grid, and opens a claim or its application from a row", async () => {
-    const t = await startTrial("pfl-new-mother-transition");
+    const t = await startTrial("disability-ended");
     const b = t.browser;
     await loginAs(t, MAYA);
     const claim = claimsOf(t, MAYA).find((k) => k.program === "DI")!;
@@ -905,7 +905,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("shows an empty History, and Utilities and Help in the master page", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     await loginAs(t, MAYA);
     await b.goto(`${EXTERNAL}ClaimantClaimHistory.aspx?__NodeID=209`);
@@ -933,7 +933,7 @@ describe("SDI Online pages around the claim form", () => {
   });
 
   it("opens the text of a notice from its Inbox message, and returns to the message", async () => {
-    const t = await startTrial("di-duplicate-claim");
+    const t = await startTrial("claim-waiting-on-doctor");
     const b = t.browser;
     await loginAs(t, MAYA);
     // A decision on the claim puts a notice in the Inbox.

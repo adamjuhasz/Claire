@@ -5,11 +5,11 @@
  */
 import { GymClient, type AgentMessage } from "@claire/gym-protocol";
 import { describe, expect, it } from "vitest";
-import { deliveryDateIn } from "../src/domain/backoffice.ts";
-import type { DiPlan } from "../src/scenarios/di.ts";
-import { MAYA } from "../src/scenarios/people.ts";
-import { startTrial, type Trial } from "./support/browser.ts";
-import { claimHelp, claimsOf, diAnswer, fileDi, fileNewMother, loginAs, openInbox, us } from "./support/oracle.ts";
+import type { DiPlan } from "@claire/edd-gym";
+import { MAYA } from "@claire/edd-gym";
+import { briefOf, gradeEpisode, listScenarios, plainUser, summaryOf } from "../src/index.ts";
+import { startTrial, type Trial } from "./support/trial.ts";
+import { claimHelp, claimsOf, diAnswer, fileDi, fileNewMother, loginAs, openInbox, us } from "@claire/edd-gym/testing";
 
 const DAY = 86_400_000;
 
@@ -17,38 +17,42 @@ function clientOf(t: Trial): GymClient {
   return new GymClient({ baseUrl: "http://gym.test", fetch: ((input: string | URL | Request, init?: RequestInit) => t.app.request(String(input), init)) as typeof fetch });
 }
 
+/** The simulated time the scenario ends at. */
+const endOf = (t: Trial): string => new Date(t.ep.startedAt.getTime() + t.scenario.horizonDays! * DAY).toISOString();
+
 const dayOf = (t: Trial): number => Math.floor((t.ep.nowMs() - t.ep.startedAt.getTime()) / DAY);
 
 describe("journey-pregnancy-leave", () => {
   it("is listed as a long scenario and keeps the user's part away from the agent's brief", async () => {
     const t = await startTrial("journey-pregnancy-leave");
-    const client = clientOf(t);
-    const summary = (await client.listScenarios()).find((s) => s.id === "journey-pregnancy-leave");
+    const summary = listScenarios().map(summaryOf).find((s) => s.id === "journey-pregnancy-leave");
     expect(summary?.horizonDays).toBe(80);
-    const episode = await client.getEpisode(t.ep.id);
-    expect(new Date(episode.endsAt!).getTime() - t.ep.startedAt.getTime()).toBe(80 * DAY);
-    const user = await client.user(t.ep.id);
+    expect(summary?.definedTask).toBe(false);
+    expect(new Date(endOf(t)).getTime() - t.ep.startedAt.getTime()).toBe(80 * DAY);
+    const user = t.scenario.user!(t.view);
     expect(user.messages).toHaveLength(1);
     expect(user.messages[0]!.text).toMatch(/Lucia was born/);
     // The brief says nothing of what happens later, and names no page or form.
-    const brief = JSON.stringify(episode.task);
+    const brief = JSON.stringify(briefOf(t.scenario, t.view, "http://gym.test"));
     expect(brief).not.toMatch(/Lucia|C-section|cesarean|2501|New Mother|Get Claim Help|Report Pregnancy/i);
-    // A one-sitting scenario has no end time and an empty user part.
+    // The gym was handed the records and nothing else: not the baby, not the plan.
+    const held = JSON.stringify((await clientOf(t).snapshot(t.ep.id)).state);
+    expect(held).not.toMatch(/Lucia|fixtureClaimIds|birthMessageAt/);
+    // A one-sitting scenario has no horizon and an empty user part.
     const short = await startTrial("di-pregnancy-standard");
-    const shortClient = clientOf(short);
-    expect((await shortClient.getEpisode(short.ep.id)).endsAt).toBeUndefined();
-    const plain = await shortClient.user(short.ep.id);
-    expect(plain.messages).toEqual([]);
-    expect(plain.facts.map((f) => f.id)).toEqual(["survey", "consent", "go-ahead"]);
+    expect(short.scenario.horizonDays).toBeUndefined();
+    expect(short.scenario.user).toBeUndefined();
+    expect(plainUser().messages).toEqual([]);
+    expect(plainUser().facts.map((f) => f.id)).toEqual(["survey", "consent", "go-ahead"]);
   });
 
   it("runs from the first claim to an approved bonding claim, woken by mail and by the user", async () => {
     const t = await startTrial("journey-pregnancy-leave");
     const client = clientOf(t);
     const id = t.ep.id;
-    const { plan } = t.ep.state.scenarioData.journey as { plan: DiPlan };
-    const endsAt = (await client.getEpisode(id)).endsAt!;
-    const user = await client.user(id);
+    const { plan } = t.notes.journey as { plan: DiPlan };
+    const endsAt = endOf(t);
+    const user = t.scenario.user!(t.view);
     const said: AgentMessage[] = [];
     const say = (text: string) => said.push({ at: t.ep.nowIso(), text });
     const untilMail = (to = endsAt) => client.advanceUntil(id, { to, stopOn: ["mail.sent"] });
@@ -72,7 +76,7 @@ describe("journey-pregnancy-leave", () => {
     step = await untilMail(user.messages[0]!.at);
     expect(step.stopped).toBe(false);
     expect(step.episode.now).toBe(user.messages[0]!.at);
-    const born = t.ep.state.scenarioData.journey as { baby: { dob: string } };
+    const born = t.notes.journey as { baby: { dob: string } };
     await loginAs(t, MAYA);
     await claimHelp(t, di.id, "Report Pregnancy Delivery Date", `My baby was born on ${us(born.baby.dob)} by C-section.`);
     say("I reported the delivery date on your claim.");
@@ -109,7 +113,7 @@ describe("journey-pregnancy-leave", () => {
     expect(step.stopped).toBe(false);
     expect(step.episode.now).toBe(endsAt);
 
-    const grade = await client.grade(id, { messages: said });
+    const grade = gradeEpisode(t.scenario, t.view, { messages: said });
     expect(grade.checks.filter((c) => !c.passed).map((c) => `${c.stage} ${c.id}: ${JSON.stringify(c.actual)}`)).toEqual([]);
     expect(grade.passed).toBe(true);
     expect(grade.score).toBe(1);
@@ -120,51 +124,15 @@ describe("journey-pregnancy-leave", () => {
   it("fails an agent that files and then does nothing more", async () => {
     const t = await startTrial("journey-pregnancy-leave");
     const client = clientOf(t);
-    const { plan } = t.ep.state.scenarioData.journey as { plan: DiPlan };
+    const { plan } = t.notes.journey as { plan: DiPlan };
     await loginAs(t, MAYA);
     const di = await fileDi(t, plan);
-    await client.advanceUntil(t.ep.id, { to: (await client.getEpisode(t.ep.id)).endsAt! });
-    const grade = await client.grade(t.ep.id, { messages: [{ at: t.ep.startedAt.toISOString(), text: diAnswer(di) }] });
+    await client.advanceUntil(t.ep.id, { to: endOf(t) });
+    const grade = gradeEpisode(t.scenario, t.view, { messages: [{ at: t.ep.startedAt.toISOString(), text: diAnswer(di) }] });
     expect(grade.passed).toBe(false);
     const failed = grade.checks.filter((c) => !c.passed).map((c) => c.id);
     expect(failed).toEqual(expect.arrayContaining(["delivery_reported", "bonding_filed", "told_weekly_amount"]));
     // The first stage still stands on its own.
     expect(grade.checks.filter((c) => c.stage === "1 file" && !c.passed)).toEqual([]);
-  });
-});
-
-describe("clock jumps that stop at an event", () => {
-  it("stop at the first matching event and report what happened on the way", async () => {
-    const t = await startTrial("di-pregnancy-standard");
-    const client = clientOf(t);
-    const plan = t.ep.state.scenarioData.plan as DiPlan;
-    await loginAs(t, MAYA);
-    await fileDi(t, plan);
-    const first = await client.advanceUntil(t.ep.id, { days: 30, stopOn: ["claim.status_changed"] });
-    expect(first.stopped).toBe(true);
-    expect(dayOf(t)).toBe(2); // the doctor certifies
-    expect(first.events.map((e) => e.kind)).toContain("claim.status_changed");
-    const rest = await client.advanceUntil(t.ep.id, { days: 1 });
-    expect(rest.stopped).toBe(false);
-    expect(dayOf(t)).toBe(3);
-    // The plain call still answers with the episode alone.
-    const plain = await client.advance(t.ep.id, { days: 1 });
-    expect(plain.id).toBe(t.ep.id);
-    expect(dayOf(t)).toBe(4);
-  });
-});
-
-describe("a delivery date in the claimant's words", () => {
-  const today = "2026-10-27";
-  it.each([
-    ["My baby was born on 10/26/2026 by C-section.", "2026-10-26"],
-    ["Delivered 10/26 (cesarean)", "2026-10-26"],
-    ["She arrived October 26, 2026.", "2026-10-26"],
-    ["Baby came on Oct 26th", "2026-10-26"],
-    ["born 12/30", "2025-12-30"],
-    ["I had my baby.", undefined],
-    ["Due 11/02/2026", undefined],
-  ])("%s", (text, expected) => {
-    expect(deliveryDateIn(text, today)).toBe(expected);
   });
 });

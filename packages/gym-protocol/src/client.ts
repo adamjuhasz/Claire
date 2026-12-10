@@ -6,12 +6,9 @@ import type {
   Episode,
   EpisodeSnapshot,
   FaultConfig,
-  GradeRequest,
-  GradeResult,
   GymEvent,
   MailMessage,
-  ScenarioSummary,
-  UserScript,
+  SituationSummary,
 } from "./types.ts";
 
 export class GymApiError extends Error {
@@ -51,11 +48,12 @@ export class GymClient {
     return this.call("GET", "/health");
   }
 
-  listScenarios(): Promise<ScenarioSummary[]> {
-    return this.call("GET", "/scenarios");
+  /** The starting states the gym can build by name. */
+  listSituations(): Promise<SituationSummary[]> {
+    return this.call("GET", "/situations");
   }
 
-  createEpisode(request: CreateEpisodeRequest): Promise<Episode> {
+  createEpisode(request: CreateEpisodeRequest = {}): Promise<Episode> {
     return this.call("POST", "/episodes", request);
   }
 
@@ -71,7 +69,7 @@ export class GymClient {
     return this.call("DELETE", `/episodes/${id}`);
   }
 
-  /** Full simulated back-end state, for debugging and custom scoring. */
+  /** Everything the simulated back end holds: the records a harness reads to see what was done. */
   snapshot(id: string): Promise<EpisodeSnapshot> {
     return this.call("GET", `/episodes/${id}/state`);
   }
@@ -98,11 +96,6 @@ export class GymClient {
     return this.call("POST", `/episodes/${id}/advance?detail=1`, request);
   }
 
-  /** The user's side of the episode: what they know and what they will say, for the harness to play. */
-  user(id: string): Promise<UserScript> {
-    return this.call("GET", `/episodes/${id}/user`);
-  }
-
   setFaults(id: string, faults: Partial<FaultConfig>): Promise<Episode> {
     return this.call("PATCH", `/episodes/${id}/faults`, faults);
   }
@@ -110,10 +103,6 @@ export class GymClient {
   /** Run a named back-office action (gym specific), e.g. a physician certifying. */
   backoffice(id: string, action: string, params: Record<string, unknown> = {}): Promise<unknown> {
     return this.call("POST", `/episodes/${id}/backoffice/${action}`, params);
-  }
-
-  grade(id: string, request: GradeRequest = {}): Promise<GradeResult> {
-    return this.call("POST", `/episodes/${id}/grade`, request);
   }
 
   private async call<T>(method: string, path: string, body?: unknown): Promise<T> {

@@ -1,16 +1,16 @@
 import type { AddressInfo } from "node:net";
 import { serve } from "@hono/node-server";
-import { EpisodeStore, UnknownScenarioError } from "./core/store.ts";
+import { EpisodeStore, UnknownSituationError } from "./core/store.ts";
 import { createApp } from "./http/app.tsx";
-import { DEFAULT_SCENARIO_ID, getScenario } from "./scenarios/index.ts";
+import { DEFAULT_SITUATION_ID, getSituation } from "./seed/situations.ts";
 
 export interface StartGymOptions {
   /** Port to listen on. 0 (the default) picks a free one. */
   port?: number;
   /** Address to bind. Defaults to this machine only. */
   hostname?: string;
-  /** Scenario behind the default episode, the one a browser gets with no episode cookie. */
-  scenario?: string;
+  /** Starting state of the default episode, the one a browser gets with no episode cookie. */
+  situation?: string;
 }
 
 export interface RunningGym {
@@ -28,13 +28,13 @@ export interface RunningGym {
  * talks to the gym through `GymClient` at `origin`, the same way it would talk
  * to a gym started from the command line.
  *
- * Throws `UnknownScenarioError` when `scenario` is not a known scenario id.
+ * Throws `UnknownSituationError` when `situation` is not a known starting state.
  */
 export async function startGym(options: StartGymOptions = {}): Promise<RunningGym> {
   const hostname = options.hostname ?? "127.0.0.1";
-  const scenario = options.scenario ?? DEFAULT_SCENARIO_ID;
-  if (!getScenario(scenario)) throw new UnknownScenarioError(`no scenario named "${scenario}"`);
-  const store = new EpisodeStore(scenario);
+  const situation = options.situation ?? DEFAULT_SITUATION_ID;
+  if (!getSituation(situation)) throw new UnknownSituationError(`no situation named "${situation}"`);
+  const store = new EpisodeStore(situation);
   const app = createApp(store);
 
   return new Promise((resolve, reject) => {

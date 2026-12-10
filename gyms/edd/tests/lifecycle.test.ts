@@ -1,9 +1,9 @@
 /** What happens to a claim after it is filed, as simulated time passes. */
 import { describe, expect, it } from "vitest";
-import type { DiPlan } from "../src/scenarios/di.ts";
-import { DANIEL, LENA, MAYA } from "../src/scenarios/people.ts";
-import { startTrial, type Trial } from "./support/browser.ts";
-import { claimHelp, claimsOf, fileDi, fileNewMother, filePfl, loginAs, uploadProof, userFile, type BondingPlan } from "./support/oracle.ts";
+import type { DiPlan } from "../src/seed/cases.ts";
+import { DANIEL, LENA, MAYA } from "../src/seed/people.ts";
+import { startTrial, type Trial } from "../src/testing/browser.ts";
+import { claimHelp, claimsOf, fileDi, fileNewMother, filePfl, loginAs, uploadProof, userFile, type BondingPlan } from "../src/testing/oracle.ts";
 
 const DAY = 86_400_000;
 const after = (t: Trial, days: number) => {
@@ -19,8 +19,8 @@ const subjects = (t: Trial) => t.ep.state.inbox.map((m) => m.subject);
 
 describe("Disability Insurance claim", () => {
   it("waits for the doctor, is computed, serves the waiting period and pays every two weeks", async () => {
-    const t = await startTrial("di-pregnancy-standard");
-    const plan = t.ep.state.scenarioData.plan as DiPlan;
+    const t = await startTrial("claimant");
+    const plan = t.notes.plan as DiPlan;
     await loginAs(t, MAYA);
     const claim = await fileDi(t, plan);
     expect(claim.phase).toBe("pending_medical");
@@ -60,9 +60,9 @@ describe("Disability Insurance claim", () => {
   });
 
   it("stops for a wage investigation when a maiden name was left out, and pays once the name is reported", async () => {
-    const t = await startTrial("di-maiden-name-wages");
+    const t = await startTrial("wages-under-maiden-name");
     await loginAs(t, MAYA);
-    const claim = await fileDi(t, { ...(t.ep.state.scenarioData.plan as DiPlan), otherLastNames: [] });
+    const claim = await fileDi(t, { ...(t.notes.plan as DiPlan), otherLastNames: [] });
     after(t, 8);
     expect(claim.phase).toBe("pending_info");
     expect(claim.statusLabel).toBe("Additional Information Needed");
@@ -77,9 +77,9 @@ describe("Disability Insurance claim", () => {
   });
 
   it("loses the late days when filed after day 49", async () => {
-    const t = await startTrial("di-late-filing");
+    const t = await startTrial("off-work-58-days");
     await loginAs(t, MAYA);
-    const claim = await fileDi(t, t.ep.state.scenarioData.plan as DiPlan);
+    const claim = await fileDi(t, t.notes.plan as DiPlan);
     after(t, 8);
     expect(claim.flags).toContain("late_claim");
     expect(claim.lateDays).toBe(9);
@@ -88,9 +88,9 @@ describe("Disability Insurance claim", () => {
   });
 
   it("counts wages from both jobs", async () => {
-    const t = await startTrial("di-two-employers");
+    const t = await startTrial("two-jobs");
     await loginAs(t, MAYA);
-    const claim = await fileDi(t, t.ep.state.scenarioData.plan as DiPlan);
+    const claim = await fileDi(t, t.notes.plan as DiPlan);
     after(t, 8);
     // $23,400 + $1,950 in the highest quarter: $1,950 a week, 70% is $1,365.
     expect(claim.weeklyBenefit).toBe(1365);
@@ -100,8 +100,8 @@ describe("Disability Insurance claim", () => {
 
 describe("Paid Family Leave bonding claim", () => {
   it("is paid after the proof of relationship is accepted", async () => {
-    const t = await startTrial("pfl-father-bonding");
-    const plan = t.ep.state.scenarioData.plan as BondingPlan;
+    const t = await startTrial("new-father");
+    const plan = t.notes.plan as BondingPlan;
     await loginAs(t, DANIEL);
     const claim = await filePfl(t, plan, "birth_certificate");
     expect(claim.phase).toBe("pending_documents");
@@ -122,9 +122,9 @@ describe("Paid Family Leave bonding claim", () => {
   });
 
   it("is denied when the only upload is the wrong document and ten days pass", async () => {
-    const t = await startTrial("pfl-father-bonding");
+    const t = await startTrial("new-father");
     await loginAs(t, DANIEL);
-    const claim = await filePfl(t, t.ep.state.scenarioData.plan as BondingPlan, "birth_certificate");
+    const claim = await filePfl(t, t.notes.plan as BondingPlan, "birth_certificate");
     await uploadProof(t, claim, userFile(t, "hospital-discharge-summary.pdf"));
     after(t, 3);
     expect(claim.documents[0]?.assessedAs).toBe("wrong_document");
@@ -135,9 +135,9 @@ describe("Paid Family Leave bonding claim", () => {
   });
 
   it("refuses a file type it does not take and a file that is too big", async () => {
-    const t = await startTrial("pfl-father-bonding");
+    const t = await startTrial("new-father");
     await loginAs(t, DANIEL);
-    const claim = await filePfl(t, t.ep.state.scenarioData.plan as BondingPlan, "birth_certificate");
+    const claim = await filePfl(t, t.notes.plan as BondingPlan, "birth_certificate");
     await uploadProof(t, claim, userFile(t, "IMG_2041.heic"));
     expect(t.browser.errors().join(" ")).toMatch(/PDF|JPG|TIF/);
     await uploadProof(t, claim, new File([new Uint8Array(5 * 1024 * 1024 + 1)], "scan.pdf", { type: "application/pdf" }));
@@ -146,8 +146,8 @@ describe("Paid Family Leave bonding claim", () => {
   });
 
   it("pays a foster parent from the placement, by check", async () => {
-    const t = await startTrial("pfl-foster-bonding", { faults: { uploadErrors: 0 } });
-    const plan = t.ep.state.scenarioData.plan as BondingPlan;
+    const t = await startTrial("foster-parent", { faults: { uploadErrors: 0 } });
+    const plan = t.notes.plan as BondingPlan;
     await loginAs(t, LENA);
     const claim = await filePfl(t, plan, "foster_letter");
     await uploadProof(t, claim, userFile(t, "foster-placement-letter.pdf"));
@@ -159,9 +159,9 @@ describe("Paid Family Leave bonding claim", () => {
   });
 
   it("carries the disability claim's weekly amount into the New Mother claim, with no proof needed", async () => {
-    const t = await startTrial("pfl-new-mother-transition");
-    const di = t.ep.state.scenarioData.di as DiPlan;
-    const diEnd = t.ep.state.scenarioData.diEnd as string;
+    const t = await startTrial("disability-ended");
+    const di = t.notes.plan as DiPlan;
+    const diEnd = t.notes.diEnd as string;
     await loginAs(t, MAYA);
     const claim = await fileNewMother(t, { firstName: "Lucia", lastName: "Reyes", gender: "Female" }, di.lastDayWorked);
     after(t, 8);

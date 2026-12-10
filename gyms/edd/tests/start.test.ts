@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { GymApiError, GymClient } from "@claire/gym-protocol";
-import { startGym, UnknownScenarioError, type RunningGym } from "../src/index.ts";
+import { startGym, UnknownSituationError, type RunningGym } from "../src/index.ts";
 
 /**
  * The path a trial runner takes: start the gym in-process on a free port, then
@@ -21,9 +21,9 @@ describe("startGym", () => {
 
     const client = new GymClient({ baseUrl: gym.origin });
     expect((await client.health()).ok).toBe(true);
-    expect((await client.listScenarios()).length).toBeGreaterThan(0);
+    expect((await client.listSituations()).length).toBeGreaterThan(0);
 
-    const episode = await client.createEpisode({ scenarioId: "di-pregnancy-standard", timeScale: 0 });
+    const episode = await client.createEpisode({ situation: "claimant", timeScale: 0 });
     expect(episode.enterUrl.startsWith(gym.origin)).toBe(true);
 
     const entered = await fetch(episode.enterUrl, { redirect: "manual" });
@@ -35,8 +35,6 @@ describe("startGym", () => {
     expect(await login.text()).toContain("This is not the Employment Development Department");
 
     expect(await client.mail(episode.id)).toEqual([]);
-    const graded = await client.grade(episode.id);
-    expect(graded.passed).toBe(false);
   });
 
   it("runs two gyms side by side without sharing episodes", async () => {
@@ -44,7 +42,7 @@ describe("startGym", () => {
     const other = await startGym();
     try {
       expect(other.port).not.toBe(gym.port);
-      const episode = await new GymClient({ baseUrl: gym.origin }).createEpisode({ scenarioId: "di-pregnancy-standard" });
+      const episode = await new GymClient({ baseUrl: gym.origin }).createEpisode();
       const missing = new GymClient({ baseUrl: other.origin }).getEpisode(episode.id);
       await expect(missing).rejects.toBeInstanceOf(GymApiError);
     } finally {
@@ -60,8 +58,8 @@ describe("startGym", () => {
     await expect(fetch(`${origin}/__gym/health`)).rejects.toThrow();
   });
 
-  it("rejects an unknown default scenario and a port in use", async () => {
-    await expect(startGym({ scenario: "no-such-scenario" })).rejects.toBeInstanceOf(UnknownScenarioError);
+  it("rejects an unknown default starting state and a port in use", async () => {
+    await expect(startGym({ situation: "no-such-situation" })).rejects.toBeInstanceOf(UnknownSituationError);
     gym = await startGym();
     await expect(startGym({ port: gym.port })).rejects.toMatchObject({ code: "EADDRINUSE" });
   });

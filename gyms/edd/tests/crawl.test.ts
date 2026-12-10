@@ -1,24 +1,24 @@
 /** Follow every link a logged-in claimant can reach. No link may lead to an error page. */
 import { describe, expect, it } from "vitest";
-import { DANIEL, LENA, MAYA, ROSA } from "../src/scenarios/people.ts";
-import type { Persona } from "../src/scenarios/kit.ts";
-import { startTrial } from "./support/browser.ts";
-import { loginAs } from "./support/oracle.ts";
+import { DANIEL, LENA, MAYA, ROSA } from "../src/seed/people.ts";
+import type { Persona } from "../src/seed/kit.ts";
+import { startTrial } from "../src/testing/browser.ts";
+import { loginAs } from "../src/testing/oracle.ts";
 
-const CASES: Array<[scenario: string, persona: Persona]> = [
-  ["di-pregnancy-standard", MAYA],
-  ["di-resume-draft", MAYA],
-  ["di-report-delivery-date", MAYA],
-  ["di-respond-info-request", MAYA],
-  ["status-denied-voluntary-plan", ROSA],
-  ["pfl-father-bonding", DANIEL],
-  ["pfl-foster-bonding", LENA],
-  ["pfl-new-mother-transition", MAYA],
+const CASES: Array<[situation: string, persona: Persona]> = [
+  ["claimant", MAYA],
+  ["saved-draft", MAYA],
+  ["claim-paying", MAYA],
+  ["claim-name-question", MAYA],
+  ["claim-denied-voluntary-plan", ROSA],
+  ["new-father", DANIEL],
+  ["foster-parent", LENA],
+  ["disability-ended", MAYA],
 ];
 
 describe("every link a claimant can reach", () => {
-  it.each(CASES)("%s", async (scenario, persona) => {
-    const t = await startTrial(scenario);
+  it.each(CASES)("%s", async (situation, persona) => {
+    const t = await startTrial(situation);
     const b = t.browser;
     await loginAs(t, persona);
     const seen = new Set<string>();
@@ -51,7 +51,7 @@ describe("every link a claimant can reach", () => {
   });
 
   it("links out only to pages inside the gym", async () => {
-    const t = await startTrial("di-report-delivery-date");
+    const t = await startTrial("claim-paying");
     const b = t.browser;
     await loginAs(t, MAYA);
     const external = new Set<string>();

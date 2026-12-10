@@ -24,11 +24,11 @@ type BrowserContext = { newPage(): Promise<Page>; close(): Promise<void> };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Page = any;
 import { createApp, EpisodeStore, type EpisodeRuntime } from "../src/index.ts";
-import { MAYA } from "../src/scenarios/people.ts";
+import { MAYA } from "../src/seed/people.ts";
 import { skeleton } from "./support/dom-skeleton.ts";
-import { codeFrom } from "./support/browser.ts";
+import { codeFrom } from "../src/testing/browser.ts";
 
-const SCENARIO = "di-pregnancy-standard";
+const SITUATION = "claimant";
 
 let store: EpisodeStore;
 let server: Server;
@@ -36,7 +36,7 @@ let base = "";
 let browser: Browser | undefined;
 
 beforeAll(async () => {
-  store = new EpisodeStore(SCENARIO);
+  store = new EpisodeStore(SITUATION);
   const app = createApp(store);
   base = await new Promise<string>((resolve) => {
     const s = serve({ fetch: app.fetch, hostname: "127.0.0.1", port: 0 }, (info) => resolve(`http://127.0.0.1:${info.port}`));
@@ -59,7 +59,7 @@ afterAll(async () => {
 
 /** Open a fresh browser tab tied to a new episode, landed on the login page. */
 async function openLogin(query = ""): Promise<{ page: Page; close: () => Promise<void> }> {
-  const ep = store.create({ scenarioId: SCENARIO, timeScale: 0 });
+  const ep = store.create({ situation: SITUATION, timeScale: 0 });
   const context = await browser!.newContext();
   const page = await context.newPage();
   await page.goto(`${base}/__gym/enter/${ep.id}`);
@@ -68,13 +68,13 @@ async function openLogin(query = ""): Promise<{ page: Page; close: () => Promise
   return { page, close: () => context.close() };
 }
 
-/** Open a fresh tab on an arbitrary myEDD page, tied to a new episode of a scenario. */
+/** Open a fresh tab on an arbitrary myEDD page, tied to a new episode in a starting state. */
 async function openPage(
-  scenarioId: string,
+  situation: string,
   pagePath: string,
   faults?: { mfa?: boolean },
 ): Promise<{ page: Page; ep: EpisodeRuntime; close: () => Promise<void> }> {
-  const ep = store.create({ scenarioId, timeScale: 0, faults });
+  const ep = store.create({ situation, timeScale: 0, faults });
   const context = await browser!.newContext();
   const page = await context.newPage();
   await page.setViewportSize({ width: 1280, height: 1800 });
@@ -270,7 +270,7 @@ describe("myEDD login page (real Lightning components)", () => {
 
   it("replaces the form with Confirmation Email Expired for an expired link", async () => {
     if (!browser) return;
-    const { page, close } = await openPage(SCENARIO, "/myedd/s/login?language=en_US&RegStatus=Expired");
+    const { page, close } = await openPage(SITUATION, "/myedd/s/login?language=en_US&RegStatus=Expired");
     try {
       expect(await textOf(page, "h1.error-or-email-expired")).toBe("Confirmation Email Expired");
       expect(await textOf(page, "p.intro-text")).toBe("We're sorry, your confirmation email expired. Your information was not saved. You will need to create your account again.");
@@ -286,7 +286,7 @@ describe("myEDD login page (real Lightning components)", () => {
 
   it("goes straight to the service picker when no code is owed", async () => {
     if (!browser) return;
-    const { page, close } = await openPage(SCENARIO, "/myedd/s/login", { mfa: false });
+    const { page, close } = await openPage(SITUATION, "/myedd/s/login", { mfa: false });
     try {
       await page.locator('input[name="email"]').fill(MAYA.email);
       await page.locator('input[name="Login password"]').fill(MAYA.password);
@@ -298,7 +298,7 @@ describe("myEDD login page (real Lightning components)", () => {
   }, 20_000);
 });
 
-const REG_SCENARIO = "di-new-user-registration";
+const REG_SITUATION = "no-account";
 const GOOD_PASSWORD = "Sunflower#2026x";
 
 /** The outline of a real page, read off a capture of the live site. */
@@ -382,7 +382,7 @@ const regTest = (name: string, fn: (page: Page, ep: EpisodeRuntime) => Promise<v
       console.warn(`[myedd-ui] no browser available, skipping: ${name}`);
       return;
     }
-    const { page, ep, close } = await openPage(REG_SCENARIO, pagePath);
+    const { page, ep, close } = await openPage(REG_SITUATION, pagePath);
     const errors: string[] = [];
     page.on("pageerror", (e: unknown) => errors.push(String(e)));
     try {
@@ -646,7 +646,7 @@ const later = (ep: EpisodeRuntime, ms: number): void => {
 
 /** Log in with the right password in a fresh tab and stop on the verification page. */
 async function openChallenge(prepare?: (ep: EpisodeRuntime) => void): Promise<{ page: Page; ep: EpisodeRuntime; close: () => Promise<void> }> {
-  const opened = await openPage(SCENARIO, "/myedd/s/login");
+  const opened = await openPage(SITUATION, "/myedd/s/login");
   prepare?.(opened.ep);
   const { page } = opened;
   await page.locator('input[name="email"]').fill(MAYA.email);
@@ -874,7 +874,7 @@ describe("myEDD verification step (real Lightning components)", () => {
 
   it("turns away a visitor who has not given a password", async () => {
     if (!browser) return;
-    const { page, close } = await openPage(SCENARIO, "/myedd/s/scpmfachallenge?language=en_US");
+    const { page, close } = await openPage(SITUATION, "/myedd/s/scpmfachallenge?language=en_US");
     try {
       expect(path(page)).toBe("/myedd/s/login");
     } finally {
@@ -890,7 +890,7 @@ describe("myEDD status pages (real Lightning components)", () => {
         console.warn(`[myedd-ui] no browser available, skipping: ${name}`);
         return;
       }
-      const { page, ep, close } = await openPage(SCENARIO, pagePath);
+      const { page, ep, close } = await openPage(SITUATION, pagePath);
       try {
         await fn(page, ep);
       } finally {
@@ -1230,7 +1230,7 @@ describe("myEDD first-login setup (real Lightning components)", () => {
 
   it("with codes switched off, the question page saves and goes straight to myEDD Home", async () => {
     if (!browser) return;
-    const { page, ep, close } = await openPage(SCENARIO, "/myedd/s/login", { mfa: false });
+    const { page, ep, close } = await openPage(SITUATION, "/myedd/s/login", { mfa: false });
     try {
       ep.state.accounts[0]!.securityQuestion = undefined;
       await page.locator('input[name="email"]').fill(MAYA.email);
@@ -1249,7 +1249,7 @@ describe("myEDD first-login setup (real Lightning components)", () => {
 
   it("the setup pages are for a logged-in visitor", async () => {
     if (!browser) return;
-    const { page, close } = await openPage(SCENARIO, "/myedd/s/securityquestion?language=en_US#squestion");
+    const { page, close } = await openPage(SITUATION, "/myedd/s/securityquestion?language=en_US#squestion");
     try {
       expect(path(page)).toBe("/myedd/s/login");
       await page.goto(`${base}/myedd/s/enrollmfa?language=en_US&enroll=text`);

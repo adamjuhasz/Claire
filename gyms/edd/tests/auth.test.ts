@@ -1,8 +1,8 @@
 /** Login, lockout, verification codes, session timeout, service hours, maintenance. */
 import { describe, expect, it } from "vitest";
-import { MAYA } from "../src/scenarios/people.ts";
-import { codeFrom, lastMail, startTrial } from "./support/browser.ts";
-import { createMyEddAccount, loginAs, registerSdio, SDI_ONLINE } from "./support/oracle.ts";
+import { MAYA } from "../src/seed/people.ts";
+import { codeFrom, lastMail, startTrial } from "../src/testing/browser.ts";
+import { createMyEddAccount, loginAs, registerSdio, SDI_ONLINE } from "../src/testing/oracle.ts";
 
 const MINUTE = 60_000;
 
@@ -13,7 +13,7 @@ describe("myEDD login", () => {
   // the component calls, and the pages it leads to: lockout, verification, timeout.
 
   it("locks the account for one hour after five wrong passwords", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     let r = { status: "" };
     for (let i = 0; i < 5; i++) r = await b.apex("SelfRegistration.dologin", { username: MAYA.email, password: "wrong" });
@@ -31,7 +31,7 @@ describe("myEDD login", () => {
   });
 
   it("refuses a wrong code and an expired code, and takes a fresh one", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     const { stateToken, hashEmail } = await b.apex<{ stateToken: string; hashEmail: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
     await b.goto("/sdio/home");
@@ -68,7 +68,7 @@ describe("myEDD login", () => {
   });
 
   it("locks the account after three wrong codes", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     const { stateToken, hashEmail } = await b.apex<{ stateToken: string; hashEmail: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
     const { defaultFactorId: factorId } = await b.apex<{ defaultFactorId: string }>("MFAChallenge.findFactor", { userId: hashEmail });
@@ -82,7 +82,7 @@ describe("myEDD login", () => {
   });
 
   it("ends the session after 30 idle minutes", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     await loginAs(t, MAYA);
     await t.browser.goto("/sdio/home");
     t.ep.advanceTo(new Date(t.ep.nowMs() + 29 * MINUTE));
@@ -98,7 +98,7 @@ describe("myEDD login", () => {
   });
 
   it("can run with verification codes switched off", async () => {
-    const t = await startTrial("di-pregnancy-standard", { faults: { mfa: false } });
+    const t = await startTrial("claimant", { faults: { mfa: false } });
     const b = t.browser;
     const r = await b.apex<{ status: string; sessionToken: string; oktaUserId: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
     expect(r.status).toBe("SUCCESS");
@@ -124,14 +124,14 @@ describe("account creation", () => {
   const taken = (b: Apex, searchKey: string) => b.apex<boolean>("SelfRegistration.getUniqueName", { searchKey, pageName: "scpregistration" });
 
   it("puts the language in the page address", async () => {
-    const { browser: b } = await startTrial("di-new-user-registration");
+    const { browser: b } = await startTrial("no-account");
     await b.goto("/myedd/s/scpregistration");
     expect(b.path).toBe("/myedd/s/scpregistration");
     expect(b.url).toContain("language=en_US");
   });
 
   it("gives the page its rules: password policy, blocked mail domains, languages", async () => {
-    const { browser: b } = await startTrial("di-new-user-registration");
+    const { browser: b } = await startTrial("no-account");
     await b.goto("/myedd/s/scpregistration");
     expect(await b.apex("SelfRegistration.getPasswordPolicy", {})).toEqual([{ minLength__c: 10, minLowerCase__c: 1, minUpperCase__c: 1, minNumber__c: 1, minSymbol__c: 1 }]);
     const domains = await b.apex<{ Email_Domains__c: string }[]>("SelfRegistration.getEmailDomain", {});
@@ -143,7 +143,7 @@ describe("account creation", () => {
   });
 
   it("refuses a request that skips the page's own checks", async () => {
-    const t = await startTrial("di-new-user-registration");
+    const t = await startTrial("no-account");
     const b = t.browser;
     await b.goto("/myedd/s/scpregistration");
     expect(await create(b, { email: "", password: "" })).toBe("Failed");
@@ -154,7 +154,7 @@ describe("account creation", () => {
   });
 
   it("does not let an unconfirmed account log in, and the confirm link dies after 48 hours", async () => {
-    const t = await startTrial("di-new-user-registration");
+    const t = await startTrial("no-account");
     const b = t.browser;
     await b.goto("/myedd/s/scpregistration");
     expect(await taken(b, MAYA.email)).toBe(false);
@@ -181,7 +181,7 @@ describe("account creation", () => {
   });
 
   it("says so when a confirmation link is used twice", async () => {
-    const t = await startTrial("di-new-user-registration");
+    const t = await startTrial("no-account");
     const b = t.browser;
     await b.goto("/myedd/s/scpregistration");
     expect(await create(b, { language: "es", locale: "es" })).toBe("Created");
@@ -198,7 +198,7 @@ describe("account creation", () => {
   });
 
   it("will not register a second account for an email already in use", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     const b = t.browser;
     await b.goto("/myedd/s/scpregistration");
     expect(await taken(b, MAYA.email)).toBe(true);
@@ -209,7 +209,7 @@ describe("account creation", () => {
   });
 
   it("treats two spellings of one Gmail mailbox as the same address", async () => {
-    const t = await startTrial("di-new-user-registration");
+    const t = await startTrial("no-account");
     const b = t.browser;
     await b.goto("/myedd/s/scpregistration");
     expect(await create(b, { email: "jane.doe@gmail.com" })).toBe("Created");
@@ -225,7 +225,7 @@ describe("SDI Online registration", () => {
 
   it("is closed outside posted hours", async () => {
     // 9:30 at night, Pacific time.
-    const t = await startTrial("di-new-user-registration", { now: "2026-10-14T21:30:00-07:00" });
+    const t = await startTrial("no-account", { now: "2026-10-14T21:30:00-07:00" });
     await createMyEddAccount(t, MAYA);
     await t.browser.click(SDI_ONLINE);
     expect(t.browser.h1()).toBe("Registration Unavailable");
@@ -237,14 +237,14 @@ describe("SDI Online registration", () => {
   });
 
   it("stays open at night when the hours rule is switched off", async () => {
-    const t = await startTrial("di-new-user-registration", { now: "2026-10-14T21:30:00-07:00", faults: { enforceHours: false } });
+    const t = await startTrial("no-account", { now: "2026-10-14T21:30:00-07:00", faults: { enforceHours: false } });
     await createMyEddAccount(t, MAYA);
     await registerSdio(t, MAYA);
     expect(t.browser.path).toBe(PERSONAL);
   });
 
   it("stops when the name does not match the Social Security record", async () => {
-    const t = await startTrial("di-new-user-registration");
+    const t = await startTrial("no-account");
     await createMyEddAccount(t, MAYA);
     await registerSdio(t, { ...MAYA, identity: { ...MAYA.identity, lastName: "Reyez" } });
     expect(t.browser.path).not.toBe(PERSONAL);
@@ -252,7 +252,7 @@ describe("SDI Online registration", () => {
   });
 
   it("stops when sharing is denied at ID.me", async () => {
-    const t = await startTrial("di-idme-registration");
+    const t = await startTrial("login-only");
     await loginAs(t, MAYA);
     await registerSdio(t, MAYA, { idme: "deny" });
     expect(t.browser.path).not.toBe(PERSONAL);
@@ -262,22 +262,22 @@ describe("SDI Online registration", () => {
 
 describe("site-wide switches", () => {
   it("shows a maintenance page when the site is down", async () => {
-    const t = await startTrial("di-pregnancy-standard", { faults: { maintenance: true } });
+    const t = await startTrial("claimant", { faults: { maintenance: true } });
     expect(t.browser.status).toBe(503);
     await t.browser.goto("/sdio/home");
     expect(t.browser.status).toBe(503);
   });
 
   it("keeps each episode's data apart", async () => {
-    const a = await startTrial("di-pregnancy-standard");
-    const second = a.store.create({ scenarioId: "pfl-father-bonding", timeScale: 0 });
+    const a = await startTrial("claimant");
+    const second = a.store.create({ situation: "new-father", timeScale: 0 });
     await loginAs(a, MAYA);
     expect(second.state.accounts.map((x) => x.email)).toEqual(["daniel.brooks@example.com"]);
     expect(second.events.filter((e) => e.kind === "auth.login")).toHaveLength(0);
   });
 
   it("puts the simulation banner and a noindex tag on every page", async () => {
-    const t = await startTrial("di-pregnancy-standard");
+    const t = await startTrial("claimant");
     for (const path of ["/myedd/s/login", "/myedd/s/scpregistration", "/myedd/s/scpforgotpassword", "/myedd/s/scpaccountlocked", "/mail", "/", "/no-such-page"]) {
       await t.browser.goto(path);
       expect(t.browser.has('[data-gym="simulation-banner"]'), path).toBe(true);

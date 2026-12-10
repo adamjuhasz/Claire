@@ -12,6 +12,7 @@
  */
 import { join, resolve } from "node:path";
 import { PAGE_VIEWS, type PageView } from "@claire/agent";
+import { listScenarios, summaryOf } from "@claire/edd-eval";
 import { codebook, startGym } from "@claire/edd-gym";
 import { GymClient, type FaultConfig } from "@claire/gym-protocol";
 import { existsSync, readFileSync } from "node:fs";
@@ -145,7 +146,8 @@ async function main(): Promise<void> {
   const server = flags.has("gym") ? undefined : await startGym();
   const gym = new GymClient({ baseUrl: flag("gym") ?? server!.origin });
   try {
-    const scenarios = await gym.listScenarios();
+    // The scenarios are the eval's own. The gym is asked for nothing but a site to run them on.
+    const scenarios = listScenarios().map(summaryOf);
     if (command === "list") {
       console.log("Scenarios:");
       for (const s of scenarios) console.log(`  ${s.id.padEnd(32)} ${s.difficulty.padEnd(7)} ${(s.horizonDays ? `${s.horizonDays} days` : "one sitting").padEnd(11)} ${(s.horizonDays ? "process" : "task").padEnd(8)} ${s.title}`);

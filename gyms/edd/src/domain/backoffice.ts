@@ -32,6 +32,7 @@ import {
   pflClaimStart,
   purgeExpiredDrafts,
   setPhase,
+  type Records,
 } from "./claims.ts";
 import type {
   Claim,
@@ -72,7 +73,7 @@ function findClaim(ep: EpisodeRuntime, claimId: string): Claim | undefined {
   return ep.state.claims.find((c) => c.id === claimId);
 }
 
-function profileOf(ep: EpisodeRuntime, claim: Claim): SdioProfile | undefined {
+function profileOf(ep: Records, claim: Claim): SdioProfile | undefined {
   return accountById(ep, claim.accountId)?.sdio;
 }
 
@@ -627,7 +628,7 @@ const DOC_PROBLEMS: Record<string, string> = {
     "The name on the document does not match the name on your claim. Send a document that shows your name, or tell us about your name change through Get Claim Help.",
 };
 
-export function assessDocument(ep: EpisodeRuntime, claim: Claim, doc: UploadedDocument): NonNullable<UploadedDocument["assessedAs"]> {
+export function assessDocument(ep: Records, claim: Claim, doc: UploadedDocument): NonNullable<UploadedDocument["assessedAs"]> {
   const known = ep.state.knownFiles[doc.sha256];
   if (!known) return "illegible";
   if (known.assess !== "acceptable") return known.assess;

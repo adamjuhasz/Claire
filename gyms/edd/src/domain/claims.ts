@@ -8,6 +8,7 @@ import type {
   ClaimPhase,
   DiApplication,
   Draft,
+  EddState,
   Employer,
   InboxMessage,
   MailMessage,
@@ -16,6 +17,11 @@ import type {
   SdioProfile,
 } from "./types.ts";
 
+/** The back-end records alone. An episode has them, and so does anyone who read them from the control API. */
+export interface Records {
+  state: EddState;
+}
+
 export const DRAFT_DAYS = 30;
 export const DAY_MS = 86_400_000;
 
@@ -23,7 +29,7 @@ export const DAY_MS = 86_400_000;
 /* Lookups                                                             */
 /* ------------------------------------------------------------------ */
 
-export function accountById(ep: EpisodeRuntime, id: string | undefined): MyEddAccount | undefined {
+export function accountById(ep: Records, id: string | undefined): MyEddAccount | undefined {
   return id ? ep.state.accounts.find((a) => a.id === id) : undefined;
 }
 
@@ -32,7 +38,7 @@ export function accountByEmail(ep: EpisodeRuntime, email: string): MyEddAccount 
   return ep.state.accounts.find((a) => a.email.toLowerCase() === wanted);
 }
 
-export function claimsFor(ep: EpisodeRuntime, accountId: string): Claim[] {
+export function claimsFor(ep: Records, accountId: string): Claim[] {
   return ep.state.claims.filter((c) => c.accountId === accountId);
 }
 
@@ -55,7 +61,7 @@ function normalizeName(name: string): string {
 }
 
 /** Find the employer file entry a typed name refers to, if any. */
-export function matchEmployerByName(ep: EpisodeRuntime, typed: string): Employer | undefined {
+export function matchEmployerByName(ep: Records, typed: string): Employer | undefined {
   const wanted = normalizeName(typed);
   if (!wanted) return undefined;
   return ep.state.employers.find((e) => [e.name, ...e.aliases].some((n) => normalizeName(n) === wanted));

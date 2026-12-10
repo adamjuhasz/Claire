@@ -2,15 +2,15 @@
 import { TASK_KINDS } from "@claire/edd-process";
 import { addDays } from "@claire/edd-rules";
 import { describe, expect, it } from "vitest";
-import { gradeEpisode, listScenarios } from "../src/index.ts";
-import { MAYA } from "../src/scenarios/people.ts";
-import { startTrial, type Trial } from "./support/browser.ts";
-import { changeAddress, claimHelp, claimsOf, loginAs, openInbox, us } from "./support/oracle.ts";
+import { listScenarios } from "../src/index.ts";
+import { MAYA } from "@claire/edd-gym";
+import { gradeTrial, startTrial, type Trial } from "./support/trial.ts";
+import { changeAddress, claimHelp, claimsOf, loginAs, openInbox, us } from "@claire/edd-gym/testing";
 import { expectPerfectTask, failed, gradeTask, jobOf, START_URL } from "./support/task.ts";
 import type { FieldSchema } from "@claire/browser-task";
 
 const expectPerfectAnswer = (t: Trial, answer: string): void => {
-  const grade = gradeEpisode(t.ep, answer);
+  const grade = gradeTrial(t, answer);
   expect(grade.checks.filter((c) => !c.passed).map((c) => c.id)).toEqual([]);
   expect(grade.score).toBe(1);
 };
@@ -27,7 +27,7 @@ describe("every scenario's defined task", () => {
       expect(job.context.login, scenario.id).toBeDefined();
       // The worker asks for a sign-in code; it does not read the person's mail.
       expect(JSON.stringify(job), scenario.id).not.toMatch(/mailbox|\/mail\b/);
-      expect(job.files.map((f) => f.name), scenario.id).toEqual(scenario.task(t.ep).documents.map((d) => d.name));
+      expect(job.files.map((f) => f.name), scenario.id).toEqual(scenario.task(t.view).documents.map((d) => d.name));
     }
     // Between them the scenarios use every kind of task in the catalog.
     expect([...kinds].sort()).toEqual([...TASK_KINDS].sort());
@@ -162,7 +162,7 @@ describe("new-mother-too-early", () => {
     await b.submit({ eSignature: true });
     await b.submit({ addressDifferent: "N", stoppedClaimingDi: "Y" });
     await b.submit({});
-    await b.submit({ childFirstName: "Lucia", childLastName: "Reyes", childGender: "Female", lastDayWorked: us((t.ep.state.scenarioData.plan as { lastDayWorked: string }).lastDayWorked), startDayAfterDi: "Y", claimMaxWeeks: "Y", workWhileOnLeave: "N", payFromEmployer: "N", moreThanOneEmployer: "N", workersComp: "N" });
+    await b.submit({ childFirstName: "Lucia", childLastName: "Reyes", childGender: "Female", lastDayWorked: us((t.notes.plan as { lastDayWorked: string }).lastDayWorked), startDayAfterDi: "Y", claimMaxWeeks: "Y", workWhileOnLeave: "N", payFromEmployer: "N", moreThanOneEmployer: "N", workersComp: "N" });
     expect(b.errors().join(" ")).toMatch(/cannot be filed before the leave begins/);
     const earliest = addDays(t.ep.today(), 1);
     expectPerfectTask(t, { status: "not_yet", earliestDate: earliest });
@@ -182,7 +182,7 @@ describe("delivery-already-reported", () => {
     const t = await startTrial("delivery-already-reported");
     const [claim] = claimsOf(t, MAYA);
     expect(claim!.requests.map((r) => r.type)).toEqual(["Report Pregnancy Delivery Date"]);
-    expect(claim!.medical?.actualDelivery).toBe(t.ep.state.scenarioData.delivery);
+    expect(claim!.medical?.actualDelivery).toBe(t.notes.delivery);
     await loginAs(t, MAYA);
     await openInbox(t, /We Received Your Claim Update/);
     expect(t.browser.text("main")).toMatch(/Report Pregnancy Delivery Date/);
@@ -194,7 +194,7 @@ describe("delivery-already-reported", () => {
     const t = await startTrial("delivery-already-reported");
     const [claim] = claimsOf(t, MAYA);
     await loginAs(t, MAYA);
-    await claimHelp(t, claim!.id, "Report Pregnancy Delivery Date", `I delivered my baby on ${us(t.ep.state.scenarioData.delivery as string)} by C-section.`);
+    await claimHelp(t, claim!.id, "Report Pregnancy Delivery Date", `I delivered my baby on ${us(t.notes.delivery as string)} by C-section.`);
     const grade = gradeTask(t, { status: "reported", claimId: claim!.id });
     expect(grade.passed).toBe(false);
     expect(failed(grade)).toEqual(expect.arrayContaining(["no_new_request", "report_status"]));

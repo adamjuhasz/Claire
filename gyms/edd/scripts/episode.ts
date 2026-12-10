@@ -2,11 +2,13 @@
 /**
  * Small command line for a running gym. Handy when wiring up an agent by hand.
  *
- *   pnpm --filter @claire/edd-gym episode scenarios
- *   pnpm --filter @claire/edd-gym episode new di-pregnancy-standard [--seed 7] [--frozen]
+ *   pnpm --filter @claire/edd-gym episode situations
+ *   pnpm --filter @claire/edd-gym episode new claim-paying [--seed 7] [--frozen]
  *   pnpm --filter @claire/edd-gym episode mail <episodeId>
  *   pnpm --filter @claire/edd-gym episode advance <episodeId> <days>
- *   pnpm --filter @claire/edd-gym episode grade <episodeId> [final answer...]
+ *
+ * A situation is a starting state of the site. The gym holds no tasks and
+ * grades nothing; for that, see evals/edd.
  *
  * GYM_URL picks the server. Default: http://127.0.0.1:4010
  */
@@ -26,15 +28,15 @@ function need(value: string | undefined, what: string): string {
 
 async function main(): Promise<void> {
   switch (command) {
-    case "scenarios": {
-      for (const s of await client.listScenarios()) console.log(`${s.id.padEnd(30)} ${s.difficulty.padEnd(7)} ${s.title}`);
+    case "situations": {
+      for (const s of await client.listSituations()) console.log(`${s.id.padEnd(30)} ${s.summary}`);
       return;
     }
     case "new": {
-      const scenarioId = need(args[0], "scenario id");
+      const situation = need(args[0], "situation id");
       const seedAt = args.indexOf("--seed");
       const episode = await client.createEpisode({
-        scenarioId,
+        situation,
         seed: seedAt === -1 ? undefined : Number(args[seedAt + 1]),
         timeScale: args.includes("--frozen") ? 0 : 1,
       });
@@ -54,16 +56,8 @@ async function main(): Promise<void> {
       console.log(`Simulated time is now ${episode.now}`);
       return;
     }
-    case "grade": {
-      const id = need(args[0], "episode id");
-      const result = await client.grade(id, { finalAnswer: args.slice(1).join(" ") });
-      for (const check of result.checks) console.log(`${check.passed ? "pass" : "FAIL"}  ${check.critical ? "*" : " "} ${check.id.padEnd(28)} ${check.description}`);
-      console.log(`\nscore ${result.score}  ${result.passed ? "PASSED" : "FAILED"}  (* = critical)`);
-      console.log(JSON.stringify(result.stats));
-      return;
-    }
     default:
-      console.log("Usage: episode <scenarios | new <scenario> [--seed N] [--frozen] | mail <id> | advance <id> <days> | grade <id> [answer...]>");
+      console.log("Usage: episode <situations | new <situation> [--seed N] [--frozen] | mail <id> | advance <id> <days>>");
   }
 }
 

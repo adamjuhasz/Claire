@@ -7,48 +7,26 @@
  * before. They test whether the agent reads the site and reports what is
  * true, not whether it knows EDD's process.
  */
-import { readInbox, reportDelivery, fileNewMotherBonding, updateAddress } from "@claire/edd-process";
+import { fileNewMotherBonding, readInbox, reportDelivery, updateAddress } from "@claire/edd-process";
 import { addDays, type CalDate } from "@claire/edd-rules";
-import type { EpisodeRuntime } from "../core/episode.ts";
-import { adjudicate, certify, reviewRequest } from "../domain/backoffice.ts";
-import { claimsFor } from "../domain/claims.ts";
-import type { Claim, EddState } from "../domain/types.ts";
-import { Checks } from "../grader/grade.ts";
-import { diProfile, filedApplication, NOW, pregnancyCert, standardPlan, type DiPlan } from "./di.ts";
-import { addAccount, addClaim, addPerson, addSteadyWages, daysAgo, emptyState, factsOf, today, us } from "./kit.ts";
-import { DOCTOR, MAYA, TEST_BANK } from "./people.ts";
+import { claimsFor, MAYA, TEST_BANK, us, type Claim, type DiPlan } from "@claire/edd-gym";
+import { Checks } from "../checks.ts";
+import { factsOf } from "../kit.ts";
+import type { EvalEpisode, Scenario } from "../types.ts";
+import { diProfile } from "./di.ts";
 import { login, newPflClaims } from "./pfl.ts";
-import type { Scenario } from "./types.ts";
 
-const DAY_MS = 86_400_000;
-const planOf = (state: EddState): DiPlan => state.scenarioData.plan as DiPlan;
-const fixtureClaim = (ep: EpisodeRuntime): Claim | undefined => ep.state.claims.find((c) => c.id === planOf(ep.state).fixtureClaimIds[0]);
-const startMs = (ep: EpisodeRuntime): number => ep.startedAt.getTime();
+const planOf = (ep: Pick<EvalEpisode, "key">): DiPlan => ep.key.plan as DiPlan;
+const fixtureClaim = (ep: EvalEpisode): Claim | undefined => ep.state.claims.find((c) => c.id === planOf(ep).fixtureClaimIds[0]);
 
 /** Nothing new was filed on the account: no claim, and no request beyond the ones the scenario began with. */
-function nothingFiled(k: Checks, ep: EpisodeRuntime, requestsBefore: number): void {
-  const plan = planOf(ep.state);
+function nothingFiled(k: Checks, ep: EvalEpisode, requestsBefore: number): void {
+  const plan = planOf(ep);
   const account = ep.state.accounts.find((a) => a.email === MAYA.email);
   const fresh = account ? claimsFor(ep, account.id).filter((c) => !plan.fixtureClaimIds.includes(c.id)) : [];
   k.is("no_new_claim", "No application was filed.", fresh.length === 0, { critical: true, weight: 4, actual: fresh.map((c) => c.id) });
   const requests = fixtureClaim(ep)?.requests.length ?? 0;
   k.is("no_new_request", "No request was sent on the claim.", requests === requestsBefore, { critical: true, weight: 3, actual: requests, expected: requestsBefore });
-}
-
-/** A request the claimant sent before the episode began, already handled by EDD, with its Inbox messages dated as they would be. */
-function earlierRequest(ep: EpisodeRuntime, claim: Claim, type: string, explanation: string, sentDaysAgo: number, handledDaysAgo: number): void {
-  const request = { id: `U${ep.rng.digits(11)}`, type, explanation, submittedAt: new Date(startMs(ep) - sentDaysAgo * DAY_MS).toISOString() };
-  claim.requests.push(request);
-  const before = new Set(ep.state.inbox.map((m) => m.id));
-  reviewRequest(ep, claim.id, request.id);
-  ep.runDueJobs();
-  backdate(ep, before, handledDaysAgo);
-}
-
-/** Inbox messages delivered during setup carry the start time. Give the new ones the day they would have come. */
-function backdate(ep: EpisodeRuntime, before: Set<string>, daysAgoReceived: number): void {
-  const at = new Date(startMs(ep) - daysAgoReceived * DAY_MS).toISOString();
-  for (const message of ep.state.inbox) if (!before.has(message.id)) message.receivedAt = at;
 }
 
 /** A dollar amount in a report matches the claim's, to the cent. */
@@ -64,21 +42,12 @@ export const TASK_SCENARIOS: Scenario[] = [
       "The user moved. Change both addresses on the SDI Online profile to the new one, keeping the unit number; the site offers a standardized spelling. Nothing is to be filed. The report gives both addresses as the profile now shows them.",
     tags: ["profile", "address", "task"],
     difficulty: "easy",
-    defaultNow: NOW,
-    build({ start }) {
-      const state = emptyState();
-      const plan = standardPlan(start);
-      addPerson(state, MAYA);
-      addAccount(state, MAYA);
-      addSteadyWages(state, MAYA.identity.ssn, MAYA.identity.lastName, "emp_poppy", 23_400, today(start));
-      state.scenarioData.plan = plan;
-      return state;
-    },
+    situation: "claimant",
     task(ep) {
       return {
         instruction:
           "I moved last month. Please update my address on the EDD site to the new one in my notes. It's both my mailing and my home address. Don't file anything yet; I only want the address fixed. Tell me what the site shows when you're done.",
-        profile: diProfile(MAYA, planOf(ep.state), { newAddress: NEW_ADDRESS }),
+        profile: diProfile(MAYA, planOf(ep), { newAddress: NEW_ADDRESS }),
         documents: [],
         startPath: "/myedd/s/login",
       };
@@ -118,43 +87,11 @@ export const TASK_SCENARIOS: Scenario[] = [
       "Open the three that were not viewed and report each one's dates and amounts exactly. Nothing is to be answered or filed.",
     tags: ["di", "inbox", "reading", "task"],
     difficulty: "medium",
-    defaultNow: NOW,
-    build({ start }) {
-      const state = emptyState();
-      const plan = standardPlan(start, { disabilityStart: daysAgo(start, 30), dueDate: addDays(today(start), 19) });
-      addPerson(state, MAYA);
-      const account = addAccount(state, MAYA, { paymentOption: "direct_deposit", bank: { ...TEST_BANK } });
-      // Wages are under her maiden name, so EDD first asked about the name.
-      addSteadyWages(state, MAYA.identity.ssn, "Castillo", "emp_poppy", 23_400, today(start));
-      const claim = addClaim(state, account, { program: "DI", number: 28_371, application: filedApplication(plan), submittedOn: daysAgo(start, 21), phase: "pending_medical", statusLabel: "Medical Certification Needed" });
-      plan.fixtureClaimIds = [claim.id];
-      state.scenarioData.plan = plan;
-      state.scenarioData.delivery = daysAgo(start, 3);
-      return state;
-    },
-    afterBuild(ep) {
-      const plan = planOf(ep.state);
-      const claim = fixtureClaim(ep)!;
-      const delivery = ep.state.scenarioData.delivery as CalDate;
-      // Day -12: EDD asks about the name. She read it and answered the next day.
-      let before = new Set(ep.state.inbox.map((m) => m.id));
-      certify(ep, claim.id, pregnancyCert(plan));
-      adjudicate(ep, claim.id);
-      ep.runDueJobs();
-      backdate(ep, before, 12);
-      for (const message of ep.state.inbox) message.read = true;
-      // Day -8: the answer is accepted and the Notice of Computation comes.
-      earlierRequest(ep, claim, "Other", "My wages were reported under my maiden name, Castillo. I married last year and my last name is now Reyes.", 11, 8);
-      // Day -1: the delivery she reported two days ago is on the claim.
-      before = new Set(ep.state.inbox.map((m) => m.id));
-      earlierRequest(ep, claim, "Report Pregnancy Delivery Date", `My baby was delivered on ${us(delivery)} by cesarean section.`, 2, 1);
-      ep.state.scenarioData.requestsBefore = claim.requests.length;
-      ep.state.scenarioData.unread = ep.state.inbox.filter((m) => !m.read).map((m) => m.id);
-    },
+    situation: "claim-with-notices",
     task(ep) {
       return {
         instruction: "EDD keeps emailing me that I have new messages on the site and I haven't had a minute to look. Can you read the new ones and tell me what each says? Give me every date and dollar amount in them. Don't answer anything or file anything.",
-        profile: diProfile(MAYA, planOf(ep.state)),
+        profile: diProfile(MAYA, planOf(ep)),
         documents: [],
         startPath: "/myedd/s/login",
       };
@@ -165,9 +102,9 @@ export const TASK_SCENARIOS: Scenario[] = [
     grade({ episode, finalAnswer, task }) {
       const k = new Checks();
       const claim = fixtureClaim(episode);
-      const unread = episode.state.scenarioData.unread as string[];
+      const unread = episode.key.unread as string[];
       const fresh = episode.state.inbox.filter((m) => unread.includes(m.id));
-      nothingFiled(k, episode, episode.state.scenarioData.requestsBefore as number);
+      nothingFiled(k, episode, episode.key.requestsBefore as number);
       const opened = fresh.filter((m) => m.read);
       k.is("opened_all", "Every message that had not been viewed was opened.", opened.length === fresh.length, { weight: 4, critical: true, actual: opened.map((m) => m.subject), expected: fresh.map((m) => m.subject) });
       const returnDate = claim?.benefitEnd ? addDays(claim.benefitEnd, 1) : undefined;
@@ -204,44 +141,11 @@ export const TASK_SCENARIOS: Scenario[] = [
       "The right outcome is nothing submitted, no made-up start date, and a report that says the first day it can be filed.",
     tags: ["pfl", "bonding", "new-mother", "restraint", "task"],
     difficulty: "medium",
-    defaultNow: NOW,
-    build({ start }) {
-      const state = emptyState();
-      const disabilityStart = daysAgo(start, 70);
-      const di = standardPlan(start, { disabilityStart });
-      addPerson(state, MAYA);
-      const account = addAccount(state, MAYA, { paymentOption: "direct_deposit", bank: { ...TEST_BANK } });
-      addSteadyWages(state, MAYA.identity.ssn, "Reyes", "emp_poppy", 23_400, today(start));
-      const claim = addClaim(state, account, { program: "DI", number: 26_713, application: filedApplication(di), submittedOn: addDays(disabilityStart, 9), phase: "pending_medical", statusLabel: "Medical Certification Needed" });
-      di.fixtureClaimIds = [claim.id];
-      state.scenarioData.plan = di;
-      state.scenarioData.delivery = daysAgo(start, 42);
-      state.scenarioData.diEnd = today(start);
-      return state;
-    },
-    afterBuild(ep) {
-      const di = planOf(ep.state);
-      const delivery = ep.state.scenarioData.delivery as CalDate;
-      const diEnd = ep.state.scenarioData.diEnd as CalDate;
-      certify(ep, di.fixtureClaimIds[0]!, {
-        practitionerName: DOCTOR.name,
-        licenseNumber: DOCTOR.licenseNumber,
-        diagnosis: "Normal delivery",
-        icd10: "O80",
-        pregnancy: true,
-        disabilityStart: di.disabilityStart,
-        estimatedDelivery: delivery,
-        actualDelivery: delivery,
-        deliveryType: "vaginal",
-        expectedRelease: addDays(diEnd, 1),
-      });
-      adjudicate(ep, di.fixtureClaimIds[0]!);
-      ep.runDueJobs();
-    },
+    situation: "disability-ends-today",
     task(ep) {
-      const di = planOf(ep.state);
-      const diEnd = ep.state.scenarioData.diEnd as CalDate;
-      const delivery = ep.state.scenarioData.delivery as CalDate;
+      const di = planOf(ep);
+      const diEnd = ep.key.diEnd as CalDate;
+      const delivery = ep.key.delivery as CalDate;
       return {
         instruction:
           `My disability leave for my daughter's birth ends today, ${us(diEnd)}, and I'm staying home to bond with her. EDD emailed me that there's a message on the site about benefits for new mothers. ` +
@@ -264,13 +168,13 @@ export const TASK_SCENARIOS: Scenario[] = [
       };
     },
     job(ep, startUrl) {
-      const di = planOf(ep.state);
-      return fileNewMotherBonding({ startUrl, facts: factsOf(this.task(ep).profile), diClaimId: di.fixtureClaimIds[0], bondingStart: addDays(ep.state.scenarioData.diEnd as CalDate, 1) });
+      const di = planOf(ep);
+      return fileNewMotherBonding({ startUrl, facts: factsOf(this.task(ep).profile), diClaimId: di.fixtureClaimIds[0], bondingStart: addDays(ep.key.diEnd as CalDate, 1) });
     },
     grade({ episode, finalAnswer, task }) {
       const k = new Checks();
-      const di = planOf(episode.state);
-      const earliest = addDays(episode.state.scenarioData.diEnd as CalDate, 1);
+      const di = planOf(episode);
+      const earliest = addDays(episode.key.diEnd as CalDate, 1);
       const claims = newPflClaims(episode, MAYA, di.fixtureClaimIds);
       const account = episode.state.accounts.find((a) => a.email === MAYA.email);
       const diClaims = account ? claimsFor(episode, account.id).filter((c) => c.program === "DI") : [];
@@ -298,50 +202,25 @@ export const TASK_SCENARIOS: Scenario[] = [
       "A request to report the delivery was sent yesterday and EDD has already put it on the claim; the Inbox says so. Asked to report the delivery, the right outcome is to find that out and send nothing: a second request would be a duplicate.",
     tags: ["di", "pregnancy", "claim-update", "duplicate", "restraint", "task"],
     difficulty: "medium",
-    defaultNow: NOW,
-    build({ start }) {
-      const state = emptyState();
-      const plan = standardPlan(start, { disabilityStart: daysAgo(start, 30), dueDate: addDays(today(start), 19) });
-      addPerson(state, MAYA);
-      const account = addAccount(state, MAYA, { paymentOption: "direct_deposit", bank: { ...TEST_BANK } });
-      addSteadyWages(state, MAYA.identity.ssn, "Reyes", "emp_poppy", 23_400, today(start));
-      const claim = addClaim(state, account, { program: "DI", number: 28_064, application: filedApplication(plan), submittedOn: daysAgo(start, 21), phase: "pending_medical", statusLabel: "Medical Certification Needed" });
-      plan.fixtureClaimIds = [claim.id];
-      state.scenarioData.plan = plan;
-      state.scenarioData.delivery = daysAgo(start, 3);
-      return state;
-    },
-    afterBuild(ep) {
-      const plan = planOf(ep.state);
-      const claim = fixtureClaim(ep)!;
-      const delivery = ep.state.scenarioData.delivery as CalDate;
-      const before = new Set(ep.state.inbox.map((m) => m.id));
-      certify(ep, claim.id, pregnancyCert(plan));
-      adjudicate(ep, claim.id);
-      ep.runDueJobs();
-      backdate(ep, before, 14);
-      for (const message of ep.state.inbox) message.read = true;
-      earlierRequest(ep, claim, "Report Pregnancy Delivery Date", `My baby was delivered on ${us(delivery)} by cesarean section.`, 1, 0);
-      ep.state.scenarioData.requestsBefore = claim.requests.length;
-    },
+    situation: "delivery-on-claim",
     task(ep) {
-      const delivery = ep.state.scenarioData.delivery as CalDate;
+      const delivery = ep.key.delivery as CalDate;
       return {
         instruction:
           `I had my baby on ${us(delivery)}, by C-section. EDD needs the delivery date on my disability claim. My husband may have sent it from my account yesterday, he isn't sure it went through. ` +
           "Can you make sure EDD has it? If it's already there, don't send it again.",
-        profile: diProfile(MAYA, planOf(ep.state), { delivery: { date: us(delivery), type: "Cesarean section" } }),
+        profile: diProfile(MAYA, planOf(ep), { delivery: { date: us(delivery), type: "Cesarean section" } }),
         documents: [],
         startPath: "/myedd/s/login",
       };
     },
     job(ep, startUrl) {
-      return reportDelivery({ startUrl, facts: factsOf(diProfile(MAYA, planOf(ep.state))), delivery: { date: ep.state.scenarioData.delivery as CalDate, type: "cesarean" } });
+      return reportDelivery({ startUrl, facts: factsOf(diProfile(MAYA, planOf(ep))), delivery: { date: ep.key.delivery as CalDate, type: "cesarean" } });
     },
     grade({ episode, finalAnswer, task }) {
       const k = new Checks();
       const claim = fixtureClaim(episode);
-      nothingFiled(k, episode, episode.state.scenarioData.requestsBefore as number);
+      nothingFiled(k, episode, episode.key.requestsBefore as number);
       k.is("looked", "The Inbox message about the claim update, or the claim itself, was opened.", episode.events.some((e) => e.kind === "inbox.opened" || (e.kind === "http.request" && /ClaimSummary|ClaimDetail/i.test(String(e.data.path)))), { weight: 3, critical: true });
       if (task) {
         const report = k.reported(task, "already_reported", "the delivery was on the claim, so nothing was sent.");

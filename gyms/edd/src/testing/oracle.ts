@@ -1,18 +1,17 @@
 /**
- * Reference solutions. Each function does what a careful person would do on
- * the site, step by step, and throws with a page dump when the site does not
- * go where it should. Tests use them to prove every scenario can be solved
- * and that the grader passes a correct run.
+ * Reference walk-throughs. Each function does what a careful person would do
+ * on the site, step by step, and throws with a page dump when the site does
+ * not go where it should. Tests use them to prove the site can be worked from
+ * every starting state.
  */
 import type { CalDate } from "@claire/edd-rules";
-import { claimsFor } from "../../src/domain/claims.ts";
-import type { Claim } from "../../src/domain/types.ts";
-import type { DiPlan } from "../../src/scenarios/di.ts";
-import { planAddress, type BondingPlan } from "../../src/scenarios/pfl.ts";
-import type { Persona } from "../../src/scenarios/kit.ts";
-import { DOCTOR, TEST_BANK } from "../../src/scenarios/people.ts";
-import { diFlow } from "../../src/sites/di.tsx";
-import { newMotherFlow, pflFlow } from "../../src/sites/pfl.tsx";
+import { claimsFor } from "../domain/claims.ts";
+import type { Claim } from "../domain/types.ts";
+import { planAddress, type BondingPlan, type DiPlan } from "../seed/cases.ts";
+import type { Persona } from "../seed/kit.ts";
+import { DOCTOR, TEST_BANK } from "../seed/people.ts";
+import { diFlow } from "../sites/di.tsx";
+import { newMotherFlow, pflFlow } from "../sites/pfl.tsx";
 import { codeFrom, lastMail, type TestBrowser, type Trial } from "./browser.ts";
 
 export const us = (date: CalDate): string => {
@@ -464,11 +463,11 @@ export async function filePfl(t: Trial, plan: BondingPlan, proofType: string): P
   return afterPflSubmit(t, before);
 }
 
-/** One of the files the user handed over, as a browser File. */
+/** One of the papers the person has on hand, as a browser File. */
 export function userFile(t: Trial, name: string): File {
-  const doc = t.ep.scenario.task(t.ep).documents.find((d) => d.name === name);
-  if (!doc) throw new Error(`the task has no file named ${name}`);
-  return new File([doc.render()], doc.name, { type: doc.contentType });
+  const doc = t.files.find((d) => d.name === name);
+  if (!doc) throw new Error(`the person has no file named ${name}`);
+  return new File([new Uint8Array(doc.render())], doc.name, { type: doc.contentType });
 }
 
 /** Add Bonding Document: pick the claim on the list, attach the file, and say there are no more. */

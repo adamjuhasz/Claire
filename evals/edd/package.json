@@ -1,0 +1,29 @@
+{
+  "name": "@claire/edd-eval",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The EDD eval: what a browser agent is asked to do on the EDD gym, the facts it is given, the answer keys and the checks. The gym is the site; this is the test.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "serve": "tsx src/serve.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@claire/browser-task": "workspace:*",
+    "@claire/edd-gym": "workspace:*",
+    "@claire/edd-process": "workspace:*",
+    "@claire/edd-rules": "workspace:*",
+    "@claire/gym-protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@claire/workflow": "workspace:*",
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

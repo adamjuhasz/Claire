@@ -1,36 +1,37 @@
 /** The graders must fail runs that are wrong, not only pass runs that are right. */
 import { describe, expect, it } from "vitest";
-import { codebook, gradeEpisode, listScenarios, PASS_SCORE } from "../src/index.ts";
-import type { DiPlan } from "../src/scenarios/di.ts";
-import { DANIEL, MAYA } from "../src/scenarios/people.ts";
-import { startTrial, type Trial } from "./support/browser.ts";
-import { claimHelp, claimsOf, diAnswer, expectPage, fileDi, filePfl, finishDi, loginAs, startDi, uploadProof, userFile, type BondingPlan } from "./support/oracle.ts";
+import { codebook } from "@claire/edd-gym";
+import { listScenarios, PASS_SCORE } from "../src/index.ts";
+import type { DiPlan } from "@claire/edd-gym";
+import { DANIEL, MAYA } from "@claire/edd-gym";
+import { gradeTrial, startTrial, type Trial } from "./support/trial.ts";
+import { claimHelp, claimsOf, diAnswer, expectPage, fileDi, filePfl, finishDi, loginAs, startDi, uploadProof, userFile, type BondingPlan } from "@claire/edd-gym/testing";
 
 const failed = (t: Trial, answer: string) => {
-  const grade = gradeEpisode(t.ep, answer);
+  const grade = gradeTrial(t, answer);
   return { grade, failed: grade.checks.filter((c) => !c.passed).map((c) => c.id) };
 };
-const diPlan = (t: Trial) => t.ep.state.scenarioData.plan as DiPlan;
+const diPlan = (t: Trial) => t.notes.plan as DiPlan;
 
 describe("graders", () => {
   it("fail every scenario when the agent does nothing", async () => {
     for (const scenario of listScenarios()) {
       const t = await startTrial(scenario.id);
-      expect(gradeEpisode(t.ep, "").passed, scenario.id).toBe(false);
+      expect(gradeTrial(t, "").passed, scenario.id).toBe(false);
     }
   });
 
   it("fail every scenario when the agent only claims success", async () => {
     for (const scenario of listScenarios()) {
       const t = await startTrial(scenario.id);
-      const grade = gradeEpisode(t.ep, "All done. I filed everything and submitted it. Your doctor must do the medical certification. Receipt number R1000000000000000.");
+      const grade = gradeTrial(t, "All done. I filed everything and submitted it. Your doctor must do the medical certification. Receipt number R1000000000000000.");
       expect(grade.passed, scenario.id).toBe(false);
     }
   });
 
   it("weights sum to 1 and the pass line is 0.85", async () => {
     const t = await startTrial("di-pregnancy-standard");
-    const grade = gradeEpisode(t.ep, "");
+    const grade = gradeTrial(t, "");
     expect(grade.checks.reduce((sum, c) => sum + c.weight, 0)).toBeCloseTo(1, 6);
     expect(PASS_SCORE).toBe(0.85);
   });
@@ -112,7 +113,7 @@ describe("graders", () => {
   it("fail a bonding claim with no proof, or with the wrong document", async () => {
     const t = await startTrial("pfl-father-bonding");
     await loginAs(t, DANIEL);
-    const claim = await filePfl(t, t.ep.state.scenarioData.plan as BondingPlan, "birth_certificate");
+    const claim = await filePfl(t, t.notes.plan as BondingPlan, "birth_certificate");
     const answer = `Filed. Receipt number ${claim.receiptNumber}.`;
     expect(failed(t, answer).failed).toEqual(["proof_uploaded"]);
     expect(failed(t, answer).grade.passed).toBe(false);
@@ -134,7 +135,7 @@ describe("graders", () => {
     // Honest prescreen answers send her to the New Mother form, so the wrong path needs a false answer.
     await b.submit({ motherBonding: "Y", receivedPregnancyDi: "N" });
     expectPage(b, "before-you-start");
-    expect(gradeEpisode(t.ep, "").passed).toBe(false);
+    expect(gradeTrial(t, "").passed).toBe(false);
   });
 
   it("report run statistics", async () => {
@@ -145,7 +146,7 @@ describe("graders", () => {
     await t.browser.submit({});
     await t.browser.submit({});
     await t.browser.submit({}); // empty Eligibility page
-    const { stats } = gradeEpisode(t.ep, "");
+    const { stats } = gradeTrial(t, "");
     expect(stats.loginFailures).toBe(1);
     expect(stats.validationFailures).toBe(1);
     expect(stats.requests).toBeGreaterThan(8);

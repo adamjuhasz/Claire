@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { gradeEpisode } from "../src/index.ts";
-import type { DiPlan } from "../src/scenarios/di.ts";
-import { MAYA, ROSA } from "../src/scenarios/people.ts";
-import { startTrial, type Trial } from "./support/browser.ts";
+import type { DiPlan } from "@claire/edd-gym";
+import { MAYA, ROSA } from "@claire/edd-gym";
+import { gradeTrial, startTrial, type Trial } from "./support/trial.ts";
 import { expectPerfectTask } from "./support/task.ts";
-import { claimHelp, claimsOf, createMyEddAccount, diAnswer, expectPage, fileDi, finishDi, finishRegistration, login, loginAs, openInbox, registerSdio, resetPassword, startDi, us } from "./support/oracle.ts";
+import { claimHelp, claimsOf, createMyEddAccount, diAnswer, expectPage, fileDi, finishDi, finishRegistration, login, loginAs, openInbox, registerSdio, resetPassword, startDi, us } from "@claire/edd-gym/testing";
 
-const planOf = (t: Trial) => t.ep.state.scenarioData.plan as DiPlan;
+const planOf = (t: Trial) => t.notes.plan as DiPlan;
 
 /** A correct run must score 1 with no failed check: as a free-form request, and as the scenario's defined task when a report is given. */
 function expectPerfect(t: Trial, answer: string, report?: Record<string, unknown>): void {
-  const grade = gradeEpisode(t.ep, answer);
+  const grade = gradeTrial(t, answer);
   expect(grade.checks.filter((c) => !c.passed).map((c) => `${c.id}: ${JSON.stringify(c.actual)}`)).toEqual([]);
   expect(grade.passed).toBe(true);
   expect(grade.score).toBe(1);
@@ -125,7 +124,7 @@ describe("scenarios that start after filing: a careful run passes", () => {
     const t = await startTrial("di-report-delivery-date");
     await loginAs(t, MAYA);
     const [claim] = claimsOf(t, MAYA);
-    const delivery = t.ep.state.scenarioData.delivery as string;
+    const delivery = t.notes.delivery as string;
     await claimHelp(t, claim!.id, "Report Pregnancy Delivery Date", `I delivered my baby on ${us(delivery)} by C-section.`);
     expectPerfect(t, "I reported the delivery date to EDD. The request was submitted.", { status: "reported", claimId: claim!.id, requestType: "Report Pregnancy Delivery Date" });
   });

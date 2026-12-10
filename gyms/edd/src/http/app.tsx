@@ -77,7 +77,7 @@ export function createApp(store: EpisodeStore): Hono<SiteEnv> {
             <a href="/mail">Simulated mailbox</a> (verification codes and notices land here)
           </li>
           <li>
-            <a href="/__gym/scenarios">Scenarios</a> and <a href="/__gym/health">control API</a>
+            <a href="/__gym/situations">Starting states</a> and <a href="/__gym/health">control API</a>
           </li>
         </ul>
       </MyEddPage>,

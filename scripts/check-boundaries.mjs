@@ -2,16 +2,21 @@
 /**
  * Keeps the workspace modular. Fails when a package reaches across a boundary.
  *
- * Layers, lowest first:  packages/*  <  gyms/*  <  apps/*
+ * Layers, lowest first:  packages/*  <  gyms/*  <  evals/*  <  apps/*
  *
  *   - packages/* may use other packages/* only.
- *   - gyms/* may use packages/* only (not other gyms, not apps).
- *   - apps/* may use packages/*, gyms/* and other apps/*, with one exception:
- *     the agent (`@claire/agent`) may use packages/* only. A gym holds the
- *     scenario answers and the grader, and the agent has to work the same
- *     against the real site, where neither exists.
+ *   - gyms/* may use packages/* only (not other gyms, not evals, not apps).
+ *     A gym is a working site. What anyone is asked to do on it, and how the
+ *     result is judged, is an eval's business.
+ *   - evals/* may use packages/* and gyms/* (not other evals, not apps).
+ *   - apps/* may use packages/*, gyms/*, evals/* and other apps/*, with one
+ *     exception: the agent (`@claire/agent`) may use packages/* only. An eval
+ *     holds the answers and a gym is a copy, and the agent has to work the
+ *     same against the real site, where neither exists.
  *   - Code names another workspace package by its package name, never by a
- *     relative path and never by a path inside it (`@claire/x/src/...`).
+ *     relative path and never by a path inside it (`@claire/x/src/...`). A
+ *     package may offer a second entry (`@claire/x/testing`) by naming it in
+ *     the `exports` of its package.json.
  *   - Every `@claire/*` import is declared in that package's package.json
  *     as `workspace:*`.
  *
@@ -23,8 +28,8 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SCOPE = "@claire/";
-const LAYERS = ["packages", "gyms", "apps"];
-const MAY_USE = { packages: ["packages"], gyms: ["packages"], apps: ["packages", "gyms", "apps"] };
+const LAYERS = ["packages", "gyms", "evals", "apps"];
+const MAY_USE = { packages: ["packages"], gyms: ["packages"], evals: ["packages", "gyms"], apps: ["packages", "gyms", "evals", "apps"] };
 /** Packages held to a tighter rule than their layer. */
 const MAY_USE_BY_NAME = { "@claire/agent": ["packages"] };
 const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -104,7 +109,9 @@ for (const ws of all) {
       } else if (spec.startsWith(SCOPE)) {
         const name = spec.split("/").slice(0, 2).join("/");
         if (name === ws.name) continue;
-        if (spec !== name) problems.push(`${at}: "${spec}" reaches inside ${name}; import "${name}" itself`);
+        const entry = `.${spec.slice(name.length)}`;
+        const offered = byName.get(name)?.manifest.exports;
+        if (spec !== name && !(offered && typeof offered === "object" && entry in offered)) problems.push(`${at}: "${spec}" reaches inside ${name}; import "${name}" itself`);
         if (!byName.has(name)) problems.push(`${at}: imports ${name}, which is not a package in this workspace`);
         else if (!(name in declared)) problems.push(`${at}: imports ${name}, but ${where}/package.json does not declare it`);
       }

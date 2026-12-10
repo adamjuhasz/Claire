@@ -5,8 +5,7 @@
  * chat. Things reach it: mail the person got, a message the person wrote, an
  * answer to a question it asked, a timer of its own. This loop is the world
  * around it for one episode. It hands over what arrives, lets the process do
- * what is due, answers its questions to the person from the scenario's
- * script, and then moves the simulated clock to whatever comes next.
+ * what is due, answers its questions to the person from a script, and then moves the simulated clock to whatever comes next.
  */
 import type { GymClient } from "./client.ts";
 import type { MailMessage, UserMessage, UserScript } from "./types.ts";
@@ -32,7 +31,9 @@ export interface EpisodeProcess {
 }
 
 export interface PlayOptions {
-  /** Stop at this simulated time. Default: the episode's own end. */
+  /** The person's part: what they answer when asked, and what they say by themselves. */
+  user: UserScript;
+  /** Stop at this simulated time. Default: the present, so the process gets one sitting. */
   until?: string;
   /** Called for each thing the loop does, for a log. */
   onStep?: (step: PlayStep) => void;
@@ -58,11 +59,11 @@ export interface PlayResult {
   questions: Array<{ at: string; question: string; answer: string; factIds: string[] }>;
 }
 
-export async function playEpisode(gym: GymClient, episodeId: string, process: EpisodeProcess, options: PlayOptions = {}): Promise<PlayResult> {
+export async function playEpisode(gym: GymClient, episodeId: string, process: EpisodeProcess, options: PlayOptions): Promise<PlayResult> {
   const say = options.onStep ?? (() => undefined);
   const first = await gym.getEpisode(episodeId);
-  const endsAt = new Date(options.until ?? first.endsAt ?? first.now).getTime();
-  const user: UserScript = await gym.user(episodeId);
+  const endsAt = new Date(options.until ?? first.now).getTime();
+  const user = options.user;
   const toSay = [...user.messages].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
   const seenMail = new Set<string>();
   const result: PlayResult = { endedAt: first.now, processEnded: false, moves: 0, mailDelivered: 0, userMessagesDelivered: 0, questions: [] };

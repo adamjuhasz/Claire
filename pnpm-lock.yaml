@@ -26,9 +26,6 @@ importers:
       '@claire/browser-task':
         specifier: workspace:*
         version: link:../../packages/browser-task
-      '@claire/gym-protocol':
-        specifier: workspace:*
-        version: link:../../packages/gym-protocol
       '@earendil-works/chord':
         specifier: 1.9.0
         version: 1.9.0(esbuild@0.28.2)(ws@8.23.1)
@@ -97,6 +94,9 @@ importers:
       '@claire/browser-task':
         specifier: workspace:*
         version: link:../../packages/browser-task
+      '@claire/edd-eval':
+        specifier: workspace:*
+        version: link:../../evals/edd
       '@claire/edd-gym':
         specifier: workspace:*
         version: link:../../gyms/edd
@@ -123,14 +123,42 @@ importers:
         specifier: ^3.2.7
         version: 3.2.7(@types/node@22.20.7)(tsx@4.23.15)
 
-  gyms/edd:
+  evals/edd:
     dependencies:
       '@claire/browser-task':
         specifier: workspace:*
         version: link:../../packages/browser-task
+      '@claire/edd-gym':
+        specifier: workspace:*
+        version: link:../../gyms/edd
       '@claire/edd-process':
         specifier: workspace:*
         version: link:../../packages/edd-process
+      '@claire/edd-rules':
+        specifier: workspace:*
+        version: link:../../packages/edd-rules
+      '@claire/gym-protocol':
+        specifier: workspace:*
+        version: link:../../packages/gym-protocol
+    devDependencies:
+      '@claire/workflow':
+        specifier: workspace:*
+        version: link:../../packages/workflow
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(@types/node@22.20.7)(tsx@4.23.15)
+
+  gyms/edd:
+    dependencies:
       '@claire/edd-rules':
         specifier: workspace:*
         version: link:../../packages/edd-rules
@@ -143,10 +171,10 @@ importers:
       hono:
         specifier: ^5
         version: 5.0.0
+      node-html-parser:
+        specifier: ^9.0.16
+        version: 9.0.16
     devDependencies:
-      '@claire/workflow':
-        specifier: workspace:*
-        version: link:../../packages/workflow
       '@lwc/compiler':
         specifier: 9.7.1
         version: 9.7.1
@@ -165,9 +193,6 @@ importers:
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
-      node-html-parser:
-        specifier: ^9.0.16
-        version: 9.0.16
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
