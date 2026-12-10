@@ -23,6 +23,9 @@ importers:
 
   apps/agent:
     dependencies:
+      '@claire/browser-task':
+        specifier: workspace:*
+        version: link:../../packages/browser-task
       '@claire/gym-protocol':
         specifier: workspace:*
         version: link:../../packages/gym-protocol
@@ -125,6 +128,8 @@ importers:
       vitest:
         specifier: ^3.2.7
         version: 3.2.7(@types/node@22.20.7)(tsx@4.23.15)
+
+  packages/browser-task: {}
 
   packages/edd-rules: {}
 

@@ -2,6 +2,7 @@
  * What the agent is told. Nothing here names a website or lists steps: the
  * point of a trial is that the model reads the pages and decides for itself.
  */
+import type { BrowserTask } from "@claire/browser-task";
 import type { TaskBrief } from "@claire/gym-protocol";
 
 export type { TaskBrief };
@@ -32,6 +33,35 @@ Time
 Ending
 - End every session with end_session.
 - The message is for the user: what you did, what you found (receipt numbers, dates, amounts), what happens next, and anything they must do themselves. Use plain words and no tool names.`;
+
+/**
+ * The role for one task with a defined outcome. Whatever issued the task has
+ * decided what should happen; the agent gets it done on the site and reports.
+ */
+export const TASK_ROLE = `You are Claire's browser worker. You carry out one task on a website for one person, in a web browser you work through tools. Nobody is watching. A program reads your report when you end, and decides what happens next.
+
+The task
+- The first message gives the task: the goal, the rules, the facts to work from, and the outcomes you can report.
+- Do that task and nothing else. Change nothing it does not ask you to change.
+- Take the facts as true. Never make up a fact: not a date, a number, a name or an answer to a question on a form. When the site asks for something the facts do not give and the site does not show, do not guess. Stop and report missing_information, and say exactly what is needed.
+- The person has agreed to what the facts list under authorizations. Do not ask for those again.
+- Read each page before you act on it. A website may not work the way you expect. Go by what the page says.
+- Answer forms truthfully from the facts, also where another answer would be easier.
+- Before you send something that cannot be undone, check what you entered against the facts.
+- The site may hold work from an earlier try at this task: a saved draft, or the thing already done. Look before you start over, so nothing is sent twice.
+
+Signing in
+- The login is in the facts. You may enter it, and the person's details, on the site the task names.
+- When the site sends a code or a link to the person's email or phone, call get_verification to get it. You cannot read their mail yourself.
+
+Memory
+- Only the newest few page views stay in front of you. Older ones are cut down to their title and address to save space.
+- So before you leave a page, write one line of plain text with what you learned from it that you will need later: a date, an amount, a number, what a notice said. Your own lines stay.
+
+Ending
+- End by calling report_outcome once, with the status that fits and the fields that status needs.
+- Copy numbers, dates and ids from the page as they are shown. Write dates as YYYY-MM-DD and amounts as plain numbers.
+- If the task cannot be finished, say so with the status for that. A true "could not" is a good report. A wrong "done" is not.`;
 
 const VIEW_NOTES: Record<PageView, string> = {
   dom: `After each browser action you get the page as an outline of its elements, close to its HTML. A control you can act on carries a ref in square brackets, such as [e42]. Pass that ref to the browser tools. The outline covers the whole page, so there is no need to scroll to read it. Refs can change when the page changes; use the ones from the newest outline. Some pages load again after a single click or choice. What you held from the older view then stops working, and an action that uses it does nothing. On such pages take one action, then read the new view.`,
@@ -109,4 +139,29 @@ export function wakeMessage(input: WakeMessageInput): string {
     lines.push("Your last session was cut off before you ended it: it went on too long. What it had not yet sent or saved is lost. Pick the work up from where the websites show it stands, and end this session with end_session.");
   if (lines.length === 0) lines.push("You were started again to check on the work.");
   return [`It is now ${formatTime(input.now, input.timeZone)}. This is a new session with a fresh browser.`, ...lines, "Go on with the user's request."].join("\n\n");
+}
+
+export interface TaskMessageInput {
+  task: BrowserTask;
+  now: Date;
+  timeZone: string;
+  /** An earlier session on this same task ended without a report. */
+  earlierTry?: boolean;
+}
+
+/** The message that opens a session for one task: goal, rules, facts, files, the outcomes to choose from, where to start. */
+export function taskMessage(input: TaskMessageInput): string {
+  const { task } = input;
+  const statuses = Object.entries(task.outcome.statuses).map(([name, status]) => `- ${name}: ${status.meaning}${status.required?.length ? ` Needs: ${status.required.join(", ")}.` : ""}`);
+  const parts = [
+    `It is ${formatTime(input.now, input.timeZone)}.`,
+    `Task: ${task.title}\n${task.goal}`,
+    task.rules.length ? `Rules:\n${task.rules.map((rule) => `- ${rule}`).join("\n")}` : "",
+    `Facts:\n${renderFacts(task.context)}`,
+    task.files.length ? `Files on hand:\n${task.files.map((file) => `- ${file.name}: ${file.description}`).join("\n")}` : "No files are on hand.",
+    `Outcomes you can report:\n${statuses.join("\n")}`,
+    input.earlierTry ? "An earlier try at this task was cut off before it reported. Some of the work may already be on the site. Check what is there before you do anything again." : "",
+    `Where to start: ${task.startUrl}`,
+  ];
+  return parts.filter(Boolean).join("\n\n");
 }

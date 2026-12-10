@@ -26,8 +26,9 @@ import { createRegistry, defineExtension, GenerationTask, Harness, hook, section
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { BrowserDriver, type BrowserOptions, type PageView } from "./browser/driver.ts";
 import { createBrowserExtension, PAGE_VIEW_MARK, type BrowserStep } from "./browser/tools.ts";
-import { ROLE, viewNote } from "./prompt.ts";
-import { createControlExtension, END_SESSION_TOOL, parseCheckBack, type SessionEnd } from "./tools/control.ts";
+import { checkOutcome, type BrowserTask, type TaskOutcome } from "@claire/browser-task";
+import { ROLE, TASK_ROLE, viewNote } from "./prompt.ts";
+import { createControlExtension, createTaskExtension, END_SESSION_TOOL, parseCheckBack, REPORT_TOOL, type SessionEnd, type VerificationAnswer, type VerificationRequest } from "./tools/control.ts";
 
 export interface AgentModel {
   /** A pi-ai provider name: `openrouter`, `anthropic`, `openai` or `google`. */
@@ -42,8 +43,16 @@ export interface SessionOptions {
   stateDir: string;
   /** Names this session. Running the same id again goes on with that session instead of starting a second one. */
   sessionId: string;
-  /** What the session starts with: `firstMessage(...)` or `wakeMessage(...)`. */
+  /** What the session starts with: `firstMessage(...)`, `wakeMessage(...)` or, with `task`, `taskMessage(...)`. */
   input: string;
+  /**
+   * Run the session for this one task. The agent then has no user to ask and
+   * no session to come back to: it ends with a report, one of the task's
+   * outcomes, which comes back as `taskOutcome`.
+   */
+  task?: BrowserTask;
+  /** With `task`: fetches the sign-in code or link a site sent to the person. */
+  verification?: (request: VerificationRequest) => Promise<VerificationAnswer>;
   model: AgentModel;
   /** What the model is shown of a page. */
   view: PageView;
@@ -71,6 +80,7 @@ export type SessionEvent =
   | { type: "session.start"; sessionId: string; at: string; model: AgentModel; view: PageView; input: string }
   | ({ type: "browser.step"; sessionId: string; at: string; n: number; shot?: string } & BrowserStep)
   | { type: "user.asked"; sessionId: string; at: string; question: string; answer: string }
+  | { type: "verification.asked"; sessionId: string; at: string; kind: "code" | "link"; found: boolean }
   | { type: "session.end"; sessionId: string; at: string; result: SessionResult };
 
 export interface UsageTotals {
@@ -89,8 +99,10 @@ export interface SessionResult {
    * - `failed`: the run broke (the model could not be reached, or an error in the host).
    */
   outcome: "complete" | "waiting" | "stopped" | "failed";
-  /** What the agent left for the user. */
+  /** What the agent left for the user. In a task session, the notes of its report. */
   message: string;
+  /** In a task session that ended with a report: the report. */
+  taskOutcome?: TaskOutcome;
   /** When the agent asked to be started again, as an ISO 8601 time. */
   checkBackAt?: string;
   /** Model responses in this session. */
@@ -243,7 +255,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
   registry.install(
     defineExtension({
       name: "claire.prompt",
-      sections: [section("role", () => ROLE, { tag: false }), section("page_view", () => viewNote(options.view))],
+      sections: [section("role", () => (options.task ? TASK_ROLE : ROLE), { tag: false }), section("page_view", () => viewNote(options.view))],
       hooks: [
         hook(GenerationTask, {
           beforeRequest: (request) => ({ messages: trimOldViews(request.messages as never, keepViews) as never }),
@@ -251,6 +263,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
           onYield: () => {
             if (nudges >= 2) return undefined;
             nudges += 1;
+            if (options.task) return { kind: "continue", continue: `You stopped without calling ${REPORT_TOOL}. If more of the task can be done now, go on. If not, call ${REPORT_TOOL} with the status that fits.` };
             return { kind: "continue", continue: "You stopped without calling end_session. If more can be done now, go on. If not, call end_session with your message for the user." };
           },
         }),
@@ -273,15 +286,23 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     }),
   );
   registry.install(
-    createControlExtension({
-      askUser: options.askUser,
-      now,
-      timeZone,
-      onAsk: (question, answer) => {
-        questions += 1;
-        emit({ type: "user.asked", sessionId: options.sessionId, at: stamp(), question, answer });
-      },
-    }),
+    options.task
+      ? createTaskExtension({
+          task: options.task,
+          verification: options.verification,
+          now,
+          timeZone,
+          onVerification: (request, answer) => emit({ type: "verification.asked", sessionId: options.sessionId, at: stamp(), kind: request.kind, found: Boolean(answer.value) }),
+        })
+      : createControlExtension({
+          askUser: options.askUser,
+          now,
+          timeZone,
+          onAsk: (question, answer) => {
+            questions += 1;
+            emit({ type: "user.asked", sessionId: options.sessionId, at: stamp(), question, answer });
+          },
+        }),
   );
 
   emit({ type: "session.start", sessionId: options.sessionId, at: stamp(), model: options.model, view: options.view, input: options.input });
@@ -320,6 +341,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     // Read the outcome from what was stored, so a session that was cut off and resumed reports the same way.
     const entries = await entriesAfter(root, userEntry);
     let end: SessionEnd | undefined;
+    let report: TaskOutcome | undefined;
     let lastWords = "";
     let turns = 0;
     let modelError: string | undefined;
@@ -336,6 +358,10 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
           .trim();
         if (words) lastWords = words;
         for (const part of parts) {
+          if (options.task && part.type === "toolCall" && part.name === REPORT_TOOL) {
+            const check = checkOutcome(options.task.outcome, part.arguments ?? {});
+            if (check.ok) report = check.outcome;
+          }
           if (part.type !== "toolCall" || part.name !== END_SESSION_TOOL) continue;
           const args = part.arguments ?? {};
           const status = args.status === "waiting" ? "waiting" : "complete";
@@ -345,10 +371,12 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
       }
     }
     // An end_session call the tool refused (a bad date) did not end the session.
-    const ended = entries.some((entry) => (entry.model ?? []).some((m) => m.role === "toolResult" && m.toolName === END_SESSION_TOOL && m.isError !== true));
+    const closing = options.task ? REPORT_TOOL : END_SESSION_TOOL;
+    const ended = entries.some((entry) => (entry.model ?? []).some((m) => m.role === "toolResult" && m.toolName === closing && m.isError !== true));
     const total = totals((await harness.usage(context)) as never);
     const base = { turns, browserSteps, questions, usage: minus(total, before), totalUsage: total, durationMs: Date.now() - started };
-    if (end && ended) result = { outcome: end.status, message: end.message, checkBackAt: end.status === "waiting" ? end.checkBackAt : undefined, ...base };
+    if (options.task && report && ended) result = { outcome: "complete", message: report.notes, taskOutcome: report, ...base };
+    else if (end && ended) result = { outcome: end.status, message: end.message, checkBackAt: end.status === "waiting" ? end.checkBackAt : undefined, ...base };
     else if (error && turns === 0) result = { outcome: "failed", message: "", error: modelError ?? error, ...base };
     else if (modelError && !lastWords) result = { outcome: "failed", message: "", error: modelError, ...base };
     else result = { outcome: "stopped", message: lastWords, error, ...base };
