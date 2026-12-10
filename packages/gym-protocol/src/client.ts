@@ -1,5 +1,6 @@
 import type {
   AdvanceRequest,
+  AdvanceResult,
   ApiError,
   CreateEpisodeRequest,
   Episode,
@@ -10,6 +11,7 @@ import type {
   GymEvent,
   MailMessage,
   ScenarioSummary,
+  UserScript,
 } from "./types.ts";
 
 export class GymApiError extends Error {
@@ -86,6 +88,19 @@ export class GymClient {
   /** Move simulated time forward. Scheduled back-office work runs on the way. */
   advance(id: string, request: AdvanceRequest): Promise<Episode> {
     return this.call("POST", `/episodes/${id}/advance`, request);
+  }
+
+  /**
+   * Move simulated time forward and get back what happened on the way. With
+   * `stopOn`, the clock stops at the first matching event.
+   */
+  advanceUntil(id: string, request: AdvanceRequest): Promise<AdvanceResult> {
+    return this.call("POST", `/episodes/${id}/advance?detail=1`, request);
+  }
+
+  /** The user's side of the episode: what they know and what they will say, for the harness to play. */
+  user(id: string): Promise<UserScript> {
+    return this.call("GET", `/episodes/${id}/user`);
   }
 
   setFaults(id: string, faults: Partial<FaultConfig>): Promise<Episode> {

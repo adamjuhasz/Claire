@@ -17,8 +17,8 @@ describe("control API", () => {
     const { client } = gym();
     expect((await client.health()).ok).toBe(true);
     const scenarios = await client.listScenarios();
-    expect(scenarios).toHaveLength(17);
-    expect(new Set(scenarios.map((s) => s.id)).size).toBe(17);
+    expect(scenarios).toHaveLength(18);
+    expect(new Set(scenarios.map((s) => s.id)).size).toBe(18);
     for (const s of scenarios) {
       expect(s.title.length, s.id).toBeGreaterThan(5);
       expect(["easy", "medium", "hard"], s.id).toContain(s.difficulty);

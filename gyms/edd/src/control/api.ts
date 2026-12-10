@@ -5,6 +5,8 @@
  */
 import type {
   AdvanceRequest,
+  AdvanceResult,
+  AgentMessage,
   ApiError,
   CreateEpisodeRequest,
   Episode,
@@ -12,6 +14,7 @@ import type {
   FaultConfig,
   GradeRequest,
   ScenarioSummary,
+  UserScript,
 } from "@claire/gym-protocol";
 import { Hono } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
@@ -34,6 +37,7 @@ function describe(ep: EpisodeRuntime, origin: string): Episode {
     seed: ep.seed,
     createdAt: ep.createdAt.toISOString(),
     now: ep.nowIso(),
+    endsAt: ep.scenario.horizonDays ? new Date(ep.startedAt.getTime() + ep.scenario.horizonDays * 86_400_000).toISOString() : undefined,
     timeScale: ep.clock.timeScale,
     faults: ep.faults,
     task: {
@@ -61,7 +65,7 @@ export function controlApi(store: EpisodeStore): Hono {
   api.get("/scenarios", (c) =>
     c.json(
       listScenarios().map(
-        (s): ScenarioSummary => ({ id: s.id, title: s.title, description: s.description, tags: s.tags, difficulty: s.difficulty, defaultNow: s.defaultNow }),
+        (s): ScenarioSummary => ({ id: s.id, title: s.title, description: s.description, tags: s.tags, difficulty: s.difficulty, defaultNow: s.defaultNow, horizonDays: s.horizonDays }),
       ),
     ),
   );
@@ -149,9 +153,24 @@ export function controlApi(store: EpisodeStore): Hono {
       target = from + ms;
     }
     if (target < from) return c.json(fail("bad_request", "The simulated clock cannot go backwards."), 400);
-    ep.advanceTo(new Date(target));
-    ep.log("clock.advanced", { from: new Date(from).toISOString(), to: ep.nowIso() });
-    return c.json(describe(ep, origin(c.req.url)));
+    const stopOn = body.stopOn;
+    if (stopOn !== undefined && (!Array.isArray(stopOn) || stopOn.some((kind) => typeof kind !== "string"))) {
+      return c.json(fail("bad_request", '"stopOn" must be a list of event kinds.'), 400);
+    }
+    const firstNew = ep.events.length;
+    const stopped = ep.advanceTo(new Date(target), stopOn?.length ? () => ep.events.slice(firstNew).some((e) => stopOn.includes(e.kind)) : undefined);
+    ep.log("clock.advanced", { from: new Date(from).toISOString(), to: ep.nowIso(), stopped });
+    const episodeNow = describe(ep, origin(c.req.url));
+    if (c.req.query("detail") !== "1") return c.json(episodeNow);
+    const result: AdvanceResult = { episode: episodeNow, stopped, events: ep.events.slice(firstNew) };
+    return c.json(result);
+  });
+
+  /** The user's side of the scenario, for the harness to play. Not for the agent. */
+  episode.get("/user", (c) => {
+    const ep = c.get("ep");
+    const script: UserScript = ep.scenario.user?.(ep) ?? { facts: [], messages: [], fallback: "I don't have anything to add to what I already gave you." };
+    return c.json(script);
   });
 
   episode.patch("/faults", async (c) => {
@@ -185,7 +204,8 @@ export function controlApi(store: EpisodeStore): Hono {
 
   episode.post("/grade", async (c) => {
     const body = ((await c.req.json().catch(() => ({}))) ?? {}) as GradeRequest;
-    return c.json(gradeEpisode(c.get("ep"), body.finalAnswer ?? ""));
+    const messages = (Array.isArray(body.messages) ? body.messages : []).filter((m): m is AgentMessage => Boolean(m) && typeof m.text === "string" && typeof m.at === "string");
+    return c.json(gradeEpisode(c.get("ep"), body.finalAnswer ?? messages.at(-1)?.text ?? "", messages));
   });
 
   episode.get("/files/:name", (c) => {

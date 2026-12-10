@@ -62,6 +62,8 @@ export class EpisodeRuntime {
     public state: EddState,
     faults: Partial<FaultConfig>,
     private readonly jobHandler: JobHandler,
+    /** Simulated time the episode began at. */
+    readonly startedAt: Date = clock.now(),
   ) {
     this.rng = new Rng(seed);
     this.faults = { ...DEFAULT_FAULTS, ...faults };
@@ -137,18 +139,35 @@ export class EpisodeRuntime {
    * Jump the clock forward, stopping at each queued job on the way so that
    * work scheduled by one job (a payment two weeks after approval) fires at its
    * own time and sees the right date.
+   *
+   * With `stopWhen`, the jump ends early: the clock stays at the first job
+   * after which `stopWhen()` is true. Returns true when that happened.
    */
-  advanceTo(target: Date): void {
+  advanceTo(target: Date, stopWhen?: () => boolean): boolean {
     const targetMs = target.getTime();
     if (targetMs < this.nowMs()) throw new RangeError("the simulated clock cannot go backwards");
     for (;;) {
       const next = this.state.jobs[0];
       if (!next || next.at > targetMs) break;
       if (next.at > this.nowMs()) this.clock.advanceTo(new Date(next.at));
-      this.runDueJobs();
+      // One job at a time, so the clock can stop right after the one that matters.
+      this.state.jobs.shift();
+      this.runJob(next.job);
+      if (stopWhen?.()) return true;
     }
     if (targetMs > this.nowMs()) this.clock.advanceTo(target);
     this.runDueJobs();
+    return false;
+  }
+
+  private runJob(job: Job): void {
+    if (this.running) return;
+    this.running = true;
+    try {
+      this.jobHandler(this, job);
+    } finally {
+      this.running = false;
+    }
   }
 
   newSession(): WebSession {

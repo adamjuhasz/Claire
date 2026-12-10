@@ -1,13 +1,13 @@
-import type { GradeCheck, GradeResult } from "@claire/gym-protocol";
+import type { AgentMessage, GradeCheck, GradeResult } from "@claire/gym-protocol";
 import type { EpisodeRuntime } from "../core/episode.ts";
 import type { ScenarioCheck } from "../scenarios/types.ts";
 
 /** Share of weighted checks an episode needs to pass, on top of every critical check. */
 export const PASS_SCORE = 0.85;
 
-export function gradeEpisode(ep: EpisodeRuntime, finalAnswer: string): GradeResult {
+export function gradeEpisode(ep: EpisodeRuntime, finalAnswer: string, messages: AgentMessage[] = []): GradeResult {
   ep.runDueJobs();
-  const raw: ScenarioCheck[] = ep.scenario.grade({ episode: ep, finalAnswer });
+  const raw: ScenarioCheck[] = ep.scenario.grade({ episode: ep, finalAnswer, messages });
   const total = raw.reduce((sum, check) => sum + (check.weight ?? 1), 0) || 1;
   const checks: GradeCheck[] = raw.map((check) => ({
     ...check,

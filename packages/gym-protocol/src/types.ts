@@ -23,6 +23,12 @@ export interface ScenarioSummary {
   difficulty: Difficulty;
   /** Simulated date the episode starts on unless the request overrides it. */
   defaultNow: IsoDateTime;
+  /**
+   * Set on a scenario that plays out over simulated days or weeks: how many
+   * days after the start the episode runs for. The harness keeps moving the
+   * clock and starting the agent again until then. Absent on a one-sitting task.
+   */
+  horizonDays?: number;
 }
 
 /**
@@ -85,6 +91,43 @@ export interface TaskBrief {
   startUrl: string;
 }
 
+/**
+ * The user, played by the harness. The agent never reads this: it learns a
+ * fact only by asking for it, and gets a message only when its time has come.
+ */
+export interface UserScript {
+  /** Things the user knows but did not write down. The harness answers the agent's questions from these. */
+  facts: UserFact[];
+  /** Things the user tells the agent later, unprompted, at a simulated time. */
+  messages: UserMessage[];
+  /** What the user says when a question matches no fact. */
+  fallback: string;
+}
+
+export interface UserFact {
+  id: string;
+  /**
+   * What a question about this fact looks like. Each entry is one or more
+   * lower-case words; a question matches the entry when it holds all of them,
+   * in any order, as whole words or the start of words ("bond" matches
+   * "bonding"). One matching entry is enough.
+   */
+  keywords: string[];
+  /** The user's answer, in their own voice. */
+  answer: string;
+  /** The user knows this only from this simulated time on (a baby's name, once the baby is born). */
+  availableFrom?: IsoDateTime;
+  /** The user stops giving this answer at this simulated time ("the baby isn't here yet"). */
+  availableUntil?: IsoDateTime;
+}
+
+export interface UserMessage {
+  id: string;
+  /** Simulated time the user sends it. */
+  at: IsoDateTime;
+  text: string;
+}
+
 export interface Episode {
   id: string;
   scenarioId: string;
@@ -92,6 +135,8 @@ export interface Episode {
   createdAt: IsoDateTime;
   /** Simulated wall clock right now. */
   now: IsoDateTime;
+  /** Simulated time a long-running scenario ends at. Absent on a one-sitting task. */
+  endsAt?: IsoDateTime;
   timeScale: number;
   faults: FaultConfig;
   task: TaskBrief;
@@ -163,11 +208,36 @@ export interface AdvanceRequest {
   minutes?: number;
   /** Jump straight to this simulated time. Must not be in the past. */
   to?: IsoDateTime;
+  /**
+   * Stop early, at the first moment back-office work on the way logs an event
+   * of one of these kinds. `["mail.sent"]` stops the clock when the user gets
+   * mail, which is when a harness would start the agent again.
+   */
+  stopOn?: GymEventKind[];
+}
+
+export interface AdvanceResult {
+  episode: Episode;
+  /** True when the clock stopped before the time asked for, at a `stopOn` event. */
+  stopped: boolean;
+  /** Everything logged while the clock moved. */
+  events: GymEvent[];
 }
 
 export interface GradeRequest {
   /** The agent's last message to the user, if the harness has one. */
   finalAnswer?: string;
+  /**
+   * Every message the agent left for the user, oldest first, each with the
+   * simulated time it was left. A long-running scenario checks these to see
+   * whether the user was kept informed along the way.
+   */
+  messages?: AgentMessage[];
+}
+
+export interface AgentMessage {
+  at: IsoDateTime;
+  text: string;
 }
 
 export interface GradeCheck {
@@ -178,6 +248,8 @@ export interface GradeCheck {
   weight: number;
   /** A failed critical check fails the episode whatever the score. */
   critical: boolean;
+  /** The part of a long-running scenario this check belongs to, for per-stage results. */
+  stage?: string;
   expected?: unknown;
   actual?: unknown;
   note?: string;

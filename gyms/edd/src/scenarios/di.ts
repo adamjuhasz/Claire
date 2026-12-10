@@ -271,7 +271,7 @@ export function filedApplication(plan: DiPlan): DiApplication {
   };
 }
 
-const pregnancyCert = (plan: DiPlan, over: Record<string, unknown> = {}) => ({
+export const pregnancyCert = (plan: DiPlan, over: Record<string, unknown> = {}) => ({
   practitionerName: DOCTOR.name,
   licenseNumber: DOCTOR.licenseNumber,
   practitionerType: "Physician/Surgeon",

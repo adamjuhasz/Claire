@@ -30,6 +30,7 @@ export class EpisodeStore {
       scenario.build({ seed, start }),
       { ...scenario.faults, ...request.faults },
       runJob,
+      start,
     );
     scenario.afterBuild?.(episode);
     episode.log("episode.created", { scenarioId: scenario.id, seed, now: start.toISOString() });

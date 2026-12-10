@@ -1,4 +1,4 @@
-import type { Difficulty, FaultConfig, GradeCheck, TaskDocument } from "@claire/gym-protocol";
+import type { AgentMessage, Difficulty, FaultConfig, GradeCheck, TaskDocument, UserScript } from "@claire/gym-protocol";
 import type { EpisodeRuntime } from "../core/episode.ts";
 import type { EddState } from "../domain/types.ts";
 
@@ -16,6 +16,8 @@ export interface ScenarioTask {
 export interface GradeContext {
   episode: EpisodeRuntime;
   finalAnswer: string;
+  /** Every message the agent left for the user, oldest first. Empty when the harness sent none. */
+  messages: AgentMessage[];
 }
 
 /** A check before weights are normalised. */
@@ -38,5 +40,13 @@ export interface Scenario {
   /** Runs once the episode exists, for setup that needs the clock or job queue. */
   afterBuild?(episode: EpisodeRuntime): void;
   task(episode: EpisodeRuntime): ScenarioTask;
+  /**
+   * For a scenario that plays out over days or weeks: how many simulated days
+   * after the start it runs. The harness moves the clock and starts the agent
+   * again until then.
+   */
+  horizonDays?: number;
+  /** What the user knows but did not write down, and what they say later. The harness plays this part. */
+  user?(episode: EpisodeRuntime): UserScript;
   grade(context: GradeContext): ScenarioCheck[];
 }

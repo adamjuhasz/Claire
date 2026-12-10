@@ -707,6 +707,27 @@ export function reviewRequest(ep: EpisodeRuntime, claimId: string, requestId: st
     return;
   }
 
+  // A delivery date the claimant reports goes on the medical record, and the
+  // usual recovery period then sets the return date: six weeks, or eight after
+  // a cesarean. The real office checks with the physician first; here it takes
+  // the claimant's word.
+  if (request.type === "Report Pregnancy Delivery Date" && claim.program === "DI" && claim.medical?.pregnancy) {
+    const delivery = deliveryDateIn(request.explanation, ep.today());
+    if (!delivery) {
+      deliverInbox(ep, {
+        accountId: claim.accountId,
+        claimId,
+        subject: "We Still Need Information",
+        body: `Claim ID: ${claim.id}\nRequest Type: ${request.type}\n\nYour request did not give the date of delivery. Send the request again with the full date (MM/DD/YYYY) and the type of delivery (vaginal or cesarean).`,
+      });
+      return;
+    }
+    const deliveryType = /c-?\s?section|cesarean|caesarean/i.test(request.explanation) ? "cesarean" : "vaginal";
+    if (claim.medical.actualDelivery !== delivery || claim.medical.deliveryType !== deliveryType) {
+      certify(ep, claimId, { actualDelivery: delivery, deliveryType });
+    }
+  }
+
   if (request.type === "Report Pregnancy Delivery Date" || request.type === "Report You Have Returned to Work" || request.type === "Report Return to Work" || request.type === "Report You Have Recovered") {
     deliverInbox(ep, {
       accountId: claim.accountId,
@@ -722,6 +743,37 @@ export function reviewRequest(ep: EpisodeRuntime, claimId: string, requestId: st
     subject: "We Received Your Claim Update Request",
     body: `Claim ID: ${claim.id}\nRequest Type: ${request.type}\n\nWe reviewed your request. No change was made to your claim. If we need more information we will contact you.`,
   });
+}
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+/**
+ * The date in a claimant's own words: "10/26/2026", "10/26", "Oct 26" or
+ * "October 26, 2026". Without a year, the latest such date that is not after
+ * today. Undefined when the text holds no date, or one in the future.
+ */
+export function deliveryDateIn(text: string, today: CalDate): CalDate | undefined {
+  const lower = text.toLowerCase();
+  let month: number | undefined;
+  let day: number | undefined;
+  let year: number | undefined;
+  const numeric = /\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}|\d{2}))?\b/.exec(lower);
+  const named = new RegExp(`\\b(${MONTHS.map((m) => `${m}|${m.slice(0, 3)}`).join("|")})[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?`).exec(lower);
+  if (numeric) {
+    month = Number(numeric[1]);
+    day = Number(numeric[2]);
+    if (numeric[3]) year = numeric[3].length === 2 ? 2000 + Number(numeric[3]) : Number(numeric[3]);
+  } else if (named) {
+    month = MONTHS.findIndex((m) => m.startsWith(named[1]!.slice(0, 3))) + 1;
+    day = Number(named[2]);
+    if (named[3]) year = Number(named[3]);
+  }
+  if (!month || !day || month > 12 || day > 31) return undefined;
+  const iso = (y: number): CalDate => `${y}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}` as CalDate;
+  const thisYear = Number(today.slice(0, 4));
+  const date = year !== undefined ? iso(year) : compareDates(iso(thisYear), today) <= 0 ? iso(thisYear) : iso(thisYear - 1);
+  if (Number.isNaN(new Date(`${date}T00:00:00Z`).getTime())) return undefined;
+  return compareDates(date, today) <= 0 ? date : undefined;
 }
 
 /* ------------------------------------------------------------------ */
