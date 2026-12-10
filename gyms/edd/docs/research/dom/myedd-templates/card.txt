@@ -1,0 +1,8 @@
+# c/card  <c-card>  source=cmpdef_login_20261209.js
+deps: exports, lwc, c/globalStyles, lightning/formattedRichText, lightning/navigation, @salesforce/apex/IDP_CreateContactProfile.getSocureStatus
+labels: Homepage_Warning_Header
+FRAG: <div {c0}><h2 {a1:id}><span {c2} aria-hidden="true"></span><span class="card-title-text"> {t4}</span></h2></div>
+FRAG: <a href="javascript:void(0)"> {t1}</a>
+RENDER: function m(e,t,a,i){const{gid:r,d:n,sp:d,st:o,c:c,b:l,fr:p,h:h}=e,{_m0:m,_m1:y}=i;return[h("div",{className:t.card,attrs:{"data-id":t.computedScrollId,tabindex:"-1"},key:0},[o(f,2,[d(0,{className:t.cardClassList},null),d(1,{attrs:{id:r("cardTitle")}},null),d(2,{className:t.icon},null),d(4,null,n(t.header))]),h("div",{classMap:u,attrs:{id:r("cardBody")},key:3},[t.containsLink?p(4,[c("lightning-formatted-rich-text",s.default,{props:{value:t.link.warningLabelPrefix,disableLinkify:!0},key:5}),o(g,7,[d(0,{on:y||(i._m1={click:l(t.redirectToVerification)})},null),d(1,null,n(t.link.warningLinkLabel))]),c("lightning-formatted-rich-text",s.default,{props:{value:t.link.warningLabelSuffix,disableLinkify:!0},key:8})],0):p(4,[c("lightning-formatted-rich-text",s.default,{classMap:v,props:{value:t.body,disableLinkify:!0},key:9})],0)])])]}var y=t.
+stylesheetToken: c-card_card
+querySelectors: '[data-id="errorCard"]'

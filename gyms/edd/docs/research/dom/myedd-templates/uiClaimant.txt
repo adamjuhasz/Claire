@@ -1,0 +1,18 @@
+# c/uiClaimant  <c-ui-claimant>  source=cmpdef_validate-password-recovery_20260617.js
+deps: exports, lwc, c/globalStyles, c/card, c/datePicker, lightning/navigation
+labels: Need_more_Info_to_verify_identity_note, WrongAnswerHeader, Invalid_Social_Security_number_error_message, Invalid_Date_of_birth_format_Error_Message, Invalid_Zip_Code_Error_Message, Register_Reqiured, Zip_Code_UI_Field_Label, Zip_Code_UI_Message, Last_5_Digits_SSN_Field_Label, Date_of_Birth_Field_Label, Cancel_Button, Change_Email_Next_Btn
+FRAG: <div class="edd-mr-bottom"><p class="intro-text"> {t2}</p></div>
+FRAG: <div class="edd-mr-bottom req-text"><span class="required-label edd-mr-bottom">*</span> {t3}</div>
+FRAG: <label class="form-control-label" {a0:for}><span class="required-label">*</span> {t3}<p class="sub-intro-text margin-bottom-intro-text"> {t5}</p></label>
+FRAG: <p class="edd-alert-text text-danger d-flex pt-1" {a0:id}><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <label class="form-control-label" {a0:for}><span class="required-label">*</span> {t3}</label>
+FRAG: <p class="edd-alert-textssn text-danger d-flex pt-1" {a0:id}><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <div class="edd-mr-bottom"><div class="btn-row"><button class="edd-btn edd-btn-secondary"> {t3}</button><button type="submit" class="edd-btn edd-btn-primary"> {t5}</button></div></div>
+RENDER: function J(e,t,r,i){const{c:a,h:s,d:l,sp:o,st:n,gid:d,b:c}=e,{_m0:u,_m1:p,_m2:h,_m3:_,_m4:m}=i;return[s("div",A,[t.showError?s("div",B,[a("c-card",y.default,{props:{type:t.cardType,header:t.errorHeader,body:t.errorMessage,enableAutoScroll:!0},key:2})]):null,n(q,4,[o(2,null,l(t.label.Need_more_Info_to_verify_identity_note))]),n(T,6,[o(3,null,l(t.label.required))]),s("div",U,[n(F,9,[o(0,{attrs:{for:d("zipCode")}},null),o(3,null,l(t.label.Zip_Code_UI_Field_Label)),o(5,null,l(t.label.Zip_Code_UI_Message))]),s("input",{classMap:H,attrs:{type:"text",id:d("zipCode"),name:"zipCode","data-comp":"zipCode","data-id":"zipCode",variant:"label-hidden","aria-describedby":d("zipCodeAlert")},props:{value:t.userDetails.zipCode},key:10,on:u||(i._m0={input:c(t.handleInputChange)})}),t.invalidZipCode?n(j,12,[o(0,{attrs:{id:d("zipCodeAlert")}},null),o(2,null,l(t.label.Invalid_Zip_Code_Error_Message))]):null]),s("div",G,[n(z,15,[o(0,{attrs:{for:d("ssn")}},null),o(3,null,l(t.label.Last_5_Digits_SSN_Field_Label))]),s("input",{classMap:H,attrs:{type:"text",id:d("ssn"),name:"ssn","data-comp":"ssn","data-id":"ssn",variant:"label-hidden","aria-describedby":d("ssnAlert")},props:{value:t.userDetails.ssn},key:16,on:p||(i._m1={input:c(t.handleInputChange)})}),t.invalidSSN?n(Z,18,[o(0,{attrs:{id:d("ssnAlert")}},null),o(2,null,l(t.label.Invalid_Social_Security_number_error_message))]):null]),s("div",W,[a("c-date-picker",S.default,{attrs:R,props:{label:t.label.Date_of_Birth_Field_Label,showIcon:!0,required:!0,name:"dob",id:d("dob")},key:20,on:h||(i._m2={change:c(t.handleDatePicker)})})]),n(V,22,[o(2,{on:_||(i._m3={click:c(t.handleCancel)})},null),o(3,null,l(t.label.Cancel_Button)),o(4,{on:m||(i._m4={click:c(t.handleNext)})},null),o(5,null,l(t.label.Change_Email_Next_Btn))])])]}var K=t.
+OBJ: A={classMap:{"edd-form-information":!0},key:0}
+OBJ: B={classMap:{"edd-mr-bottom":!0},key:1}
+OBJ: U={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:7}
+OBJ: G={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:13}
+OBJ: W={classMap:{"edd-mr-bottom":!0},key:19}
+stylesheetToken: c-uiClaimant_uiClaimant
+querySelectors: ".edd-alert-text" | ".edd-alert-textssn" | '[data-id="ssn"]' | '[data-id="zipCode"]' | 'button[type="submit"]' | 'c-date-picker[data-id="dob"]'

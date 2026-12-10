@@ -1,0 +1,16 @@
+# c/utilityHeader  <c-utility-header>  source=cmpdef_login_20261209.js
+deps: exports, lwc, c/modalPopup, @salesforce/resourceUrl/new_ca_image, @salesforce/apex/SelfRegistration.getSupportedLanguageList, lightning/navigation
+labels: leaving_Popup_Body
+FRAG: <div class="col-lg-7 col-md-10 col-sm-6 social-media-links"><div class="header-cagov-logo"><a href="javascript:void(0)"><span class="sr-only">CA.gov</span><img {a5:src} class="pos-rel logo-height" alt aria-hidden="true"></a></div></div>
+FRAG: <a${"a0:aria-label"} tabindex="0" name="custom" class="dropdown-toggle body-text" data-bs-toggle="dropdown" aria-expanded="false"><i class="ca-gov-icon-globe"></i> {t2}<i class="ca-gov-icon-caret-down"></i></a>
+FRAG: <li><a data-id="myFocussedLink" href="javascript:;" tabindex="0" class="dropdown-item"${"a1:data-code"}${"a1:data-label"}> {t2}</a></li>
+RENDER: function x(e,a,t,o){const{b:i,c:n,sp:l,st:s,d:r,k:c,i:g,h:p}=e,{_m0:x,_m1:k,_m2:A,_m3:D,_m4:P,_m5:C,_m6:$}=o;return[a.showModalPopup?n("c-modal-popup",d.default,{props:{navigate:a.navigate,content:a.label.leaving_Popup_Body,modalSize:"small"},key:0,on:x||(o._m0={closemodal:i(a.modelPopupClicked)})}):null,p("div",w,[p("div",v,[p("div",y,[p("div",f,[s(u,6,[l(2,{on:k||(o._m1={click:i(a.imageClicked)})},null),l(5,{attrs:{src:a.caGovLogoGold}},null)]),p("div",L,[a.hasLanguageOptions?p("div",_,[s(h,10,[l(0,{on:D||(o._m3={keyup:i(a.handleEnterDropdown),click:i(a.toggleDropdown)}),attrs:{"aria-label":a.languageAriaLabel}},null),l(2,null,"  "+r(a.displayLanguage)+"  ")]),p("ul",b,g(a.languageOptions,function(e){return s(m,c(13,e.value),[l(0,{on:C||(o._m5={keyup:i(a.handleUpDownArrow)})},null),l(1,{on:$||(o._m6={focus:i(a.setActive),focusout:i(a.removeActive),click:i(a.handleClick)}),attrs:{"data-code":e.value,"data-label":e.label}},null),l(2,null,r(e.label))])}))]):null])])])])])]}var k=a.
+OBJ: w={classMap:{"utility-header":!0},key:1}
+OBJ: v={classMap:{container:!0},key:2}
+OBJ: y={classMap:{row:!0},key:3}
+OBJ: f={classMap:{group:!0,"flex-row":!0,"align-items-center":!0},key:4}
+OBJ: L={classMap:{"col-lg-5":!0,"col-md-2":!0,"col-sm-6":!0,"text-right":!0},key:7}
+OBJ: _={classMap:{dropdown:!0},key:8}
+OBJ: b={classMap:{"dropdown-menu":!0},attrs:{"aria-setsize":"-1"},key:11}
+stylesheetToken: c-utilityHeader_utilityHeader
+querySelectors: ".dropdown-item" | ".dropdown-item.active-item" | ".dropdown-menu" | "c-modal-popup" | 'a.dropdown-item[data-code="'+this.displayLanguageCode+'"]'

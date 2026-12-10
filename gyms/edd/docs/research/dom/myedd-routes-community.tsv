@@ -1,0 +1,104 @@
+== raw/community_bootstrap_20261121.js 2204 51
+/article/:urlName	Article_Detail	Article Detail	true	DEFAULT	COMM_RECORD_PAGE	58526220-612a-4bc7-8fab-289dc23d9f18	832fd38e-b63b-461a-af7f-e33adcf2f7d4	Inner	article
+/contactsupport	Contact_Us	Contact Us	true	DEFAULT	COMM_APP_PAGE	0e04bbd3-fdb0-4c21-949c-ba95df9e6744	e3c9234d-2d1e-4f7b-81cd-94b2f5fc79e1	Inner	contactsupport
+/contentdocument/:recordId	File_Detail	File Detail	true	DEFAULT	COMM_RECORD_PAGE	59ffaaa1-4740-479d-904b-ab9a1b9adcb9	eda34845-ec86-43c9-926e-209232c7a018	Inner	detail-069
+/contentdocument/ContentDocument/All	File_List	File List	true	DEFAULT	COMM_OBJECT_PAGE	bd191eaa-0206-40d6-b934-314637f67213	d59329cc-2bcd-4d19-b40f-aa89b2081f24	Inner	list-069
+/contentdocument/ContentDocument/All/:objectApiName/	File_List	File List	true	DEFAULT	COMM_OBJECT_PAGE	bd191eaa-0206-40d6-b934-314637f67213	d59329cc-2bcd-4d19-b40f-aa89b2081f24	Inner	list-069
+/contentdocument/related/:recordId/:relationshipApiName	File_Related_List__c	File Related List	true	DEFAULT	COMM_RELATED_LIST_PAGE	5decc7db-5c45-460b-a46d-8e0edfa9f000	ad469bd8-0ab8-4ea8-9f62-9ec42ad22702	Inner	relatedlist-069
+/createrecord/:actionApiName	Create_Record	Create Record	true	DEFAULT	COMM_QUICK_ACTION_CREATE_PAGE	069bd0c4-57fc-4637-ad19-d1cf0530aac7	bf7e4d1c-6b78-4481-91f9-be14a4a41f7c	Inner	createrecord
+/dashboard/related/:recordId/:relationshipApiName	Dashboard_Related_List__c	Dashboard Related List	true	DEFAULT	COMM_RELATED_LIST_PAGE	fd4d07bc-5c43-4108-be50-6a5eb6c62913	f79f9c39-e16d-487f-9771-de88099e5745	Inner	relatedlist-01Z
+/detail/:recordId	Record_Detail	Record Detail	true	DEFAULT	COMM_RECORD_PAGE	d3878465-5bdf-4c23-ac0e-ecbba6593746	acbe71bc-0822-4518-a06e-4fed0792d6f7	Inner	detail
+/enroll-verification-locked	Enroll_Verification_Locked__c	Enroll Verification Locked	true	DEFAULT	COMM_APP_PAGE	b0c58057-f324-47bf-8607-ca0990d8c799	086e3aaa-db07-4390-9e90-dd99bc3052ee	Inner	custom-enroll-verification-locked
+/enrollmfa	enrollMFA__c	enrollMFA	true	DEFAULT	COMM_APP_PAGE	ecebbf65-2d4f-41c1-8be3-a0b4b9a9969d	720924bd-26b7-4b8f-91de-25fd5f92895b	Inner	custom-enrollmfa
+/error	Error	Error	true	DEFAULT	COMM_APP_PAGE	3c867cc6-2030-4fa6-a0fa-01f08c14709c	e53b1221-0b10-455f-9cd9-6bca7a0a5714	Inner	error
+/feed/:recordId	Feed_Detail	Feed Detail	true	DEFAULT	COMM_RECORD_PAGE	3928dde2-bbba-4a91-a982-6b4db09394b6	05437be5-ff74-4c6d-bf74-642a0ca1eb6c	Inner	feeditem-generic
+/files	Resources	Resources	true	DEFAULT	COMM_APP_PAGE	9bf9d7cc-bd42-432d-a2bf-c4c847e06fab	4470b906-c111-4e4e-be5a-00af6678220f	Inner	files
+/flow/:flowName	Flow	Flow	true	DEFAULT	COMM_FLOW_PAGE	443c43d7-7744-420a-9b71-e83e39985f30	6fdd7971-9031-4287-b74a-bd5a9bc25537	Inner	flow
+/forgotpasswordverification	forgotPasswordVerification__c	forgotPasswordVerification	true	DEFAULT	COMM_APP_PAGE	9cebd9ed-069f-4e2b-87c4-3e114f7f2ed9	7b66546c-90f0-451b-b9ad-faa5a3f3083e	Inner	custom-forgotpasswordverification
+/global-search/:term	Search	Search	true	DEFAULT	COMM_GLOBAL_SEARCH_RESULT_PAGE	224190a7-248d-4e5d-8a84-ab5acc6962e9	665a3caa-bfe0-4824-b704-cb9b2e6b8c17	Inner	global-search
+/portalhome	portalHome__c	portalHome	true	DEFAULT	COMM_APP_PAGE	18b0a8b2-eb73-487c-935f-d7fafdb2ade2	86ab0514-62b2-4e53-bfb5-623b9ecedbbe	Inner	custom-portalhome
+/profile/:objectApiName/	User_List__c	User List	true	DEFAULT	COMM_OBJECT_PAGE	b32fe6cb-81fa-4032-b204-e2b1e6221a1d	1afb75bb-48fc-4366-b0b7-0685f5ef8c9c	Inner	list-005
+/profile/:objectApiName/:filterName	User_List__c	User List	true	DEFAULT	COMM_OBJECT_PAGE	b32fe6cb-81fa-4032-b204-e2b1e6221a1d	1afb75bb-48fc-4366-b0b7-0685f5ef8c9c	Inner	list-005
+/profile/:recordId	User_Profile	User Profile	true	DEFAULT	COMM_RECORD_PAGE	3e216391-d0e0-43a2-a0a0-af996658a0b9	2519321a-5e53-4fd2-ba94-c9883b892cbd	Inner	detail-005
+/profile/home	User_Profile	User Profile	true	DEFAULT	COMM_RECORD_PAGE	3e216391-d0e0-43a2-a0a0-af996658a0b9	2519321a-5e53-4fd2-ba94-c9883b892cbd	Inner	detail-005
+/profile/related/:recordId/:relationshipApiName	User_Related_List__c	User Related List	true	DEFAULT	COMM_RELATED_LIST_PAGE	24b19916-35e5-481f-a7f6-00b14e66a97b	24b267c1-13ec-4834-b059-906e4a2954a4	Inner	relatedlist-005
+/profileupdatevalidation	ProfileUpdateValidation__c	ProfileUpdateValidation	true	DEFAULT	COMM_APP_PAGE	5a098ed0-98fe-4e07-952a-f10dd5e57096	404824fe-2350-4e42-81ee-03561e298973	Inner	custom-profileupdatevalidation
+/question/:recordId	Question_Detail	Question Detail	true	DEFAULT	COMM_RECORD_PAGE	4b92a682-4071-412b-8643-41b278973fe7	2fd9e9b5-6d23-4476-9373-19553b7ffc3b	Inner	feeditem
+/question/:recordId/:recordName	Question_Detail	Question Detail	true	DEFAULT	COMM_RECORD_PAGE	4b92a682-4071-412b-8643-41b278973fe7	2fd9e9b5-6d23-4476-9373-19553b7ffc3b	Inner	feeditem
+/quip/:recordId	Quip_Docs_Related_List	Quip Docs Related List	true	DEFAULT	COMM_APP_PAGE	dcbd9d9b-55c2-44ca-a753-7b599a1fbb22	65455515-7873-48f1-a691-18f7c97660d4	Inner	extrelated-quip
+/recordlist/:objectApiName/	Record_List	Record List	true	DEFAULT	COMM_OBJECT_PAGE	ef581dbc-133d-43a9-88c8-b20fbc74f727	552101cc-9f97-44a4-b0d0-d32d7d5cb13f	Inner	list
+/recordlist/:objectApiName/:filterName	Record_List	Record List	true	DEFAULT	COMM_OBJECT_PAGE	ef581dbc-133d-43a9-88c8-b20fbc74f727	552101cc-9f97-44a4-b0d0-d32d7d5cb13f	Inner	list
+/registrationconfirm	RegistrationConfirm__c	RegistrationConfirm	true	DEFAULT	COMM_APP_PAGE	5c0d9620-c335-4de9-ba01-70ab4c9929f0	f003f630-eb51-4a3b-9ba6-f94f4e9c95fd	Login	custom-registrationconfirm
+/relatedlist/:recordId/:relationshipApiName	Related_Record_List	Related Record List	true	DEFAULT	COMM_RELATED_LIST_PAGE	f83bce59-d041-4cac-ab80-83d76010c8f5	b619ae23-2acc-4d5b-9c1f-8d5398d40ef1	Inner	relatedlist
+/report/related/:recordId/:relationshipApiName	Report_Related_List__c	Report Related List	true	DEFAULT	COMM_RELATED_LIST_PAGE	59cd1470-10cf-45c5-90b9-ed8a8fd53453	b7192923-d9ba-4536-8530-e23aeb22946a	Inner	relatedlist-00O
+/resetpassword	resetPassword__c	resetPassword	true	DEFAULT	COMM_APP_PAGE	88d394aa-80a2-4291-a222-21b1480754e8	e981fe4f-6b43-4fe3-9d60-ca7f5d8adae1	Inner	custom-resetpassword
+/scpaccountlocked	scpAccountLocked__c	scpAccountLocked	true	DEFAULT	COMM_APP_PAGE	d3aa79dc-adf2-4a9a-9b36-bf7723ef9a55	9fedd968-1c9e-4c09-aef3-bd9717310d2c	Inner	custom-scpaccountlocked
+/scpforgotpassword	scpForgotPassword__c	scpForgotPassword	true	DEFAULT	COMM_APP_PAGE	4279eb76-b8c7-4f40-9bef-678b5bc47cfd	a847be13-7b52-4e3f-a220-dd8c4b83f778	Inner	custom-scpforgotpassword
+/scplogin	Scplogin__c	Scplogin	true	DEFAULT	COMM_APP_PAGE	6d493898-d897-4b7c-8425-4f10557960c6	19706f21-4c87-45e2-bdf6-95537042b1e7	Inner	custom-scplogin
+/scpmfachallenge	ScpMFAChallenge__c	ScpMFAChallenge	true	DEFAULT	COMM_APP_PAGE	0059ff65-0108-44ba-b3a3-cecd942b773d	0b903b5d-0d39-4684-b07b-75a6e4d939bd	Inner	custom-scpmfachallenge
+/scppasswordexpired	scpPasswordExpired__c	scpPasswordExpired	true	DEFAULT	COMM_APP_PAGE	40364fec-5943-4047-ad47-1a282d846039	3171d82b-4533-4ebb-a195-72219e49a80e	Inner	custom-scppasswordexpired
+/scpregistration	scpRegistration__c	scpRegistration	true	DEFAULT	COMM_APP_PAGE	b064fc4e-bef1-4924-a554-5a282b47f16e	dd2d3056-13c7-48a5-884a-26a4b926dc7d	Inner	custom-scpregistration
+/scpsessiontimeout	Session_Timeout__c	Session Timeout	true	DEFAULT	COMM_APP_PAGE	a5a48556-fbb5-4152-924c-dd793ef5c14d	4143f4c5-09ac-4341-8358-19bd628e44c4	Inner	custom-session-timeout
+/securityquestion	securityQuestion__c	securityQuestion	true	DEFAULT	COMM_APP_PAGE	7ba03842-235a-4027-8dee-6853b91d3576	dcc64e56-fa17-4a86-a2f4-b9e6ac1f5b4f	Inner	custom-securityquestion
+/settings/:recordId	User_Settings	User Settings	true	DEFAULT	COMM_RECORD_PAGE	a15ea68f-33e8-492a-94b9-6ec71b3158e6	95318f9a-cd8f-46b5-91de-53c16a44870d	Inner	usersettings
+/settings/home	User_Settings	User Settings	true	DEFAULT	COMM_RECORD_PAGE	a15ea68f-33e8-492a-94b9-6ec71b3158e6	95318f9a-cd8f-46b5-91de-53c16a44870d	Inner	usersettings
+/sfdcpage/:url	SFDC_Page	Sfdc Page	true	DEFAULT	COMM_APP_PAGE	513d86eb-6419-4ed7-a23f-8b61ffa223a0	62647bd8-e186-4595-9ec2-fc822bdc0356	Inner	sfdcpage
+/toparticles	Top_Articles	Top Articles	true	DEFAULT	COMM_APP_PAGE	745dd050-23c9-4f6d-83e9-f56c87775273	4fd7134a-1ffb-48ee-9b26-9d54a97bbe5c	Inner	top-articles
+/topic/:recordId	Topic_Detail	Topic Detail	true	DEFAULT	COMM_RECORD_PAGE	f4eb7b15-f9fc-4405-974e-be03ad009c8e	daec42a1-813e-4c6c-b35f-62619e03cd5f	Inner	topic
+/topic/:recordId/:recordName	Topic_Detail	Topic Detail	true	DEFAULT	COMM_RECORD_PAGE	f4eb7b15-f9fc-4405-974e-be03ad009c8e	daec42a1-813e-4c6c-b35f-62619e03cd5f	Inner	topic
+/topiccatalog	Topic_Catalog	Topic Catalog	true	DEFAULT	COMM_APP_PAGE	51e95d4d-6af3-417b-80cb-f4f36184207b	12551c51-90a7-4a30-bf6b-9aeef1ca2a21	Inner	topic-catalog
+/unknown-error	Unknown_Error__c	Unknown Error	true	DEFAULT	COMM_APP_PAGE	106654ad-d8e6-4a49-866d-00accef4eced	eed031bf-ae0b-4235-a3f4-749db84bf7a2	Inner	custom-unknown-error
+/validate-password-recovery	Validate_Password_Recovery__c	Validate Password Recovery	true	DEFAULT	COMM_APP_PAGE	b067a6b6-260c-48ba-becf-19746b5bf02f	0e0d3300-058d-48c8-aa46-904f881188dd	Inner	custom-validate-password-recovery
+/verifysecurityquestion	VerifySecurityQuestion__c	VerifySecurityQuestion	true	DEFAULT	COMM_APP_PAGE	a33642c8-dc4b-4266-9448-094b2e1653e9	52a6d6bd-05c4-40fd-acaf-5d1cd74251b5	Inner	custom-verifysecurityquestion
+== raw/community_bootstrap_20261121.js 549812 51
+/article/:urlName	Article_Detail	Article Detail	true	DEFAULT	COMM_RECORD_PAGE	58526220-612a-4bc7-8fab-289dc23d9f18	832fd38e-b63b-461a-af7f-e33adcf2f7d4	Inner	article
+/contactsupport	Contact_Us	Contact Us	true	DEFAULT	COMM_APP_PAGE	0e04bbd3-fdb0-4c21-949c-ba95df9e6744	e3c9234d-2d1e-4f7b-81cd-94b2f5fc79e1	Inner	contactsupport
+/contentdocument/:recordId	File_Detail	File Detail	true	DEFAULT	COMM_RECORD_PAGE	59ffaaa1-4740-479d-904b-ab9a1b9adcb9	eda34845-ec86-43c9-926e-209232c7a018	Inner	detail-069
+/contentdocument/ContentDocument/All	File_List	File List	true	DEFAULT	COMM_OBJECT_PAGE	bd191eaa-0206-40d6-b934-314637f67213	d59329cc-2bcd-4d19-b40f-aa89b2081f24	Inner	list-069
+/contentdocument/ContentDocument/All/:objectApiName/	File_List	File List	true	DEFAULT	COMM_OBJECT_PAGE	bd191eaa-0206-40d6-b934-314637f67213	d59329cc-2bcd-4d19-b40f-aa89b2081f24	Inner	list-069
+/contentdocument/related/:recordId/:relationshipApiName	File_Related_List__c	File Related List	true	DEFAULT	COMM_RELATED_LIST_PAGE	5decc7db-5c45-460b-a46d-8e0edfa9f000	ad469bd8-0ab8-4ea8-9f62-9ec42ad22702	Inner	relatedlist-069
+/createrecord/:actionApiName	Create_Record	Create Record	true	DEFAULT	COMM_QUICK_ACTION_CREATE_PAGE	069bd0c4-57fc-4637-ad19-d1cf0530aac7	bf7e4d1c-6b78-4481-91f9-be14a4a41f7c	Inner	createrecord
+/dashboard/related/:recordId/:relationshipApiName	Dashboard_Related_List__c	Dashboard Related List	true	DEFAULT	COMM_RELATED_LIST_PAGE	fd4d07bc-5c43-4108-be50-6a5eb6c62913	f79f9c39-e16d-487f-9771-de88099e5745	Inner	relatedlist-01Z
+/detail/:recordId	Record_Detail	Record Detail	true	DEFAULT	COMM_RECORD_PAGE	d3878465-5bdf-4c23-ac0e-ecbba6593746	acbe71bc-0822-4518-a06e-4fed0792d6f7	Inner	detail
+/enroll-verification-locked	Enroll_Verification_Locked__c	Enroll Verification Locked	true	DEFAULT	COMM_APP_PAGE	b0c58057-f324-47bf-8607-ca0990d8c799	086e3aaa-db07-4390-9e90-dd99bc3052ee	Inner	custom-enroll-verification-locked
+/enrollmfa	enrollMFA__c	enrollMFA	true	DEFAULT	COMM_APP_PAGE	ecebbf65-2d4f-41c1-8be3-a0b4b9a9969d	720924bd-26b7-4b8f-91de-25fd5f92895b	Inner	custom-enrollmfa
+/error	Error	Error	true	DEFAULT	COMM_APP_PAGE	3c867cc6-2030-4fa6-a0fa-01f08c14709c	e53b1221-0b10-455f-9cd9-6bca7a0a5714	Inner	error
+/feed/:recordId	Feed_Detail	Feed Detail	true	DEFAULT	COMM_RECORD_PAGE	3928dde2-bbba-4a91-a982-6b4db09394b6	05437be5-ff74-4c6d-bf74-642a0ca1eb6c	Inner	feeditem-generic
+/files	Resources	Resources	true	DEFAULT	COMM_APP_PAGE	9bf9d7cc-bd42-432d-a2bf-c4c847e06fab	4470b906-c111-4e4e-be5a-00af6678220f	Inner	files
+/flow/:flowName	Flow	Flow	true	DEFAULT	COMM_FLOW_PAGE	443c43d7-7744-420a-9b71-e83e39985f30	6fdd7971-9031-4287-b74a-bd5a9bc25537	Inner	flow
+/forgotpasswordverification	forgotPasswordVerification__c	forgotPasswordVerification	true	DEFAULT	COMM_APP_PAGE	9cebd9ed-069f-4e2b-87c4-3e114f7f2ed9	7b66546c-90f0-451b-b9ad-faa5a3f3083e	Inner	custom-forgotpasswordverification
+/global-search/:term	Search	Search	true	DEFAULT	COMM_GLOBAL_SEARCH_RESULT_PAGE	224190a7-248d-4e5d-8a84-ab5acc6962e9	665a3caa-bfe0-4824-b704-cb9b2e6b8c17	Inner	global-search
+/portalhome	portalHome__c	portalHome	true	DEFAULT	COMM_APP_PAGE	18b0a8b2-eb73-487c-935f-d7fafdb2ade2	86ab0514-62b2-4e53-bfb5-623b9ecedbbe	Inner	custom-portalhome
+/profile/:objectApiName/	User_List__c	User List	true	DEFAULT	COMM_OBJECT_PAGE	b32fe6cb-81fa-4032-b204-e2b1e6221a1d	1afb75bb-48fc-4366-b0b7-0685f5ef8c9c	Inner	list-005
+/profile/:objectApiName/:filterName	User_List__c	User List	true	DEFAULT	COMM_OBJECT_PAGE	b32fe6cb-81fa-4032-b204-e2b1e6221a1d	1afb75bb-48fc-4366-b0b7-0685f5ef8c9c	Inner	list-005
+/profile/:recordId	User_Profile	User Profile	true	DEFAULT	COMM_RECORD_PAGE	3e216391-d0e0-43a2-a0a0-af996658a0b9	2519321a-5e53-4fd2-ba94-c9883b892cbd	Inner	detail-005
+/profile/home	User_Profile	User Profile	true	DEFAULT	COMM_RECORD_PAGE	3e216391-d0e0-43a2-a0a0-af996658a0b9	2519321a-5e53-4fd2-ba94-c9883b892cbd	Inner	detail-005
+/profile/related/:recordId/:relationshipApiName	User_Related_List__c	User Related List	true	DEFAULT	COMM_RELATED_LIST_PAGE	24b19916-35e5-481f-a7f6-00b14e66a97b	24b267c1-13ec-4834-b059-906e4a2954a4	Inner	relatedlist-005
+/profileupdatevalidation	ProfileUpdateValidation__c	ProfileUpdateValidation	true	DEFAULT	COMM_APP_PAGE	5a098ed0-98fe-4e07-952a-f10dd5e57096	404824fe-2350-4e42-81ee-03561e298973	Inner	custom-profileupdatevalidation
+/question/:recordId	Question_Detail	Question Detail	true	DEFAULT	COMM_RECORD_PAGE	4b92a682-4071-412b-8643-41b278973fe7	2fd9e9b5-6d23-4476-9373-19553b7ffc3b	Inner	feeditem
+/question/:recordId/:recordName	Question_Detail	Question Detail	true	DEFAULT	COMM_RECORD_PAGE	4b92a682-4071-412b-8643-41b278973fe7	2fd9e9b5-6d23-4476-9373-19553b7ffc3b	Inner	feeditem
+/quip/:recordId	Quip_Docs_Related_List	Quip Docs Related List	true	DEFAULT	COMM_APP_PAGE	dcbd9d9b-55c2-44ca-a753-7b599a1fbb22	65455515-7873-48f1-a691-18f7c97660d4	Inner	extrelated-quip
+/recordlist/:objectApiName/	Record_List	Record List	true	DEFAULT	COMM_OBJECT_PAGE	ef581dbc-133d-43a9-88c8-b20fbc74f727	552101cc-9f97-44a4-b0d0-d32d7d5cb13f	Inner	list
+/recordlist/:objectApiName/:filterName	Record_List	Record List	true	DEFAULT	COMM_OBJECT_PAGE	ef581dbc-133d-43a9-88c8-b20fbc74f727	552101cc-9f97-44a4-b0d0-d32d7d5cb13f	Inner	list
+/registrationconfirm	RegistrationConfirm__c	RegistrationConfirm	true	DEFAULT	COMM_APP_PAGE	5c0d9620-c335-4de9-ba01-70ab4c9929f0	f003f630-eb51-4a3b-9ba6-f94f4e9c95fd	Login	custom-registrationconfirm
+/relatedlist/:recordId/:relationshipApiName	Related_Record_List	Related Record List	true	DEFAULT	COMM_RELATED_LIST_PAGE	f83bce59-d041-4cac-ab80-83d76010c8f5	b619ae23-2acc-4d5b-9c1f-8d5398d40ef1	Inner	relatedlist
+/report/related/:recordId/:relationshipApiName	Report_Related_List__c	Report Related List	true	DEFAULT	COMM_RELATED_LIST_PAGE	59cd1470-10cf-45c5-90b9-ed8a8fd53453	b7192923-d9ba-4536-8530-e23aeb22946a	Inner	relatedlist-00O
+/resetpassword	resetPassword__c	resetPassword	true	DEFAULT	COMM_APP_PAGE	88d394aa-80a2-4291-a222-21b1480754e8	e981fe4f-6b43-4fe3-9d60-ca7f5d8adae1	Inner	custom-resetpassword
+/scpaccountlocked	scpAccountLocked__c	scpAccountLocked	true	DEFAULT	COMM_APP_PAGE	d3aa79dc-adf2-4a9a-9b36-bf7723ef9a55	9fedd968-1c9e-4c09-aef3-bd9717310d2c	Inner	custom-scpaccountlocked
+/scpforgotpassword	scpForgotPassword__c	scpForgotPassword	true	DEFAULT	COMM_APP_PAGE	4279eb76-b8c7-4f40-9bef-678b5bc47cfd	a847be13-7b52-4e3f-a220-dd8c4b83f778	Inner	custom-scpforgotpassword
+/scplogin	Scplogin__c	Scplogin	true	DEFAULT	COMM_APP_PAGE	6d493898-d897-4b7c-8425-4f10557960c6	19706f21-4c87-45e2-bdf6-95537042b1e7	Inner	custom-scplogin
+/scpmfachallenge	ScpMFAChallenge__c	ScpMFAChallenge	true	DEFAULT	COMM_APP_PAGE	0059ff65-0108-44ba-b3a3-cecd942b773d	0b903b5d-0d39-4684-b07b-75a6e4d939bd	Inner	custom-scpmfachallenge
+/scppasswordexpired	scpPasswordExpired__c	scpPasswordExpired	true	DEFAULT	COMM_APP_PAGE	40364fec-5943-4047-ad47-1a282d846039	3171d82b-4533-4ebb-a195-72219e49a80e	Inner	custom-scppasswordexpired
+/scpregistration	scpRegistration__c	scpRegistration	true	DEFAULT	COMM_APP_PAGE	b064fc4e-bef1-4924-a554-5a282b47f16e	dd2d3056-13c7-48a5-884a-26a4b926dc7d	Inner	custom-scpregistration
+/scpsessiontimeout	Session_Timeout__c	Session Timeout	true	DEFAULT	COMM_APP_PAGE	a5a48556-fbb5-4152-924c-dd793ef5c14d	4143f4c5-09ac-4341-8358-19bd628e44c4	Inner	custom-session-timeout
+/securityquestion	securityQuestion__c	securityQuestion	true	DEFAULT	COMM_APP_PAGE	7ba03842-235a-4027-8dee-6853b91d3576	dcc64e56-fa17-4a86-a2f4-b9e6ac1f5b4f	Inner	custom-securityquestion
+/settings/:recordId	User_Settings	User Settings	true	DEFAULT	COMM_RECORD_PAGE	a15ea68f-33e8-492a-94b9-6ec71b3158e6	95318f9a-cd8f-46b5-91de-53c16a44870d	Inner	usersettings
+/settings/home	User_Settings	User Settings	true	DEFAULT	COMM_RECORD_PAGE	a15ea68f-33e8-492a-94b9-6ec71b3158e6	95318f9a-cd8f-46b5-91de-53c16a44870d	Inner	usersettings
+/sfdcpage/:url	SFDC_Page	Sfdc Page	true	DEFAULT	COMM_APP_PAGE	513d86eb-6419-4ed7-a23f-8b61ffa223a0	62647bd8-e186-4595-9ec2-fc822bdc0356	Inner	sfdcpage
+/toparticles	Top_Articles	Top Articles	true	DEFAULT	COMM_APP_PAGE	745dd050-23c9-4f6d-83e9-f56c87775273	4fd7134a-1ffb-48ee-9b26-9d54a97bbe5c	Inner	top-articles
+/topic/:recordId	Topic_Detail	Topic Detail	true	DEFAULT	COMM_RECORD_PAGE	f4eb7b15-f9fc-4405-974e-be03ad009c8e	daec42a1-813e-4c6c-b35f-62619e03cd5f	Inner	topic
+/topic/:recordId/:recordName	Topic_Detail	Topic Detail	true	DEFAULT	COMM_RECORD_PAGE	f4eb7b15-f9fc-4405-974e-be03ad009c8e	daec42a1-813e-4c6c-b35f-62619e03cd5f	Inner	topic
+/topiccatalog	Topic_Catalog	Topic Catalog	true	DEFAULT	COMM_APP_PAGE	51e95d4d-6af3-417b-80cb-f4f36184207b	12551c51-90a7-4a30-bf6b-9aeef1ca2a21	Inner	topic-catalog
+/unknown-error	Unknown_Error__c	Unknown Error	true	DEFAULT	COMM_APP_PAGE	106654ad-d8e6-4a49-866d-00accef4eced	eed031bf-ae0b-4235-a3f4-749db84bf7a2	Inner	custom-unknown-error
+/validate-password-recovery	Validate_Password_Recovery__c	Validate Password Recovery	true	DEFAULT	COMM_APP_PAGE	b067a6b6-260c-48ba-becf-19746b5bf02f	0e0d3300-058d-48c8-aa46-904f881188dd	Inner	custom-validate-password-recovery
+/verifysecurityquestion	VerifySecurityQuestion__c	VerifySecurityQuestion	true	DEFAULT	COMM_APP_PAGE	a33642c8-dc4b-4266-9448-094b2e1653e9	52a6d6bd-05c4-40fd-acaf-5d1cd74251b5	Inner	custom-verifysecurityquestion

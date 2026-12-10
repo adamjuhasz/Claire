@@ -1,0 +1,18 @@
+# c/sdiClaimant  <c-sdi-claimant>  source=cmpdef_validate-password-recovery_20260617.js
+deps: exports, lwc, c/globalStyles, c/card, c/datePicker, lightning/navigation
+labels: Need_more_Info_to_verify_identity_note, WrongAnswerHeader, Invalid_Date_of_birth_format_Error_Message, Invalid_Social_Security_number_error_message, Invalid_Driver_License_number_error_message, Register_Reqiured, Last_5_Digits_SSN_Field_Label, Driver_License_Number_Field_Label, Date_of_Birth_Field_Label, Cancel_Button, Change_Email_Next_Btn
+FRAG: <div class="edd-mr-bottom"><p class="intro-text"> {t2}</p></div>
+FRAG: <div class="edd-mr-bottom req-text"><span class="required-label edd-mr-bottom">*</span> {t3}</div>
+FRAG: <label class="form-control-label" {a0:for}><span class="required-label">*</span> {t3}</label>
+FRAG: <p class="edd-alert-textssn text-danger d-flex pt-1" {a0:id}><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <label class="form-control-label" {a0:for}><span class="required-label">*</span> {t3}</label>
+FRAG: <p class="edd-alert-textdl text-danger d-flex pt-1" {a0:id}><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <div class="edd-mr-bottom"><div class="btn-row"><button class="edd-btn edd-btn-secondary"> {t3}</button><button type="submit" class="edd-btn edd-btn-primary"> {t5}</button></div></div>
+RENDER: function R(e,t,r,i){const{c:a,h:s,d:l,sp:n,st:o,gid:d,b:c}=e,{_m0:u,_m1:p,_m2:h,_m3:m,_m4:_}=i;return[s("div",A,[t.showError?s("div",B,[a("c-card",v.default,{props:{type:t.cardType,header:t.errorHeader,body:t.errorMessage,enableAutoScroll:!0},key:2})]):null,o(O,4,[n(2,null,l(t.label.Need_more_Info_to_verify_identity_note))]),o(q,6,[n(3,null,l(t.label.required))]),s("div",H,[o(P,9,[n(0,{attrs:{for:d("ssn")}},null),n(3,null,l(t.label.Last_5_Digits_SSN_Field_Label))]),s("input",{classMap:G,attrs:{type:"text",id:d("ssn"),name:"ssn","data-comp":"ssn","data-id":"ssn",variant:"label-hidden","aria-describedby":d("ssnAlert")},props:{value:t.userDetails.ssn},key:10,on:u||(i._m0={input:c(t.handleInputChange)})}),t.invalidSSN?o(T,12,[n(0,{attrs:{id:d("ssnAlert")}},null),n(2,null,l(t.label.Invalid_Social_Security_number_error_message))]):null]),s("div",U,[o(F,15,[n(0,{attrs:{for:d("driverLicense")}},null),n(3,null,l(t.label.Driver_License_Number_Field_Label))]),s("input",{classMap:G,attrs:{type:"text",id:d("driverLicense"),name:"driverLicense","data-comp":"driverLicense","data-id":"driverLicense",variant:"label-hidden","aria-describedby":d("dlAlert")},props:{value:t.userDetails.driverLicense},key:16,on:p||(i._m1={input:c(t.handleInputChange)})}),t.invalidLicenseNo?o(j,18,[n(0,{attrs:{id:d("dlAlert")}},null),n(2,null,l(t.label.Invalid_Driver_License_number_error_message))]):null]),s("div",W,[a("c-date-picker",y.default,{attrs:z,props:{label:t.label.Date_of_Birth_Field_Label,showIcon:!0,required:!0,name:"dob",id:d("dob")},key:20,on:h||(i._m2={change:c(t.handleDatePicker)})})]),o(V,22,[n(2,{on:m||(i._m3={click:c(t.handleCancel)})},null),n(3,null,l(t.label.Cancel_Button)),n(4,{on:_||(i._m4={click:c(t.handleNext)})},null),n(5,null,l(t.label.Change_Email_Next_Btn))])])]}var J=t.
+OBJ: A={classMap:{"edd-form-information":!0},key:0}
+OBJ: B={classMap:{"edd-mr-bottom":!0},key:1}
+OBJ: H={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:7}
+OBJ: U={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:13}
+OBJ: W={classMap:{"edd-mr-bottom":!0},key:19}
+stylesheetToken: c-sdiClaimant_sdiClaimant
+querySelectors: ".edd-alert-textdl" | ".edd-alert-textssn" | "c-date-picker" | '[data-id="driverLicense"]' | '[data-id="ssn"]' | 'button[type="submit"]' | 'c-date-picker[data-id="dob"]'

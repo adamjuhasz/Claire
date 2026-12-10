@@ -1,0 +1,14 @@
+# c/unknownError  <c-unknown-error>  source=cmpdef_unknown-error_20261209.js
+deps: exports, lwc, c/globalStyles, c/globalHeader, c/message, c/globalFooter, lightning/navigation
+labels: EDD_Contact_EDD_EN, EDD_Contact_EDD_ES, ForgotPassword_Failed, Unknown_Error_Screen_Msg, English_Chosen, Spanish_Chosen, Registration_ContactUs, Go_Back
+FRAG: <a href="javascript:void(0)" class="skip-link">Skip to Main Content</a>
+RENDER: function B(e,a,t,n){const{b:l,sp:o,st:s,c:r,h:i}=e,{_m0:c,_m1:d,_m2:g}=n;return[s(P,1,[o(0,{on:d||(n._m1={click:l(a.handleSkipLink)})},null)]),r("c-global-header",m.default,F),i("div",N,[i("div",T,[i("div",G,[i("div",L,[i("div",x,[i("div",R,[r("c-message",w.default,{props:{anchorLabel:a.label.Registration_ContactUs,header:a.label.ForgotPassword_Failed,body:a.label.Unknown_Error_Screen_Msg,type:"primary",label:a.label.Go_Back,name:a.label.Go_Back},key:9,on:g||(n._m2={redirecttooptionscreen:l(a.handleContactUs),submit:l(a.redirectToHome)})})])])])])])]),r("c-global-footer",b.default,j)]}var H=a.
+OBJ: F={props:{pageName:"unknownError"},key:2}
+OBJ: N={classMap:{"container-fluid":!0,"white-background":!0,"main-content":!0},key:3}
+OBJ: T={classMap:{row:!0,"justify-content-md-center":!0,"edd-body":!0},key:4}
+OBJ: G={classMap:{col:!0,"col-lg-6":!0,"center-div":!0},key:5}
+OBJ: L={classMap:{"left-div-form":!0},key:6}
+OBJ: x={classMap:{"edd-form-information":!0},key:7}
+OBJ: R={classMap:{"edd-mr-bottom-header":!0},key:8}
+stylesheetToken: c-unknownError_unknownError
+querySelectors: ".main-content" | "c-message"

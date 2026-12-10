@@ -172,7 +172,8 @@ src/
   scenarios/         Scenarios, made-up people and employers
   grader/            Scoring
 tests/               In-process tests; tests/support has a form-driving browser and reference solutions
-docs/                FIDELITY.md and the research notes the gym was built from
+tools/capture-dom/   Console script that saves a real page's structure with personal details removed
+docs/                FIDELITY.md and the research notes the gym was built from; research/07_real_dom.md has the real site's ids and classes
 ```
 
 ## Tests

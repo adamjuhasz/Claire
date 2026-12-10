@@ -1,0 +1,18 @@
+# c/passcode  <c-passcode>  source=cmpdef_scpmfachallenge_20261209.js
+deps: exports, lwc, c/globalStyles, c/card, lightning/formattedRichText
+labels: Enter_Your_Verification_Code, Register_Reqiured, Authentication_Factor_Resend_Code_Email, Verify_Page_call_again, Verify_page_link_call_diff_phone_number
+FRAG: <h1 class="edd-mr-bottom comp-header" data-id="skip-content"> {t1}</h1>
+FRAG: <p class="intro-text edd-mr-bottom"><b> {t2}</b></p>
+FRAG: <div class="req-text edd-mr-bottom"><span class="required-label edd-mr-bottom">*</span> {t3}</div>
+FRAG: <div class="form-group edd-mr-bottom"><label {a1:for} class="form-control-label"><span class="required-label">*</span> {t4}</label><input {a5:id}${"a5:aria-describedby"} class="form-control edd-input validate" {a5:name}><p {a6:id} class="edd-alert-text text-danger d-none d-flex verificationcode-error"><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t8}</p></div>
+FRAG: <div class="edd-mr-bottom"><button data-type="submit" class="edd-btn edd-btn-primary" {a1:name}> {t2}</button></div>
+FRAG: <span><a href="javascript:void(0)" class="body-text"> {t2}</a></span>
+FRAG: <span><a href="javascript:void(0)" class="body-text"> {t2}</a></span>
+RENDER: function F(e,t,i,s){const{d:a,sp:o,st:n,c:r,h:d,t:l,gid:c,b:h}=e,{_m0:f,_m1:m,_m2:g,_m3:b}=s;return[d("div",M,[n(_,2,[o(1,null,a(t.title))]),t.showCard?d("div",x,[d("div",I,[d("div",q,[r("c-card",p.default,{props:{type:t.cardType,header:t.failedHeader,body:t.failedMsg,enableAutoScroll:!0},key:6})])])]):null,d("p",L,[t.showPlainBodyMsg?l(a(t.bodyMsg)):null,t.showPlainBodyMsg?null:r("lightning-formatted-rich-text",u.default,{props:{value:t.bodyMsg},key:8})]),t.subBodyMsg?n(k,10,[o(2,null,a(t.subBodyMsg))]):null,n($,12,[o(3,null,a(t.fieldRequired))]),n(T,14,[o(1,{attrs:{for:c("passcodeInput")}},null),o(4,null,a(t.label)),o(5,{on:f||(s._m0={keyup:h(t.preventAlphabets),input:h(t.handleChange)}),attrs:{id:c("passcodeInput"),"aria-describedby":c("passcodeError"),name:t.label}},null),o(6,{attrs:{id:c("passcodeError")}},null),o(8,null,a(t.alertText))]),n(E,16,[o(1,{on:m||(s._m1={click:h(t.handleSubmit)}),attrs:{name:t.btnName}},null),o(2,null,a(t.btnLabel))]),d("div",S,[t.anchorLabel?d("div",V,[r("lightning-formatted-rich-text",u.default,{props:{value:t.anchorLabel},key:19})]):null,d("div",P,[t.anchorContent?n(C,22,[o(1,{on:g||(s._m2={click:h(t.ifAnchorClicked)})},null),o(2,null,a(t.anchorContent))]):null,t.appendtxt?d("span",A,[r("lightning-formatted-rich-text",u.default,{props:{value:t.appendtxt},key:24})]):null,t.anchorContentTwo?n(w,26,[o(1,{on:b||(s._m3={click:h(t.ifAnchortwoClicked)})},null),o(2,null,a(t.anchorContentTwo))]):null])])])]}var H=t.
+OBJ: M={classMap:{"edd-form-information":!0},key:0}
+OBJ: I={classMap:{"edd-form-information":!0},key:4}
+OBJ: q={classMap:{"edd-mr-bottom":!0},key:5}
+OBJ: L={classMap:{"edd-mr-bottom":!0,"intro-text":!0},key:7}
+OBJ: S={classMap:{"edd-mr-bottom":!0,"body-text":!0},key:17}
+stylesheetToken: c-passcode_passcode
+querySelectors: ".comp-header" | ".edd-input" | ".validate" | ".verificationcode-error" | "button[data-type=submit]" | "input" | 'h1[data-id="skip-content"]'

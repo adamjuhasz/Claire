@@ -1,0 +1,12 @@
+== raw/login_bootstrap_20261121.js 2201 5
+/	Login	Login	true	ALWAYS_PUBLIC	COMM_LOGIN_PAGE	b43441fb-b8d1-465a-bad2-b7a5ae60b07e	906c8f18-d265-4e43-a23b-c3b804a666c9	Inner	login-home
+/CheckPasswordResetEmail	Check_Password	Check Password	true	ALWAYS_PUBLIC	COMM_APP_PAGE	90e2b0c1-623a-44bf-98be-68f7c46c5a61	bb482a74-19ec-4750-b16d-ae481dfa184c	Login	check-password
+/ForgotPassword	Forgot_Password	Forgot Password	true	ALWAYS_PUBLIC	COMM_FORGOT_PASSWORD_PAGE	29b712e2-38fb-4a31-a563-fb600e794339	49ee860b-1b20-453b-869e-f87384ddbd4d	Login	forgot-password
+/SelfRegister	Register	Register	true	ALWAYS_PUBLIC	COMM_SELF_REGISTER_PAGE	fda1596f-6bbc-48a1-a0ba-3bfd072a83ad	ab24a650-120d-4329-b27d-b94bbba0b013	Login	self-register
+/error	Login_Error	Login Error	true	ALWAYS_PUBLIC	COMM_APP_PAGE	a78b40ec-d1b1-47ec-9c1e-82a1fe529d37	9e08af9e-a579-4f95-a85a-9090b7376637	Login	login-error
+== raw/login_bootstrap_20261121.js 618741 5
+/	Login	Login	true	ALWAYS_PUBLIC	COMM_LOGIN_PAGE	b43441fb-b8d1-465a-bad2-b7a5ae60b07e	906c8f18-d265-4e43-a23b-c3b804a666c9	Inner	login-home
+/CheckPasswordResetEmail	Check_Password	Check Password	true	ALWAYS_PUBLIC	COMM_APP_PAGE	90e2b0c1-623a-44bf-98be-68f7c46c5a61	bb482a74-19ec-4750-b16d-ae481dfa184c	Login	check-password
+/ForgotPassword	Forgot_Password	Forgot Password	true	ALWAYS_PUBLIC	COMM_FORGOT_PASSWORD_PAGE	29b712e2-38fb-4a31-a563-fb600e794339	49ee860b-1b20-453b-869e-f87384ddbd4d	Login	forgot-password
+/SelfRegister	Register	Register	true	ALWAYS_PUBLIC	COMM_SELF_REGISTER_PAGE	fda1596f-6bbc-48a1-a0ba-3bfd072a83ad	ab24a650-120d-4329-b27d-b94bbba0b013	Login	self-register
+/error	Login_Error	Login Error	true	ALWAYS_PUBLIC	COMM_APP_PAGE	a78b40ec-d1b1-47ec-9c1e-82a1fe529d37	9e08af9e-a579-4f95-a85a-9090b7376637	Login	login-error

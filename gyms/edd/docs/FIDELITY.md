@@ -57,7 +57,7 @@ The sources do not show these. The gym fills them with what a state benefits sit
 - How a late claim loses benefits (the late days are not paid). The law leaves this to a good-cause decision.
 - The wage check that stalls a claim when wages are on file under another last name. The real cause and wording of such requests is not documented.
 - The system error page text, and the maintenance page.
-- HTTP details: URLs, form field names, element ids, cookies. The real myEDD is a Salesforce site and SDI Online is an older server-rendered app; their markup is not reproduced.
+- HTTP details: URLs, form field names, element ids, cookies. The gym's markup is its own. The real names, ids and classes are now known for the myEDD public pages and partly for the rest; they are set out with evidence grades in [research/07_real_dom.md](research/07_real_dom.md) and have not yet been applied to the gym. For the SDI Online claim forms only the real page paths are known.
 
 ## Known differences on purpose
 
@@ -75,5 +75,5 @@ The sources do not show these. The gym fills them with what a state benefits sit
 In order of value:
 
 1. A real claimant walking through the live site with screen recording, to check page order, labels and above all the error messages.
-2. The HTML of a few live pages, to match field names and structure. Agents that lean on the DOM are sensitive to this.
+2. The structure of the logged-in pages, to match field names and ids. Agents that lean on the DOM are sensitive to this. [tools/capture-dom](../tools/capture-dom/README.md) saves it from a logged-in browser with personal details removed.
 3. Real notices (DE 429D, DE 2517, requests for information) to replace the inferred bodies.

@@ -1,0 +1,14 @@
+# c/message  <c-message>  source=cmpdef_unknown-error_20261209.js
+deps: exports, lwc, c/globalStyles, lightning/formattedRichText, c/button
+labels: 
+FRAG: <div class="edd-mr-bottom"><h1 class="comp-header" data-id="skip-content"> {t2}</h1></div>
+FRAG: <a href="javascript:void(0)" class="body-text"> {t1}</a>
+FRAG: <div><a href="javascript:void(0)" class="body-text"> {t2}</a></div>
+RENDER: function y(e,t,s,i){const{d:o,sp:n,st:a,c:l,t:y,h:k,b:T}=e,{_m0:L,_m1:w,_m2:$,_m3:_}=i;return[k("div",p,[a(h,2,[n(2,null,o(t.header))]),k("div",u,[k("p",b,[l("lightning-formatted-rich-text",c.default,{props:{value:t.body},key:5}),y(" ")]),t.contactUs?a(r,7,[n(0,{on:w||(i._m1={click:T(t.navigateToAuthentication)})},null),n(1,null,o(t.anchorLabel))]):null])]),k("div",f,[k("div",v,[t.showButton?k("div",g,[l("c-button",d.default,{props:{type:t.btnType,name:t.btnName,icon:t.btnIcon,label:t.btnLabel},key:11,on:$||(i._m2={click:T(t.handleSubmit)})})]):null])]),t.showLink?a(m,13,[n(1,{on:_||(i._m3={click:T(t.navigateToAuthentication)})},null),n(2,null,o(t.anchorLabel))]):null]}var k=t.
+OBJ: p={classMap:{"edd-form-information":!0},key:0}
+OBJ: u={classMap:{"edd-mr-bottom":!0},key:3}
+OBJ: b={classMap:{"intro-text":!0},key:4}
+OBJ: f={classMap:{"edd-form-information":!0},key:8}
+OBJ: v={classMap:{"edd-mr-bottom":!0},key:9}
+stylesheetToken: c-message_message
+querySelectors: ".comp-header" | 'h1[data-id="skip-content"]'

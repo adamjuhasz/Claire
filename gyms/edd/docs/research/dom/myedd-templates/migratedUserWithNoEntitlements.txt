@@ -1,0 +1,8 @@
+# c/migratedUserWithNoEntitlements  <c-migrated-user-with-no-entitlements>  source=cmpdef_forgotpasswordverification_20261108.js
+deps: exports, lwc, c/globalStyles, lightning/formattedRichText, lightning/navigation
+labels: EDD_Contact_EDD_EN, EDD_Contact_EDD_ES, Unable_Verify_Identity_Header, Forgot_Password_Migrated_User_No_Entitlement_Msg, Contact_Us
+RENDER: function y(e,t,n,a){const{c:l,h:s}=e;return[s("div",b,[s("div",p,[l("lightning-formatted-rich-text",_.default,{props:{value:t.label.No_Entitlement_Message},key:2})])])]}var w=t.
+OBJ: b={classMap:{"edd-form-information":!0},key:0}
+OBJ: p={classMap:{"edd-mr-bottom":!0,"intro-text":!0},key:1}
+stylesheetToken: c-migratedUserWithNoEntitlements_migratedUserWithNoEntitlements
+querySelectors: 

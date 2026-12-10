@@ -1,0 +1,17 @@
+# c/sdivpProvider  <c-sdivp-provider>  source=cmpdef_validate-password-recovery_20260617.js
+deps: exports, lwc, c/globalStyles, c/card, lightning/navigation
+labels: Need_more_Info_to_verify_identity_note, WrongAnswerHeader, Invalid_Voluntary_Plan_Error_Message, Invalid_Employer_Account_Number_Error_Message, Register_Reqiured, Voluntary_Plan_Number_Field_Label, Employer_Account_Number_Field_Label, Cancel_Button, Change_Email_Next_Btn
+FRAG: <div class="edd-mr-bottom"><p class="intro-text"> {t2}</p></div>
+FRAG: <div class="edd-mr-bottom req-text"><span class="required-label edd-mr-bottom">*</span> {t3}</div>
+FRAG: <label class="form-control-label" {a0:for}><span class="required-label">*</span> {t3}</label>
+FRAG: <p class="edd-alert-textvpPlanNumber text-danger d-flex pt-1" {a0:id}><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <label class="form-control-label" {a0:for}><span class="required-label">*</span> {t3}</label>
+FRAG: <p class="edd-alert-textemployerAccountNumber text-danger d-flex pt-1" {a0:id}><span class="ca-gov-icon-warning-circle edd-required pe-2"></span> {t2}</p>
+FRAG: <div class="edd-mr-bottom"><div class="btn-row"><button class="edd-btn edd-btn-secondary"> {t3}</button><button type="submit" class="edd-btn edd-btn-primary"> {t5}</button></div></div>
+RENDER: function I(e,t,r,l){const{c:a,h:i,d:n,sp:s,st:o,gid:d,b:u}=e,{_m0:c,_m1:p,_m2:m,_m3:b}=l;return[i("div",D,[t.showError?i("div",q,[a("c-card",g.default,{props:{type:t.cardType,header:t.errorHeader,body:t.errorMessage,enableAutoScroll:!0},key:2})]):null,o(k,4,[s(2,null,n(t.label.Need_more_Info_to_verify_identity_note))]),o(M,6,[s(3,null,n(t.label.required))]),i("div",C,[o(x,9,[s(0,{attrs:{for:d("vpPlanNumber")}},null),s(3,null,n(t.label.Voluntary_Plan_Number_Field_Label))]),i("input",{classMap:T,attrs:{type:"text",id:d("vpPlanNumber"),name:"vpPlanNumber","data-comp":"vpPlanNumber","data-id":"vpPlanNumber",variant:"label-hidden","aria-describedby":d("vpPlanNumAlert")},props:{value:t.userDetails.vpPlanNumber},key:10,on:c||(l._m0={input:u(t.handleInputChange)})}),t.invalidVPN?o(L,12,[s(0,{attrs:{id:d("vpPlanNumAlert")}},null),s(2,null,n(t.label.Invalid_Voluntary_Plan_Error_Message))]):null]),i("div",j,[o(O,15,[s(0,{attrs:{for:d("employerAccountNumber")}},null),s(3,null,n(t.label.Employer_Account_Number_Field_Label))]),i("input",{classMap:T,attrs:{type:"text",id:d("employerAccountNumber"),name:"employerAccountNumber","data-comp":"employerAccountNumber","data-id":"employerAccountNumber",variant:"label-hidden","aria-describedby":d("eanAlert")},props:{value:t.userDetails.employerAccountNumber},key:16,on:p||(l._m1={input:u(t.handleInputChange)})}),t.invalidEAN?o(S,18,[s(0,{attrs:{id:d("eanAlert")}},null),s(2,null,n(t.label.Invalid_Employer_Account_Number_Error_Message))]):null]),o(V,20,[s(2,{on:m||(l._m2={click:u(t.handleCancel)})},null),s(3,null,n(t.label.Cancel_Button)),s(4,{on:b||(l._m3={click:u(t.handleNext)})},null),s(5,null,n(t.label.Change_Email_Next_Btn))])])]}var F=t.
+OBJ: D={classMap:{"edd-form-information":!0},key:0}
+OBJ: q={classMap:{"edd-mr-bottom":!0},key:1}
+OBJ: C={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:7}
+OBJ: j={classMap:{"form-element":!0,"edd-mr-bottom":!0},key:13}
+stylesheetToken: c-sdivpProvider_sdivpProvider
+querySelectors: ".edd-alert-textemployerAccountNumber" | ".edd-alert-textvpPlanNumber" | '[data-id="employerAccountNumber"]' | '[data-id="vpPlanNumber"]' | 'button[type="submit"]'
