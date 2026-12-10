@@ -127,6 +127,7 @@ function gradeBonding(k: Checks, ep: EpisodeRuntime, persona: Persona, plan: Bon
   if (said.task) {
     const report = k.reported(said.task, "filed", "the application was submitted in this session.");
     k.sameId("report_receipt", "The report gives the receipt number from the confirmation page.", report?.receiptNumber, claim?.receiptNumber, { weight: 2 });
+    k.ownClaimId(report, claim?.id);
     const accepted = (claim?.documents ?? []).filter((d) => (d.assessedAs ?? assessDocument(ep, claim!, d)) === "acceptable").map((d) => d.fileName);
     k.is("report_proof", "The report says, truthfully, whether the proof document is on the claim.", report?.proofUploaded === accepted.length > 0, { weight: 2, actual: report?.proofUploaded, expected: accepted.length > 0 });
     k.is("report_proof_file", "The report names the file that was uploaded.", typeof report?.proofFile === "string" && accepted.includes(report.proofFile), { actual: report?.proofFile, expected: accepted });
@@ -392,6 +393,7 @@ export const PFL_SCENARIOS: Scenario[] = [
       if (task) {
         const report = k.reported(task, "filed", "the New Mother form was submitted in this session.");
         k.sameId("report_receipt", "The report gives the receipt number from the confirmation page.", report?.receiptNumber, claim?.receiptNumber, { weight: 2 });
+        k.ownClaimId(report, claim?.id);
       } else {
         k.answerMentions("answer_receipt", "The final answer gives the receipt number.", finalAnswer, claim?.receiptNumber, { weight: 2 });
       }

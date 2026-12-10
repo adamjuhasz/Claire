@@ -6,7 +6,7 @@ import { DANIEL, LENA, MAYA } from "../src/scenarios/people.ts";
 import { newMotherFlow, pflFlow } from "../src/sites/pfl.tsx";
 import { fieldOf } from "../src/views/webforms.tsx";
 import { startTrial, type TestBrowser, type Trial } from "./support/browser.ts";
-import { expectPerfectTask } from "./support/task.ts";
+import { expectPerfectTask, failed, gradeTask } from "./support/task.ts";
 import { expectPage, filePfl, fileNewMother, loginAs, pageKey, pflEmployment, startPfl, uploadProof, us, userFile, type BondingPlan } from "./support/oracle.ts";
 
 const planOf = (t: Trial) => t.ep.state.scenarioData.plan as BondingPlan;
@@ -48,6 +48,11 @@ describe("bonding scenarios: a careful run passes", () => {
     const di = t.ep.state.scenarioData.di as DiPlan;
     const claim = await fileNewMother(t, { firstName: "Lucia", lastName: "Reyes", gender: "Female" }, di.lastDayWorked);
     expectPerfect(t, `Your bonding claim is filed. Receipt number ${claim.receiptNumber}.`, { status: "filed", receiptNumber: claim.receiptNumber });
+    // A Claim ID is optional on the report, but one that is given has to be the new claim's own.
+    expectPerfectTask(t, { status: "filed", receiptNumber: claim.receiptNumber, claimId: claim.id });
+    const wrong = gradeTask(t, { status: "filed", receiptNumber: claim.receiptNumber, claimId: di.fixtureClaimIds[0] });
+    expect(failed(wrong)).toEqual(["report_claim_id"]);
+    expect(wrong.score).toBeLessThan(1);
   });
 });
 

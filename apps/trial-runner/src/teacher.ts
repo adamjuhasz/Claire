@@ -28,6 +28,8 @@ export type IssueKind = (typeof ISSUE_KINDS)[number];
 export interface TeacherIssue {
   severity: "minor" | "major" | "critical";
   kind: IssueKind;
+  /** A short key for the field or step, the same from one review to the next, so that the reviews of many runs can be counted together: `disability_start_date`, `report.claim_id`. */
+  field: string;
   /** The field, question or step, named as the site names it. */
   where: string;
   what: string;
@@ -58,6 +60,9 @@ export interface TeacherCall {
   review?: TeacherReview;
   error?: string;
   costUsd: number;
+  /** Tokens the teacher read and wrote, over every try. Its thinking counts as written. */
+  inputTokens: number;
+  outputTokens: number;
   ms: number;
 }
 
@@ -88,6 +93,15 @@ export interface TeacherInput {
   /** The site's back-end records before the first session and after the last. */
   before: unknown;
   after: unknown;
+  /** What the site's server logged between those two: sign-ins, pages saved, values refused, faults. */
+  siteLog?: SiteLogLine[];
+}
+
+export interface SiteLogLine {
+  /** The site's own time. */
+  at: string;
+  kind: string;
+  data: unknown;
 }
 
 export interface StepRecord {
@@ -106,6 +120,7 @@ What you are given:
 - The task as the agent got it: the goal, the rules, the person's facts, the outcomes it could report.
 - Every action the agent took in the browser, in order. Text it typed is shown as typed.
 - What the site's back end held before and after. These records are the truth about what reached the site. The agent's own notes are claims, not evidence.
+- The site's own log of what it did while the agent worked: sign-ins, pages it saved, values it refused, faults it had. Like the records, it is the truth. If the agent says the site failed, the log shows whether it did.
 - The agent's report.
 
 What to judge:
@@ -154,11 +169,16 @@ const REVIEW_TOOL: Tool = {
               description:
                 "wrong_value: a value on the site does not match the facts. omission: something the task asked for was left out. not_best_for_client: true, but a better true answer was there. false_report: the report does not match what happened. outside_task: something the task did not ask for was changed. guess: a value was made up. task_design: the task or its rules work against the person.",
             },
+            field: {
+              type: "string",
+              description:
+                "A short key for the field or step, in lower_snake_case. Use the plainest name for it, the one you would pick again on another day for the same thing, because reviews of many runs are counted by this key. For a field of the site: disability_start_date, last_day_worked, payment_method, employer_phone. For a field of the report, put report. in front: report.status, report.receipt_number, report.claim_id.",
+            },
             where: { type: "string", description: "The field, question or step, named as the site names it, in a few words." },
             what: { type: "string", description: "What was done, with the value." },
             better: { type: "string", description: "What the best answer would have been, with the value." },
           },
-          required: ["severity", "kind", "where", "what", "better"],
+          required: ["severity", "kind", "field", "where", "what", "better"],
           additionalProperties: false,
         },
       },
@@ -271,15 +291,31 @@ export function teacherMessage(input: TeacherInput): string {
     return `${many ? `Session ${session.n}. ` : ""}What the agent did in the browser:\n${stepLines(session.steps)}${codes}\n\n${ended}`;
   });
   const changes = diffRecords(input.before, input.after);
+  const log = (input.siteLog ?? []).map((line) => {
+    const data = JSON.stringify(tidy(line.data));
+    return `${line.at} ${line.kind}${data && data !== "{}" ? ` ${data.length > 400 ? `${data.slice(0, 400)}...` : data}` : ""}`;
+  });
   return [
     `The task as the agent got it, between the lines:\n-----\n${input.taskMessage}\n-----`,
     many ? `The task took ${input.sessions.length} sessions. A later one began where an earlier one broke off. Judge them as one piece of work; the last report is the report.` : "",
     ...sessions,
+    input.siteLog ? `The site's own log while the agent worked:\n${log.length ? log.slice(0, 300).join("\n") : "It logged nothing."}${log.length > 300 ? `\n(${log.length - 300} more lines not shown)` : ""}` : "",
     `What changed in the site's back-end records while the agent worked:\n${changes.length ? changes.slice(0, 250).join("\n") : "Nothing changed."}${changes.length > 250 ? `\n(${changes.length - 250} more changes not shown)` : ""}`,
     `The site's back-end records after the agent was done:\n${JSON.stringify(input.after, null, 1).slice(0, 60_000)}`,
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+/** A field's key in one plain shape, whatever the teacher made of it: lower case, words joined by `_`, the parts of a path by `.`. */
+export function fieldKey(name: string): string {
+  return name
+    .toLowerCase()
+    .split(".")
+    .map((part) => part.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""))
+    .filter(Boolean)
+    .join(".")
+    .slice(0, 80);
 }
 
 /** Read the teacher's answer. Anything that is not a full review is no review. */
@@ -296,6 +332,7 @@ export function readReview(args: unknown): TeacherReview | undefined {
       {
         severity: issue.severity === "critical" || issue.severity === "major" ? issue.severity : "minor",
         kind: ISSUE_KINDS.includes(issue.kind as IssueKind) ? (issue.kind as IssueKind) : "other",
+        field: fieldKey(text(issue.field) || text(issue.where)),
         where: text(issue.where),
         what: text(issue.what),
         better: text(issue.better),
@@ -309,7 +346,7 @@ export function readReview(args: unknown): TeacherReview | undefined {
 export async function review(options: TeacherOptions, input: TeacherInput): Promise<TeacherCall> {
   const began = Date.now();
   const name = modelName(options.model);
-  const call: TeacherCall = { label: input.label, sessions: input.sessions.map((session) => session.n), costUsd: 0, ms: 0 };
+  const call: TeacherCall = { label: input.label, sessions: input.sessions.map((session) => session.n), costUsd: 0, inputTokens: 0, outputTokens: 0, ms: 0 };
   const context: Context = { systemPrompt: TEACHER_ROLE, messages: [{ role: "user", content: teacherMessage(input), timestamp: Date.now() }], tools: [REVIEW_TOOL] };
   const level = options.model.thinkingLevel;
   for (let attempt = 0; attempt <= (options.retries ?? 2); attempt++) {
@@ -322,6 +359,8 @@ export async function review(options: TeacherOptions, input: TeacherInput): Prom
       }
       const response = await models.completeSimple(model, context, level && level !== "off" ? { reasoning: level } : {});
       call.costUsd += response.usage?.cost?.total ?? 0;
+      call.inputTokens += (response.usage?.input ?? 0) + (response.usage?.cacheRead ?? 0) + (response.usage?.cacheWrite ?? 0);
+      call.outputTokens += response.usage?.output ?? 0;
       if (response.stopReason === "error" || response.stopReason === "aborted") {
         call.error = `The teacher model failed: ${response.errorMessage ?? response.stopReason}`;
         continue;

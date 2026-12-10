@@ -26,7 +26,7 @@ import type { EddActivities } from "./activities.ts";
 import { isFromEdd, isReceiptMail, isSecurityMail, LEAVE_REQUESTED, MAIL_RECEIVED, RETRY_REQUESTED, USER_MESSAGE, type LeaveRequestPayload, type MailPayload, type UserMessagePayload } from "./events.ts";
 import { messages } from "./messages.ts";
 import { classifyNotice, programOf, type InboxMessage } from "./notices.ts";
-import { ask, doTask, number, tell, text } from "./steps.ts";
+import { ask, claimIdFor, doTask, number, tell, text } from "./steps.ts";
 import { answerInformationRequest, checkClaim, fileDisabilityClaim, fileNewMotherBonding, readInbox, reportDelivery, usDate, type AccountState, type Delivery, type Facts } from "./tasks.ts";
 import { addDaysTo, atLocal, dateFrom, DAY_MS, daysFrom, isIsoDate, localDate, longDate } from "./time.ts";
 
@@ -124,10 +124,10 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
     const filedLate = disabilityStart !== undefined && daysFrom(disabilityStart, localDate(ctx.now(), zone)) > DI_FILING_DEADLINE_DAYS;
     if (filed.status === "filed") {
       di.receiptNumber = text(filed.receiptNumber);
-      di.claimId = text(filed.claimId);
+      di.claimId = claimIdFor("DI", filed.claimId);
       await tell(ctx, "disability_filed", messages.diFiled({ receiptNumber: di.receiptNumber, claimId: di.claimId, doctor, filedLate }));
     } else if (filed.status === "already_filed") {
-      di.claimId = text(filed.claimId);
+      di.claimId = claimIdFor("DI", filed.claimId);
       await tell(ctx, "disability_already_filed", messages.diAlreadyFiled({ claimId: di.claimId, claimStatus: text(filed.claimStatus) }));
     } else {
       await tell(ctx, "problem", messages.couldNotFile("file your Disability Insurance claim", filed));
@@ -287,8 +287,8 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       );
       if (outcome.status === "filed" || outcome.status === "already_filed") {
         bondingDueAt = undefined;
-        pfl.receiptNumber = text(outcome.receiptNumber) ?? pfl.receiptNumber ?? text(outcome.claimId);
-        pfl.claimId = text(outcome.claimId);
+        pfl.claimId = claimIdFor("PFL", outcome.claimId) ?? pfl.claimId;
+        pfl.receiptNumber = text(outcome.receiptNumber) ?? pfl.receiptNumber ?? pfl.claimId;
         pfl.startDate = text(outcome.bondingStartDate) ?? di.returnToWorkDate;
         pflDecisionDueAt = at() + decisionDue;
         if (outcome.status === "filed") await tell(ctx, "bonding_filed", messages.bondingFiled({ receiptNumber: pfl.receiptNumber, claimId: pfl.claimId, start: pfl.startDate }));

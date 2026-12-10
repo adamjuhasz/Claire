@@ -24,7 +24,7 @@ export { DI_FILING_DEADLINE_DAYS, maternityLeave, type MaternityInput, type Mate
 export { messages } from "./messages.ts";
 export { classifyNotice, programOf, type InboxMessage, type NoticeKind } from "./notices.ts";
 export { singleTask, TASK_REQUESTED, type SingleTaskInput } from "./single.ts";
-export { ask, doTask, tell, type Audience } from "./steps.ts";
+export { ask, claimIdFor, doTask, tell, type Audience } from "./steps.ts";
 export {
   answerInformationRequest,
   checkClaim,

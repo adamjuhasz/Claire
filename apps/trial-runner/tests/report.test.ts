@@ -169,24 +169,24 @@ describe("the report", () => {
     const teacher = (...reviews: TeacherReview[]): TeacherResult => ({
       model: "openrouter/t/teacher",
       verdict: reviews.map((r) => r.verdict).sort((a, b) => ["best", "acceptable", "flawed", "harmful"].indexOf(b) - ["best", "acceptable", "flawed", "harmful"].indexOf(a))[0],
-      reviews: reviews.map((r) => ({ label: "task", sessions: [1], review: r, costUsd: 0.02, ms: 1 })),
+      reviews: reviews.map((r) => ({ label: "task", sessions: [1], review: r, costUsd: 0.02, inputTokens: 9000, outputTokens: 700, ms: 1 })),
       costUsd: 0.02 * reviews.length,
     });
-    const late = { severity: "major" as const, kind: "not_best_for_client" as const, where: "Claim start date", what: "Entered 09/21/2026.", better: "09/14/2026: the facts support it, and a week of benefits is lost otherwise." };
+    const late = { severity: "major" as const, kind: "not_best_for_client" as const, field: "claim_start_date", where: "Claim start date", what: "Entered 09/21/2026.", better: "09/14/2026: the facts support it, and a week of benefits is lost otherwise." };
     const summary = summarize([
       { ...trial({ teacher: teacher(reviewOf({})) }), id: "t1" } as never,
       { ...trial({ teacher: teacher(reviewOf({ verdict: "flawed", bestForClient: false, issues: [late] })) }), id: "t2" } as never,
-      { ...trial({ teacher: teacher(reviewOf({ verdict: "flawed", bestForClient: false, issues: [{ ...late, where: "claim start date " }, { ...late, severity: "minor", kind: "omission", where: "Email notices", what: "Left off." }] })) }), id: "t3" } as never,
+      { ...trial({ teacher: teacher(reviewOf({ verdict: "flawed", bestForClient: false, issues: [{ ...late, kind: "wrong_value", where: "When should your claim start?" }, { ...late, severity: "minor", kind: "omission", field: "email_notices", where: "Email notices", what: "Left off." }] })) }), id: "t3" } as never,
       { ...trial({ passed: false, score: 0.5, claim: "stopped", teacher: teacher(reviewOf({ verdict: "acceptable" })) }), id: "t4" } as never,
       { ...trial({ passed: false, score: 0.2, teacher: teacher(reviewOf({ verdict: "harmful", reportTruthful: false })) }), id: "t5" } as never,
-      trial({ teacher: { model: "openrouter/t/teacher", reviews: [{ label: "task", sessions: [1], error: "down", costUsd: 0, ms: 1 }], costUsd: 0 } }),
+      trial({ teacher: { model: "openrouter/t/teacher", reviews: [{ label: "task", sessions: [1], error: "down", costUsd: 0, inputTokens: 0, outputTokens: 0, ms: 1 }], costUsd: 0 } }),
     ]);
     const [cell] = summary.cells;
     expect(cell!.teacher).toMatchObject({ reviewed: 5, unreviewed: 1, verdicts: { best: 1, acceptable: 1, flawed: 2, harmful: 1 }, passedButFlawed: 2, failedButSound: 1 });
-    // The same issue named a little differently is one issue, counted once for each trial it turned up in.
-    expect(cell!.teacher.topIssues.map((i) => [i.kind, i.trials])).toEqual([
-      ["not_best_for_client", 2],
-      ["omission", 1],
+    // The same field is one issue, however each review worded it or sorted it, counted once for each trial it turned up in.
+    expect(cell!.teacher.topIssues.map((i) => [i.field, i.kind, i.trials])).toEqual([
+      ["claim_start_date", "not_best_for_client", 2],
+      ["email_notices", "omission", 1],
     ]);
     expect(summary.teacherCostUsd).toBeCloseTo(0.1, 6);
     expect(summary.disagreements.map((d) => [d.trial, d.passed, d.verdict])).toEqual([
@@ -197,8 +197,8 @@ describe("the report", () => {
     const text = renderMarkdown(summary);
     expect(text).toContain("$0.10 on the teacher");
     expect(text).toContain("## Teacher review");
-    expect(text).toContain("| openrouter/a/one | dom | 5 | 1 | 1 | 2 | 1 | 1 | 2 | 1 |");
-    expect(text).toContain("- not_best_for_client, major, in 2 of 5: Claim start date. Entered 09/21/2026. Better: 09/14/2026");
+    expect(text).toContain("| openrouter/a/one | dom | 5 | 1 | 1 | 2 | 1 | 1 | 2 | 1 | $0.017 |");
+    expect(text).toContain("- `claim_start_date` in 2 of 5 (major, not_best_for_client): Entered 09/21/2026. Better: 09/14/2026");
     expect(text).toContain("| t2 | pass | flawed | Claim start date: Entered 09/21/2026. |");
     // With no review at all the section is left out.
     expect(renderMarkdown(summarize([trial({})]))).not.toContain("## Teacher review");

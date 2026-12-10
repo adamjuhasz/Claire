@@ -21,7 +21,7 @@ import type { EddActivities } from "./activities.ts";
 import { isFromEdd, isReceiptMail, isSecurityMail, LEAVE_REQUESTED, MAIL_RECEIVED, RETRY_REQUESTED, USER_MESSAGE, type LeaveRequestPayload, type MailPayload, type UserMessagePayload } from "./events.ts";
 import { messages } from "./messages.ts";
 import { classifyNotice, type InboxMessage } from "./notices.ts";
-import { ask, doTask, number, tell, text } from "./steps.ts";
+import { ask, claimIdFor, doTask, number, tell, text } from "./steps.ts";
 import { answerInformationRequest, checkClaim, fileBondingClaim, readInbox, type Facts } from "./tasks.ts";
 import { atLocal, DAY_MS, isIsoDate } from "./time.ts";
 
@@ -95,7 +95,7 @@ export const bondingLeave = defineWorkflow<BondingInput, BondingResult, EddActiv
       return result;
     }
     result.receiptNumber = text(filed.receiptNumber);
-    result.claimId = text(filed.claimId);
+    result.claimId = claimIdFor("PFL", filed.claimId);
     result.proofUploaded = filed.proofUploaded === true;
     if (filed.status === "filed") await tell(ctx, "bonding_filed", messages.bondingClaimFiled({ receiptNumber: result.receiptNumber, claimId: result.claimId, proofUploaded: result.proofUploaded, proofFile: text(filed.proofFile) }));
     if (filed.status === "filed" && !result.proofUploaded) await ask(ctx, "operator", "needs_review", "The bonding claim was filed without an accepted proof of relationship. EDD will not decide it until one is sent.", { outcome: filed }, 3 * DAY_MS);

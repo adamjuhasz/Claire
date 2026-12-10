@@ -70,4 +70,14 @@ export async function doTask(ctx: Ctx, label: string, build: (extra: Facts) => B
 }
 
 export const text = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value.trim() : undefined);
+/**
+ * The Claim ID a report gave for one program's claim. An ID that names the
+ * other program's claim is dropped: a report on a new bonding claim has come
+ * back with the disability claim's ID, and the person must not be told it.
+ */
+export function claimIdFor(program: "DI" | "PFL", value: unknown): string | undefined {
+  const id = text(value);
+  if (!id) return undefined;
+  return id.toUpperCase().startsWith(program === "DI" ? "PF" : "DI") ? undefined : id;
+}
 export const number = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) ? value : undefined);

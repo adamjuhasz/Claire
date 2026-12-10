@@ -39,6 +39,13 @@ const SIGN_IN_RULES = [
 const pick = (facts: Facts, keys: string[]): Facts => Object.fromEntries(keys.filter((key) => facts[key] !== undefined).map((key) => [key, facts[key]]));
 
 const CLAIM_ID: FieldSchema = { type: "string", description: "The Claim ID as the site shows it, for example DI-1000-123-456 or PF-1000-123-456." };
+/** On a filing report. An agent that has just filed tends to fill this with whichever Claim ID is in front of it, so the field says whose it is. */
+const newClaimId = (program: "DI" | "PFL", other: string): FieldSchema => ({
+  type: "string",
+  description:
+    `The Claim ID of the ${program === "DI" ? "Disability Insurance" : "Paid Family Leave"} claim this report is about, as the site shows it (it starts with ${program === "DI" ? "DI" : "PF"}). ` +
+    `With filed, give it only if the site shows a Claim ID for the new claim; a new claim often has only a receipt number at first, and then you leave this out. Never put ${other} here.`,
+});
 const RECEIPT: FieldSchema = { type: "string", description: "The receipt number shown on the confirmation page, exactly as shown." };
 
 /* ------------------------------------------------------------------ */
@@ -91,7 +98,7 @@ export function fileDisabilityClaim(input: TaskBase & { account?: AccountState; 
       },
       {
         receiptNumber: RECEIPT,
-        claimId: CLAIM_ID,
+        claimId: newClaimId("DI", "a Paid Family Leave claim's ID"),
         claimStatus: { type: "string", description: "The status words the site shows next to the claim, for example Medical Certification Needed." },
         accountCreated: { type: "boolean", description: "True when you had to create the myEDD account or finish SDI Online registration." },
       },
@@ -270,7 +277,7 @@ export function fileNewMotherBonding(input: TaskBase & { diClaimId?: string; bon
       },
       {
         receiptNumber: RECEIPT,
-        claimId: CLAIM_ID,
+        claimId: newClaimId("PFL", "the disability claim's ID"),
         bondingStartDate: { type: "string", format: "date", description: "The first day of bonding leave on the application, if the site shows it." },
         earliestDate: { type: "string", format: "date", description: "With not_yet: the first day the form can be filed, if the site says." },
       },
@@ -308,7 +315,7 @@ export function fileBondingClaim(input: TaskBase & { files: TaskFile[] }): Brows
       },
       {
         receiptNumber: RECEIPT,
-        claimId: CLAIM_ID,
+        claimId: newClaimId("PFL", "a disability claim's ID"),
         proofUploaded: { type: "boolean", description: "True when a proof of relationship document was uploaded and the site accepted it." },
         proofFile: { type: "string", description: "The name of the file you uploaded." },
       },

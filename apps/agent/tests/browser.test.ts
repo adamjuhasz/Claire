@@ -33,6 +33,15 @@ const FORM = `<!doctype html><html><head><title>Leave form</title><style>body{fo
   <button type="submit" id="go">Submit application</button>
 </form></body></html>`;
 
+/** Choices grouped the way an ASP.NET page groups them, with no fieldset, and a button that is an input. */
+const GROUPS = `<!doctype html><html><head><title>Eligibility</title></head><body>
+<form method="get" action="/done">
+  <span id="lblSelf">*Are you self employed?</span>
+  <span role="radiogroup" aria-labelledby="lblSelf"><input type="radio" name="self" id="self_0" value="Y"><label for="self_0">Yes</label><input type="radio" name="self" id="self_1" value="N"><label for="self_1">No</label></span>
+  <div role="group" aria-label="How should we pay you?"><label><input type="checkbox" name="dd" id="dd"> Direct deposit</label></div>
+  <input type="submit" name="ctl00$main$cmdNext" id="next" value="Next">
+</form></body></html>`;
+
 /** A page with a site's own "this is a test copy" notice, and one that loads again on every click. */
 const NOTICE = `<!doctype html><html><head><title>Bank details</title></head><body>
 <div data-test="notice" role="note">Practice copy. Do not enter real details.</div>
@@ -53,6 +62,7 @@ beforeAll(async () => {
     response.setHeader("content-type", "text/html");
     if (request.url?.startsWith("/done")) response.end(`<title>Done</title><h1>Received</h1><p id="q">${decodeURIComponent(request.url.split("?")[1] ?? "")}</p>`);
     else if (request.url?.startsWith("/notice")) response.end(NOTICE);
+    else if (request.url?.startsWith("/groups")) response.end(GROUPS);
     else response.end(FORM);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -347,5 +357,13 @@ describe("browser tools", () => {
     expect(steps[5]!.address).toContain("/done?");
     // The model is shown none of this: it is for the record.
     expect(page).not.toContain("[Have you returned to work?]");
+
+    // A question that is no fieldset's legend still names its choices, and a button input goes by its caption, not its name.
+    steps.length = 0;
+    const groups = await run("browser_open", { url: `${origin}/groups` });
+    await run("browser_click", { ref: refOn(groups, 'id="self_1"') });
+    await run("browser_click", { ref: refOn(groups, 'id="dd"') });
+    await run("browser_click", { ref: refOn(groups, 'id="next"') });
+    expect(steps.slice(1).map((s) => s.target)).toEqual(['radio [*Are you self employed?] "No"', 'checkbox [How should we pay you?] "Direct deposit"', 'submit "Next"']);
   });
 });

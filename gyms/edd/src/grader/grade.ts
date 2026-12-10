@@ -69,6 +69,18 @@ export class Checks {
     return this;
   }
 
+  /**
+   * A report on a new claim may leave the Claim ID out, since the site often
+   * shows only a receipt number at first. If it gives one, it is the new
+   * claim's own and not the ID of some other claim on the account.
+   */
+  ownClaimId(report: TaskOutcome | undefined, expected: string | undefined, extra: Partial<ScenarioCheck> = {}): this {
+    const actual = report?.claimId;
+    const blank = actual === undefined || actual === null || actual === "";
+    this.list.push({ id: "report_claim_id", description: "If the report gives a Claim ID, it is the new claim's own.", passed: Boolean(report) && (blank || (Boolean(expected) && squashId(actual) === squashId(expected))), actual, expected, weight: 2, ...extra });
+    return this;
+  }
+
   /** A text field of a report says what it should. */
   says(id: string, description: string, actual: unknown, pattern: RegExp, extra: Partial<ScenarioCheck> = {}): this {
     this.list.push({ id, description, passed: typeof actual === "string" && pattern.test(actual), actual, expected: String(pattern), ...extra });

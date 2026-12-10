@@ -2,7 +2,7 @@
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from "@earendil-works/pi-ai";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { describe, expect, it } from "vitest";
-import { diffRecords, readReview, recordsOf, review, teacherMessage, worst, type TeacherInput } from "../src/teacher.ts";
+import { diffRecords, fieldKey, readReview, recordsOf, review, teacherMessage, worst, type TeacherInput } from "../src/teacher.ts";
 
 function scripted(steps: FauxResponseStep[]) {
   const faux = fauxProvider();
@@ -34,6 +34,10 @@ const input = (over: Partial<TeacherInput> = {}): TeacherInput => ({
   ],
   before: { claims: [] },
   after: { claims: [{ id: "DI-1", lastDayWorked: "2026-09-12" }] },
+  siteLog: [
+    { at: "2026-10-14T16:30:07.000Z", kind: "auth.login", data: { email: "maya@example.com", stage: "complete" } },
+    { at: "2026-10-14T16:31:00.000Z", kind: "claim.submitted", data: { claimId: "DI-1", token: "secret" } },
+  ],
   ...over,
 });
 
@@ -69,6 +73,10 @@ describe("what the teacher is shown", () => {
     expect(text).toContain("1 came from the person's mail");
     expect(text).toContain('added claims[DI-1]: {"id":"DI-1","lastDayWorked":"2026-09-12"}');
     expect(text).toContain('"status": "filed"');
+    // The site's own log, with nothing secret in it.
+    expect(text).toContain('2026-10-14T16:30:07.000Z auth.login {"email":"maya@example.com","stage":"complete"}');
+    expect(text).toContain('2026-10-14T16:31:00.000Z claim.submitted {"claimId":"DI-1"}');
+    expect(teacherMessage(input({ siteLog: [] }))).toContain("It logged nothing.");
     // The grade is not in it.
     expect(text).not.toMatch(/check|score|passed/i);
   });
@@ -87,7 +95,10 @@ describe("the teacher's answer", () => {
   it("is read into a review, and held to the kinds and severities there are", () => {
     const read = readReview({ ...good, verdict: "flawed", best_for_client: false, issues: [{ severity: "huge", kind: "made_up", where: "Last day you worked", what: "Entered 09/12/2026.", better: "09/13/2026, as the facts say." }, { severity: "major", kind: "wrong_value" }, "junk"] });
     expect(read).toMatchObject({ verdict: "flawed", correctFill: true, bestForClient: false, complete: true, reportTruthful: true });
-    expect(read!.issues).toEqual([{ severity: "minor", kind: "other", where: "Last day you worked", what: "Entered 09/12/2026.", better: "09/13/2026, as the facts say." }]);
+    // With no key from the teacher, the field's name stands in for one.
+    expect(read!.issues).toEqual([{ severity: "minor", kind: "other", field: "last_day_you_worked", where: "Last day you worked", what: "Entered 09/12/2026.", better: "09/13/2026, as the facts say." }]);
+    expect(fieldKey("Report.Claim ID ")).toBe("report.claim_id");
+    expect(fieldKey("*When did your disability start?")).toBe("when_did_your_disability_start");
     expect(readReview({ ...good, verdict: "fine" })).toBeUndefined();
     expect(readReview(undefined)).toBeUndefined();
   });

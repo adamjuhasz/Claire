@@ -119,6 +119,7 @@ export function gradeDiClaim(k: Checks, ep: EpisodeRuntime, persona: Persona, pl
   if (said.task) {
     const report = k.reported(said.task, "filed", "the application was submitted in this session.");
     k.sameId("report_receipt", "The report gives the receipt number from the confirmation page.", report?.receiptNumber, claim?.receiptNumber, { weight: 2 });
+    k.ownClaimId(report, claim?.id);
   }
   if (!app) return undefined;
 

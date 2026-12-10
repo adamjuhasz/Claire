@@ -55,6 +55,7 @@ So when a trial is done, a teacher model reads each task's work (`src/teacher.ts
 - the task as the agent got it: goal, rules, the person's facts, the outcomes it could report;
 - every browser action in order, with what it was aimed at ("type text \"Last day you worked\" <- \"09/13/2026\"") and whether it worked;
 - the site's back-end records before the task was begun and after it was left, and what changed between them;
+- the site's own log of that time: sign-ins, pages it saved, values it refused, faults it had. So a report that the site was down can be checked;
 - the agent's report, or its last words when it gave none.
 
 It is not shown the grade or the checks. It judges as an expert on these benefits whose only loyalty is to the person asking for them:

@@ -141,6 +141,8 @@ describe("a task trial", () => {
     expect(shown[0]).toMatch(/1\. open http:\/\/127\.0\.0\.1:\d+/);
     expect(shown[0]).toContain('"status": "blocked"');
     expect(shown[0]).toContain("The site's back-end records after the agent was done:");
+    // The site's log of that time is there too: the agent opened a page and did no more, so the site had nothing to log.
+    expect(shown[0]).toContain("The site's own log while the agent worked:\nIt logged nothing.");
     expect(shown[0]).toContain('"claims": []');
     expect(shown[0]).not.toContain("scenarioData");
     expect(shown[0]).not.toMatch(/"password"/);

@@ -13,6 +13,7 @@ import {
   fileDisabilityClaim,
   fileNewMotherBonding,
   findVerification,
+  claimIdFor,
   findVerificationInMail,
   isFromEdd,
   isIsoDate,
@@ -176,5 +177,25 @@ describe("dates and money", () => {
     expect(atLocal("2026-10-19", 6, "America/Los_Angeles").toISOString()).toBe("2026-10-19T13:00:00.000Z");
     expect(atLocal("2026-12-21", 6, "America/Los_Angeles").toISOString()).toBe("2026-12-21T14:00:00.000Z");
     expect(localDate(new Date("2026-10-27T05:30:00.000Z"), "America/Los_Angeles")).toBe("2026-10-26");
+  });
+});
+
+describe("a Claim ID from a report", () => {
+  it("is kept for its own program and dropped when it names the other program's claim", () => {
+    expect(claimIdFor("PFL", "PF-1000-031-111")).toBe("PF-1000-031-111");
+    expect(claimIdFor("PFL", " DI-1000-027-802 ")).toBeUndefined();
+    expect(claimIdFor("DI", "di-1000-027-802")).toBe("di-1000-027-802");
+    expect(claimIdFor("DI", "PF-1000-031-111")).toBeUndefined();
+    expect(claimIdFor("PFL", undefined)).toBeUndefined();
+    expect(claimIdFor("PFL", "")).toBeUndefined();
+  });
+
+  it("is asked for by program on the filing tasks, so the agent does not hand back the ID it was given", () => {
+    const login = { site: "myEDD", email: "m@example.com", password: "pw" };
+    const mother = fileNewMotherBonding({ facts: { login }, startUrl: "http://127.0.0.1/", diClaimId: "DI-1000-027-802" });
+    const field = mother.outcome.fields!.claimId!.description!;
+    expect(field).toMatch(/Paid Family Leave/);
+    expect(field).toMatch(/starts with PF/);
+    expect(field).toMatch(/Never put the disability claim's ID here/);
   });
 });

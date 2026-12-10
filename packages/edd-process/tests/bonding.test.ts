@@ -49,6 +49,21 @@ describe("the bonding process", () => {
     expect(w.questions("operator")[0]!.question).toContain("filed without an accepted proof of relationship");
   });
 
+  it("does not pass on a disability Claim ID that a report gave for the bonding claim", async () => {
+    const w = world();
+    w.answer("sdi.file_bonding_claim", { status: "filed", receiptNumber: "R4", claimId: "DI-1000-027-802", proofUploaded: true, proofFile: "birth-certificate.pdf", notes: "Sent." });
+    await w.engine.ingest({ type: LEAVE_REQUESTED, subject: PERSON, payload: { ...request(), facts: { ...FACTS, leave: {} } } });
+    await w.engine.idle();
+    expect(w.said[0]).toMatchObject({ kind: "bonding_filed" });
+    expect(w.said[0]!.text).toContain("Receipt number: R4.");
+    expect(w.said[0]!.text).not.toContain("Claim ID");
+    // EDD's own notice names the claim, and that ID is the one kept.
+    w.answer("sdi.read_inbox", { status: "read", notes: "One.", messages: [notice("DE 429DF, Notice of Computation", { formNumber: "DE 429DF", claimId: "PF-1000-031-200", weeklyBenefitAmount: 1681 })] });
+    await w.advanceTo(START + 2 * HOUR);
+    await w.mail(NEW_MESSAGE);
+    expect(w.engine.run(RUN)).toMatchObject({ status: "completed", result: { claimId: "PF-1000-031-200" } });
+  });
+
   it("tells the person and an operator when EDD refuses the document, and keeps waiting for the decision", async () => {
     const w = world();
     w.answer("sdi.file_bonding_claim", { status: "filed", receiptNumber: "R3", proofUploaded: true, proofFile: "hospital-discharge-summary.pdf", notes: "Sent." });

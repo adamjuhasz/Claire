@@ -25,7 +25,7 @@ import { makeTimelapse, modelName, sessionFrames, type AgentModel, type PageView
 import { COMMON_STATUSES, type TaskOutcome } from "@claire/browser-task";
 import type { Episode, FaultConfig, GradeRequest, GradeResult, GymClient } from "@claire/gym-protocol";
 import { runGymProcess, runGymTask, type SessionRecord as WorkerSession, type SessionStart } from "@claire/orchestrator";
-import { readTrace, recordsOf, review, worst, type TeacherCall, type TeacherInput, type TeacherResult } from "./teacher.ts";
+import { readTrace, recordsOf, review, worst, type SiteLogLine, type TeacherCall, type TeacherInput, type TeacherResult } from "./teacher.ts";
 
 export type TrialMode = "task" | "process";
 
@@ -188,8 +188,14 @@ interface Work {
   label: string;
   before: unknown;
   after: unknown;
+  /** The last line of the site's log before the work began, and what it logged since. */
+  logFrom: number;
+  log: SiteLogLine[];
   sessions: WorkerSession[];
 }
+
+/** Lines of a gym's log that say nothing of the site: every single request, and the harness's own doings. */
+const NOT_SITE_LOG = ["http.request", "episode.created", "clock.advanced", "backoffice.action"];
 
 /** Folders a trial writes its sessions under. One left by a trial that was cut off must not be picked up. */
 const STATE_FOLDERS = ["task", "engine"];
@@ -248,7 +254,7 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     const hooks = {
       onSessionStart: async (start: SessionStart): Promise<void> => {
         const key = dirname(start.dir);
-        if (!work.has(key)) work.set(key, { label: start.label, before: await records(), after: undefined, sessions: [] });
+        if (!work.has(key)) work.set(key, { label: start.label, before: await records(), after: undefined, logFrom: options.teacher ? ((await gym.events(id)).at(-1)?.seq ?? 0) : 0, log: [], sessions: [] });
       },
       onSessionEnd: async (session: WorkerSession): Promise<void> => {
         ran.push(session);
@@ -256,6 +262,7 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
         if (!at) return;
         at.sessions.push(session);
         at.after = await records();
+        if (options.teacher) at.log = (await gym.events(id, at.logFrom)).filter((event) => !NOT_SITE_LOG.includes(event.kind)).map((event) => ({ at: event.simAt, kind: event.kind, data: event.data }));
       },
     };
     const toGrade = mode === "task" ? await taskTrial(options, episode, result, say, hooks) : await processTrial(options, episode, result, say, hooks);
@@ -341,6 +348,7 @@ async function teach(options: TrialOptions, work: Work[], ran: WorkerSession[], 
         })),
         before: at.before,
         after: at.after,
+        siteLog: at.log,
       };
     });
   writeFileSync(join(options.outDir, TEACHER_INPUT), JSON.stringify(inputs, null, 1));

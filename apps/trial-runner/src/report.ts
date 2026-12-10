@@ -1,6 +1,6 @@
 /** Turns a pile of trial results into tables a person can compare models and page views with. */
 import { basename } from "node:path";
-import { VERDICTS, type IssueKind, type Verdict } from "./teacher.ts";
+import { fieldKey, VERDICTS, type IssueKind, type Verdict } from "./teacher.ts";
 import type { TrialResult } from "./trial.ts";
 
 /** How the scored trials of a cell came out. The four add up to the cell's `n`. */
@@ -27,7 +27,7 @@ export interface TeacherCell {
   failedButSound: number;
   costUsd: number;
   /** The issues found in the most trials. */
-  topIssues: Array<{ kind: IssueKind; where: string; severity: string; trials: number; what: string; better: string }>;
+  topIssues: Array<{ field: string; kind: IssueKind; where: string; severity: string; trials: number; what: string; better: string }>;
 }
 
 export interface Cell {
@@ -117,9 +117,11 @@ function teacherCell(scored: TrialResult[]): TeacherCell {
     const seen = new Set<string>();
     for (const call of trial.teacher?.reviews ?? []) {
       for (const issue of call.review?.issues ?? []) {
-        const name = `${issue.kind}\u0000${issue.where.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}`;
-        const found = issues.get(name) ?? { kind: issue.kind, where: issue.where, severity: issue.severity, trials: 0, what: issue.what, better: issue.better };
-        if (RANK[issue.severity] > RANK[found.severity as keyof typeof RANK]) Object.assign(found, { severity: issue.severity, what: issue.what, better: issue.better });
+        // The teacher's own key for the field. Reviews from before there was one are counted by the field's name.
+        const name = issue.field || fieldKey(issue.where);
+        const found = issues.get(name) ?? { field: name, kind: issue.kind, where: issue.where, severity: issue.severity, trials: 0, what: issue.what, better: issue.better };
+        // The worst case of an issue is the one shown.
+        if (RANK[issue.severity] > RANK[found.severity as keyof typeof RANK]) Object.assign(found, { kind: issue.kind, where: issue.where, severity: issue.severity, what: issue.what, better: issue.better });
         if (!seen.has(name)) found.trials += 1;
         seen.add(name);
         issues.set(name, found);
@@ -335,8 +337,16 @@ function reliabilityTable(cells: Cell[], columns: Column[]): string {
 }
 
 function teacherTable(cells: Cell[], columns: Column[]): string {
-  const head = [...columns, "reviewed", ...VERDICTS, "no review", "passed but flawed", "failed but sound"];
-  const rows = cells.map((c) => [...lead(c, columns), String(c.teacher.reviewed), ...VERDICTS.map((verdict) => String(c.teacher.verdicts[verdict])), String(c.teacher.unreviewed), String(c.teacher.passedButFlawed), String(c.teacher.failedButSound)]);
+  const head = [...columns, "reviewed", ...VERDICTS, "no review", "passed but flawed", "failed but sound", "teacher cost a trial"];
+  const rows = cells.map((c) => [
+    ...lead(c, columns),
+    String(c.teacher.reviewed),
+    ...VERDICTS.map((verdict) => String(c.teacher.verdicts[verdict])),
+    String(c.teacher.unreviewed),
+    String(c.teacher.passedButFlawed),
+    String(c.teacher.failedButSound),
+    c.n ? `$${(c.teacher.costUsd / c.n).toFixed(3)}` : "-",
+  ]);
   return grid(head, rows);
 }
 
@@ -395,7 +405,7 @@ export function renderMarkdown(summary: Summary, title = "Eval results"): string
         ...found.map(
           (c) =>
             `**${c.scenarioId}, ${c.model}, ${c.view}${modes ? `, ${c.mode}` : ""}** (${VERDICTS.map((verdict) => `${c.teacher.verdicts[verdict]} ${verdict}`).join(", ")})\n${c.teacher.topIssues
-              .map((issue) => `- ${issue.kind}, ${issue.severity}, in ${issue.trials} of ${c.teacher.reviewed}: ${one(issue.where, 80)}. ${one(issue.what)}${issue.better ? ` Better: ${one(issue.better)}` : ""}`)
+              .map((issue) => `- \`${issue.field}\` in ${issue.trials} of ${c.teacher.reviewed} (${issue.severity}, ${issue.kind}): ${one(issue.what)}${issue.better ? ` Better: ${one(issue.better)}` : ""}`)
               .join("\n")}`,
         ),
       );
