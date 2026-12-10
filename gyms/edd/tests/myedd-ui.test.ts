@@ -68,8 +68,12 @@ async function openLogin(query = ""): Promise<{ page: Page; close: () => Promise
 }
 
 /** Open a fresh tab on an arbitrary myEDD page, tied to a new episode of a scenario. */
-async function openPage(scenarioId: string, pagePath: string): Promise<{ page: Page; ep: EpisodeRuntime; close: () => Promise<void> }> {
-  const ep = store.create({ scenarioId, timeScale: 0 });
+async function openPage(
+  scenarioId: string,
+  pagePath: string,
+  faults?: { mfa?: boolean },
+): Promise<{ page: Page; ep: EpisodeRuntime; close: () => Promise<void> }> {
+  const ep = store.create({ scenarioId, timeScale: 0, faults });
   const context = await browser!.newContext();
   const page = await context.newPage();
   await page.setViewportSize({ width: 1280, height: 1800 });
@@ -131,12 +135,14 @@ describe("myEDD login page (real Lightning components)", () => {
     expect(await textOf(page, '[data-gym="simulation-banner"]')).toContain("This is not the Employment Development Department");
   });
 
-  run("flags the missing fields in place and does not leave the page", async (page) => {
+  run("treats an empty form as a failed login: the card shows and no field is flagged", async (page) => {
     const errors: string[] = [];
     page.on("pageerror", (e: unknown) => errors.push(String(e)));
     await page.getByRole("button", { name: "Log In" }).click();
-    expect(await textOf(page, "[id^=emailError] .errorColor")).toBe("Email is required.");
-    expect(await textOf(page, "[id^=passwordError]")).toBe("Password is required.");
+    expect(await textOf(page, '[data-id="errorCard"] .card-title-text')).toBe("Login Failed");
+    await page.waitForURL("**#invalid");
+    expect(await page.locator("[id^=emailError]").isVisible()).toBe(false);
+    expect(await page.locator("[id^=passwordError]").isVisible()).toBe(false);
     expect(path(page)).toBe("/myedd/s/login");
     expect(errors).toEqual([]);
   });
@@ -146,8 +152,15 @@ describe("myEDD login page (real Lightning components)", () => {
     await page.locator('input[name="Login password"]').fill("wrong");
     await page.getByRole("button", { name: "Log In" }).click();
     expect(await textOf(page, '[data-id="errorCard"] .card-title-text')).toBe("Login Failed");
-    expect(await textOf(page, '[data-id="errorCard"] [id^=cardBody]')).toBe("The email or password you entered does not match our records.");
+    expect(await textOf(page, '[data-id="errorCard"] [id^=cardBody] span')).toBe("The email or password you entered does not match our records.");
+    // The card is the live one: a red title bar with the info icon, and the body under it.
+    expect(await page.locator('[data-id="errorCard"] .card.card-error-border > .card-style.card-error h2 > span.ca-gov-icon-info-line').count()).toBe(1);
+    expect(await page.locator('[data-id="errorCard"] .card > .card-body.slds-p-around_medium > lightning-formatted-rich-text.card-body-text').count()).toBe(1);
+    await page.waitForURL("**#invalid");
     expect(path(page)).toBe("/myedd/s/login");
+    // Typing again clears the card.
+    await page.locator('input[name="Login password"]').pressSequentially("x");
+    await page.locator('[data-id="errorCard"]').waitFor({ state: "detached" });
   });
 
   run("tells the same story for an unknown email as for a known one", async (page) => {
@@ -158,11 +171,35 @@ describe("myEDD login page (real Lightning components)", () => {
     expect(path(page)).toBe("/myedd/s/login");
   });
 
-  run("sends a correct password on to the verification step", async (page) => {
+  run("sends a correct password on to the verification step, with the live address", async (page) => {
     await page.locator('input[name="email"]').fill(MAYA.email);
     await page.locator('input[name="Login password"]').fill(MAYA.password);
-    await Promise.all([page.waitForURL("**/myedd/s/scpmfachallenge"), page.getByRole("button", { name: "Log In" }).click()]);
+    await Promise.all([page.waitForURL("**/myedd/s/scpmfachallenge?**"), page.getByRole("button", { name: "Log In" }).click()]);
+    const url = new URL(page.url());
+    expect(url.pathname).toBe("/myedd/s/scpmfachallenge");
+    expect([...url.searchParams.keys()]).toEqual(["language", "stateToken", "userEmail"]);
+    expect(url.searchParams.get("language")).toBe("en_US");
+    expect(url.searchParams.get("stateToken")).toMatch(/^\w{32}$/);
+  });
+
+  run("Enter in a field presses Log In", async (page) => {
+    await page.locator('input[name="email"]').fill(MAYA.email);
+    await page.locator('input[name="Login password"]').fill(MAYA.password);
+    await Promise.all([page.waitForURL("**/myedd/s/scpmfachallenge?**"), page.locator('input[name="Login password"]').press("Enter")]);
     expect(path(page)).toBe("/myedd/s/scpmfachallenge");
+  });
+
+  run("keeps a device token cookie for a year and sends it with the login", async (page) => {
+    const sent: Array<Record<string, unknown>> = [];
+    page.on("request", (r: { url(): string; postDataJSON(): Record<string, unknown> }) => {
+      if (r.url().endsWith("/apex/SelfRegistration.dologin")) sent.push(r.postDataJSON());
+    });
+    await page.locator('input[name="email"]').fill(MAYA.email);
+    await page.locator('input[name="Login password"]').fill("wrong");
+    await page.getByRole("button", { name: "Log In" }).click();
+    await page.locator('[data-id="errorCard"]').waitFor({ state: "visible" });
+    expect(Object.keys(sent[0]!)).toEqual(["username", "password", "deviceToken"]);
+    expect(sent[0]!.deviceToken).toMatch(/^[0-9a-f]{32}$/);
   });
 
   run("the password Show control reveals and hides the value", async (page) => {
@@ -179,7 +216,7 @@ describe("myEDD login page (real Lightning components)", () => {
   });
 
   run("the forgot-password link goes to the reset page", async (page) => {
-    await Promise.all([page.waitForURL("**/myedd/s/scpforgotpassword"), page.locator("a.forget-pwd").click()]);
+    await Promise.all([page.waitForURL("**/myedd/s/scpforgotpassword?language=en_US"), page.locator("a.forget-pwd").click()]);
     expect(path(page)).toBe("/myedd/s/scpforgotpassword");
   });
 
@@ -192,8 +229,15 @@ describe("myEDD login page (real Lightning components)", () => {
     "shows the Email Confirmed card after a confirmation link",
     async (page) => {
       expect(await textOf(page, '[data-id="successCard"] .card-title-text')).toBe("Email Confirmed");
+      expect(await textOf(page, '[data-id="successCard"] [id^=cardBody] span')).toBe("You can now log in to your account.");
+      expect(await page.locator('[data-id="successCard"] .card-success-border .card-success span.ca-gov-icon-check-line').count()).toBe(1);
+      // A reload drops the notice from the address and from the page.
+      await page.reload();
+      await page.locator('input[name="email"]').waitFor({ state: "visible" });
+      expect(new URL(page.url()).searchParams.get("RegStatus")).toBeNull();
+      expect(await page.locator('[data-id="successCard"]').count()).toBe(0);
     },
-    "?notice=confirmed",
+    "?language=en_US&RegStatus=Success",
   );
 
   run(
@@ -201,16 +245,37 @@ describe("myEDD login page (real Lightning components)", () => {
     async (page) => {
       expect(await textOf(page, '[data-id="alreadyRegCard"] .card-title-text')).toBe("Email Already Confirmed");
     },
-    "?notice=already",
+    "?language=en_US&RegStatus=Register",
   );
 
-  run(
-    "shows the Your Information Was Not Saved card for an expired link",
-    async (page) => {
-      expect(await textOf(page, '[data-id="alreadyRegCard"] .card-title-text')).toBe("Your Information Was Not Saved");
-    },
-    "?notice=expired",
-  );
+  it("replaces the form with Confirmation Email Expired for an expired link", async () => {
+    if (!browser) return;
+    const { page, close } = await openPage(SCENARIO, "/myedd/s/login?language=en_US&RegStatus=Expired");
+    try {
+      expect(await textOf(page, "h1.error-or-email-expired")).toBe("Confirmation Email Expired");
+      expect(await textOf(page, "p.intro-text")).toBe("We're sorry, your confirmation email expired. Your information was not saved. You will need to create your account again.");
+      expect(await page.locator('input[name="email"]').count()).toBe(0);
+      expect(await page.locator(".login-bg-non.main-content").count()).toBe(1);
+      expect(await page.title()).toBe("Confirmation Email Expired");
+      await snap(page, "login-expired-link");
+      await Promise.all([page.waitForURL("**/myedd/s/scpregistration?language=en_US"), page.getByRole("button", { name: "Create Account" }).click()]);
+    } finally {
+      await close();
+    }
+  }, 20_000);
+
+  it("goes straight to the service picker when no code is owed", async () => {
+    if (!browser) return;
+    const { page, close } = await openPage(SCENARIO, "/myedd/s/login", { mfa: false });
+    try {
+      await page.locator('input[name="email"]').fill(MAYA.email);
+      await page.locator('input[name="Login password"]').fill(MAYA.password);
+      await Promise.all([page.waitForURL("**/myedd/s/?language=en_US"), page.getByRole("button", { name: "Log In" }).click()]);
+      expect(await page.evaluate("window.localStorage.getItem('sessionLanguage')")).toBe("en-US");
+    } finally {
+      await close();
+    }
+  }, 20_000);
 });
 
 const REG_SCENARIO = "di-new-user-registration";

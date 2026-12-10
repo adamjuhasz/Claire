@@ -22,4 +22,6 @@ export function loadStyle(_component, url) {
 export const resourceUrl = {
   dropdown_ovrrides: "/resource/1773980442000/dropdown_ovrrides",
   custom_lightning_input_css: "/resource/1687340227000/custom_lightning_input_css",
+  // No saved copy of the login page gives this folder's stamp; this one is a stand-in.
+  ca_images_login: "/resource/1700000000000/ca_images_login",
 };

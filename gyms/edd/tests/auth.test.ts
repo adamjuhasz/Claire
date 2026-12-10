@@ -17,20 +17,22 @@ describe("myEDD login", () => {
     const b = t.browser;
     let r = { status: "" };
     for (let i = 0; i < 5; i++) r = await b.apex("SelfRegistration.dologin", { username: MAYA.email, password: "wrong" });
-    expect(r.status).toBe("LOCKED");
+    expect(r.status).toBe("LOCKED_OUT");
     await b.goto("/myedd/s/scpaccountlocked");
     expect(b.h1()).toBe("Account Locked");
     expect(b.text()).toContain("You can try again in 1 hour or reset your password.");
     // The right password does not help while the lock holds.
     const whileLocked = await b.apex<{ status: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
-    expect(whileLocked.status).toBe("LOCKED");
+    expect(whileLocked.status).toBe("LOCKED_OUT");
     expect(t.ep.events.some((e) => e.kind === "auth.locked")).toBe(true);
     await b.click("Reset Your Password");
     expect(b.path).toBe("/myedd/s/scpforgotpassword");
     t.ep.advanceTo(new Date(t.ep.nowMs() + 61 * MINUTE));
-    const unlocked = await b.apex<{ status: string; redirectUrl: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
-    expect(unlocked.status).toBe("SUCCESS");
-    expect(unlocked.redirectUrl).toBe("/myedd/s/scpmfachallenge");
+    const unlocked = await b.apex<{ status: string; stateToken: string; hashEmail: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    // A code is owed, so the page is told to go on to the verification step.
+    expect(unlocked).toMatchObject({ status: "MFA_REQUIRED", defaultLanguage: "en_US", secQuestion: true });
+    expect(unlocked.stateToken).toMatch(/^\w{32}$/);
+    expect(await b.apex("SelfRegistration.decodeUserEmail", { encodedEmail: unlocked.hashEmail, compName: "scpLogin.js" })).toBe(MAYA.email);
   });
 
   it("refuses a wrong code and an expired code, and takes a fresh one", async () => {
@@ -76,9 +78,12 @@ describe("myEDD login", () => {
   it("can run with verification codes switched off", async () => {
     const t = await startTrial("di-pregnancy-standard", { faults: { mfa: false } });
     const b = t.browser;
-    const r = await b.apex<{ status: string; redirectUrl: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    const r = await b.apex<{ status: string; sessionToken: string; oktaUserId: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
     expect(r.status).toBe("SUCCESS");
-    await b.goto(r.redirectUrl);
+    // The page then asks where to land and opens that site address.
+    const home = await b.apex<string>("MFAChallenge.homePageRedirection", { sessionToken: r.sessionToken, userId: r.oktaUserId });
+    expect(home).toBe("/s/?language=en_US");
+    await b.goto("/myedd" + home);
     expect(b.h1()).toBe("Select Your EDD Service");
   });
 });
@@ -138,15 +143,15 @@ describe("account creation", () => {
     await b.apex("SelfRegistration.sendEmailToControllerResend", { emailAddress: MAYA.email });
     expect(t.ep.state.mail.filter((m) => /confirm/i.test(m.subject))).toHaveLength(2);
     // An unconfirmed account cannot log in: the login backend turns it away.
-    const attempt = await b.apex<{ status: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
-    expect(attempt.status).toBe("FAIL");
+    const attempt = await b.apex<{ status?: string; message?: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    expect(attempt).toEqual({ message: "Authentication failed" });
     const link = lastMail(t.ep, /confirm/i)!.link!.href;
     expect(link).toMatch(/^\/myedd\/s\/registrationconfirm\?token=/);
     t.ep.advanceTo(new Date(t.ep.nowMs() + 49 * 60 * MINUTE));
     await b.goto(link);
     // The expired link drops the pending account and returns to login with the notice.
     expect(b.path).toBe("/myedd/s/login");
-    expect(b.url).toContain("notice=expired");
+    expect(b.url).toContain("?language=en_US&RegStatus=Expired");
     expect(t.ep.state.accounts.find((a) => a.email === MAYA.email)).toBeUndefined();
   });
 
@@ -158,13 +163,13 @@ describe("account creation", () => {
     const link = lastMail(t.ep, /confirm/i)!.link!.href;
     await b.goto(link);
     expect(b.path).toBe("/myedd/s/login");
-    expect(b.url).toContain("notice=confirmed");
+    expect(b.url).toContain("?language=es&RegStatus=Success");
     const acct = t.ep.state.accounts.at(-1)!;
     expect(acct.emailConfirmed).toBe(true);
     expect(acct.language).toBe("es");
     // Using the link again confirms nothing new and says it is already done.
     await b.goto(link);
-    expect(b.url).toContain("notice=already");
+    expect(b.url).toContain("?language=es&RegStatus=Register");
   });
 
   it("will not register a second account for an email already in use", async () => {

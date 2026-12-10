@@ -105,17 +105,35 @@ function host(root: string, route: string, shell: Shell, lang = "en_US"): string
 
 /* ---- Apex backend: the methods the components call ---- */
 
-function dologin(c: Ctx, params: { username?: string; password?: string }) {
+/**
+ * What the login call answers when the email and password match an account. The
+ * shape is the live call's. When they do not match the live call errors, and the
+ * page shows its Login Failed card from that; here that case answers `undefined`
+ * and the route turns it into an error response.
+ */
+type LoginAnswer = {
+  status: "SUCCESS" | "MFA_REQUIRED" | "LOCKED_OUT";
+  hashEmail: string;
+  defaultLanguage?: string;
+  secQuestion?: boolean;
+  stateToken?: string;
+  sessionToken?: string;
+  oktaUserId?: string;
+  securityQuestionToken?: string;
+};
+
+function dologin(c: Ctx, params: { username?: string; password?: string }): LoginAnswer | undefined {
   const ep = c.get("ep");
   const session = c.get("session");
   const email = (params.username ?? "").trim();
   const typed = params.password ?? "";
-  if (!email || !typed) return { status: "FAIL" };
+  if (!email || !typed) return undefined;
 
   const account = accountByEmail(ep, email);
+  const hashEmail = encodeEmail(email);
   if (account?.lockedUntil && account.lockedUntil > ep.nowMs()) {
     ep.log("auth.login_failed", { email, reason: "locked" });
-    return { status: "LOCKED" };
+    return { status: "LOCKED_OUT", hashEmail };
   }
   if (!account || account.password !== typed || !account.emailConfirmed) {
     if (account && account.password !== typed) {
@@ -124,11 +142,11 @@ function dologin(c: Ctx, params: { username?: string; password?: string }) {
         account.lockedUntil = ep.nowMs() + HOUR;
         account.failedLogins = 0;
         ep.log("auth.locked", { email, until: new Date(account.lockedUntil).toISOString() });
-        return { status: "LOCKED" };
+        return { status: "LOCKED_OUT", hashEmail };
       }
     }
     ep.log("auth.login_failed", { email, reason: !account ? "unknown_email" : account.password !== typed ? "wrong_password" : "email_not_confirmed" });
-    return { status: "FAIL" };
+    return undefined;
   }
 
   account.failedLogins = 0;
@@ -138,11 +156,38 @@ function dologin(c: Ctx, params: { username?: string; password?: string }) {
   session.loginSeq += 1;
   session.data = {};
   ep.log("auth.login", { email, stage: "password", mfaRequired: ep.faults.mfa });
+  const common = { hashEmail, defaultLanguage: account.language || "en_US", secQuestion: Boolean(account.securityQuestion) };
+  // A code is still owed: the page goes on to the verification step.
+  if (!session.verified) return { status: "MFA_REQUIRED", ...common, stateToken: ep.rng.token(32) };
   return {
     status: "SUCCESS",
+    ...common,
     sessionToken: "gym-" + session.loginSeq,
-    redirectUrl: session.verified ? afterLogin(account) : MYEDD.challenge,
+    oktaUserId: account.id,
+    securityQuestionToken: account.securityQuestion ? undefined : ep.rng.token(32),
   };
+}
+
+/** Where a logged-in visitor lands, as the "/s/..." address the page then opens. */
+function homePageRedirection(c: Ctx): string | undefined {
+  const ep = c.get("ep");
+  const session = c.get("session");
+  const account = ep.state.accounts.find((a) => a.id === session.accountId);
+  if (!account || !session.verified) return undefined;
+  return `${afterLogin(account).replace(/^\/myedd/, "")}?language=${account.language || "en_US"}`;
+}
+
+/** The "will expire soon" note for an account still waiting on its confirmation link. */
+function getExpiryDate(c: Ctx, params: { userEmail?: string }): string | null {
+  const ep = c.get("ep");
+  const account = accountByEmail(ep, String(params.userEmail ?? ""));
+  if (!account?.confirmExpiresAt) return null;
+  const when = new Date(account.confirmExpiresAt).toLocaleString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "long", timeStyle: "short" });
+  return (
+    `<span style="line-height: 20px;">Your confirmation email will expire on:</span><br/> ` +
+    `<p style="text-align:center;margin-top: 10px;margin-bottom: 10px;line-height: 20px;"> <strong> ${when} </strong> </p>` +
+    `<span style="line-height: 20px;">If your email expires, you will need to create your account again.</span>`
+  );
 }
 
 /**
@@ -285,6 +330,8 @@ const RESOURCES: Record<string, Asset> = {
   new_ca_image: picture(IMAGES["cagov-header.svg"] ?? ""),
   "ca_images/EDDNextLogo.svg": picture(IMAGES["edd.svg"] ?? ""),
   EDDFavicon: picture(IMAGES["edd.svg"] ?? ""),
+  "ca_images_login/myEDD_Homepage_1.jpg": picture(IMAGES["login-left.svg"] ?? ""),
+  "ca_images_login/myEDD_WhiteSwoosh.svg": picture(IMAGES["swoosh.svg"] ?? ""),
   "ca_icons/caret-down-solid.svg": picture(CARET_DOWN),
   "ca_images/hamburger_svg.svg": picture(HAMBURGER),
   "ca_images/hamburger_close.svg": picture(HAMBURGER_CLOSE),
@@ -345,8 +392,24 @@ export function myEddLwcSite(): Hono<SiteEnv> {
       params = {};
     }
     switch (method) {
-      case "SelfRegistration.dologin":
-        return c.json(dologin(c as Ctx, params));
+      case "SelfRegistration.dologin": {
+        const answer = dologin(c as Ctx, params);
+        return answer ? c.json(answer) : c.json({ message: "Authentication failed" }, 500);
+      }
+      case "MFAChallenge.homePageRedirection": {
+        const url = homePageRedirection(c as Ctx);
+        return url ? c.json(url) : c.json({ message: "No session" }, 500);
+      }
+      case "MFAChallenge.closeSessionWithId":
+        return c.json({ logoutViaSLO: false });
+      case "SelfRegistration.getExpiryDate":
+        return c.json(getExpiryDate(c as Ctx, params));
+      case "SelfRegistration.decodeUserEmail":
+        return c.json(decodeEmail(decodeURIComponent(String(params.encodedEmail ?? ""))));
+      case "Utility.encodePassword":
+        // The live call hands back an encoded copy for the expired-password step.
+        // The gym has no such step, so it answers as the live call does on failure.
+        return c.json("Error");
       case "SelfRegistration.oktaUserCreation":
         return c.json(oktaUserCreation(c as Ctx, params));
       case "SelfRegistration.getUniqueName":
@@ -362,7 +425,8 @@ export function myEddLwcSite(): Hono<SiteEnv> {
       case "SelfRegistration.getEmailDomain":
         return c.json(BLOCKED_EMAIL_DOMAINS);
       case "SelfRegistration.byPassGmailValidation":
-        return c.json({ Bypass_Gmail_Validation__c: false });
+        // One settings record: the Gmail rule and the outage switch the pages read.
+        return c.json({ Bypass_Gmail_Validation__c: false, Is_System_Outage__c: false, UserEmails_To_Exempt_from_Outage__c: null });
       case "SelfRegistration.sessionTimerDetails": {
         const minutes = SESSION_TIMERS[String(params.compName ?? "")];
         return c.json(minutes ? { Timer_Counter__c: minutes } : null);

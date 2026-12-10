@@ -1,8 +1,9 @@
 /* The gym's own styles. Everything else on a myEDD page comes from the live site's
    stylesheets in ./site. This file styles only the simulation banner. */
 .gym-sim-banner {
-  position: sticky;
-  top: 0;
+  /* In the page flow, not pinned: a pinned bar would cover what the pages scroll to.
+     It still sits above the page's hidden skip link, which rests just over the top edge. */
+  position: relative;
   z-index: 9999;
   background: #1b1b1b;
   color: #fff;

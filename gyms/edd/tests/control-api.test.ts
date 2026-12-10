@@ -60,8 +60,8 @@ describe("control API", () => {
     const b = new TestBrowser(app);
     await b.goto(`/__gym/enter/${episode.id}`);
     const first = await client.events(episode.id);
-    const res = await b.apex<{ redirectUrl: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
-    await b.goto(res.redirectUrl);
+    await b.apex("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    await b.goto("/myedd/s/scpmfachallenge");
     await b.click("Send Email");
     const later = await client.events(episode.id, first.at(-1)!.seq);
     expect(later.every((e) => e.seq > first.at(-1)!.seq)).toBe(true);

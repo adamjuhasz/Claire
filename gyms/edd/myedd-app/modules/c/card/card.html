@@ -1,11 +1,17 @@
 <template>
   <div class={card} data-id={computedScrollId} tabindex="-1">
     <div class={cardClassList}>
-      <h2 id="cardTitle">
-        <span class={icon} aria-hidden="true"></span>
-        <span class="card-title-text">{header}</span>
-      </h2>
-      <div class="card-body-text" id="cardBody">{body}</div>
+      <h2 id="cardTitle"><span class={icon} aria-hidden="true"></span><span class="card-title-text">{header}</span></h2>
+    </div>
+    <div class="card-body slds-p-around_medium" id="cardBody">
+      <template if:true={containsLink}>
+        <lightning-formatted-rich-text value={link.warningLabelPrefix} disable-linkify></lightning-formatted-rich-text>
+        <a href="javascript:void(0)" onclick={redirectToVerification}>{link.warningLinkLabel}</a>
+        <lightning-formatted-rich-text value={link.warningLabelSuffix} disable-linkify></lightning-formatted-rich-text>
+      </template>
+      <template if:false={containsLink}>
+        <lightning-formatted-rich-text class="card-body-text" value={body} disable-linkify></lightning-formatted-rich-text>
+      </template>
     </div>
   </div>
 </template>

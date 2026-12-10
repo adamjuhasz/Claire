@@ -779,23 +779,22 @@ export function myEddSite(): Hono<SiteEnv> {
   /** The link in the confirmation email. The real page shows a spinner, then the login page says how it went. */
   app.get("/registrationconfirm", (c) => {
     const ep = c.get("ep");
-    const session = c.get("session");
     const token = c.req.query("token") ?? "";
     const account = ep.state.accounts.find((a) => a.confirmToken && a.confirmToken === token);
-    let notice: LoginNotice;
+    // The login page reads the outcome from RegStatus in its address.
+    let status: "Success" | "Register" | "Expired";
+    const language = account?.language || "en_US";
     if (account?.emailConfirmed) {
-      notice = "already";
+      status = "Register";
     } else if (!account || (account.confirmExpiresAt ?? 0) < ep.nowMs()) {
       if (account) ep.state.accounts = ep.state.accounts.filter((a) => a !== account);
-      notice = "expired";
+      status = "Expired";
     } else {
       account.confirmExpiresAt = undefined;
       account.emailConfirmed = true;
-      notice = "confirmed";
+      status = "Success";
     }
-    // The login page is a client component; it reads the notice from the URL.
-    session.data.loginNotice = notice;
-    return c.redirect(`${MYEDD.login}?notice=${notice}`);
+    return c.redirect(`${MYEDD.login}?language=${language}&RegStatus=${status}`);
   });
 
   /* ---------------- first-login setup: security question ---------------- */

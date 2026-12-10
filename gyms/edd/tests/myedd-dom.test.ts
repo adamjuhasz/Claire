@@ -60,8 +60,8 @@ describe("myEDD markup", () => {
     const t = await startTrial("di-pregnancy-standard");
     const b = t.browser;
     // The login page is a client component; log in through its backend, then follow on.
-    const r = await b.apex<{ redirectUrl: string }>("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
-    await b.goto(r.redirectUrl);
+    await b.apex("SelfRegistration.dologin", { username: MAYA.email, password: MAYA.password });
+    await b.goto("/myedd/s/scpmfachallenge");
     expect(b.doc.querySelector("body")!.getAttribute("class")).toBe("null comm-page-custom-scpmfachallenge");
     expect(
       missing(b, [

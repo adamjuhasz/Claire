@@ -9104,7 +9104,7 @@ ${stack}`;
     var shadowSelector = token ? "[" + token + "]" : "";
     var hostSelector = token ? "[" + token + "-host]" : "";
     var suffixToken = token ? "-" + token : "";
-    return [useActualHostSelector ? ":host {" : hostSelector + " {", "display: grid;grid-template-rows: auto 1fr auto;grid-template-columns: 100%;min-height: 100vh;min-height: 100svh;}a", shadowSelector, " {font-size: 20px;}.row", shadowSelector, " {display: flex;gap: 170px;max-width: 1250px;margin: 0 auto;}.col", shadowSelector, " {flex: 1 1 0%;max-width: 600px;min-width: 0;}.left-section", shadowSelector, " {margin-right: 0px !important;padding-right: 0px !important;padding-left: 0px !important;}.right-section", shadowSelector, " {margin-left: 0px !important;padding-left: 0px !important;padding-right: 0px !important;max-width: 480px !important;}.container", shadowSelector, " {padding: 0px 0px 0px 0px !important;margin-bottom: 28px !important;}.forget-pwd", shadowSelector, ",label", shadowSelector, " {margin-bottom: 8px;}p", shadowSelector, " {font-size: 24px;font-family: var(--site-body-font) !important;font-weight: 400;color: #333333;}.white-font", shadowSelector, " {color: #FFFFFF;}.help-text", shadowSelector, " {font-weight: 500;}.right-section", shadowSelector, " p", shadowSelector, " {font-size: 20px;}h1", shadowSelector, " {line-height: 60px;font-family: var(--site-header-font) !important;font-size: 50px;font-weight: 600;margin-bottom: 12px;color: #FFFFFF;}.error-or-email-expired", shadowSelector, " {line-height: 44px;font-family: var(--site-header-font) !important;font-size: 36px;letter-spacing: 0.3px;color: #333333;}h2", shadowSelector, " {padding-top: 36px;font-size: 36px;line-height: 44px;letter-spacing: 0.3px;font-family: var(--site-header-font) !important;margin-bottom: 28px;font-weight: 700;}.login-bg", shadowSelector, " {align-items: center;justify-content: center;background-image: url('/sfsites/c/resource/ca_images/myEDD-BG-2.png');background-size: cover;background: #FFFFFF;}.loginleftimg", shadowSelector, " {--h-wide: 600;--h-narrow: 600;max-width: 600px;width: 100%;object-fit: cover;display: flex;transform: scale(1.35);object-position: center bottom;transform-origin: center bottom;min-height: clamp(\n calc(var(--h-wide) * 1px),\n calc(var(--h-wide) * 1px + (var(--h-narrow) - var(--h-wide)) * (1440px - 100vw) / 255),\n calc(var(--h-narrow) * 1px)\n );}:lang(hy)", shadowSelector, " .loginleftimg", shadowSelector, " {--h-narrow: 1200;--h-wide: 800}:lang(ko)", shadowSelector, " .loginleftimg", shadowSelector, " {--h-wide: 650;--h-narrow: 680}:lang(es)", shadowSelector, " .loginleftimg", shadowSelector, " {--h-wide: 650;--h-narrow: 680}:lang(tl)", shadowSelector, " .loginleftimg", shadowSelector, " {--h-wide: 650;--h-narrow: 750}:lang(vi)", shadowSelector, " .loginleftimg", shadowSelector, " {--h-wide: 650;--h-narrow: 750}.swoosh", shadowSelector, " {position: absolute;bottom: 0;left: 0;width: 100%;height: auto;display: block;pointer-events: none;}.edd-mr-bottom", shadowSelector, " {margin-bottom: 28px;}.edd-btn", shadowSelector, " {border-radius: 15px;padding: 15px 22px;min-width: 196px;height: 60px;font-family: var(--site-body-font) !important;;font-weight: 500;font-size: 20px;line-height: 26px;letter-spacing: 0.7px;}.edd-mr-top", shadowSelector, " {margin-top: 40px;}.login-bg-non", shadowSelector, " {background: #fff;}.forget-pwd", shadowSelector, " {display: inline-block;margin-bottom: 8px;font-family: var(--site-body-font) !important;font-weight: 400;font-size: 20px;line-height: 30px;letter-spacing: 0.3px;color: #046B99;text-decoration-line: underline;}c-card", shadowSelector, " {--card-header-font-family: var(--site-body-font) !important;--card-header-font-weight: 500;--card-header-font-size: 24px;--card-header-font-size-mobile: 22px;--card-header-line-height: 30px;--card-header-letter-spacing: 0.3px;--card-body-font-family: var(--site-body-font) !important;--card-body-font-weight: 400;--card-body-font-size: 20px;--card-body-line-height: 30px;--card-body-letter-spacing: 0.3px;}c-input-email", shadowSelector, " {--input-label-font-family: var(--site-body-font) !important;--input-label-font-weight: 700;--input-label-font-size: 20px;--input-label-line-height: 30px;--input-label-letter-spacing: 0.3px;--input-label-color: #333333;}c-input-password", shadowSelector, " {--input-label-font-family: var(--site-body-font) !important;--input-label-font-weight: 700;--input-label-font-size: 20px;--input-label-line-height: 30px;--input-label-letter-spacing: 0.3px;--input-label-color: #333333;--password-toggle-font-family: var(--site-body-font) !important;--password-toggle-font-weight: 400;--password-toggle-font-size: 20px;--password-toggle-line-height: 18px;--password-toggle-letter-spacing: 0.3px;--password-toggle-color: #006892;--password-icon-color: #006892;--password-icon-size: 35px;--password-icon-line-height: 35px;}.text-size", shadowSelector, " {line-height: 100%;margin-bottom: 10px;}.login-image-container", shadowSelector, " {position: relative;max-width: 600px;height: 100%;overflow: hidden;}.mobile-image-container", shadowSelector, " {position: relative;width: 100%;height: auto;overflow: hidden;}.message-container", shadowSelector, " {width: 100%;height: auto;}.welcome-message-container", shadowSelector, " {width: 100%;height: auto;}.body-message-container", shadowSelector, " {height: auto;margin-top: 24px;}.login-text-overlay", shadowSelector, " {position: absolute;top: 0;left: 0;width: 100%;height: 100%;display: flex;flex-direction: column;justify-content: left;align-items: flex-start;color: #fff;box-sizing: border-box;padding: 36px 28px 352px;}.loginleftimg-sm", shadowSelector, " {min-width: 100% !important;aspect-ratio: 2/1;height: auto;object-fit: cover;object-position: center bottom;transform-origin: center bottom;flex-direction: column;justify-content: flex-end;transform: scale(1.35);}.swoosh-sm", shadowSelector, " {position: absolute;bottom: 0;left: 0;width: 100%;height: auto;display: block;object-fit: cover;object-position: top;pointer-events: none;aspect-ratio: 400/57;}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 35px 0 50px;}}@media only screen and (min-width: 1024px) {.left-div-form", shadowSelector, ", .right-div-form", shadowSelector, " {margin: 26px 0 50px;}.right-div-form", shadowSelector, " {padding-right: 1%;}}@media only screen and (max-width: 991px) {.col", shadowSelector, " {flex: auto;}.row", shadowSelector, " {gap: 0px !important;column-gap: 0px !important;}.form-element", shadowSelector, " {max-width: 100%;}.illustration-height", shadowSelector, " {margin-top: 16px;margin-bottom: 16px;}h1", shadowSelector, " {line-height: 60px;letter-spacing: 0.3px;margin-bottom: 24px;color: #333333;}.container", shadowSelector, " {padding-top: 36px !important;margin-bottom: 0px !important;flex: 1;}.right-section", shadowSelector, " {max-width: 100% !important;width: 100% !important;}.login-bg", shadowSelector, " {display: flex;flex-direction: column;}.loginleftimg-sm", shadowSelector, " {flex: none;}h2", shadowSelector, " {padding-top: 12.5px;}}@media only screen and (max-width : 768px) {.left-div-form", shadowSelector, " {margin-bottom: 0px;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 27px;}h1", shadowSelector, " {font-size: 36px;line-height: 48px;letter-spacing: 0.3px;margin-bottom: 24px;color: #333333;}.error-or-email-expired", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}h2", shadowSelector, " {font-size: 32px;line-height: 40px;margin-bottom: 28px;padding-top: 0px;}.error-info-mobile", shadowSelector, " {display: block;}.error-info-desktop", shadowSelector, " {display: block;}.forget-pwd", shadowSelector, " {letter-spacing: 0.3px;}.text-size", shadowSelector, " {line-height: 100%;letter-spacing: 0.3px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 35px !important;margin-bottom: 35px !important;}.edd-mr-top", shadowSelector, " {margin-top: 0px;}.login-text", shadowSelector, " {font-family : var(--site-header-font) !important;font-weight: 700;font-size: 32px;}}@media only screen and (min-width : 768px) {.error-info-mobile", shadowSelector, " {display: none;}.error-info-desktop", shadowSelector, " {display: block;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 26px !important;margin-bottom: 34px !important;}.login-text", shadowSelector, " {font-family : var(--site-header-font) !important;font-weight: 700;font-size: 36px;}}@media only screen and (min-width : 1270px) {}@media screen and (max-width : 768px) {.container", shadowSelector, " {padding: 36px 28px 28px 28px !important;}.edd-body", shadowSelector, " {max-width: 484px !important;}}@media (max-width: 1199px) {.loginleftimg", shadowSelector, " {transform: scale(1.15);}}"].join("");
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}", useActualHostSelector ? ":host {" : hostSelector + " {", "display: grid;grid-template-rows: auto 1fr auto;grid-template-columns: 100%;min-height: 100vh;min-height: 100svh;}a", shadowSelector, " {font-size: 20px;}.row", shadowSelector, " {display: flex;gap: 170px;max-width: 1250px;margin: 0 auto;}.col", shadowSelector, " {flex: 1 1 0%;max-width: 600px;min-width: 0;}.left-section", shadowSelector, " {margin-right: 0px !important;padding-right: 0px !important;padding-left: 0px !important;}.right-section", shadowSelector, " {margin-left: 0px !important;padding-left: 0px !important;padding-right: 0px !important;max-width: 480px !important;}.container", shadowSelector, " {padding: 0px 0px 0px 0px !important;margin-bottom: 28px !important;}.forget-pwd", shadowSelector, ",label", shadowSelector, " {margin-bottom: 8px;}p", shadowSelector, " {font-size: 24px;font-family: var(--site-body-font) !important;font-weight: 400;color: #333333;}.white-font", shadowSelector, " {color: #FFFFFF;}.help-text", shadowSelector, " {font-weight: 500;}.right-section", shadowSelector, " p", shadowSelector, " {font-size: 20px;}h1", shadowSelector, " {line-height: 60px;font-family: var(--site-header-font) !important;font-size: 50px;font-weight: 600;margin-bottom: 12px;color: #FFFFFF;}.error-or-email-expired", shadowSelector, " {line-height: 44px;font-family: var(--site-header-font) !important;font-size: 36px;letter-spacing: 0.3px;color: #333333;}h2", shadowSelector, " {padding-top: 36px;font-size: 36px;line-height: 44px;letter-spacing: 0.3px;font-family: var(--site-header-font) !important;margin-bottom: 28px;font-weight: 700;}.login-bg", shadowSelector, " {align-items: center;justify-content: center;background-image: url('/sfsites/c/resource/ca_images/myEDD-BG-2.png');background-size: cover;background: #FFFFFF;}.loginleftimg", shadowSelector, " {--h-wide: 600;--h-narrow: 600;max-width: 600px;width: 100%;object-fit: cover;display: flex;transform: scale(1.35);object-position: center bottom;transform-origin: center bottom;min-height: clamp(\n calc(var(--h-wide) * 1px),\n calc(var(--h-wide) * 1px + (var(--h-narrow) - var(--h-wide)) * (1440px - 100vw) / 255),\n calc(var(--h-narrow) * 1px)\n );}:lang(hy)", shadowSelector, " .loginleftimg", shadowSelector, " {--h-narrow: 1200;--h-wide: 800}:lang(ko)", shadowSelector, " .loginleftimg", shadowSelector, " {--h-wide: 650;--h-narrow: 680}:lang(es)", shadowSelector, " .loginleftimg", shadowSelector, " {--h-wide: 650;--h-narrow: 680}:lang(tl)", shadowSelector, " .loginleftimg", shadowSelector, " {--h-wide: 650;--h-narrow: 750}:lang(vi)", shadowSelector, " .loginleftimg", shadowSelector, " {--h-wide: 650;--h-narrow: 750}.swoosh", shadowSelector, " {position: absolute;bottom: 0;left: 0;width: 100%;height: auto;display: block;pointer-events: none;}.edd-mr-bottom", shadowSelector, " {margin-bottom: 28px;}.edd-btn", shadowSelector, " {border-radius: 15px;padding: 15px 22px;min-width: 196px;height: 60px;font-family: var(--site-body-font) !important;;font-weight: 500;font-size: 20px;line-height: 26px;letter-spacing: 0.7px;}.edd-mr-top", shadowSelector, " {margin-top: 40px;}.login-bg-non", shadowSelector, " {background: #fff;}.forget-pwd", shadowSelector, " {display: inline-block;margin-bottom: 8px;font-family: var(--site-body-font) !important;font-weight: 400;font-size: 20px;line-height: 30px;letter-spacing: 0.3px;color: #046B99;text-decoration-line: underline;}c-card", shadowSelector, " {--card-header-font-family: var(--site-body-font) !important;--card-header-font-weight: 500;--card-header-font-size: 24px;--card-header-font-size-mobile: 22px;--card-header-line-height: 30px;--card-header-letter-spacing: 0.3px;--card-body-font-family: var(--site-body-font) !important;--card-body-font-weight: 400;--card-body-font-size: 20px;--card-body-line-height: 30px;--card-body-letter-spacing: 0.3px;}c-input-email", shadowSelector, " {--input-label-font-family: var(--site-body-font) !important;--input-label-font-weight: 700;--input-label-font-size: 20px;--input-label-line-height: 30px;--input-label-letter-spacing: 0.3px;--input-label-color: #333333;}c-input-password", shadowSelector, " {--input-label-font-family: var(--site-body-font) !important;--input-label-font-weight: 700;--input-label-font-size: 20px;--input-label-line-height: 30px;--input-label-letter-spacing: 0.3px;--input-label-color: #333333;--password-toggle-font-family: var(--site-body-font) !important;--password-toggle-font-weight: 400;--password-toggle-font-size: 20px;--password-toggle-line-height: 18px;--password-toggle-letter-spacing: 0.3px;--password-toggle-color: #006892;--password-icon-color: #006892;--password-icon-size: 35px;--password-icon-line-height: 35px;}.text-size", shadowSelector, " {line-height: 100%;margin-bottom: 10px;}.login-image-container", shadowSelector, " {position: relative;max-width: 600px;height: 100%;overflow: hidden;}.mobile-image-container", shadowSelector, " {position: relative;width: 100%;height: auto;overflow: hidden;}.message-container", shadowSelector, " {width: 100%;height: auto;}.welcome-message-container", shadowSelector, " {width: 100%;height: auto;}.body-message-container", shadowSelector, " {height: auto;margin-top: 24px;}.login-text-overlay", shadowSelector, " {position: absolute;top: 0;left: 0;width: 100%;height: 100%;display: flex;flex-direction: column;justify-content: left;align-items: flex-start;color: #fff;box-sizing: border-box;padding: 36px 28px 352px;}.loginleftimg-sm", shadowSelector, " {min-width: 100% !important;aspect-ratio: 2/1;height: auto;object-fit: cover;object-position: center bottom;transform-origin: center bottom;flex-direction: column;justify-content: flex-end;transform: scale(1.35);}.swoosh-sm", shadowSelector, " {position: absolute;bottom: 0;left: 0;width: 100%;height: auto;display: block;object-fit: cover;object-position: top;pointer-events: none;aspect-ratio: 400/57;}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 35px 0 50px;}}@media only screen and (min-width: 1024px) {.left-div-form", shadowSelector, ", .right-div-form", shadowSelector, " {margin: 26px 0 50px;}.right-div-form", shadowSelector, " {padding-right: 1%;}}@media only screen and (max-width: 991px) {.col", shadowSelector, " {flex: auto;}.row", shadowSelector, " {gap: 0px !important;column-gap: 0px !important;}.form-element", shadowSelector, " {max-width: 100%;}.illustration-height", shadowSelector, " {margin-top: 16px;margin-bottom: 16px;}h1", shadowSelector, " {line-height: 60px;letter-spacing: 0.3px;margin-bottom: 24px;color: #333333;}.container", shadowSelector, " {padding-top: 36px !important;margin-bottom: 0px !important;flex: 1;}.right-section", shadowSelector, " {max-width: 100% !important;width: 100% !important;}.login-bg", shadowSelector, " {display: flex;flex-direction: column;}.loginleftimg-sm", shadowSelector, " {flex: none;}h2", shadowSelector, " {padding-top: 12.5px;}}@media only screen and (max-width : 768px) {.left-div-form", shadowSelector, " {margin-bottom: 0px;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 27px;}h1", shadowSelector, " {font-size: 36px;line-height: 48px;letter-spacing: 0.3px;margin-bottom: 24px;color: #333333;}.error-or-email-expired", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}h2", shadowSelector, " {font-size: 32px;line-height: 40px;margin-bottom: 28px;padding-top: 0px;}.error-info-mobile", shadowSelector, " {display: block;}.error-info-desktop", shadowSelector, " {display: block;}.forget-pwd", shadowSelector, " {letter-spacing: 0.3px;}.text-size", shadowSelector, " {line-height: 100%;letter-spacing: 0.3px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 35px !important;margin-bottom: 35px !important;}.edd-mr-top", shadowSelector, " {margin-top: 0px;}.login-text", shadowSelector, " {font-family : var(--site-header-font) !important;font-weight: 700;font-size: 32px;}}@media only screen and (min-width : 768px) {.error-info-mobile", shadowSelector, " {display: none;}.error-info-desktop", shadowSelector, " {display: block;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 26px !important;margin-bottom: 34px !important;}.login-text", shadowSelector, " {font-family : var(--site-header-font) !important;font-weight: 700;font-size: 36px;}}@media only screen and (min-width : 1270px) {}@media screen and (max-width : 768px) {.container", shadowSelector, " {padding: 36px 28px 28px 28px !important;}.edd-body", shadowSelector, " {max-width: 484px !important;}}@media (max-width: 1199px) {.loginleftimg", shadowSelector, " {transform: scale(1.15);}}"].join("");
   }
   var scpLogin_default = [stylesheet];
 
@@ -9834,6 +9834,12 @@ ${stack}`;
   var sendEmailToControllerResend = (p) => call("SelfRegistration.sendEmailToControllerResend", p);
   var encodeEmail = (p) => call("Utility.encodeEmail", p);
   var decodeEmail = (p) => call("Utility.decodeEmail", p);
+  var getExpiryDate = (p) => call("SelfRegistration.getExpiryDate", p);
+  var decodeUserEmail = (p) => call("SelfRegistration.decodeUserEmail", p);
+  var homePageRedirection = (p) => call("MFAChallenge.homePageRedirection", p);
+  var closeSessionWithId = (p) => call("MFAChallenge.closeSessionWithId", p);
+  var encodePassword = (p) => call("Utility.encodePassword", p);
+  var getSocureStatus = () => call("IDP_CreateContactProfile.getSocureStatus", {});
 
   // myedd-app/modules/c/nav/nav.js
   var SITE_BASE = "/myedd";
@@ -10109,7 +10115,21 @@ ${stack}`;
     Enter_Current_Passsword: "Enter your current password.",
     New_Password_Validation: "New password must meet all requirements.",
     Registration_Pwd_Show: "Show",
-    Registration_Pwd_Hide: "Hide"
+    Registration_Pwd_Hide: "Hide",
+    // Login page
+    English_Chosen: "Espa\xF1ol",
+    Spanish_Chosen: "English",
+    Registration_Expired_Header: "Your Information Was Not Saved",
+    Registration_Expired: "We're sorry, your confirmation email expired. Your information was not saved.\n            You will need to create your account again.",
+    Registration_Success_Header: "Email Confirmed",
+    Registration_Success: "You can now log in to your account.",
+    Registration_Expired_Note_Header: "Your Confirmation Email Will Expire Soon",
+    Registration_Expired_Note: '<span style="line-height: 20px;">Your confirmation email will expire on:</span><br/> \n            <p style="text-align:center;margin-top: 10px;margin-bottom: 10px;line-height: 20px;"> <strong> {0} </strong> </p>\n            <span style="line-height: 20px;">If your email expires, you will need to create your account again.</span>',
+    Registration_Registered_Header: "Email Already Confirmed",
+    Registration_Registered: "You can now log in to your account.",
+    Security_Question_Error_Message_Header: "System Error",
+    Exp_Email_Confirmation_Email_Expired: "Confirmation Email Expired",
+    Homepage_Warning_Header: "Verify Your Identity"
   };
 
   // myedd-app/modules/c/navigation/navigation.js
@@ -10273,32 +10293,68 @@ ${stack}`;
     var shadowSelector = token ? "[" + token + "]" : "";
     var hostSelector = token ? "[" + token + "-host]" : "";
     var suffixToken = token ? "-" + token : "";
-    return (useActualHostSelector ? ":host {" : hostSelector + " {") + "--card-header-font-family: var(--site-body-font);--card-header-font-weight: 500;--card-header-font-size: 24px;--card-body-font-weight: 400;--card-body-font-size: 20px;}.card" + shadowSelector + " {border-radius: 8px;border: 1px solid transparent;}.card-error-border" + shadowSelector + " {border-left: 8px solid #d24532;background: #fdf3f2;}.card-success-border" + shadowSelector + " {border-left: 8px solid #16872e;background: #f1f8f3;}.card-warning-border" + shadowSelector + " {border-left: 8px solid #fdb81e;background: #fff9ec;}.card-style" + shadowSelector + " {padding: 20px 24px;}h2" + shadowSelector + " {display: flex;align-items: flex-start;gap: 10px;margin: 0 0 6px;font-family: var(--card-header-font-family), sans-serif;font-weight: var(--card-header-font-weight);font-size: var(--card-header-font-size);line-height: 30px;}.card-icon" + shadowSelector + " {font-size: 22px;line-height: 30px;}.card-error" + shadowSelector + " .card-icon" + shadowSelector + " {color: #d24532;}.card-success" + shadowSelector + " .card-icon" + shadowSelector + " {color: #16872e;}.card-warning" + shadowSelector + " .card-icon" + shadowSelector + " {color: #b26a00;}.card-body-text" + shadowSelector + " {font-family: var(--card-body-font-family, var(--site-body-font)), sans-serif;font-weight: var(--card-body-font-weight);font-size: var(--card-body-font-size);line-height: 30px;color: #333;}";
+    return [useActualHostSelector ? ":host {" : hostSelector + " {", "--edd-primary-color: #046B99;--edd-default-font-color: #333333;--edd-primary-font-color: #FFFFFF;--edd-default-font-size: 20px;--edd-default-font-family: 'Public Sans', sans-serif;--edd-danger-color: #D24532;--edd-input-focus-color: #9746FF;--edd-secondary-button-color: #555555;--edd-understated-color: #E1F2F7;--edd-success-color: #16872E;--edd-warning-color: #FDB81E;--edd-btn-default-border-color: #555555;--edd-hover-color: #B55E00;--edd-secondary-font-family: 'Bree Serif', sans-serif;--edd-default-letter-spacing: 0.3px;--edd-default-line-height: 30px;--edd-default-line-height-mobile: 30px;}*", shadowSelector, " {font-family: var(--edd-default-font-family);font-size: var(--edd-default-font-size);color: var(--edd-default-font-color);line-height: var(--edd-default-line-height);letter-spacing: var(--edd-default-letter-spacing);}.container-fluid", shadowSelector, " {background-color: #ffffff;}.edd-form-information", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .edd-mr-bottom-header", shadowSelector, " {margin-bottom: 30px;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 45px;}.edd-mr-top-bottom", shadowSelector, " {margin-top: 30px !important;margin-bottom: 30px !important;}h1", shadowSelector, ",h2", shadowSelector, ",h3", shadowSelector, ",h4", shadowSelector, ",h5", shadowSelector, ",h6", shadowSelector, ",button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-family: var(--edd-secondary-font-family);}button", shadowSelector, " label", shadowSelector, " {color: var(--edd-primary-font-color);font-weight: normal;}a", shadowSelector, " {color: var(--edd-primary-color);background-image: -webkit-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: -moz-linear-gradient(right, var(--edd-primary-color) 50%, transparent 50%);background-image: linear-gradient(to right, var(--edd-primary-color) 50%, transparent 50%);background-repeat: repeat-x;background-size: 2px 1px;background-position: center bottom 4%;background-origin: padding-box;text-decoration: none !important;}.form-select", shadowSelector, " {background-image: url('/sfsites/c/resource/ca_icons/caret-down-solid.svg') !important;}.white-background", shadowSelector, " {background-color: #fff;}.white-text", shadowSelector, " {color: #fff;}.edd-required", shadowSelector, " {color: var(--edd-danger-color);font-weight: bold;font-size: 20px;line-height: unset;}.form-group", shadowSelector, " {margin-bottom: unset;}.left-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 28px;}.center-div", shadowSelector, " .edd-form", shadowSelector, " .edd-mr-bottom", shadowSelector, " {padding: 0 0 20px;}.edd-form", shadowSelector, " .edd-link-bottom", shadowSelector, " {padding: 0 0 35px;}.edd-body", shadowSelector, " {min-height: 600px;}.required-label", shadowSelector, " {color: var(--edd-danger-color) !important;font-weight: bold;}.slds-form-element__help", shadowSelector, ",.slds-form-element__helper", shadowSelector, " {--bs-text-opacity: 1;color: rgba(var(--bs-danger-rgb), var(--bs-text-opacity)) !important;font-family: var(--edd-default-font-family) !important;font-size: var(--edd-default-font-size) !important;}input:not([type='checkbox'], [type='radio'])", shadowSelector, ",select", shadowSelector, " {height: 60px;border-radius: 15px;border-color: #888888;border: 1px solid #888888;margin-bottom: 8px;margin-top: 8px;}.form-control:focus", shadowSelector, ",.form-select:focus", shadowSelector, " {box-shadow: unset !important;}input:focus", shadowSelector, ",.edd-input:focus", shadowSelector, " {border: 2px solid #9746FF;outline: unset !important;}.edd-btn:focus", shadowSelector, " {}.edd-password-toggle", shadowSelector, " {float: right;font-size: 20px;cursor: pointer;display: flex;align-items: center;justify-content: unset;position: relative;width: 79px;color: #006892;line-height: 18px;}.ca-gov-icon-eye", shadowSelector, ':before {content: "\\e91f";color: #006892;font-size: 30px;line-height: 45px;}.ca-gov-icon-eye-slash', shadowSelector, " {color: #006892;font-size: 30px;}.card-default", shadowSelector, " {background-color: var(--edd-default-color);}.card-understated", shadowSelector, " {background-color: var(--edd-understated-color);}.card-error", shadowSelector, " {background-color: var(--edd-danger-color);color: white !important;}.card-success", shadowSelector, " {background-color: var(--edd-success-color);color: white !important;}.card-primary", shadowSelector, " {background-color: var(--edd-primary-color);color: white !important;}.card-warning", shadowSelector, " {background-color: var(--edd-warning-color);color: #333333 !important;}.card-understated2", shadowSelector, " {background-color: var(--edd-understated-color);}.card-style", shadowSelector, " {min-height: 2.625rem;font-size: 16px;padding-top: 0.5em;}.card-body", shadowSelector, " {font-size: 16px;}.card-default-border", shadowSelector, " {border-color: var(--edd-default-color);}.card-understated-border", shadowSelector, " {border-color: var(--edd-understated-color);}.card-error-border", shadowSelector, " {border-color: var(--edd-danger-color);}.card-success-border", shadowSelector, " {border-color: var(--edd-success-color);}.card-primary-border", shadowSelector, " {border-color: #17A2B8;}.card-warning-border", shadowSelector, " {border-color: var(--edd-warning-color);}.card-understated2-border", shadowSelector, " {border-color: var(--edd-understated-color);}.padding-after-icon", shadowSelector, " {padding-right: 0.5rem;}.edd-btn", shadowSelector, " {border-radius: 15px;min-height: 60px;padding: 15px 22px;}.edd-btn", shadowSelector, ",.edd-btn-large", shadowSelector, " {width: 100%;font-size: 21px;}.btn:focus", shadowSelector, " {border: none;}.edd-btn-primary", shadowSelector, " {color: var(--edd-primary-font-color);background-color: var(--edd-primary-color);border: 1px solid var(--edd-primary-color);}.edd-btn-primary:hover", shadowSelector, " {color: #fff;background-color: #035376;border: 1px solid #035376;}.edd-btn-secondary", shadowSelector, " {color: var(--edd-secondary-button-color);background-color: whitesmoke;border: 1px solid var(--edd-secondary-button-color);}.edd-btn-secondary:hover", shadowSelector, " {color: #02374e;background-color: #fff;border: 1px solid#000;}button", shadowSelector, " .edd-icon", shadowSelector, " {color: #ffff;font-size: 30px !important;padding-right: 13px;}.valid", shadowSelector, ",.valid", shadowSelector, " i", shadowSelector, ",.valid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-success-color);}.invalid", shadowSelector, ",.invalid", shadowSelector, " i", shadowSelector, ",.invalid", shadowSelector, " .slds-rich-text-editor__output", shadowSelector, " {color: var(--edd-danger-color);}@media only screen and (min-width : 300px) {.left-div-form", shadowSelector, " {margin: 31px 0 50px;}.bottom-footer", shadowSelector, " {text-align: center;}}@media only screen and (max-width : 400px) {.edd-btn", shadowSelector, " label", shadowSelector, " {word-break: break-word;}}@media only screen and (min-width : 768px) {.left-div-form", shadowSelector, " {margin: 42px 0 50px;}.edd-btn", shadowSelector, " {min-width: 8.125rem;width: auto;}.edd-btn-large", shadowSelector, " {min-height: 44px;height: auto;min-width: 220px;width: auto;}.bottom-footer", shadowSelector, " {text-align: start;}.help-links", shadowSelector, " li", shadowSelector, " {padding-right: 30px;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-right: 1rem !important;margin-bottom: 0.5rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {margin-left: 1rem !important;margin-bottom: 0.5rem !important;}}@media only screen and (min-width : 1200px) {.button-style", shadowSelector, " {width: 30%;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}.w-max-content", shadowSelector, " {width: max-content;}}@media only screen and (min-width : 1440px) {.button-style", shadowSelector, " {width: 30%;}.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 9.5em 0em !important;}.left-div-form", shadowSelector, " {margin: 40px 0 50px;}ul.navbar-nav", shadowSelector, " li", shadowSelector, " {padding: 0em 2em 0em 2em;}.nav-icon", shadowSelector, " {font-size: 32px;}}@media screen and (max-width : 1680px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 8.4em 0em !important;}}@media screen and (max-width : 1440px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 5.5em 0em !important;}}@media screen and (max-width : 1366px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 4.5em 0em !important;}}@media screen and (max-width : 1280px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0em 1em 0em !important;}}@media screen and (max-width : 768px) {.left-div", shadowSelector, ", .center-div", shadowSelector, " {padding: 0px 28px 0px 28px !important;}.help-links", shadowSelector, " {text-align: center;}.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '|';padding: 5px;color: #fff;}.btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.modal-btn-row", shadowSelector, " .edd-btn", shadowSelector, " {min-width: 100%;margin-bottom: 1rem !important;}.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 35px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 25px;}}@media screen and (min-width : 769px) {.profile-screen", shadowSelector, " .title-margin", shadowSelector, " {margin-bottom: 45px !important;}.profile-screen", shadowSelector, " .edd-mr-bottom", shadowSelector, " {margin-bottom: 35px;}.edd-form-information", shadowSelector, " .language-link-div.edd-mr-bottom", shadowSelector, " {margin-bottom: 26px;}}@media only screen and (width:768px) {.help-links", shadowSelector, " li:not(:last-child)", shadowSelector, "::after {content: '';}}input", shadowSelector, "::-ms-reveal {display: none;}.message-header", shadowSelector, " {font-size: 28.8px;}.message-body", shadowSelector, " {line-height: 40px;letter-spacing: 0.3px;}.edd-input-error", shadowSelector, " {box-sizing: border-box;border: 2px solid var(--edd-danger-color) !important;}@media only screen and (width:768px) {", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 18px !important;}}", useActualHostSelector ? ":host .custominputfield" : hostSelector + " .custominputfield", shadowSelector, " {--lwc-fontSize2: 20px !important;--lwc-heightInput: 60px !important;--slds-c-input-radius-border: 15px !important;--slds-c-input-color-border: #888888 !important;--lwc-colorBorderError: var(--edd-danger-color) !important;}", useActualHostSelector ? ":host .selectQuestion-combo" : hostSelector + " .selectQuestion-combo", shadowSelector, " {--slds-c-input-shadow: unset !important;}.icon-bgcolor", shadowSelector, " {background-color: #daa520;}.iconspace", shadowSelector, " {padding-right: 5px;}.pt-30", shadowSelector, " {padding-top: 30px;}.ft-inherit", shadowSelector, " {font-size: inherit;line-height: inherit;letter-spacing: inherit;}h1", shadowSelector, " {font-size: 36px;line-height: 44px;letter-spacing: 0.3px;}.help-text", shadowSelector, ",.intro-text", shadowSelector, ",.help-text", shadowSelector, ">*", shadowSelector, ",.intro-text", shadowSelector, ">*", shadowSelector, " {font-size: 24px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ",.body-text", shadowSelector, ",.body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}button", shadowSelector, ",button", shadowSelector, " label", shadowSelector, " {font-size: 21px;line-height: 26px;letter-spacing: 0.7px;}.req-text", shadowSelector, ",.req-text", shadowSelector, " *", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.3px;}@media only screen and (max-width : 769px) {h1", shadowSelector, " {font-size: 32px;line-height: 40px;letter-spacing: 0.3px;}.language-link", shadowSelector, ", .help-text", shadowSelector, ", .intro-text", shadowSelector, ", .body-text", shadowSelector, ", .help-text", shadowSelector, ">*", shadowSelector, ", .intro-text", shadowSelector, ">*", shadowSelector, ", .body-text", shadowSelector, ">*", shadowSelector, " {font-size: 20px;line-height: 30px;letter-spacing: 0.1px;}.edd-grp-btn-bottom", shadowSelector, " {margin-bottom: 1rem;}}.form-control-label", shadowSelector, " {line-height: 30px;}.text-danger", shadowSelector, " {color: #D24532 !important;line-height: 24px;}.skip-link", shadowSelector, " {position: absolute;top: -2px;z-index: 9999;font-size: 15px;margin-left: 10px;background: #fffbfb;border-bottom-right-radius: 5px;padding: 0 8px;left: 50% !important;transform: translate(-50%, -100%);clip: unset;border-bottom-left-radius: 5px;}.skip-link:focus", shadowSelector, " {transform: translate(-50%, 0%);}.skip-link:hover", shadowSelector, " {color: var(--edd-default-font-color);text-decoration: underline !important;}h1:focus-visible", shadowSelector, " {outline: unset;}.main-content", shadowSelector, ' {min-height: unset;}[type="checkbox"]:not(:checked)', shadowSelector, ',[type="checkbox"]:checked', shadowSelector, ' {position: absolute;left: -9999px;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ',[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ' {display: inline-block;margin-left: 0.5rem;}[type="checkbox"]:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:before {content: '';position: absolute;left: 0px;top: 7px;width: 25px;height: 25px;border: 2px solid #888888;background: #ffffff;border-radius: 2px;box-shadow: inset 0 1px 3px rgba(0, 0, 0, .1);}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after,[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, `:after {content: '';position: absolute;top: 9px;left: 8px;font-size: 20px;line-height: 1.2;color: #0070D2;transition: all .2s;font-weight: bold;transform: rotate(45deg) !important;height: 15px;width: 9px;border-bottom: 4px solid #0070D2;border-right: 4px solid #0070D2;}[type="checkbox"]:not(:checked)`, shadowSelector, "+label", shadowSelector, ':after {opacity: 0;transform: scale(0);}[type="checkbox"]:checked', shadowSelector, "+label", shadowSelector, ':after {opacity: 1;transform: scale(1);}[type="checkbox"]:disabled:not(:checked)', shadowSelector, "+label", shadowSelector, ':before,[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':before {box-shadow: none;border-color: #888888;background-color: #dddddd;}[type="checkbox"]:disabled:checked', shadowSelector, "+label", shadowSelector, ':after {color: #999999;}[type="checkbox"]:disabled', shadowSelector, "+label", shadowSelector, " {color: #aaaaaa;}.noBottomMargin", shadowSelector, " {margin-bottom: 0 !important;}.card-error", shadowSelector, " h2", shadowSelector, ">*", shadowSelector, " {color: white !important;}.card-success", shadowSelector, " h2", shadowSelector, ">*", shadowSelector, " {color: white !important;}.ca-gov-icon-info-line", shadowSelector, " {top: unset;}.card", shadowSelector, " h2", shadowSelector, " {display: flex;align-items: center;margin: 0;}.card-warning", shadowSelector, " i", shadowSelector, " {top: 3px;position: relative;}h2", shadowSelector, " {font-family: var(--card-header-font-family, 'Public Sans') !important;font-weight: var(--card-header-font-weight, bolder) !important;font-size: var(--card-header-font-size, 22px) !important;line-height: var(--card-header-line-height, 30px) !important;letter-spacing: var(--card-header-letter-spacing, 0.3px) !important;color: #3E3E3C !important;}.ca-gov-icon-info-line", shadowSelector, " {transform: rotate(180deg);display: inline-block;position: relative;top: 2px;left: -10px;}.ca-gov-icon-check-line", shadowSelector, ":before {font-size: 30px;position: relative;top: 3px;}.ca-gov-icon-info-line", shadowSelector, ":before {height: 28px;width: 28px;font-size: 28.45px;position: relative;top: 1px;}.card-body", shadowSelector, " {line-height: var(--card-body-line-height, 30px);padding: var(--lwc-spacingMedium, 1rem) !important;}.card-body-text", shadowSelector, " {font-family: var(--card-body-font-family, var(--edd-default-font-family));font-weight: var(--card-body-font-weight, 400);font-size: var(--card-body-font-size, var(--edd-default-font-size));line-height: var(--card-body-line-height, var(--edd-default-line-height));letter-spacing: var(--card-body-letter-spacing, var(--edd-default-letter-spacing));}.card-title-text", shadowSelector, " {font-family: var(--card-header-font-family, var(--edd-default-font-family));font-size: var(--card-header-font-size, var(--edd-default-font-size));line-height: var(--card-header-line-height, var(--edd-default-line-height));letter-spacing: var(--card-header-letter-spacing, var(--edd-default-letter-spacing));}.card", shadowSelector, " {box-sizing: border-box;width: 100%;}@media only screen and (min-width : 768px) {.card-style", shadowSelector, " {width: 100%;min-height: 60px;display: flex;align-items: center;}.card-body", shadowSelector, " {width: 100%;}.h2", shadowSelector, " {font-family: 'Public Sans' !important;font-weight: bolder !important;font-size: 24px !important;line-height: 30px !important;letter-spacing: 0.3px !important;}.card", shadowSelector, " h2", shadowSelector, " {padding: 0 !important;}.card", shadowSelector, " h2", shadowSelector, ", .card-title-text", shadowSelector, " {font-weight: var(--card-header-font-weight, normal) !important;font-size: var(--card-header-font-size, 24px) !important;}}@media only screen and (max-width : 768px) {.card-style", shadowSelector, " {width: 100%;min-height: 60px;}.card-body", shadowSelector, " {width: 100%;}.slds-rich-text-editor__output", shadowSelector, ", .card-body", shadowSelector, " span", shadowSelector, " {font-size: 20px !important;line-height: 30px !important;letter-spacing: 0.1px !important;}.card", shadowSelector, " h2", shadowSelector, ", .card-title-text", shadowSelector, " {font-weight: var(--card-header-font-weight, normal) !important;font-size: var(--card-header-font-size-mobile, 22px) !important;}.ca-gov-icon-check-line", shadowSelector, ":before {font-size: 26px;position: relative;top: 3px;}.ca-gov-icon-info-line", shadowSelector, ":before {height: 24px;width: 24px;font-size: 24.66px;position: relative;top: 1px;}.card-style", shadowSelector, " span", shadowSelector, " {position: relative;top: 2px;}}"].join("");
   }
   var card_default = [stylesheet8];
 
   // myedd-app/modules/c/card/card.html
-  var $fragment16 = parseFragment`<div${"c0"}${"a0:data-id"} tabindex="-1"${2}><div${"c1"}${2}><h2${"a2:id"}${3}><span${"c3"} aria-hidden="true"${2}></span><span class="card-title-text${0}"${2}>${"t5"}</span></h2><div class="card-body-text${0}"${"a6:id"}${2}>${"t7"}</div></div></div>`;
+  var $fragment16 = parseFragment`<div${"c0"}${2}><h2${"a1:id"}${3}><span${"c2"} aria-hidden="true"${2}></span><span class="card-title-text${0}"${2}>${"t4"}</span></h2></div>`;
+  var $fragment24 = parseFragment`<a href="javascript:void(0)"${3}>${"t1"}</a>`;
+  var stc09 = {
+    "card-body": true,
+    "slds-p-around_medium": true
+  };
+  var stc16 = {
+    "card-body-text": true
+  };
   function tmpl10($api, $cmp, $slotset, $ctx) {
-    const { ncls: api_normalize_class_name, gid: api_scoped_id, d: api_dynamic_text, sp: api_static_part, st: api_static_fragment } = $api;
-    return [api_static_fragment($fragment16, 1, [api_static_part(0, {
+    const { ncls: api_normalize_class_name, gid: api_scoped_id, d: api_dynamic_text, sp: api_static_part, st: api_static_fragment, c: api_custom_element, b: api_bind, h: api_element } = $api;
+    const { _m0, _m1 } = $ctx;
+    return [api_element("div", {
       className: api_normalize_class_name($cmp.card),
       attrs: {
-        "data-id": $cmp.computedScrollId
-      }
-    }, null), api_static_part(1, {
+        "data-id": $cmp.computedScrollId,
+        "tabindex": "-1"
+      },
+      key: 0
+    }, [api_static_fragment($fragment16, 2, [api_static_part(0, {
       className: api_normalize_class_name($cmp.cardClassList)
-    }, null), api_static_part(2, {
+    }, null), api_static_part(1, {
       attrs: {
         "id": api_scoped_id("cardTitle")
       }
-    }, null), api_static_part(3, {
+    }, null), api_static_part(2, {
       className: api_normalize_class_name($cmp.icon)
-    }, null), api_static_part(5, null, api_dynamic_text($cmp.header)), api_static_part(6, {
+    }, null), api_static_part(4, null, api_dynamic_text($cmp.header))]), api_element("div", {
+      classMap: stc09,
       attrs: {
         "id": api_scoped_id("cardBody")
-      }
-    }, null), api_static_part(7, null, api_dynamic_text($cmp.body))])];
+      },
+      key: 3
+    }, [$cmp.containsLink ? api_custom_element("lightning-formatted-rich-text", formattedRichText_default3, {
+      props: {
+        "value": $cmp.link.warningLabelPrefix,
+        "disableLinkify": true
+      },
+      key: 4
+    }) : null, $cmp.containsLink ? api_static_fragment($fragment24, 6, [api_static_part(0, {
+      on: _m1 || ($ctx._m1 = {
+        "click": api_bind($cmp.redirectToVerification)
+      })
+    }, null), api_static_part(1, null, api_dynamic_text($cmp.link.warningLinkLabel))]) : null, $cmp.containsLink ? api_custom_element("lightning-formatted-rich-text", formattedRichText_default3, {
+      props: {
+        "value": $cmp.link.warningLabelSuffix,
+        "disableLinkify": true
+      },
+      key: 7
+    }) : null, !$cmp.containsLink ? api_custom_element("lightning-formatted-rich-text", formattedRichText_default3, {
+      classMap: stc16,
+      props: {
+        "value": $cmp.body,
+        "disableLinkify": true
+      },
+      key: 8
+    }) : null])])];
   }
   var card_default2 = registerTemplate(tmpl10);
   tmpl10.stylesheets = [];
@@ -10312,29 +10368,74 @@ ${stack}`;
   freezeTemplate(tmpl10);
 
   // myedd-app/modules/c/card/card.js
-  var ICON = {
-    error: "ca-gov-icon-info-circle card-icon",
-    success: "ca-gov-icon-check-circle card-icon",
-    warning: "ca-gov-icon-warning-triangle card-icon"
+  var CARD_TYPES = {
+    default: "card-default",
+    understated: "card-understated",
+    error: "card-error",
+    success: "card-success",
+    warning: "card-warning",
+    understated2: "card-understated2"
   };
   var Card = class extends LightningElement {
     constructor(...args) {
       super(...args);
-      this.type = "error";
+      this.type = void 0;
       this.header = void 0;
       this.body = void 0;
+      this.enableAutoScroll = false;
+      this.link = {
+        warningLabelPrefix: "",
+        warningLabelSuffix: "",
+        warningLinkLabel: "",
+        linkURL: ""
+      };
+      this.cardClassList = void 0;
+      this.icon = void 0;
+      this.card = void 0;
+      this.containsLink = false;
+      this.label = {
+        Homepage_Warning_Header: labels_default.Homepage_Warning_Header
+      };
     }
-    get card() {
-      return "card card-" + this.type + "-border";
+    // The look is fixed when the card is made; a later change of type does not redraw it.
+    connectedCallback() {
+      if (this.header === this.label.Homepage_Warning_Header) this.containsLink = true;
+      if (CARD_TYPES[this.type] == null) return;
+      this.cardClassList = "card-style slds-p-around_medium " + CARD_TYPES[this.type];
+      if (this.type === "default") this.card = "card card-default-border";
+      else if (this.type === "understated") this.card = "card card-understated-border";
+      else if (this.type === "error") {
+        this.icon = "ca-gov-icon-info-line padding-after-icon";
+        this.card = "card card-error-border";
+      } else if (this.type === "success") {
+        this.icon = "ca-gov-icon-check-line padding-after-icon";
+        this.card = "card card-success-border";
+      } else if (this.type === "warning") {
+        this.icon = "ca-gov-icon-warning-triangle padding-after-icon";
+        this.card = "card card-warning-border";
+      } else if (this.type === "understated2") this.card = "card card-understated2-border";
     }
-    get cardClassList() {
-      return "card-style slds-p-around_medium card-" + this.type;
+    renderedCallback() {
+      if (!this.enableAutoScroll) return;
+      const card = this.template.querySelector('[data-id="errorCard"]');
+      if (card) card.scrollIntoView({
+        behaivor: "smooth",
+        block: "center"
+      });
     }
-    get icon() {
-      return ICON[this.type] || ICON.error;
+    // The "Verify Your Identity" card links to the identity step the visitor is at.
+    redirectToVerification() {
+      getSocureStatus().then((status) => {
+        if (this.link.linkURL.indexOf("=") <= 0) return;
+        const language = this.link.linkURL.split("=")[1];
+        if (!status) openSitePage("/s/?language=" + language);
+        if (status.Status__c === "Accepted") openSitePage("/s/scpidverified?language=" + language);
+        else if (status.Status__c === "In-progress") openSitePage("/s/idpcontactprofileverification?language=" + language);
+        else openSitePage("/s/?language=" + language);
+      });
     }
     get computedScrollId() {
-      return this.type + "CardContent";
+      return this.enableAutoScroll ? "errorCard" : null;
     }
     /*LWC compiler v9.7.1*/
   };
@@ -10348,8 +10449,15 @@ ${stack}`;
       },
       body: {
         config: 0
+      },
+      enableAutoScroll: {
+        config: 0
+      },
+      link: {
+        config: 0
       }
-    }
+    },
+    fields: ["cardClassList", "icon", "card", "containsLink", "label"]
   });
   var __lwc_component_class_internal10 = registerComponent(Card, {
     tmpl: card_default2,
@@ -10369,18 +10477,18 @@ ${stack}`;
 
   // myedd-app/modules/c/inputEmail/inputEmail.html
   var $fragment17 = parseFragment`<span class="required-label${0}"${2}>*</span>`;
-  var $fragment24 = parseFragment`<input type="email" class="form-control edd-input${0}"${"a0:name"}${"a0:id"}${"a0:aria-describedby"}${"a0:placeholder"}${"a0:maxlength"} autocomplete="off"${2}>`;
+  var $fragment25 = parseFragment`<input type="email" class="form-control edd-input${0}"${"a0:name"}${"a0:id"}${"a0:aria-describedby"}${"a0:placeholder"}${"a0:maxlength"} autocomplete="off"${2}>`;
   var $fragment33 = parseFragment`<span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span>`;
   var $fragment4 = parseFragment`<span class="errorColor${0}"${2}>${"t1"}</span>`;
   var $fragment5 = parseFragment`<strong class="errorColor lh-sm${0}"${2}>${"t1"}</strong>`;
   var $fragment6 = parseFragment`<strong class="errorColor lh-sm${0}"${2}>${"t1"}</strong>`;
-  var stc09 = {
+  var stc010 = {
     classMap: {
       "form-group": true
     },
     key: 0
   };
-  var stc16 = {
+  var stc17 = {
     "form-control-label": true
   };
   var stc23 = {
@@ -10410,13 +10518,13 @@ ${stack}`;
   function tmpl11($api, $cmp, $slotset, $ctx) {
     const { gid: api_scoped_id, st: api_static_fragment, d: api_dynamic_text, t: api_text, h: api_element, b: api_bind, sp: api_static_part } = $api;
     const { _m0, _m1 } = $ctx;
-    return [api_element("div", stc09, [api_element("label", {
-      classMap: stc16,
+    return [api_element("div", stc010, [api_element("label", {
+      classMap: stc17,
       attrs: {
         "for": api_scoped_id($cmp.id)
       },
       key: 1
-    }, [$cmp.required ? api_static_fragment($fragment17, 3) : null, api_text(api_dynamic_text($cmp.label))]), api_static_fragment($fragment24, 5, [api_static_part(0, {
+    }, [$cmp.required ? api_static_fragment($fragment17, 3) : null, api_text(api_dynamic_text($cmp.label))]), api_static_fragment($fragment25, 5, [api_static_part(0, {
       on: _m1 || ($ctx._m1 = {
         "input": api_bind($cmp.handleChange)
       }),
@@ -10673,20 +10781,20 @@ ${stack}`;
 
   // myedd-app/modules/c/inputPassword/inputPassword.html
   var $fragment18 = parseFragment`<span class="required-label${0}"${2}>*</span>`;
-  var $fragment25 = parseFragment`<div class="input-group${0}"${2}><input type="password" class="form-control password-field${0}"${"a1:name"}${"a1:id"}${"a1:aria-describedby"}${"a1:placeholder"}${"a1:maxlength"}${2}><span class="input-group-text edd-password-toggle set-visibility${0}" tabindex="0" role="button"${2}><i class="ca-gov-icon-eye set-icon${0}"${2}></i>${"t4"}</span></div>`;
+  var $fragment26 = parseFragment`<div class="input-group${0}"${2}><input type="password" class="form-control password-field${0}"${"a1:name"}${"a1:id"}${"a1:aria-describedby"}${"a1:placeholder"}${"a1:maxlength"}${2}><span class="input-group-text edd-password-toggle set-visibility${0}" tabindex="0" role="button"${2}><i class="ca-gov-icon-eye set-icon${0}"${2}></i>${"t4"}</span></div>`;
   var $fragment34 = parseFragment`<i${"c0"} role="img"${"a0:aria-label"} tabindex="-1"${2}></i>`;
   var $fragment42 = parseFragment`<p data-id="letter" class="toAddCss d-flex${0}"${2}><i${"c1"} role="img"${"a1:aria-label"} tabindex="-1"${2}></i>${"t2"}</p>`;
   var $fragment52 = parseFragment`<p data-id="number" class="toAddCss d-flex${0}"${2}><i${"c1"} role="img"${"a1:aria-label"} tabindex="-1"${2}></i>${"t2"}</p>`;
   var $fragment62 = parseFragment`<p data-id="sym" class="toAddCss d-flex${0}"${2}><i${"c1"} role="img"${"a1:aria-label"} tabindex="-1"${2}></i>${"t2"}</p>`;
   var $fragment7 = parseFragment`<span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span>`;
   var $fragment8 = parseFragment`<strong${3}>${"t1"}</strong>`;
-  var stc010 = {
+  var stc011 = {
     classMap: {
       "form-group": true
     },
     key: 0
   };
-  var stc17 = {
+  var stc18 = {
     "form-control-label": true
   };
   var stc24 = {
@@ -10715,13 +10823,13 @@ ${stack}`;
   function tmpl12($api, $cmp, $slotset, $ctx) {
     const { gid: api_scoped_id, st: api_static_fragment, d: api_dynamic_text, t: api_text, h: api_element, b: api_bind, sp: api_static_part, ncls: api_normalize_class_name, c: api_custom_element } = $api;
     const { _m0, _m1 } = $ctx;
-    return [api_element("div", stc010, [api_element("label", {
-      classMap: stc17,
+    return [api_element("div", stc011, [api_element("label", {
+      classMap: stc18,
       attrs: {
         "for": api_scoped_id($cmp.id)
       },
       key: 1
-    }, [$cmp.required ? api_static_fragment($fragment18, 3) : null, api_text(api_dynamic_text($cmp.label))]), api_static_fragment($fragment25, 5, [api_static_part(1, {
+    }, [$cmp.required ? api_static_fragment($fragment18, 3) : null, api_text(api_dynamic_text($cmp.label))]), api_static_fragment($fragment26, 5, [api_static_part(1, {
       on: _m0 || ($ctx._m0 = {
         "input": api_bind($cmp.handleChange),
         "focus": api_bind($cmp.focusPassword),
@@ -11220,8 +11328,8 @@ ${stack}`;
 
   // myedd-app/modules/c/scpLogin/scpLogin.html
   var $fragment110 = parseFragment`<div aria-live="assertive" role="status" class="slds-assistive-text${0}" data-id="srAnnouncer"${2}></div>`;
-  var $fragment26 = parseFragment`<a href="javascript:void(0)" class="skip-link${0}"${2}>${"t1"}</a>`;
-  var $fragment35 = parseFragment`<div class="col col-lg-6 col-content left-section d-none d-lg-block${0}"${2}><div${3}><div class="edd-form-information${0}"${2}><div class="login-image-container${0}"${2}><img class="loginleftimg${0}"${"a4:src"} alt${2}><img class="swoosh${0}"${"a5:src"} alt${2}><div class="login-text-overlay${0}"${2}><div class="message-container${0}"${2}><div class="welcome-message-container${0}"${2}><h1 class="comp-header${0}" data-id="skip-content"${2}>${"t10"}</h1></div><div class="body-message-container${0}"${2}><p class="help-text edd-mr-bottom white-font${0}"${2}>${"t13"}</p></div></div></div></div></div></div></div>`;
+  var $fragment27 = parseFragment`<a href="javascript:void(0)" class="skip-link${0}"${2}>Skip to Main Content</a>`;
+  var $fragment35 = parseFragment`<div class="login-image-container${0}"${2}><img class="loginleftimg${0}"${"a1:src"} alt${2}><img class="swoosh${0}"${"a2:src"} alt${2}><div class="login-text-overlay${0}"${2}><div class="message-container${0}"${2}><div class="welcome-message-container${0}"${2}><h1 class="comp-header${0}" data-id="skip-content"${2}>${"t7"}</h1></div><div class="body-message-container${0}"${2}><p class="help-text edd-mr-bottom white-font${0}"${2}>${"t10"}</p></div></div></div></div>`;
   var $fragment43 = parseFragment`<h1 class="comp-header d-lg-none d-md-block d-sm-block${0}" data-id="skip-content"${2}>${"t1"}</h1>`;
   var $fragment53 = parseFragment`<p class="help-text edd-mr-bottom d-lg-none d-md-block d-none${0}"${2}>${"t1"}</p>`;
   var $fragment63 = parseFragment`<h2 class="login-title d-lg-block d-md-block d-none${0}"${2}>${"t1"}</h2>`;
@@ -11232,14 +11340,20 @@ ${stack}`;
   var $fragment11 = parseFragment`<p class="text-size${0}"${2}>${"t1"}</p>`;
   var $fragment122 = parseFragment`<div class="form-element${0}"${2}><button class="edd-btn edd-btn-secondary${0}"${2}>${"t2"}</button></div>`;
   var $fragment132 = parseFragment`<div class="illustration-height${0}"${2}></div>`;
-  var $fragment142 = parseFragment`<div class="mobile-image-container d-block d-md-block d-lg-none${0}"${2}><img class="loginleftimg-sm d-block d-md-block d-lg-none${0}"${"a1:src"} alt${2}><img class="swoosh-sm d-block d-md-block d-lg-none${0}"${"a2:src"} alt${2}></div>`;
-  var stc011 = {
+  var $fragment142 = parseFragment`<div class="edd-mr-bottom language-link-div${0}"${2}><a class="language-link fw-bold${0}" href="javascript:void(0)"${2}>${"t2"}</a></div>`;
+  var $fragment152 = parseFragment`<h1 class="edd-mr-bottom error-or-email-expired comp-header${0}" tabindex="0"${2}>${"t1"}</h1>`;
+  var $fragment162 = parseFragment`<div class="edd-mr-bottom language-link-div${0}"${2}><a class="language-link fw-bold${0}" href="javascript:void(0)"${2}>${"t2"}</a></div>`;
+  var $fragment172 = parseFragment`<h1 class="edd-mr-bottom error-or-email-expired comp-header${0}" tabindex="0"${2}>${"t1"}</h1>`;
+  var $fragment182 = parseFragment`<p class="edd-mr-bottom intro-text${0}"${2}>${"t1"}</p>`;
+  var $fragment192 = parseFragment`<div class="form-element${0}"${2}><button class="edd-btn edd-btn-primary${0}"${2}>${"t2"}</button></div>`;
+  var $fragment20 = parseFragment`<div class="mobile-image-container d-block d-md-block d-lg-none${0}"${2}><img class="loginleftimg-sm d-block d-md-block d-lg-none${0}"${"a1:src"} alt${2}><img class="swoosh-sm d-block d-md-block d-lg-none${0}"${"a2:src"} alt${2}></div>`;
+  var stc012 = {
     classMap: {
       "container": true
     },
     key: 6
   };
-  var stc18 = {
+  var stc19 = {
     classMap: {
       "row": true,
       "justify-content-md-center": true,
@@ -11251,84 +11365,134 @@ ${stack}`;
     classMap: {
       "col": true,
       "col-lg-6": true,
+      "col-content": true,
+      "left-section": true,
+      "d-none": true,
+      "d-lg-block": true
+    },
+    key: 8
+  };
+  var stc35 = {
+    key: 9
+  };
+  var stc45 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 10
+  };
+  var stc54 = {
+    classMap: {
+      "col": true,
+      "col-lg-6": true,
       "col-sm-12": true,
       "col-md-12": true,
       "col-content": true,
       "right-section": true
     },
-    key: 10
+    key: 13
   };
-  var stc35 = {
-    key: 15
+  var stc63 = {
+    key: 18
   };
-  var stc45 = {
+  var stc72 = {
     classMap: {
       "edd-form-information": true,
       "error-info-desktop": true
     },
-    key: 18
+    key: 21
   };
-  var stc54 = {
+  var stc82 = {
     classMap: {
       "edd-mr-top-bottom": true
     },
     attrs: {
       "data-id": "errorCard"
     },
-    key: 19
+    key: 22
   };
-  var stc63 = {
+  var stc92 = {
     classMap: {
       "edd-mr-top-bottom": true
     },
     attrs: {
       "data-id": "successCard"
     },
-    key: 21
+    key: 24
   };
-  var stc72 = {
+  var stc102 = {
     classMap: {
       "edd-mr-top-bottom": true
     },
     attrs: {
       "data-id": "alreadyRegCard"
     },
-    key: 23
-  };
-  var stc82 = {
-    classMap: {
-      "edd-form": true
-    },
-    key: 29
-  };
-  var stc92 = {
-    classMap: {
-      "form-element": true,
-      "edd-mr-bottom": true
-    },
-    key: 30
-  };
-  var stc102 = {
-    "data-comp": "email-input"
+    key: 26
   };
   var stc112 = {
     classMap: {
+      "edd-mr-top-bottom": true
+    },
+    attrs: {
+      "data-id": "systemMaintCard"
+    },
+    key: 28
+  };
+  var stc122 = {
+    classMap: {
+      "edd-form": true
+    },
+    key: 34
+  };
+  var stc132 = {
+    classMap: {
       "form-element": true,
       "edd-mr-bottom": true
     },
-    key: 32
+    key: 35
   };
-  var stc122 = {
+  var stc142 = {
+    "data-comp": "email-input"
+  };
+  var stc152 = {
+    classMap: {
+      "form-element": true,
+      "edd-mr-bottom": true
+    },
+    key: 37
+  };
+  var stc162 = {
     "data-comp": "password-input"
   };
+  var stc172 = {
+    classMap: {
+      "col": true,
+      "col-lg-5": true,
+      "offset-lg-1": true
+    },
+    key: 49
+  };
+  var stc182 = {
+    classMap: {
+      "edd-form-information": true
+    },
+    key: 50
+  };
+  var stc192 = {
+    classMap: {
+      "edd-mr-bottom": true,
+      "intro-text": true
+    },
+    key: 55
+  };
   function tmpl14($api, $cmp, $slotset, $ctx) {
-    const { st: api_static_fragment, b: api_bind, d: api_dynamic_text, sp: api_static_part, c: api_custom_element, ncls: api_normalize_class_name, h: api_element, gid: api_scoped_id } = $api;
-    const { _m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7, _m8, _m9 } = $ctx;
-    return [api_static_fragment($fragment110, 1), api_static_fragment($fragment26, 3, [api_static_part(0, {
+    const { st: api_static_fragment, b: api_bind, sp: api_static_part, c: api_custom_element, ncls: api_normalize_class_name, d: api_dynamic_text, h: api_element, gid: api_scoped_id } = $api;
+    const { _m0, _m1, _m2, _m3, _m4, _m5, _m6, _m7, _m8, _m9, _m10, _m11, _m12 } = $ctx;
+    return [api_static_fragment($fragment110, 1), api_static_fragment($fragment27, 3, [api_static_part(0, {
       on: _m1 || ($ctx._m1 = {
         "click": api_bind($cmp.handleSkipLink)
       })
-    }, null), api_static_part(1, null, api_dynamic_text($cmp.label.Skip_To_Main))]), api_custom_element("c-global-header", globalHeader_default3, {
+    }, null)]), api_custom_element("c-global-header", globalHeader_default3, {
       key: 4,
       on: _m2 || ($ctx._m2 = {
         "trackmodal": api_bind($cmp.handleModal)
@@ -11336,73 +11500,109 @@ ${stack}`;
     }), api_element("div", {
       className: api_normalize_class_name($cmp.loginBgClass),
       key: 5
-    }, [api_element("div", stc011, [api_element("div", stc18, [$cmp.showLogin ? api_static_fragment($fragment35, 9, [api_static_part(4, {
+    }, [api_element("div", stc012, [api_element("div", stc19, [$cmp.showLogin ? api_element("div", stc25, [api_element("div", stc35, [api_element("div", stc45, [$cmp.showLogin ? api_static_fragment($fragment35, 12, [api_static_part(1, {
       attrs: {
         "src": $cmp.loginleftimg
       }
-    }, null), api_static_part(5, {
+    }, null), api_static_part(2, {
       attrs: {
         "src": $cmp.whiteSwoosh
       }
-    }, null), api_static_part(10, null, api_dynamic_text($cmp.label.Benefits_Portal)), api_static_part(13, null, api_dynamic_text($cmp.label.Welcome_Message))]) : null, $cmp.showLogin ? api_element("div", stc25, [api_static_fragment($fragment43, 12, [api_static_part(1, null, api_dynamic_text($cmp.label.Benefits_Portal))]), api_static_fragment($fragment53, 14, [api_static_part(1, null, api_dynamic_text($cmp.label.Welcome_Message))]), api_element("div", stc35, [api_static_fragment($fragment63, 17, [api_static_part(1, null, api_dynamic_text($cmp.label.Login))]), api_element("div", stc45, [$cmp.showError ? api_element("div", stc54, [api_custom_element("c-card", card_default3, {
+    }, null), api_static_part(7, null, api_dynamic_text($cmp.label.Benefits_Portal)), api_static_part(10, null, api_dynamic_text($cmp.label.Welcome_Message))]) : null])])]) : null, $cmp.showLogin ? api_element("div", stc54, [api_static_fragment($fragment43, 15, [api_static_part(1, null, api_dynamic_text($cmp.label.Benefits_Portal))]), api_static_fragment($fragment53, 17, [api_static_part(1, null, api_dynamic_text($cmp.label.Welcome_Message))]), api_element("div", stc63, [api_static_fragment($fragment63, 20, [api_static_part(1, null, api_dynamic_text($cmp.label.Login))]), api_element("div", stc72, [$cmp.showError ? api_element("div", stc82, [api_custom_element("c-card", card_default3, {
       props: {
         "type": $cmp.cardType,
-        "header": $cmp.cardHeader,
-        "body": $cmp.cardBody
+        "header": $cmp.label.Login_Failed_Header,
+        "body": $cmp.label.Invalid_Login_Error_Note
       },
-      key: 20
-    })]) : null, $cmp.showSuccess ? api_element("div", stc63, [api_custom_element("c-card", card_default3, {
+      key: 23
+    })]) : null, $cmp.showSuccess ? api_element("div", stc92, [api_custom_element("c-card", card_default3, {
       props: {
-        "type": "success",
-        "header": $cmp.successHeader,
-        "body": $cmp.successMsg
+        "type": $cmp.cardType,
+        "header": $cmp.label.successHeader,
+        "body": $cmp.label.successMsg
       },
-      key: 22
-    })]) : null, $cmp.showAlreadyRegister ? api_element("div", stc72, [api_custom_element("c-card", card_default3, {
+      key: 25
+    })]) : null, $cmp.showAlreadyRegister ? api_element("div", stc102, [api_custom_element("c-card", card_default3, {
       props: {
-        "type": "warning",
-        "header": $cmp.alreadyRegHeader,
-        "body": $cmp.alreadyRegMsg
+        "type": $cmp.cardType,
+        "header": $cmp.label.alreadyRegHeader,
+        "body": $cmp.label.alreadyRegMsg
       },
-      key: 24
-    })]) : null]), api_static_fragment($fragment72, 26, [api_static_part(1, null, api_dynamic_text($cmp.label.Welcome_Message))]), api_static_fragment($fragment82, 28, [api_static_part(1, null, api_dynamic_text($cmp.label.Login))]), api_element("div", stc82, [api_element("div", stc92, [api_custom_element("c-input-email", inputEmail_default3, {
-      attrs: stc102,
+      key: 27
+    })]) : null, $cmp.showSystemMaintenance ? api_element("div", stc112, [api_custom_element("c-card", card_default3, {
+      props: {
+        "type": $cmp.cardType,
+        "header": $cmp.label.myEDDMaintenance,
+        "body": $cmp.label.myEDDMaintenance_Content
+      },
+      key: 29
+    })]) : null]), api_static_fragment($fragment72, 31, [api_static_part(1, null, api_dynamic_text($cmp.label.Welcome_Message))]), api_static_fragment($fragment82, 33, [api_static_part(1, null, api_dynamic_text($cmp.label.Login))]), api_element("div", stc122, [api_element("div", stc132, [api_custom_element("c-input-email", inputEmail_default3, {
+      attrs: stc142,
       props: {
         "name": "email",
         "label": $cmp.label.Email,
         "id": api_scoped_id("email-input"),
+        "placeholder": "",
+        "alertText": $cmp.emailAlertText,
         "required": $cmp.booleanFalse,
         "exclude": $cmp.booleanTrue
       },
-      key: 31,
+      key: 36,
       on: _m3 || ($ctx._m3 = {
         "change": api_bind($cmp.handleChange)
       })
-    })]), api_element("div", stc112, [api_custom_element("c-input-password", inputPassword_default3, {
-      attrs: stc122,
+    })]), api_element("div", stc152, [api_custom_element("c-input-password", inputPassword_default3, {
+      attrs: stc162,
       props: {
         "name": "Login password",
         "label": $cmp.label.Password,
         "id": api_scoped_id("password-input"),
+        "placeholder": "",
+        "validateSet": $cmp.booleanFalse,
+        "required": $cmp.booleanFalse,
         "exclude": $cmp.booleanTrue
       },
-      key: 33,
+      key: 38,
       on: _m4 || ($ctx._m4 = {
         "change": api_bind($cmp.handleChange)
       })
-    }), api_static_fragment($fragment9, 35, [api_static_part(0, {
+    }), api_static_fragment($fragment9, 40, [api_static_part(0, {
       on: _m6 || ($ctx._m6 = {
-        "click": api_bind($cmp.handleForgotPassword)
+        "click": api_bind($cmp.handleForgotPasswordPage)
       })
-    }, null), api_static_part(1, null, api_dynamic_text($cmp.label.Forgot_your_password))])]), api_static_fragment($fragment10, 37, [api_static_part(1, {
+    }, null), api_static_part(1, null, api_dynamic_text($cmp.label.Forgot_your_password))])]), api_static_fragment($fragment10, 42, [api_static_part(1, {
       on: _m7 || ($ctx._m7 = {
         "click": api_bind($cmp.handleLogin)
       })
-    }, null), api_static_part(2, null, api_dynamic_text($cmp.label.Login))]), api_static_fragment($fragment11, 39, [api_static_part(1, null, api_dynamic_text($cmp.label.Don_t_have_an_account))]), api_static_fragment($fragment122, 41, [api_static_part(1, {
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.label.Login))]), api_static_fragment($fragment11, 44, [api_static_part(1, null, api_dynamic_text($cmp.label.Don_t_have_an_account))]), api_static_fragment($fragment122, 46, [api_static_part(1, {
       on: _m8 || ($ctx._m8 = {
-        "click": api_bind($cmp.handleCreateAccount)
+        "click": api_bind($cmp.handleSubmit)
       })
-    }, null), api_static_part(2, null, api_dynamic_text($cmp.label.Create_Account))]), api_static_fragment($fragment132, 43)])])]) : null])]), $cmp.showLogin ? api_static_fragment($fragment142, 45, [api_static_part(1, {
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.label.Create_Account))]), api_static_fragment($fragment132, 48)])])]) : null, !$cmp.showLogin ? api_element("div", stc172, [api_element("div", stc182, [$cmp.showExpiryMsg ? api_static_fragment($fragment142, 52, [api_static_part(1, {
+      on: _m9 || ($ctx._m9 = {
+        "click": api_bind($cmp.changeLanguage)
+      })
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.displayLanguage))]) : null, $cmp.showExpiryMsg ? api_static_fragment($fragment152, 54, [api_static_part(1, null, api_dynamic_text($cmp.label.Security_Question_Error_Message_Header))]) : null, $cmp.showExpiryMsg ? api_element("p", stc192, [api_custom_element("lightning-formatted-rich-text", formattedRichText_default3, {
+      props: {
+        "value": $cmp.label.registration_failure_card
+      },
+      key: 56
+    })]) : null, $cmp.showExpiryMsg ? api_custom_element("c-card", card_default3, {
+      props: {
+        "type": $cmp.cardTypeExp,
+        "header": $cmp.label.expiredHeader,
+        "body": $cmp.cardMessageExp
+      },
+      key: 57
+    }) : null, $cmp.showExpired ? api_static_fragment($fragment162, 59, [api_static_part(1, {
+      on: _m10 || ($ctx._m10 = {
+        "click": api_bind($cmp.changeLanguage)
+      })
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.displayLanguage))]) : null, $cmp.showExpired ? api_static_fragment($fragment172, 61, [api_static_part(1, null, api_dynamic_text($cmp.label.Exp_Email_Confirmation_Email_Expired))]) : null, $cmp.showExpired ? api_static_fragment($fragment182, 63, [api_static_part(1, null, api_dynamic_text($cmp.label.ExpMsg))]) : null, $cmp.showRegistration ? api_static_fragment($fragment192, 65, [api_static_part(1, {
+      on: _m11 || ($ctx._m11 = {
+        "click": api_bind($cmp.handleSubmit)
+      })
+    }, null), api_static_part(2, null, api_dynamic_text($cmp.label.Create_Account))]) : null])]) : null])]), $cmp.showLogin ? api_static_fragment($fragment20, 67, [api_static_part(1, {
       attrs: {
         "src": $cmp.loginleftimg
       }
@@ -11411,8 +11611,8 @@ ${stack}`;
         "src": $cmp.whiteSwoosh
       }
     }, null)]) : null]), api_custom_element("c-global-footer", globalFooter_default3, {
-      key: 46,
-      on: _m9 || ($ctx._m9 = {
+      key: 68,
+      on: _m12 || ($ctx._m12 = {
         "trackmodal": api_bind($cmp.handleModal)
       })
     })];
@@ -11428,127 +11628,454 @@ ${stack}`;
   }
   freezeTemplate(tmpl14);
 
+  // myedd-app/modules/lightning/platformResourceLoader/platformResourceLoader.js
+  var loaded = /* @__PURE__ */ new Map();
+  function loadStyle(_component, url) {
+    if (loaded.has(url)) return loaded.get(url);
+    const done = new Promise((resolve, reject) => {
+      const link = document.createElement("link");
+      link.href = url;
+      link.charset = "utf-8";
+      link.type = "text/css";
+      link.rel = "stylesheet";
+      link.addEventListener("load", () => resolve());
+      link.addEventListener("error", () => reject(new Error(`could not load ${url}`)));
+      document.head.appendChild(link);
+    });
+    loaded.set(url, done);
+    return done;
+  }
+  var resourceUrl = {
+    dropdown_ovrrides: "/resource/1773980442000/dropdown_ovrrides",
+    custom_lightning_input_css: "/resource/1687340227000/custom_lightning_input_css",
+    // No saved copy of the login page gives this folder's stamp; this one is a stand-in.
+    ca_images_login: "/resource/1700000000000/ca_images_login"
+  };
+
   // myedd-app/modules/c/scpLogin/scpLogin.js
+  var empty = (v) => v == null || v === "" || v === "undefined";
   var ScpLogin = class extends LightningElement {
     constructor(...args) {
       super(...args);
-      this.label = labels_default;
-      this.loginBgClass = "login-bg";
-      this.loginleftimg = "/myedd/static/img/login-left.svg";
-      this.whiteSwoosh = "/myedd/static/img/swoosh.svg";
+      this.value = "";
+      this.passwordValue = "";
+      this.emailAlertText = void 0;
       this.booleanFalse = false;
       this.booleanTrue = true;
-      this.passwordValue = "";
-      this.showLogin = true;
       this.showError = false;
+      this.cardType = void 0;
+      this.cardTypeExp = void 0;
+      this.cardMessageExp = void 0;
+      this.showLogin = true;
+      this.showRegistration = false;
+      this.showExpiryMsg = false;
       this.showSuccess = false;
+      this.showExpired = false;
       this.showAlreadyRegister = false;
+      this.languageChosen = void 0;
+      this.runOnce = true;
+      this.currentRecordId = void 0;
+      this.decodedEmail = void 0;
       this.showSystemMaintenance = false;
-      this.cardType = "error";
-      this.cardHeader = "";
-      this.cardBody = "";
-      this.successHeader = "";
-      this.successMsg = "";
-      this.alreadyRegHeader = "";
-      this.alreadyRegMsg = "";
+      this.systemOutage = void 0;
+      this.userEmailsToTrack = void 0;
+      this.uniqueId = void 0;
+      this.isModalActive = false;
+      this.authenticationFailedRecovery = "Authentication failed";
+      this.skipLinkTriggered = void 0;
+      this.scrollingToCard = false;
+      this.displayLanguage = void 0;
+      this.label = {
+        Email: labels_default.Email,
+        Password: labels_default.Password,
+        Login: labels_default.Login,
+        Forgot_your_password: labels_default.Forgot_your_password,
+        Don_t_have_an_account: labels_default.Don_t_have_an_account,
+        Create_Account: labels_default.Create_Account,
+        English_Chosen: labels_default.English_Chosen,
+        Spanish_Chosen: labels_default.Spanish_Chosen,
+        Welcome_Message: labels_default.Welcome_Message,
+        Benefits_Portal: labels_default.Benefits_Portal,
+        ExpHeader: labels_default.Registration_Expired_Header,
+        ExpMsg: labels_default.Registration_Expired,
+        successMsg: labels_default.Registration_Success,
+        successHeader: labels_default.Registration_Success_Header,
+        expiredHeader: labels_default.Registration_Expired_Note_Header,
+        expiredMsg: labels_default.Registration_Expired_Note,
+        alreadyRegMsg: labels_default.Registration_Registered,
+        alreadyRegHeader: labels_default.Registration_Registered_Header,
+        Invalid_Login_Error_Note: labels_default.Invalid_Login_Error_Note,
+        Login_Failed_Header: labels_default.Login_Failed_Header,
+        Security_Question_Error_Message_Header: labels_default.Security_Question_Error_Message_Header,
+        registration_failure_card: labels_default.registration_failure_card,
+        Exp_Email_Confirmation_Email_Expired: labels_default.Exp_Email_Confirmation_Email_Expired,
+        myEDDMaintenance: labels_default.myEDDMaintenance,
+        myEDDMaintenance_Content: labels_default.myEDDMaintenance_Content
+      };
+      this.loginleftimg = resourceUrl.ca_images_login + "/myEDD_Homepage_1.jpg";
+      this.whiteSwoosh = resourceUrl.ca_images_login + "/myEDD_WhiteSwoosh.svg";
+      this.languageMap = /* @__PURE__ */ new Map();
     }
-    // The live component names the tab after the page heading on every render.
-    renderedCallback() {
-      const heading = this.template.querySelector(".comp-header");
-      if (heading) document.title = heading.innerHTML;
+    get loginBgClass() {
+      return this.showLogin ? "login-bg main-content" : "login-bg-non main-content";
     }
-    connectedCallback() {
-      const p = new URLSearchParams(window.location.search);
-      const notice = p.get("notice");
-      if (notice === "confirmed") {
+    navigateToURL(href) {
+      const url = new URL(href, window.location.origin);
+      window.open(url.pathname + url.search + url.hash, "_self");
+    }
+    async connectedCallback() {
+      this.resetLocalStorage();
+      byPassGmailValidation().then((data) => this.wiredSystemMaintenance({
+        data
+      })).catch(() => {
+      });
+      const here = new URL(window.location.href);
+      const params = here.searchParams;
+      const redirectUrl = params.get("redirectUrl");
+      if (redirectUrl != null && redirectUrl.length > 0) window.localStorage.setItem("redirectUrl", redirectUrl);
+      if (here.toString().includes("idflag")) window.localStorage.setItem("checkST", true);
+      const language = params.get("language");
+      if (language == null || language.length === 0) {
+        here.searchParams.set("language", "en_US");
+        this.navigateToURL(here.href);
+      }
+      this.languageChosen = language != null && language.length > 0 ? language : "en_US";
+      this.handleSupportedLanguageDetails();
+      switch (params.get("RegStatus")) {
+        case "Expired":
+          this.showLogin = false;
+          this.cardType = "error";
+          this.showExpired = true;
+          this.showRegistration = true;
+          break;
+        case "Success":
+          this.showLogin = true;
+          this.cardType = "success";
+          this.showSuccess = true;
+          break;
+        case "Register":
+          this.cardType = "success";
+          this.showAlreadyRegister = true;
+          this.showLogin = true;
+          break;
+        case "Error": {
+          this.showLogin = false;
+          this.userEmail = params.get("userEmail");
+          this.currentRecordId = `${encodeURIComponent(this.userEmail)}`;
+          const kept = window.sessionStorage.getItem(this.currentRecordId);
+          if (kept == null || kept.length === 0) {
+            const email = await decodeUserEmail({
+              encodedEmail: this.currentRecordId,
+              compName: "scpLogin.js"
+            });
+            this.decodedEmail = email;
+            window.sessionStorage.setItem(this.currentRecordId, email);
+          } else this.decodedEmail = kept;
+          this.languageChosen = params.get("language");
+          getExpiryDate({
+            userEmail: this.decodedEmail,
+            language: this.languageChosen
+          }).then((message) => {
+            this.cardMessageExp = message;
+          });
+          this.showExpiryMsg = true;
+          this.cardTypeExp = "warning";
+          break;
+        }
+        default:
+      }
+      const navigation = window.performance.getEntriesByType("navigation")[0];
+      if (navigation && navigation.type === "reload") this.handleRefresh();
+      this.backRefreshHandler = this.handleBackRefresh.bind(this);
+      window.addEventListener("hashchange", this.backRefreshHandler);
+    }
+    handleBackRefresh() {
+      const hash = (window.location.hash || "").replace(/^#/, "").split("&")[0];
+      const status = new URL(window.location.href).searchParams.get("RegStatus");
+      this.showLogin = true;
+      this.showSuccess = false;
+      this.showExpired = false;
+      this.showAlreadyRegister = false;
+      this.showError = false;
+      if (hash === "invalid") {
+        this.cardType = "error";
+        this.showError = true;
+      } else if (status === "Success") {
         this.cardType = "success";
-        this.successHeader = "Email Confirmed";
-        this.successMsg = "Your email address is confirmed. You can now log in to myEDD.";
         this.showSuccess = true;
-      } else if (notice === "already") {
-        this.cardType = "warning";
-        this.alreadyRegHeader = "Email Already Confirmed";
-        this.alreadyRegMsg = "Your email address is already confirmed. You can log in to myEDD.";
-        this.showAlreadyRegister = true;
-      } else if (notice === "expired") {
-        this.cardType = "warning";
-        this.alreadyRegHeader = "Your Information Was Not Saved";
-        this.alreadyRegMsg = "Your confirmation email expired. Your information was not saved. You will need to create your account again.";
+      } else if (status === "Register") {
+        this.cardType = "success";
         this.showAlreadyRegister = true;
       }
     }
-    handleSkipLink(e) {
-      e.preventDefault();
-      const h1 = this.template.querySelector('h1[data-id="skip-content"]');
-      const main = this.template.querySelector(".main-content, .right-section");
-      if (main) main.scrollIntoView({
-        behavior: "smooth"
-      });
-      if (h1) h1.focus();
+    // A reload drops the "confirmed" notice from the address and from the page.
+    handleRefresh() {
+      const here = new URL(window.location.href);
+      const status = here.searchParams.get("RegStatus");
+      if (status !== "Success" && status !== "Register") return;
+      here.searchParams.delete("RegStatus");
+      window.history.replaceState({}, "", here.href);
+      this.showLogin = true;
+      this.showSuccess = false;
+      this.showExpired = false;
+      this.showAlreadyRegister = false;
+      this.showError = false;
     }
-    handleModal() {
+    renderedCallback() {
+      const heading = this.template.querySelector(".comp-header");
+      if (heading != null) document.title = heading.innerHTML;
+      if (this.runOnce) {
+        this.runOnce = false;
+        const submit = this.template.querySelector('button[type="submit"]');
+        const email = this.template.querySelector("c-input-email");
+        if (email != null) email.focusInput();
+        document.addEventListener("keyup", (e) => {
+          if ((e.keyCode === 13 || e.key === "Enter") && submit != null) {
+            if (window.sessionStorage.getItem("isModalPopup") === "true") {
+              window.sessionStorage.setItem("isModalPopup", false);
+              return;
+            }
+            if (this.skipLinkTriggered) this.skipLinkTriggered = false;
+            else submit.click();
+          }
+        });
+      }
+      if (this.showError || this.showSystemMaintenance) this.focusOnStatusCard();
+    }
+    wiredSystemMaintenance({
+      data
+    }) {
+      if (!data) return;
+      this.systemOutage = data;
+      if (data.UserEmails_To_Exempt_from_Outage__c != null) this.userEmailsToTrack = data.UserEmails_To_Exempt_from_Outage__c.split(",");
+    }
+    /** An exempt email turns the outage off for this visit. */
+    liftOutageFor(email) {
+      if (this.systemOutage.Is_System_Outage__c && this.userEmailsToTrack != null && this.userEmailsToTrack.includes(email)) {
+        this.systemOutage = {
+          ...this.systemOutage,
+          Is_System_Outage__c: false
+        };
+      }
+    }
+    showMaintenance() {
+      this.cardType = "error";
+      this.showSystemMaintenance = true;
+      this.focusOnStatusCard();
+    }
+    // Create Account.
+    handleSubmit(e) {
+      if (e) e.preventDefault();
+      if (!this.showRegistration) this.liftOutageFor(this.template.querySelector("c-input-email").value);
+      if (this.systemOutage.Is_System_Outage__c) this.showMaintenance();
+      else openSitePage("/s/scpregistration?language=" + this.languageChosen);
     }
     handleChange(e) {
       this.showError = false;
+      if (e.detail.name === "email") this.value = e.detail.emailFieldValue;
       if (e.detail.name === "Login password") this.passwordValue = e.detail.userPassword;
     }
-    async handleLogin(e) {
-      if (e) e.preventDefault();
-      this.showError = false;
-      const emailEl = this.template.querySelector("c-input-email");
-      const pwdEl = this.template.querySelector("c-input-password");
-      const email = emailEl ? emailEl.value : "";
-      const pwd = this.passwordValue || "";
-      emailEl.validateLoginEmail();
-      pwdEl.throwValidationIfFieldEmpty();
-      if (!email || !pwd) return;
-      let r;
-      try {
-        r = await dologin({
-          username: email,
-          password: pwd
-        });
-      } catch (err) {
-        this.showCard("error", this.label.Login_Failed_Header, this.label.Invalid_Login_Error_Note);
-        return;
-      }
-      if (r.status === "SUCCESS") {
-        window.location.assign(r.redirectUrl || "/myedd/s/scpmfachallenge");
-        return;
-      }
-      if (r.status === "LOCKED") {
-        window.location.assign("/myedd/s/scpaccountlocked");
-        return;
-      }
-      this.showCard("error", this.label.Login_Failed_Header, this.label.Invalid_Login_Error_Note);
-    }
-    showCard(type, header, body) {
+    showLoginFailed() {
+      this.cardType = "error";
       this.showSuccess = false;
+      this.showExpired = false;
       this.showAlreadyRegister = false;
-      this.cardType = type;
-      this.cardHeader = header;
-      this.cardBody = body;
       this.showError = true;
-      requestAnimationFrame(() => {
-        const card = this.template.querySelector('[data-id="errorCard"]');
-        if (card) card.scrollIntoView({
-          behavior: "smooth",
-          block: "center"
-        });
+      window.location.assign("#invalid");
+    }
+    handleLogin() {
+      this.showError = false;
+      const email = this.template.querySelector("c-input-email").value;
+      const field = this.template.querySelector("c-input-password").value;
+      const password = field != null && field.length > 0 ? field : this.passwordValue;
+      if (empty(email) || empty(password)) {
+        if (this.systemOutage.Is_System_Outage__c) return void this.showMaintenance();
+        this.showLoginFailed();
+        this.showSystemMaintenance = false;
+        return void this.focusOnStatusCard();
+      }
+      this.liftOutageFor(email);
+      if (this.systemOutage.Is_System_Outage__c) return void this.showMaintenance();
+      let deviceToken = this.getCookie("deviceToken");
+      encodePassword({
+        userPassword: password
+      }).then((encoded) => {
+        if (encoded !== "Error") window.localStorage.setItem("oldPassword", encoded);
+      });
+      if (deviceToken == null || deviceToken === "" || deviceToken.length === 0) {
+        const made = crypto.randomUUID().replaceAll("-", "");
+        const expires = /* @__PURE__ */ new Date();
+        expires.setFullYear(expires.getFullYear() + 1);
+        document.cookie = "deviceToken=" + made + ";expires=" + expires.toUTCString() + ";path=/;secure;SameSite;";
+        deviceToken = made;
+      }
+      dologin({
+        username: email,
+        password,
+        deviceToken
+      }).then((r) => {
+        if (r?.hashEmail) window.sessionStorage.setItem(r.hashEmail, email);
+        if (r.status === "SUCCESS" && r.sessionToken != null && r.sessionToken.length > 0) {
+          if (r.defaultLanguage != null && r.defaultLanguage.length > 0) this.languageChosen = r.defaultLanguage;
+          window.sessionStorage.setItem(email, r.sessionToken);
+          window.localStorage.setItem("sessionToken", r.sessionToken);
+          window.localStorage.setItem("oktaUserId", r.oktaUserId);
+          window.localStorage.setItem("hashEmail", r.hashEmail);
+          const redirectUrl = window.localStorage.getItem("redirectUrl");
+          if (redirectUrl != null && redirectUrl.length > 0) {
+            this.handleHomePageRedirection(r.sessionToken, r.oktaUserId, null);
+          } else if (r.secQuestion === true) {
+            this.handleHomePageRedirection(r.sessionToken, r.oktaUserId, this.languageChosen);
+          } else {
+            openSitePage("/s/securityquestion?language=" + this.languageChosen + "&userEmail=" + r.hashEmail + "&sessionToken=" + r.sessionToken + "&token=" + r.securityQuestionToken + "#mfacheck");
+          }
+        } else if (r.status === "MFA_REQUIRED") {
+          if (r.defaultLanguage != null && r.defaultLanguage.length > 0) this.languageChosen = r.defaultLanguage;
+          window.localStorage.setItem("securityQuestion", r.secQuestion);
+          this.navigateToMFAChallenge(r.hashEmail, r.stateToken);
+        } else if (r.status === "LOCKED_OUT" || r?.errorSummary?.includes(this.authenticationFailedRecovery) && r?.recovery) {
+          this.resetLocalStorage();
+          window.sessionStorage.setItem(r.hashEmail, email);
+          this.navigateToAccountLocked(r.hashEmail);
+        } else if (r.status === "PASSWORD_EXPIRED") {
+          if (r.defaultLanguage != null && r.defaultLanguage.length > 0) this.languageChosen = r.defaultLanguage;
+          this.navigateToPasswordExpired(r.hashEmail, r.stateToken);
+        } else if (r.status === "IN_MAINTENANCE_MODE") {
+          this.cardType = "error";
+          this.showSystemMaintenance = true;
+        }
+      }).catch(() => {
+        this.showLoginFailed();
+        this.focusOnStatusCard();
       });
     }
-    handleForgotPassword(e) {
-      e.preventDefault();
-      window.location.assign("/myedd/s/scpforgotpassword");
+    /** Scroll to the status card, focus it, and read it out. */
+    focusOnStatusCard() {
+      if (this.scrollingToCard) return;
+      this.scrollingToCard = true;
+      const announcer = this.template.querySelector('[data-id="srAnnouncer"]');
+      if (!announcer) {
+        this.scrollingToCard = false;
+        return;
+      }
+      let cards = [];
+      let header = "";
+      let body = "";
+      if (this.showError) {
+        cards = Array.from(this.template.querySelectorAll('[data-id="errorCard"]'));
+        header = this.label.Login_Failed_Header;
+        body = this.label.Invalid_Login_Error_Note;
+      } else if (this.showSystemMaintenance) {
+        cards = Array.from(this.template.querySelectorAll('[data-id="systemMaintCard"]'));
+        header = this.label.myEDDMaintenance;
+        body = this.label.myEDDMaintenance_Content;
+      }
+      const card = cards.find((c2) => c2.offsetHeight > 0);
+      if (!card) {
+        requestAnimationFrame(() => {
+          this.scrollingToCard = false;
+          this.focusOnStatusCard();
+        });
+        return;
+      }
+      const top = (window.pageYOffset || document.documentElement.scrollTop) + card.getBoundingClientRect().top - 70;
+      window.scrollTo({
+        top,
+        behavior: "smooth"
+      });
+      setTimeout(() => {
+        card.setAttribute("tabindex", "-1");
+        card.focus({
+          preventScroll: true
+        });
+        setTimeout(() => {
+          announcer.textContent = "";
+          setTimeout(() => {
+            announcer.textContent = `${header}. ${body}`;
+          }, 150);
+        }, 50);
+        this.scrollingToCard = false;
+      }, 600);
     }
-    handleCreateAccount(e) {
-      if (e) e.preventDefault();
-      window.location.assign("/myedd/s/scpregistration?language=" + (new URL(window.location.href).searchParams.get("language") || "en_US"));
+    navigateToMFAChallenge(hashEmail, stateToken) {
+      window.localStorage.removeItem("factorid");
+      window.localStorage.removeItem("factor");
+      window.localStorage.removeItem("factordetail");
+      openSitePage("/s/scpmfachallenge?language=" + this.languageChosen + "&stateToken=" + stateToken + "&userEmail=" + hashEmail);
+    }
+    navigateToAccountLocked(hashEmail) {
+      openSitePage("/s/scpaccountlocked?language=" + this.languageChosen + "&userEmail=" + hashEmail);
+    }
+    navigateToPasswordExpired(hashEmail, stateToken) {
+      openSitePage("/s/scppasswordexpired?language=" + this.languageChosen + "&statetoken=" + stateToken + "&userEmail=" + hashEmail);
+    }
+    navigateToMFASecurityQuestion(hashEmail) {
+      openSitePage("/s/securityquestion?language=" + this.languageChosen + "&userEmail=" + hashEmail);
+    }
+    getCookie(name) {
+      const prefix = name + "=";
+      for (let part of decodeURIComponent(document.cookie).split(";")) {
+        while (part.charAt(0) === " ") part = part.substring(1);
+        if (part.indexOf(prefix) === 0) return part.substring(prefix.length, part.length);
+      }
+      return "";
+    }
+    handleForgotPasswordPage() {
+      this.liftOutageFor(this.template.querySelector("c-input-email").value);
+      if (this.systemOutage.Is_System_Outage__c) this.showMaintenance();
+      else openSitePage("/s/scpforgotpassword?language=" + this.languageChosen);
+    }
+    handleSupportedLanguageDetails() {
+      getSupportedLanguageList().then((rows) => {
+        if (rows) for (const row of rows) this.languageMap.set(row.Language_Code__c, row);
+      }).catch(() => {
+      });
+    }
+    handleHomePageRedirection(sessionToken, userId, language) {
+      const code = language != null && language.length > 0 ? language : new URL(window.location.href).searchParams.get("language");
+      let sessionLanguage = "en-US";
+      const row = this.languageMap.get(code);
+      if (row != null && row !== "undefined" && row.Session_Language__c != null) sessionLanguage = row.Session_Language__c;
+      window.localStorage.setItem("sessionLanguage", sessionLanguage);
+      homePageRedirection({
+        sessionToken,
+        userId
+      }).then((url) => openSitePage(url)).catch(() => {
+        this.showAlreadyRegister = false;
+        this.showSuccess = false;
+      });
+    }
+    resetLocalStorage() {
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+    }
+    makeUserSessionOut() {
+      closeSessionWithId({
+        uniqueNumber: this.uniqueId
+      }).then((r) => {
+        if (r && r.logoutViaSLO === true) openSitePage(r.logoutURL);
+        else this.resetLocalStorage();
+      }).catch(() => this.resetLocalStorage());
+    }
+    handleModal(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.isModalActive = e.detail;
+      window.sessionStorage.setItem("isModalPopup", true);
+    }
+    handleSkipLink() {
+      this.skipLinkTriggered = true;
+      const heading = this.template.querySelector('h1[data-id="skip-content"]');
+      if (heading === null) return;
+      this.template.querySelector(".main-content").scrollIntoView({
+        behavior: "smooth"
+      });
+      heading.focus();
     }
     /*LWC compiler v9.7.1*/
   };
   registerDecorators(ScpLogin, {
-    fields: ["label", "loginBgClass", "loginleftimg", "whiteSwoosh", "booleanFalse", "booleanTrue", "passwordValue", "showLogin", "showError", "showSuccess", "showAlreadyRegister", "showSystemMaintenance", "cardType", "cardHeader", "cardBody", "successHeader", "successMsg", "alreadyRegHeader", "alreadyRegMsg"]
+    fields: ["value", "passwordValue", "emailAlertText", "booleanFalse", "booleanTrue", "showError", "cardType", "cardTypeExp", "cardMessageExp", "showLogin", "showRegistration", "showExpiryMsg", "showSuccess", "showExpired", "showAlreadyRegister", "languageChosen", "runOnce", "currentRecordId", "decodedEmail", "showSystemMaintenance", "systemOutage", "userEmailsToTrack", "uniqueId", "isModalActive", "authenticationFailedRecovery", "skipLinkTriggered", "scrollingToCard", "displayLanguage", "label", "loginleftimg", "whiteSwoosh", "languageMap"]
   });
   var __lwc_component_class_internal14 = registerComponent(ScpLogin, {
     tmpl: scpLogin_default2,
@@ -11577,7 +12104,7 @@ ${stack}`;
 
   // myedd-app/modules/c/modalPopup/modalPopup.html
   var $fragment111 = parseFragment`<div class="slds-is-absolute${0}"${2}><section${"c1"} role="dialog" tabindex="-1" aria-modal="true"${"a1:aria-labelledby"}${"a1:aria-describedby"} data-id="modalWrapper"${2}><div class="slds-modal-container-margin slds-modal__container slds-clearfix${0}"${2}><header${"c3"}${2}><button class="slds-button slds-modal__close${0}"${2}><span class="slds-assistive-text${0}"${2}>Close</span></button><h2${"a7:id"}${3}>${"t8"}</h2></header><div class="slds-modal__content slds-p-around_medium${0}"${"a9:id"} tabindex="-1"${2}><p${3}>${"t11"}</p></div><div class="slds-modal__footer modal-btn-row${0}"${2}><button class="edd-btn edd-btn-secondary${0}" tabindex="-1"${2}>${"t14"}</button><button class="edd-btn edd-btn-primary${0}" tabindex="-1"${2}>${"t16"}</button></div></div></section></div>`;
-  var $fragment27 = parseFragment`<div class="slds-backdrop slds-backdrop_open${0}"${2}></div>`;
+  var $fragment28 = parseFragment`<div class="slds-backdrop slds-backdrop_open${0}"${2}></div>`;
   function tmpl15($api, $cmp, $slotset, $ctx) {
     const { ncls: api_normalize_class_name, gid: api_scoped_id, b: api_bind, d: api_dynamic_text, sp: api_static_part, st: api_static_fragment } = $api;
     const { _m0, _m1, _m2 } = $ctx;
@@ -11609,7 +12136,7 @@ ${stack}`;
       on: _m2 || ($ctx._m2 = {
         "click": api_bind($cmp.handleContinue)
       })
-    }, null), api_static_part(16, null, api_dynamic_text($cmp.label.Continue_Button))]), !$cmp.shouldHideBackdrop ? api_static_fragment($fragment27, 3) : null];
+    }, null), api_static_part(16, null, api_dynamic_text($cmp.label.Continue_Button))]), !$cmp.shouldHideBackdrop ? api_static_fragment($fragment28, 3) : null];
   }
   var modalPopup_default2 = registerTemplate(tmpl15);
   tmpl15.stylesheets = [];
@@ -11675,7 +12202,7 @@ ${stack}`;
 
   // myedd-app/modules/c/button/button.html
   var $fragment112 = parseFragment`<div class="d-flex align-items-center justify-content-center${0}"${2}><i${"c1"}${2}></i><label${3}>${"t3"}</label></div>`;
-  var $fragment28 = parseFragment`<label${3}>${"t1"}</label>`;
+  var $fragment29 = parseFragment`<label${3}>${"t1"}</label>`;
   function tmpl16($api, $cmp, $slotset, $ctx) {
     const { ncls: api_normalize_class_name, b: api_bind, d: api_dynamic_text, sp: api_static_part, st: api_static_fragment, h: api_element } = $api;
     const { _m0 } = $ctx;
@@ -11690,7 +12217,7 @@ ${stack}`;
       })
     }, [$cmp.icon ? api_static_fragment($fragment112, 2, [api_static_part(1, {
       className: api_normalize_class_name($cmp.icon)
-    }, null), api_static_part(3, null, api_dynamic_text($cmp.label))]) : null, !$cmp.icon ? api_static_fragment($fragment28, 4, [api_static_part(1, null, api_dynamic_text($cmp.label))]) : null])];
+    }, null), api_static_part(3, null, api_dynamic_text($cmp.label))]) : null, !$cmp.icon ? api_static_fragment($fragment29, 4, [api_static_part(1, null, api_dynamic_text($cmp.label))]) : null])];
   }
   var button_default2 = registerTemplate(tmpl16);
   tmpl16.stylesheets = [];
@@ -11792,19 +12319,19 @@ ${stack}`;
 
   // myedd-app/modules/c/enhancedDropdown/enhancedDropdown.html
   var $fragment113 = parseFragment`<div aria-live="assertive" role="status" class="slds-assistive-text${0}" data-id="srAnnouncer"${2}></div>`;
-  var $fragment29 = parseFragment`<label${"a0:id"} class="form-control-label pb-2${0}"${2}><span class="required-label${0}"${2}>*</span>${"t3"}</label>`;
+  var $fragment210 = parseFragment`<label${"a0:id"} class="form-control-label pb-2${0}"${2}><span class="required-label${0}"${2}>*</span>${"t3"}</label>`;
   var $fragment36 = parseFragment`<div${3}><p class="body-text edd-mr-bottom${0}"${2}>${"t2"}</p></div>`;
   var $fragment44 = parseFragment`<div class="slds-input_faux slds-combobox__input${0}" role="combobox" tabindex="0"${"a0:aria-labelledby"}${"a0:id"}${"a0:aria-controls"} aria-haspopup="listbox"${"a0:aria-expanded"}${"a0:aria-invalid"}${"a0:aria-describedby"}${"a0:aria-activedescendant"}${2}><span class="slds-truncate${0}"${2}>${"t2"}</span></div>`;
   var $fragment54 = parseFragment`<div class="top-spacer${0}"${2}></div>`;
   var $fragment64 = parseFragment`<li class="slds-listbox__item${0}" role="presentation"${"a0:data-value"}${"a0:data-label"} data-option="drop" tabindex="-1"${2}><div class="listboxoption-state focusn${0}"${"a1:id"} role="option"${"a1:aria-selected"}${2}><span class="option-row-country${0}"${2}><span class="country-label${0}"${2}>${"t4"}</span></span></div></li>`;
   var $fragment73 = parseFragment`<p${"a0:id"} class="edd-alert-text text-danger d-flex pt-2${0}"${2}><span class="ca-gov-icon-warning-circle edd-required pe-2${0}"${2}></span>${"t2"}</p>`;
-  var stc012 = {
+  var stc013 = {
     classMap: {
       "form-group": true
     },
     key: 2
   };
-  var stc19 = {
+  var stc110 = {
     classMap: {
       "slds-form-element": true
     },
@@ -11880,11 +12407,11 @@ ${stack}`;
   function tmpl17($api, $cmp, $slotset, $ctx) {
     const { st: api_static_fragment, gid: api_scoped_id, d: api_dynamic_text, sp: api_static_part, b: api_bind, c: api_custom_element, h: api_element, k: api_key, i: api_iterator } = $api;
     const { _m0, _m1, _m2 } = $ctx;
-    return [api_static_fragment($fragment113, 1), api_element("div", stc012, [api_static_fragment($fragment29, 4, [api_static_part(0, {
+    return [api_static_fragment($fragment113, 1), api_element("div", stc013, [api_static_fragment($fragment210, 4, [api_static_part(0, {
       attrs: {
         "id": api_scoped_id($cmp.labelId)
       }
-    }, null), api_static_part(3, null, api_dynamic_text($cmp.fieldName))]), $cmp.showFieldInstFlag ? api_static_fragment($fragment36, 6, [api_static_part(2, null, api_dynamic_text($cmp.instructionText))]) : null, api_element("div", stc19, [api_element("div", stc26, [api_element("div", stc36, [api_element("div", {
+    }, null), api_static_part(3, null, api_dynamic_text($cmp.fieldName))]), $cmp.showFieldInstFlag ? api_static_fragment($fragment36, 6, [api_static_part(2, null, api_dynamic_text($cmp.instructionText))]) : null, api_element("div", stc110, [api_element("div", stc26, [api_element("div", stc36, [api_element("div", {
       classMap: stc46,
       attrs: {
         "id": api_scoped_id("dropbox1")
@@ -11944,28 +12471,6 @@ ${stack}`;
     tmpl17.stylesheets.push.apply(tmpl17.stylesheets, empty_scoped_default);
   }
   freezeTemplate(tmpl17);
-
-  // myedd-app/modules/lightning/platformResourceLoader/platformResourceLoader.js
-  var loaded = /* @__PURE__ */ new Map();
-  function loadStyle(_component, url) {
-    if (loaded.has(url)) return loaded.get(url);
-    const done = new Promise((resolve, reject) => {
-      const link = document.createElement("link");
-      link.href = url;
-      link.charset = "utf-8";
-      link.type = "text/css";
-      link.rel = "stylesheet";
-      link.addEventListener("load", () => resolve());
-      link.addEventListener("error", () => reject(new Error(`could not load ${url}`)));
-      document.head.appendChild(link);
-    });
-    loaded.set(url, done);
-    return done;
-  }
-  var resourceUrl = {
-    dropdown_ovrrides: "/resource/1773980442000/dropdown_ovrrides",
-    custom_lightning_input_css: "/resource/1687340227000/custom_lightning_input_css"
-  };
 
   // myedd-app/modules/c/enhancedDropdown/enhancedDropdown.js
   var truthy = (v) => v === true || v === "true";
@@ -12346,7 +12851,7 @@ ${stack}`;
 
   // myedd-app/modules/c/registration/registration.html
   var $fragment114 = parseFragment`<a href="javascript:void(0)" class="skip-link${0}"${2}>Skip to Main Content</a>`;
-  var $fragment210 = parseFragment`<strong${"a0:id"}${3}></strong>`;
+  var $fragment211 = parseFragment`<strong${"a0:id"}${3}></strong>`;
   var $fragment37 = parseFragment`<h1 class="edd-mr-bottom-header comp-header${0}" data-id="skip-content"${2}>${"t1"}</h1>`;
   var $fragment45 = parseFragment`<a href="javascript:void(0)" class="intro-text${0}"${2}>${"t1"}</a>`;
   var $fragment55 = parseFragment`<h1 class="edd-mr-bottom-header comp-header${0}" data-id="skip-content"${2}>${"t1"}</h1>`;
@@ -12357,10 +12862,10 @@ ${stack}`;
   var $fragment102 = parseFragment`<div class="slds-backdrop slds-backdrop_open${0}" role="presentation"${2}></div>`;
   var $fragment115 = parseFragment`<div class="slds-modal__content slds-p-around_medium${0}"${"a0:id"}${2}><div class="body-text${0}"${2}>${"t2"}</div></div>`;
   var $fragment123 = parseFragment`<div class="slds-text-align--center slds-clearfix${0}"${2}><button data-id="closeButton" class="edd-btn edd-btn-primary slds-p-around_xx-small slds-float_right${0}"${2}>${"t2"}</button></div>`;
-  var stc013 = {
+  var stc014 = {
     "pageName": "scpregistration"
   };
-  var stc110 = {
+  var stc111 = {
     classMap: {
       "container-fluid": true,
       "white-background": true,
@@ -12442,37 +12947,37 @@ ${stack}`;
     },
     key: 30
   };
-  var stc132 = {
+  var stc133 = {
     "data-comp": "email-input"
   };
-  var stc142 = {
+  var stc143 = {
     classMap: {
       "form-element": true,
       "edd-mr-bottom": true
     },
     key: 32
   };
-  var stc152 = {
+  var stc153 = {
     "data-comp": "confirm-email-input"
   };
-  var stc162 = {
+  var stc163 = {
     classMap: {
       "form-element": true,
       "edd-mr-bottom": true
     },
     key: 34
   };
-  var stc172 = {
+  var stc173 = {
     "data-comp": "password-input"
   };
-  var stc182 = {
+  var stc183 = {
     classMap: {
       "form-element": true,
       "edd-mr-bottom": true
     },
     key: 36
   };
-  var stc192 = {
+  var stc193 = {
     "data-comp": "confirm-password-input"
   };
   var stc20 = {
@@ -12515,7 +13020,7 @@ ${stack}`;
         "click": api_bind($cmp.handleSkipLink)
       })
     }, null)]), api_custom_element("c-global-header", globalHeader_default3, {
-      props: stc013,
+      props: stc014,
       key: 2,
       on: _m2 || ($ctx._m2 = {
         "trackmodal": api_bind($cmp.handleModal)
@@ -12530,7 +13035,7 @@ ${stack}`;
       on: _m3 || ($ctx._m3 = {
         "modalclose": api_bind($cmp.modelPopupClicked)
       })
-    }) : null, api_element("div", stc110, [api_element("div", stc27, [api_element("div", stc37, [api_element("div", stc47, [api_element("div", stc56, [$cmp.registrationSuccessful ? api_static_fragment($fragment210, 10, [api_static_part(0, {
+    }) : null, api_element("div", stc111, [api_element("div", stc27, [api_element("div", stc37, [api_element("div", stc47, [api_element("div", stc56, [$cmp.registrationSuccessful ? api_static_fragment($fragment211, 10, [api_static_part(0, {
       attrs: {
         "id": api_scoped_id("strongDemo")
       }
@@ -12577,7 +13082,7 @@ ${stack}`;
       },
       key: 26
     })]) : null]), $cmp.showRegistrationComponent ? api_static_fragment($fragment65, 28, [api_static_part(2, null, api_dynamic_text($cmp.label.registerAccount)), api_static_part(4, null, api_dynamic_text($cmp.enterInformationText)), api_static_part(8, null, api_dynamic_text($cmp.label.required))]) : null, $cmp.showRegistrationComponent ? api_element("div", stc113, [api_element("div", stc123, [api_custom_element("c-input-email", inputEmail_default3, {
-      attrs: stc132,
+      attrs: stc133,
       props: {
         "name": "email",
         "label": $cmp.label.email,
@@ -12592,8 +13097,8 @@ ${stack}`;
       on: _m8 || ($ctx._m8 = {
         "change": api_bind($cmp.handleEmailChange)
       })
-    })]), api_element("div", stc142, [api_custom_element("c-input-email", inputEmail_default3, {
-      attrs: stc152,
+    })]), api_element("div", stc143, [api_custom_element("c-input-email", inputEmail_default3, {
+      attrs: stc153,
       props: {
         "name": "confirm-email",
         "label": $cmp.label.confirmEmail,
@@ -12607,8 +13112,8 @@ ${stack}`;
       on: _m9 || ($ctx._m9 = {
         "change": api_bind($cmp.handleConfirmEmailChange)
       })
-    })]), api_element("div", stc162, [api_custom_element("c-input-password", inputPassword_default3, {
-      attrs: stc172,
+    })]), api_element("div", stc163, [api_custom_element("c-input-password", inputPassword_default3, {
+      attrs: stc173,
       props: {
         "name": "password",
         "label": $cmp.label.password,
@@ -12622,8 +13127,8 @@ ${stack}`;
       on: _m10 || ($ctx._m10 = {
         "change": api_bind($cmp.handlePasswordChange)
       })
-    })]), api_element("div", stc182, [api_custom_element("c-input-password", inputPassword_default3, {
-      attrs: stc192,
+    })]), api_element("div", stc183, [api_custom_element("c-input-password", inputPassword_default3, {
+      attrs: stc193,
       props: {
         "name": "confirm-password",
         "label": $cmp.label.confirmPassword,

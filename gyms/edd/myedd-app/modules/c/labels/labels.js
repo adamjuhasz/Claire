@@ -88,4 +88,18 @@ export default {
   New_Password_Validation: "New password must meet all requirements.",
   Registration_Pwd_Show: "Show",
   Registration_Pwd_Hide: "Hide",
+  // Login page
+  English_Chosen: "Español",
+  Spanish_Chosen: "English",
+  Registration_Expired_Header: "Your Information Was Not Saved",
+  Registration_Expired: "We're sorry, your confirmation email expired. Your information was not saved.\n            You will need to create your account again.",
+  Registration_Success_Header: "Email Confirmed",
+  Registration_Success: "You can now log in to your account.",
+  Registration_Expired_Note_Header: "Your Confirmation Email Will Expire Soon",
+  Registration_Expired_Note: "<span style=\"line-height: 20px;\">Your confirmation email will expire on:</span><br/> \n            <p style=\"text-align:center;margin-top: 10px;margin-bottom: 10px;line-height: 20px;\"> <strong> {0} </strong> </p>\n            <span style=\"line-height: 20px;\">If your email expires, you will need to create your account again.</span>",
+  Registration_Registered_Header: "Email Already Confirmed",
+  Registration_Registered: "You can now log in to your account.",
+  Security_Question_Error_Message_Header: "System Error",
+  Exp_Email_Confirmation_Email_Expired: "Confirmation Email Expired",
+  Homepage_Warning_Header: "Verify Your Identity",
 };

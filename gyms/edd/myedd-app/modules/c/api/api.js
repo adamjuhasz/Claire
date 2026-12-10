@@ -26,3 +26,9 @@ export const sendEmailToControllerResend = (p) => call("SelfRegistration.sendEma
 export const getUserEmail = (p) => call("SelfRegistration.getUserEmail", p);
 export const encodeEmail = (p) => call("Utility.encodeEmail", p);
 export const decodeEmail = (p) => call("Utility.decodeEmail", p);
+export const getExpiryDate = (p) => call("SelfRegistration.getExpiryDate", p);
+export const decodeUserEmail = (p) => call("SelfRegistration.decodeUserEmail", p);
+export const homePageRedirection = (p) => call("MFAChallenge.homePageRedirection", p);
+export const closeSessionWithId = (p) => call("MFAChallenge.closeSessionWithId", p);
+export const encodePassword = (p) => call("Utility.encodePassword", p);
+export const getSocureStatus = () => call("IDP_CreateContactProfile.getSocureStatus", {});
