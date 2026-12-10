@@ -39,6 +39,18 @@ describe("the bonding process", () => {
     expect(w.engine.run(RUN)).toMatchObject({ status: "completed", result: { status: "approved", receiptNumber: "R1000000000031200", claimId: "PF-1000-031-200", weeklyBenefitAmount: 1681, proofUploaded: true } satisfies BondingResult });
   });
 
+  it("ends on a decision the claim check found when its notice was already opened", async () => {
+    const w = world();
+    w.answer("sdi.file_bonding_claim", { status: "filed", receiptNumber: "R1000000000031200", claimId: "PF-1000-031-200", proofUploaded: true, proofFile: "birth-certificate.pdf", notes: "Sent." });
+    w.answer("sdi.check_claim", { status: "found", claimId: "PF-1000-031-200", claimStatus: "Active", decision: "approved", weeklyBenefitAmount: 1681, notes: "Read the claim and its notice." });
+    w.answer("sdi.read_inbox", { status: "read", notes: "Nothing new.", messages: [] });
+    await w.engine.ingest({ type: LEAVE_REQUESTED, subject: PERSON, payload: { ...request(), facts: { ...FACTS, leave: { firstDayOfBondingLeave: "10/07/2026", firstDayOfBondingLeaveIso: "2026-10-07" } } } });
+    await w.advanceTo(START + 15 * 86_400_000);
+    expect(w.tasks.map((t) => t.label)).toContain("check-pfl-claim");
+    expect(w.said.at(-1)).toMatchObject({ kind: "bonding_approved" });
+    expect(w.engine.run(RUN)).toMatchObject({ status: "completed", result: { status: "approved", claimId: "PF-1000-031-200", weeklyBenefitAmount: 1681 } });
+  });
+
   it("files at once when the leave has begun, and flags a claim filed without proof", async () => {
     const w = world();
     w.answer("sdi.file_bonding_claim", { status: "filed", receiptNumber: "R2", proofUploaded: false, notes: "The site refused every file." });

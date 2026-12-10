@@ -160,6 +160,55 @@ describe("the maternity process", () => {
     expect(w.tasks.filter((t) => t.label === "check-di-claim")).toHaveLength(2);
   });
 
+  it("acts on a decision the claim check found when its notice was already opened and no Inbox read can bring it", async () => {
+    const w = world();
+    await begin(w);
+    // The check opens the notice to read the decision, which marks it as viewed. The Inbox read that follows finds nothing new.
+    w.answer("sdi.check_claim", { status: "found", claimId: "DI-1000-027-802", claimStatus: "Active", decision: "approved", weeklyBenefitAmount: 1620, notes: "Read the claim and its notice." });
+    w.answer("sdi.read_inbox", { status: "read", notes: "Nothing new.", messages: [] });
+    await w.advanceTo(w.onDay(14) + HOUR);
+    expect(w.tasks.slice(-2).map((t) => t.label)).toEqual(["check-di-claim", "read-inbox"]);
+    expect(w.said.at(-1)).toMatchObject({ kind: "disability_approved" });
+    expect(w.said.at(-1)!.text).toMatch(/DI-1000-027-802.*\$1,620\.00/s);
+    // The decision is settled: no further check on the claim, and the person is not told twice.
+    await w.advanceTo(w.onDay(45));
+    expect(w.tasks.filter((t) => t.label === "check-di-claim")).toHaveLength(1);
+    expect(w.said.filter((s) => s.kind === "disability_approved")).toHaveLength(1);
+  });
+
+  it("lets the notice speak when the Inbox still shows it as new after the claim check", async () => {
+    const w = world();
+    await begin(w);
+    w.answer("sdi.check_claim", { status: "found", claimId: "DI-1000-027-802", claimStatus: "Active", decision: "approved", notes: "Read the claim's page." });
+    w.answer("sdi.read_inbox", { status: "read", notes: "One.", messages: [notice("DE 429D, Notice of Computation", { formNumber: "DE 429D", claimId: "DI-1000-027-802", weeklyBenefitAmount: 1620, maximumBenefitAmount: 84240 })] });
+    await w.advanceTo(w.onDay(14) + HOUR);
+    expect(w.said.filter((s) => s.kind === "disability_approved")).toHaveLength(1);
+    expect(w.said.at(-1)!.text).toMatch(/\$84,240\.00/); // from the notice, which says more than the claim's page
+  });
+
+  it("ends on a denial and answers a request that only the claim check saw", async () => {
+    const denied = world();
+    await begin(denied);
+    denied.answer("sdi.check_claim", { status: "found", claimId: "DI-1000-027-802", claimStatus: "Not Eligible", decision: "denied", reason: "Your employer has a Voluntary Plan.", notes: "Read the notice." });
+    denied.answer("sdi.read_inbox", { status: "read", notes: "Nothing new.", messages: [] });
+    await denied.advanceTo(denied.onDay(14) + HOUR);
+    expect(denied.said.at(-1)).toMatchObject({ kind: "denied" });
+    expect(denied.said.at(-1)!.text).toContain("Your employer has a Voluntary Plan.");
+    expect(denied.questions("operator")).toHaveLength(1);
+    await denied.answerQuestion("operator", "Called her.");
+    expect(denied.engine.run(RUN)).toMatchObject({ status: "completed", result: { status: "disability_denied" } });
+
+    const asked = world();
+    await begin(asked);
+    asked.answer("sdi.check_claim", { status: "found", claimId: "DI-1000-027-802", claimStatus: "Pending", decision: "more_information_needed", reason: "EDD asks which other last names you have used.", notes: "Read the request." });
+    asked.answer("sdi.read_inbox", { status: "read", notes: "Nothing new.", messages: [] });
+    asked.answer("sdi.answer_information_request", { status: "answered", whatEddAsked: "Other last names", whatWasAnswered: "Castillo", notes: "Sent." });
+    await asked.advanceTo(asked.onDay(14) + HOUR);
+    expect(asked.tasks.at(-1)).toMatchObject({ label: "answer-information-request" });
+    expect(asked.tasks.at(-1)!.task.context).toMatchObject({ claim: { claimId: "DI-1000-027-802" } });
+    expect(asked.said.at(-1)).toMatchObject({ kind: "request_answered" });
+  });
+
   it("asks the person for a fact the site wants and the file lacks, then runs the task again with the answer", async () => {
     const w = world();
     w.answer("sdi.file_disability_claim", { status: "missing_information", missing: ["Name of your health plan"], notes: "The form asks for the health plan." }, (task) =>

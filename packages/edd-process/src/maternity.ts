@@ -25,7 +25,7 @@ import { defineWorkflow } from "@claire/workflow";
 import type { EddActivities } from "./activities.ts";
 import { isFromEdd, isReceiptMail, isSecurityMail, LEAVE_REQUESTED, MAIL_RECEIVED, RETRY_REQUESTED, USER_MESSAGE, type LeaveRequestPayload, type MailPayload, type UserMessagePayload } from "./events.ts";
 import { messages } from "./messages.ts";
-import { classifyNotice, programOf, type InboxMessage } from "./notices.ts";
+import { classifyNotice, noticeFromCheck, noticeKindFor, programOf, type InboxMessage, type NoticeKind } from "./notices.ts";
 import { ask, claimIdFor, doTask, number, tell, text } from "./steps.ts";
 import { answerInformationRequest, checkClaim, fileDisabilityClaim, fileNewMotherBonding, readInbox, reportDelivery, usDate, type AccountState, type Delivery, type Facts } from "./tasks.ts";
 import { addDaysTo, atLocal, dateFrom, DAY_MS, daysFrom, isIsoDate, localDate, longDate } from "./time.ts";
@@ -146,6 +146,8 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
     let formArrived = false;
     /** Mail sent up to this time is covered by an Inbox read that already ran. */
     let inboxReadFrom = 0;
+    /** The kinds of notice the latest Inbox read brought. */
+    let lastRead: NoticeKind[] = [];
 
     const situation = (): string =>
       [
@@ -187,6 +189,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
     /** Act on one Inbox message. Returns true when it ends the process. */
     async function onNotice(message: InboxMessage): Promise<boolean> {
       const kind = classifyNotice(message);
+      lastRead.push(kind);
       ctx.log(`notice: ${kind}`, { subject: message.subject, formNumber: message.formNumber });
       switch (kind) {
         case "di_computation":
@@ -258,6 +261,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
     /** Read what is new in the Inbox and act on each message. Returns true when the process is over. */
     async function readInboxNow(): Promise<boolean> {
       const startedAt = at();
+      lastRead = [];
       const outcome = await doTask(ctx, "read-inbox", () => readInbox(base()));
       quietAt = at() + quiet;
       if (outcome.status !== "read") {
@@ -366,7 +370,16 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       const decision = text(outcome.decision);
       if (decision === "waiting_for_medical_certification") await tell(ctx, "waiting_on_doctor", messages.waitingOnDoctor({ doctor, claimStatus: text(outcome.claimStatus) }));
       else if (decision === "pending") await tell(ctx, "status", messages.stillPending(program === "DI" ? "Disability Insurance" : "Paid Family Leave", text(outcome.claimStatus)));
-      else return readInboxNow(); // a decision or a request is there: its notice is in the Inbox
+      else {
+        // A decision or a request is there. Its notice takes the usual path if the Inbox still shows it as new.
+        if (await readInboxNow()) return true;
+        const kind = noticeKindFor(program, decision);
+        if (!kind || lastRead.includes(kind)) return false;
+        // The notice was opened before this read, by the person or by the check just now, so no read will bring it.
+        // What the check reported is all there will be: act on that.
+        const notice = noticeFromCheck(program, { ...outcome, claimId: outcome.claimId ?? (program === "DI" ? di.claimId : pfl.claimId) }, localDate(ctx.now(), zone));
+        if (notice) return onNotice(notice);
+      }
       return false;
     }
 

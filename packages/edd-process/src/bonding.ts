@@ -20,10 +20,10 @@ import { defineWorkflow } from "@claire/workflow";
 import type { EddActivities } from "./activities.ts";
 import { isFromEdd, isReceiptMail, isSecurityMail, LEAVE_REQUESTED, MAIL_RECEIVED, RETRY_REQUESTED, USER_MESSAGE, type LeaveRequestPayload, type MailPayload, type UserMessagePayload } from "./events.ts";
 import { messages } from "./messages.ts";
-import { classifyNotice, type InboxMessage } from "./notices.ts";
+import { classifyNotice, noticeFromCheck, noticeKindFor, type InboxMessage, type NoticeKind } from "./notices.ts";
 import { ask, claimIdFor, doTask, number, tell, text } from "./steps.ts";
 import { answerInformationRequest, checkClaim, fileBondingClaim, readInbox, type Facts } from "./tasks.ts";
-import { atLocal, DAY_MS, isIsoDate } from "./time.ts";
+import { atLocal, DAY_MS, isIsoDate, localDate } from "./time.ts";
 
 export interface BondingInput {
   site: { startUrl: string };
@@ -103,11 +103,14 @@ export const bondingLeave = defineWorkflow<BondingInput, BondingResult, EddActiv
     let decisionDueAt = at() + decisionDue;
     let quietAt = at() + quiet;
     let inboxReadFrom = 0;
+    /** The kinds of notice the latest Inbox read brought. */
+    let lastRead: NoticeKind[] = [];
 
     const statusLine = (): string => `Your bonding claim is filed${result.receiptNumber ? ` (receipt ${result.receiptNumber})` : ""} and EDD has not decided it yet.`;
 
     async function onNotice(message: InboxMessage): Promise<boolean> {
       const kind = classifyNotice(message);
+      lastRead.push(kind);
       ctx.log(`notice: ${kind}`, { subject: message.subject, formNumber: message.formNumber });
       switch (kind) {
         case "pfl_computation":
@@ -142,6 +145,7 @@ export const bondingLeave = defineWorkflow<BondingInput, BondingResult, EddActiv
 
     async function readInboxNow(): Promise<boolean> {
       const startedAt = at();
+      lastRead = [];
       const outcome = await doTask(ctx, "read-inbox", () => readInbox(base()));
       quietAt = at() + quiet;
       if (outcome.status !== "read") return false;
@@ -164,7 +168,14 @@ export const bondingLeave = defineWorkflow<BondingInput, BondingResult, EddActiv
           const outcome = await doTask(ctx, "check-pfl-claim", () => checkClaim({ ...base(), program: "PFL", claimId: result.claimId }));
           const decision = text(outcome.decision);
           if (outcome.status === "found" && decision === "pending") await tell(ctx, "status", messages.stillPending("Paid Family Leave", text(outcome.claimStatus)));
-          else if (outcome.status === "found" && (await readInboxNow())) return result;
+          else if (outcome.status === "found") {
+            // A decision or a request is there. Its notice takes the usual path if the Inbox still shows it as new.
+            if (await readInboxNow()) return result;
+            const kind = noticeKindFor("PFL", decision);
+            // If it was opened before this read, by the person or by the check just now, no read will bring it: act on what the check reported.
+            const notice = kind && !lastRead.includes(kind) ? noticeFromCheck("PFL", { ...outcome, claimId: outcome.claimId ?? result.claimId }, localDate(ctx.now(), zone)) : undefined;
+            if (notice && (await onNotice(notice))) return result;
+          }
         } else if (await readInboxNow()) return result;
         continue;
       }

@@ -10,6 +10,8 @@ import {
   codeIn,
   dollars,
   fileBondingClaim,
+  noticeFromCheck,
+  noticeKindFor,
   fileDisabilityClaim,
   fileNewMotherBonding,
   findVerification,
@@ -112,6 +114,21 @@ describe("EDD's messages", () => {
     expect(programOf(m("DE 2517, Notice of Determination", { claimId: "DI-1000-027-802" }))).toBe("DI");
     expect(programOf(m("Final Payment Issued"))).toBe("DI");
     expect(programOf(m("Something else"))).toBeUndefined();
+  });
+
+  it("puts a claim check's decision in the shape of the notice EDD sends for it", () => {
+    for (const program of ["DI", "PFL"] as const) {
+      for (const decision of ["approved", "denied", "more_information_needed"]) {
+        const notice = noticeFromCheck(program, { status: "found", claimId: program === "DI" ? "DI-1000-027-802" : "PF-1000-031-200", claimStatus: "Some status", decision }, "2026-10-28")!;
+        expect(classifyNotice(notice)).toBe(noticeKindFor(program, decision));
+        expect(programOf(notice)).toBe(program);
+      }
+      expect(noticeFromCheck(program, { status: "found", decision: "pending" }, "2026-10-28")).toBeUndefined();
+      expect(noticeFromCheck(program, { status: "found", decision: "waiting_for_medical_certification" }, "2026-10-28")).toBeUndefined();
+    }
+    const denied = noticeFromCheck("DI", { decision: "denied", claimStatus: "Not Eligible", reason: "Your employer has a Voluntary Plan.", nextStep: "You may appeal within 30 days." }, "2026-10-28")!;
+    expect(denied).toMatchObject({ formNumber: "DE 2517", receivedOn: "2026-10-28", summary: "Your employer has a Voluntary Plan. You may appeal within 30 days." });
+    expect(noticeFromCheck("DI", { decision: "approved", claimStatus: "Active", weeklyBenefitAmount: 1620 }, "2026-10-28")).toMatchObject({ formNumber: "DE 429D", weeklyBenefitAmount: 1620, summary: "The claim shows as: Active." });
   });
 });
 

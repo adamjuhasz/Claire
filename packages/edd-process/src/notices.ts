@@ -76,3 +76,40 @@ export function programOf(message: InboxMessage): "DI" | "PFL" | undefined {
   if (kind === "di_computation" || kind === "final_payment" || kind === "claim_extended" || kind === "new_mother_form" || kind === "new_mother_info") return "DI";
   return undefined;
 }
+
+/** The kind of notice EDD sends for a decision that a claim check (`sdi.check_claim`) reports, if it sends one. */
+export function noticeKindFor(program: "DI" | "PFL", decision: string | undefined): NoticeKind | undefined {
+  if (decision === "approved") return program === "PFL" ? "pfl_computation" : "di_computation";
+  if (decision === "denied") return "denied";
+  if (decision === "more_information_needed") return "information_requested";
+  return undefined;
+}
+
+/**
+ * The notice a claim check stands for, built from the check's report.
+ *
+ * A workflow reads only unviewed Inbox messages, so a notice that was opened
+ * before the workflow read it never arrives: the person opened it on the site,
+ * or the claim check did while it looked for the decision. The check's report
+ * then holds all the workflow will ever learn of that decision. This puts it
+ * in a notice's shape, with the subject and form number the real one carries,
+ * so the same rules act on it. Undefined when the check found no decision.
+ */
+export function noticeFromCheck(program: "DI" | "PFL", check: Record<string, unknown>, today: string): InboxMessage | undefined {
+  const words = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value.trim() : undefined);
+  const kind = noticeKindFor(program, words(check.decision));
+  if (!kind) return undefined;
+  const status = words(check.claimStatus);
+  const reason = words(check.reason);
+  const said = [reason, words(check.nextStep)].filter(Boolean).join(" ") || (status ? `The claim shows as: ${status}.` : "The claim's page gives no more detail.");
+  const base = { receivedOn: today, claimId: words(check.claimId), summary: said };
+  if (kind === "denied") return { ...base, subject: "Notice of Determination", formNumber: "DE 2517", asksForSomething: false };
+  if (kind === "information_requested") return { ...base, subject: "Request for Additional Information", asksForSomething: true, whatItAsksFor: reason };
+  return {
+    ...base,
+    subject: "Notice of Computation",
+    formNumber: program === "PFL" ? "DE 429DF" : "DE 429D",
+    weeklyBenefitAmount: typeof check.weeklyBenefitAmount === "number" ? check.weeklyBenefitAmount : undefined,
+    asksForSomething: false,
+  };
+}
