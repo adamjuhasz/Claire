@@ -38,7 +38,7 @@ const SIM_BANNER =
  * What changes from page to page in the Experience Cloud shell: the name the site
  * announces for the route, and the four builder item ids on the layout wrappers.
  * The registration ids are read off the real page. The live login page has not been
- * captured with its shell, so its ids are stand-ins of the same shape; so are the verification page's.
+ * captured with its shell, so its ids are stand-ins of the same shape; so are those of every page but registration.
  */
 type Shell = { page: string; name: string; items: [string, string, string, string] };
 
@@ -52,6 +52,21 @@ const SHELLS = {
     page: "scpmfachallenge",
     name: "scpMFAChallenge",
     items: ["5c8e2a71-b3d4-4f69-8a10-e7d2c94b6f35", "f02b7d9e-6a13-4c58-9e74-3b1d8a5c2e60", "91d4e6b8-2c7f-4a05-b3e9-6f8a1c4d7b22", "c36a9f15-8e42-4d7b-a051-2d9e7b3c8f46"],
+  },
+  locked: {
+    page: "scpaccountlocked",
+    name: "scpAccountLocked",
+    items: ["27e4b9d1-5a6c-4f83-9d02-b8c1e7a3f594", "8d1f3a6b-c902-4e75-a4b8-5e2d9c7f1a36", "e5a92c74-1b3d-4860-8f17-a9d4b6e2c053", "4b7c0e92-d6a1-4f35-b28e-3c9f5a1d7e68"],
+  },
+  timeout: {
+    page: "scpsessiontimeout",
+    name: "Session Timeout",
+    items: ["a9c3e5f7-2b4d-4816-9e0a-7d5b3f1c8e24", "1e6b8d0f-4a2c-4975-b3e1-9c7a5d3f2b46", "73d5f9b1-8c0e-4a62-a4d6-2e8b0c6f4a91", "c0f2a4e6-9d7b-4531-8b5f-6a1e3c9d7b02"],
+  },
+  unknownError: {
+    page: "unknown-error",
+    name: "Unknown Error",
+    items: ["5f1d7b93-e2a4-4c06-b8d0-4a6e2c8f0b17", "b3a5c7e9-0f1d-4284-9a6c-8e4b2d0f6a39", "2d8f4b6a-7c1e-4950-a3f5-1b9d7e5c3a84", "96e0c2a4-3b5d-4f17-8c9e-5d7f1a3b9c60"],
   },
   registration: {
     page: "scpregistration",
@@ -550,6 +565,9 @@ export function myEddLwcSite(): Hono<SiteEnv> {
         return answer(getUserId(c as Ctx, params));
       case "MFASecurityQuestion.getUser":
         return answer(getSecurityQuestionUser(c as Ctx, params));
+      case "Utility.createUserLockedOutTransaction":
+        // The live call files a record of the lockout. The gym logged it when it locked the account.
+        return c.json(null);
       case "MFAChallenge.closeSessionWithId":
         return c.json({ logoutViaSLO: false });
       case "SelfRegistration.getExpiryDate":
@@ -604,6 +622,12 @@ export function myEddLwcSite(): Hono<SiteEnv> {
   });
   app.get("/s/scplogin", (c) => c.redirect(MYEDD.login + (new URL(c.req.url).search || "")));
   app.get("/s/scpregistration", (c) => withLanguage(c as Ctx) ?? c.html(host("c-registration", "custom-scpregistration", SHELLS.registration)));
+  app.get("/s/scpaccountlocked", (c) => withLanguage(c as Ctx) ?? c.html(host("c-account-locked-out", "custom-scpaccountlocked", SHELLS.locked)));
+  app.get("/s/scpsessiontimeout", (c) => {
+    c.get("session").endedReason = undefined;
+    return withLanguage(c as Ctx) ?? c.html(host("c-scp-session-timeout", "custom-session-timeout", SHELLS.timeout));
+  });
+  app.get("/s/unknown-error", (c) => withLanguage(c as Ctx) ?? c.html(host("c-unknown-error", "custom-unknown-error", SHELLS.unknownError)));
   app.get("/s/scpmfachallenge", (c) => {
     // Only a login that still owes a code has business here.
     const account = c.get("account");

@@ -39,3 +39,4 @@ export const mfaChallengeResend = (p) => call("MFAChallenge.mfaChallengeResend",
 export const getUserId = (p) => call("SelfRegistration.getUserId", p);
 // The live import is MFASecurityQuestion.getUser; the name here says which "user" call it is.
 export const getSecurityQuestionUser = (p) => call("MFASecurityQuestion.getUser", p);
+export const createUserLockedOutTransaction = (p) => call("Utility.createUserLockedOutTransaction", p);

@@ -6,11 +6,17 @@ import { createElement } from "lwc";
 import ScpLogin from "c/scpLogin";
 import Registration from "c/registration";
 import MfaChallenge from "c/mfaChallenge";
+import UnknownError from "c/unknownError";
+import AccountLockedOut from "c/accountLockedOut";
+import ScpSessionTimeout from "c/scpSessionTimeout";
 
 const ROOTS = {
   "c-scp-login": ScpLogin,
   "c-registration": Registration,
   "c-mfa-challenge": MfaChallenge,
+  "c-unknown-error": UnknownError,
+  "c-account-locked-out": AccountLockedOut,
+  "c-scp-session-timeout": ScpSessionTimeout,
 };
 
 function boot() {

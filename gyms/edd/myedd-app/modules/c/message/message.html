@@ -1,0 +1,25 @@
+<template>
+  <div class="edd-form-information">
+    <div class="edd-mr-bottom"><h1 class="comp-header" data-id="skip-content">{header}</h1></div>
+    <div class="edd-mr-bottom">
+      <p class="intro-text">
+        <lightning-formatted-rich-text value={body}></lightning-formatted-rich-text>&nbsp;
+      </p>
+      <template if:true={contactUs}>
+        <a href="javascript:void(0)" class="body-text" onclick={navigateToAuthentication}>{anchorLabel}</a>
+      </template>
+    </div>
+  </div>
+  <div class="edd-form-information">
+    <div class="edd-mr-bottom">
+      <template if:true={showButton}>
+        <div>
+          <c-button type={btnType} name={btnName} icon={btnIcon} label={btnLabel} onclick={handleSubmit}></c-button>
+        </div>
+      </template>
+    </div>
+  </div>
+  <template if:true={showLink}>
+    <div><a href="javascript:void(0)" class="body-text" onclick={navigateToAuthentication}>{anchorLabel}</a></div>
+  </template>
+</template>

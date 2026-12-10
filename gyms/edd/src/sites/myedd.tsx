@@ -496,26 +496,7 @@ export function myEddSite(): Hono<SiteEnv> {
     return c.redirect(MYEDD.login);
   });
 
-  app.get("/scpaccountlocked", (c) =>
-    page(
-      c,
-      <StatusPage c={c} title="Account Locked" route="custom-scpaccountlocked" tag="c-account-locked-out" button={{ label: "Reset Your Password", to: MYEDD.forgot }}>
-        We locked your account after too many failed attempts to log in. <br />
-        <br /> You can try again in 1 hour or reset your password.
-      </StatusPage>,
-    ),
-  );
-
-  app.get("/scpsessiontimeout", (c) => {
-    c.get("session").endedReason = undefined;
-    return page(
-      c,
-      <StatusPage c={c} title="Session Timeout" route="custom-session-timeout" tag="c-scp-session-timeout" button={{ label: "Back to Login", to: MYEDD.login }}>
-        Your session expired due to inactivity. Any unsaved information was lost.
-      </StatusPage>,
-    );
-  });
-
+  // Account Locked and Session Timeout are Lightning pages: see myedd-lwc.tsx.
   // The verification code step at login is a Lightning page: see myedd-lwc.tsx.
 
   /* ---------------- create account ---------------- */

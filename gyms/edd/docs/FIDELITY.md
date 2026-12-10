@@ -67,7 +67,7 @@ The real myEDD is a script-driven app: Lightning Web Components inside a Salesfo
 
 ### Pages that run as real Lightning components
 
-**Log In** (`/myedd/s/login`), **Create Your Account / Check Your Email** (`/myedd/s/scpregistration`) and the **verification code step** (`/myedd/s/scpmfachallenge`: Protect Your Account, Enter Verification Code, Verification Code Expired).
+**Log In** (`/myedd/s/login`), **Create Your Account / Check Your Email** (`/myedd/s/scpregistration`) the **verification code step** (`/myedd/s/scpmfachallenge`: Protect Your Account, Enter Verification Code, Verification Code Expired), **Account Locked** (`/myedd/s/scpaccountlocked`), **Session Timeout** (`/myedd/s/scpsessiontimeout`) and **Something Went Wrong** (`/myedd/s/unknown-error`).
 
 - The page is the Experience Cloud shell with one root component mounted in it. The components are compiled with Salesforce's open-source LWC compiler from source in `myedd-app/modules/`, written to give the live components' markup, public methods, events, messages and flow.
 - There is no `<form>`, links have no real `href`, and nothing is marked `data-gym` except the simulation banner. Script reads the fields and calls the backend at `/myedd/apex/<Class.method>`, with the live method names and answer shapes.
@@ -82,7 +82,7 @@ How these were checked:
 | `scripts/layout-diff.ts` | Each element's box and 24 computed styles against the saved live page, rendered with none of its scripts | No difference on either screen (229 and 116 elements, 1280 px wide) |
 | `tests/myedd-ui.test.ts`, behaviour | Validation messages, the password checklist, account creation, resend, duplicate and Gmail rules, language switch, login outcomes, sending, resending and checking a code | Follows the archived component code |
 
-The Log In page and the verification step have no saved live copy. Their templates, stylesheets and logic come from the archived components, so their outline and layout are not yet checked against the live page.
+Only the registration screens have a saved live copy. The other pages take their templates, stylesheets and logic from the archived components, so their outline and layout are not yet checked against the live page.
 
 The verification step, as the live components run it:
 
@@ -94,7 +94,7 @@ The verification step, as the live components run it:
 Known stand-ins on these pages:
 
 - Logos, the favicon, the login illustration and three small icons are shapes drawn for the gym. The header mark keeps the live image's 150 by 85 frame so it takes the same room.
-- The four `data-item-id` values in the Log In and verification page shells, and the address stamp of the login image folder. The registration shell uses the live values.
+- The four `data-item-id` values in each page shell and the name each shell announces, except on registration, which uses the live values. Also the address stamp of the login image folder.
 - Factor ids, state tokens and session tokens are the gym's own. The wait before another code can be sent (5 seconds by email, 30 by text or call) follows the messages the live page looks for.
 - Three wrong codes lock the account for an hour. The live page has a "User Locked" outcome; how many tries it takes is not published.
 - The verification page's session timer is set to 30 minutes, the registration page's value. The live setting for this page is not known.
@@ -106,7 +106,7 @@ Known stand-ins on these pages:
 
 ### Pages still rendered on the server
 
-Security question, verification setup, forgot and reset password, account locked, session timeout, Home and My Profile. They use the real paths, component tags, classes, field names, `data-id` hooks and error wording, as set out with evidence grades in [research/07_real_dom.md](research/07_real_dom.md). `tests/myedd-dom.test.ts` pins the selectors that were seen on the live pages.
+Security question, verification setup, forgot and reset password, Home and My Profile. They use the real paths, component tags, classes, field names, `data-id` hooks and error wording, as set out with evidence grades in [research/07_real_dom.md](research/07_real_dom.md). `tests/myedd-dom.test.ts` pins the selectors that were seen on the live pages.
 
 Because these render on the server, they add a few things the real pages do not have. Each one is marked with a `data-gym` attribute, so an agent that relies on one can be caught:
 

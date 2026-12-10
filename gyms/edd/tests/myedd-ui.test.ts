@@ -841,3 +841,73 @@ describe("myEDD verification step (real Lightning components)", () => {
     }
   }, 20_000);
 });
+
+describe("myEDD status pages (real Lightning components)", () => {
+  const statusTest = (name: string, pagePath: string, fn: (page: Page, ep: EpisodeRuntime) => Promise<void>) =>
+    it(name, async () => {
+      if (!browser) {
+        console.warn(`[myedd-ui] no browser available, skipping: ${name}`);
+        return;
+      }
+      const { page, ep, close } = await openPage(SCENARIO, pagePath);
+      try {
+        await fn(page, ep);
+      } finally {
+        await close();
+      }
+    }, 30_000);
+
+  statusTest("five wrong passwords end on Account Locked, which offers a password reset", "/myedd/s/login", async (page, ep) => {
+    await page.locator('input[name="email"]').fill(MAYA.email);
+    for (let i = 0; i < 4; i++) {
+      await page.locator('input[name="Login password"]').fill("wrong-" + i);
+      await page.getByRole("button", { name: "Log In" }).click();
+      await page.locator('[data-id="errorCard"]').waitFor({ state: "visible" });
+      await page.locator('input[name="Login password"]').fill(""); // typing clears the card
+      await page.locator('[data-id="errorCard"]').waitFor({ state: "detached" });
+    }
+    await page.locator('input[name="Login password"]').fill("wrong-4");
+    await Promise.all([page.waitForURL("**/myedd/s/scpaccountlocked?**"), page.getByRole("button", { name: "Log In" }).click()]);
+    expect([...new URL(page.url()).searchParams.keys()]).toEqual(["language", "userEmail"]);
+    expect(await textOf(page, "c-account-locked-out h1.edd-mr-bottom.comp-header")).toBe("Account Locked");
+    expect(await textOf(page, "c-account-locked-out p.help-text.edd-mr-bottom")).toBe("We locked your account after too many failed attempts to log in. You can try again in 1 hour or reset your password.");
+    expect(await page.locator("c-account-locked-out p.help-text br").count()).toBe(2);
+    expect(await page.title()).toBe("Account Locked");
+    expect(await page.locator("form").count()).toBe(0);
+    expect(ep.state.accounts[0]!.lockedUntil).toBeGreaterThan(ep.nowMs());
+    await snap(page, "status-account-locked");
+    await Promise.all([page.waitForURL("**/myedd/s/scpforgotpassword?language=en_US"), page.getByRole("button", { name: "Reset Your Password" }).click()]);
+  });
+
+  statusTest("Session Timeout says what happened and leads back to login", "/myedd/s/scpsessiontimeout", async (page) => {
+    expect(new URL(page.url()).search).toBe("?language=en_US");
+    expect(await textOf(page, "c-scp-session-timeout h1")).toBe("Session Timeout");
+    expect(await textOf(page, "c-scp-session-timeout p.help-text")).toBe("Your session expired due to inactivity. Any unsaved information was lost.");
+    expect(await page.title()).toBe("Session Timeout");
+    await snap(page, "status-session-timeout");
+    await Promise.all([page.waitForURL("**/myedd/s/login?language=en_US"), page.getByRole("button", { name: "Back to Login" }).click()]);
+  });
+
+  statusTest("Something Went Wrong has the help line and a Go Back button", "/myedd/s/unknown-error?language=en_US", async (page) => {
+    expect(await textOf(page, "c-unknown-error c-message h1.comp-header")).toBe("Something Went Wrong");
+    expect(await textOf(page, "c-unknown-error c-message p.intro-text")).toBe("There was an error.If you continue to have trouble, please call 1-833-876-9333.");
+    expect(await page.locator("c-message a.body-text").count()).toBe(0);
+    expect(await page.title()).toBe("Something Went Wrong");
+    await snap(page, "status-unknown-error");
+    await Promise.all([page.waitForURL("**/myedd/s/login?language=en_US"), page.locator('c-message c-button button[name="Go Back"]').click()]);
+  });
+
+  it("a verification page that cannot place its visitor falls back to Something Went Wrong", async () => {
+    if (!browser) return;
+    const { page, close } = await openChallenge();
+    try {
+      const url = new URL(page.url());
+      url.searchParams.set("userEmail", "bm90LWFuLWFjY291bnQ");
+      await page.evaluate("window.sessionStorage.clear()");
+      await Promise.all([page.waitForURL("**/myedd/s/unknown-error?language=en_US"), page.goto(url.href)]);
+      expect(await textOf(page, "c-message h1")).toBe("Something Went Wrong");
+    } finally {
+      await close();
+    }
+  }, 30_000);
+});
