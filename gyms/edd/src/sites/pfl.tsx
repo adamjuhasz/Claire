@@ -1,0 +1,2170 @@
+/**
+ * Paid Family Leave bonding: the fresh DE 2501F application, the DE 2501FP
+ * "New Mother" application opened from the Inbox, and the "Add Bonding
+ * Document" upload pages.
+ *
+ * Screen text follows docs/research/02_pfl_bonding_flow.md and
+ * 06_ui_screens.md. Strings the research does not show are listed in the
+ * fidelity notes as INFERRED.
+ */
+import { addDays, bondingDeadline, compareDates, formatPhone, isRoutingNumber, maskSsn, US_STATES, type CalDate } from "@claire/edd-rules";
+import { Hono } from "hono";
+import type { Child, FC } from "hono/jsx";
+import { CHILD_RELATIONSHIPS, OTHER_PAY_KINDS, PFL_PAY_TYPES, PFL_SURVEY, PROOF_TYPES } from "../domain/catalog.ts";
+import {
+  addressLines,
+  claimsFor,
+  draftFormName,
+  employerById,
+  fullName,
+  newPflApplication,
+  pflClaimStart,
+  sameAddress,
+  searchEmployers,
+  standardizeAddress,
+} from "../domain/claims.ts";
+import type { Address, Claim, ClaimEmployer, PaymentOption, PflBondingApplication, UploadedDocument, YesNo } from "../domain/types.ts";
+import { acceptUpload } from "../domain/uploads.ts";
+import { Checker, NAME_HINT, NAME_PATTERN, showDate, toDateInput } from "../domain/validate.ts";
+import { checked, field, fields, flash, formValues, go, page, type Ctx, type SiteEnv } from "../http/context.ts";
+import {
+  CheckGroup,
+  CheckQ,
+  ErrorSummary,
+  Kv,
+  Question,
+  RadioQ,
+  RequiredNote,
+  SdioPage,
+  SelectQ,
+  TextQ,
+  YesNoQ,
+  DateQ,
+  lines,
+  type Errors,
+  type Option,
+  type Values,
+} from "../views/layout.tsx";
+import { requireProfile, STATE_OPTIONS, timeoutFor } from "./shared.tsx";
+import { userName, type AfterCtx, type AfterPage, type PageCtx, type WizardFlow, type WizardPage } from "./wizard.tsx";
+
+type App = PflBondingApplication;
+type X = PageCtx<App>;
+type View = X & { values: Values; errors: Errors };
+type Page = WizardPage<App>;
+
+/* ------------------------------------------------------------------ */
+/* Option lists                                                        */
+/* ------------------------------------------------------------------ */
+
+/** INFERRED: the bonding wording of this radio is not shown (paper A14 says "Bond with child"). */
+const STOP_REASONS: readonly Option[] = [
+  ["bond", "Bond with Child"],
+  ["other", "Other"],
+];
+
+const PAYMENT_OPTIONS: readonly Option[] = [
+  ["direct_deposit", "Direct Deposit"],
+  ["debit_card", "Debit Card"],
+  ["check", "Mailed Checks"],
+];
+
+const GENDERS: readonly Option[] = [
+  ["Male", "Male"],
+  ["Female", "Female"],
+];
+
+const ADDRESS_TYPES: readonly Option[] = [
+  ["US", "US"],
+  ["International", "International"],
+];
+
+const ACCOUNT_TYPES: readonly Option[] = [
+  ["Checking", "Checking"],
+  ["Savings", "Savings"],
+];
+
+const PFL_PHONE = "1-877-238-4373";
+
+/* ------------------------------------------------------------------ */
+/* Small helpers                                                       */
+/* ------------------------------------------------------------------ */
+
+const codes = (list: readonly Option[]) => list.map((o) => o[0]);
+
+/** Error label for a yes/no question: `An answer to "..." is required.` */
+const ask = (question: string) => `An answer to "${question}"`;
+
+/** A field is written when it passed its checks, or when it was left blank (which clears it). */
+const writable = (x: X, chk: Checker, name: string) => !chk.errors[name] || field(x.c, name) === "";
+
+function yesNoOptional(value: string): YesNo | undefined {
+  return value === "Y" || value === "N" ? value : undefined;
+}
+
+const START_PHRASE = "the date you want your Paid Family Leave claim to begin";
+
+/** The birth or placement date the 12-month bonding window runs from, as the back office reads it. */
+function bondingEvent(app: App): { date?: CalDate; what: "date of birth" | "date of placement"; field: string } {
+  const placement = !(app.bondingType === "newborn" || !app.placementDate);
+  return placement
+    ? { date: app.placementDate, what: "date of placement", field: "placementDate" }
+    : { date: app.child.dob, what: "date of birth", field: "childDob" };
+}
+
+/** Leave must start on or after the birth or placement and within the following 12 months. */
+function checkBondingWindow(chk: Checker, errorField: string, start: CalDate | undefined, event: CalDate | undefined, what: string): boolean {
+  if (!start || !event) return true;
+  if (compareDates(start, event) < 0) {
+    chk.add(errorField, `The date you want your Paid Family Leave claim to begin (${showDate(start)}) cannot be before the child's ${what} (${showDate(event)}).`);
+    return false;
+  }
+  const deadline = bondingDeadline(event);
+  if (compareDates(start, deadline) > 0) {
+    chk.add(
+      errorField,
+      `Bonding must be within the first 12 months after the child's ${what}. The date you want your Paid Family Leave claim to begin (${showDate(start)}) is after ${showDate(deadline)}.`,
+    );
+    return false;
+  }
+  return true;
+}
+
+/** The most recent pregnancy DI claim on the account, if any. */
+function pregnancyDiClaim(x: X): Claim | undefined {
+  return claimsFor(x.ep, x.account.id)
+    .filter((k) => k.program === "DI" && k.medical?.pregnancy)
+    .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt))[0];
+}
+
+function priorDiClaim(x: X): Claim | undefined {
+  const id = x.app.priorDiClaimId;
+  return id ? x.ep.state.claims.find((k) => k.id === id && k.accountId === x.account.id) : undefined;
+}
+
+/** USPS-style ZIP+4 as the Address Validation screen prints it: "95814 - 3335". */
+function validationLines(a: Address): Child {
+  const zip = a.zip.includes("-") ? a.zip.replace("-", " - ") : a.zip;
+  const parts = [a.line1, a.line2, `${a.city} ${a.state} ${zip}`.trim()];
+  if (a.country !== "United States") parts.push(a.country);
+  return lines(parts.filter(Boolean).join("\n"));
+}
+
+/* ------------------------------------------------------------------ */
+/* Address and phone fields with the PFL screen labels                 */
+/* ------------------------------------------------------------------ */
+
+const AddressFields: FC<{ prefix: string; values: Values; errors: Errors }> = ({ prefix: p, values, errors }) => (
+  <>
+    <RadioQ name={`${p}AddressType`} label="" options={ADDRESS_TYPES} values={values} errors={errors} inline />
+    <TextQ name={`${p}Country`} label="Country:" required values={values} errors={errors} maxlength={30} when={`${p}AddressType=International`} />
+    <TextQ name={`${p}Line1`} label="Address Line 1:" required values={values} errors={errors} maxlength={40} />
+    <TextQ name={`${p}Line2`} label="Address Line 2:" values={values} errors={errors} maxlength={40} />
+    <TextQ name={`${p}City`} label="City:" required values={values} errors={errors} maxlength={30} />
+    <SelectQ name={`${p}State`} label="State:" required options={STATE_OPTIONS} values={values} errors={errors} when={`${p}AddressType=US`} />
+    <TextQ name={`${p}Province`} label="State/Province:" values={values} errors={errors} maxlength={30} when={`${p}AddressType=International`} />
+    <TextQ name={`${p}Zip`} label="ZIP Code:" required values={values} errors={errors} maxlength={10} size="short" />
+  </>
+);
+
+function addressFieldValues(prefix: string, address: Partial<Address> | undefined): Values {
+  const international = !!address?.country && address.country !== "United States";
+  return {
+    [`${prefix}AddressType`]: international ? "International" : "US",
+    [`${prefix}Country`]: international ? address?.country : "",
+    [`${prefix}Line1`]: address?.line1,
+    [`${prefix}Line2`]: address?.line2,
+    [`${prefix}City`]: address?.city,
+    [`${prefix}State`]: international ? "" : (address?.state ?? "CA"),
+    [`${prefix}Province`]: international ? address?.state : "",
+    [`${prefix}Zip`]: address?.zip,
+  };
+}
+
+function readAddressFields(c: Ctx, chk: Checker, p: string, what: string): { type: "US" | "International"; address?: Address } {
+  const type = field(c, `${p}AddressType`) === "International" ? "International" : "US";
+  const line1 = chk.text(`${p}Line1`, field(c, `${p}Line1`), `${what} Address Line 1`, { required: true, max: 40 });
+  const line2 = chk.text(`${p}Line2`, field(c, `${p}Line2`), `${what} Address Line 2`, { max: 40 });
+  const city = chk.text(`${p}City`, field(c, `${p}City`), `${what} City`, { required: true, max: 30, pattern: /^[A-Za-z .'-]+$/, patternHint: "can only contain letters" });
+  let country = "United States";
+  let state: string | undefined;
+  let zip: string | undefined;
+  if (type === "US") {
+    state = chk.oneOf(`${p}State`, field(c, `${p}State`), US_STATES.map((s) => s[0]), `${what} State`);
+    zip = chk.zip(`${p}Zip`, field(c, `${p}Zip`), `${what} ZIP Code`);
+  } else {
+    country = chk.text(`${p}Country`, field(c, `${p}Country`), `${what} Country`, { required: true, max: 30 }) ?? "";
+    state = chk.text(`${p}Province`, field(c, `${p}Province`), `${what} State/Province`, { max: 30 }) ?? "";
+    zip = chk.text(`${p}Zip`, field(c, `${p}Zip`), `${what} ZIP Code`, { required: true, max: 10 });
+  }
+  if (!line1 || !city || !country || state === undefined || !zip) return { type };
+  return { type, address: { country, line1, line2, city, state, zip } };
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared pages: prescreen, payment, bank                              */
+/* ------------------------------------------------------------------ */
+
+const PRESCREEN_Q1 = "Are you a mother bonding with your newborn?";
+const PRESCREEN_Q2 = "Did you receive California State Disability Insurance benefits for your pregnancy with this newborn?";
+
+function readPrescreen(x: X, chk: Checker): { mother?: YesNo; received?: YesNo } {
+  const mother = chk.yesNo("motherBonding", field(x.c, "motherBonding"), ask(PRESCREEN_Q1));
+  const received = chk.yesNo("receivedPregnancyDi", field(x.c, "receivedPregnancyDi"), ask(PRESCREEN_Q2));
+  x.app.prescreen = { ...x.app.prescreen };
+  if (writable(x, chk, "motherBonding")) x.app.prescreen.motherBonding = mother;
+  if (writable(x, chk, "receivedPregnancyDi")) x.app.prescreen.receivedPregnancyDi = received;
+  return { mother, received };
+}
+
+/** Swap the draft to the other bonding form and continue on its "Before You Start" page. */
+function switchForm(x: X, application: App): Response {
+  application.prescreen = { ...x.app.prescreen };
+  x.draft.application = application;
+  x.draft.completed = ["prescreen"];
+  x.draft.page = "before-you-start";
+  delete x.draft.work.pflEmployer;
+  delete x.draft.work.pflSearch;
+  delete x.draft.work.pflSuggested;
+  x.ep.log("claim.step_saved", { draftId: x.draft.id, page: "prescreen", switchedTo: application.newMother ? "DE 2501FP" : "DE 2501F" });
+  return go(x.c, `${x.base}/before-you-start`);
+}
+
+function prescreenPage(newMother: boolean): Page {
+  return {
+    key: "prescreen",
+    title: "Prescreening Questions",
+    step: 0,
+    buttons: { back: false, draft: false },
+    load: (x) => ({ motherBonding: x.app.prescreen?.motherBonding, receivedPregnancyDi: x.app.prescreen?.receivedPregnancyDi }),
+    view: ({ values, errors }) => (
+      <>
+        <h2>Prescreening Questions</h2>
+        <YesNoQ name="motherBonding" label={PRESCREEN_Q1} required values={values} errors={errors} />
+        <YesNoQ name="receivedPregnancyDi" label={PRESCREEN_Q2} required values={values} errors={errors} />
+      </>
+    ),
+    save: (x, chk) => {
+      const { mother, received } = readPrescreen(x, chk);
+      // INFERRED: a Yes/Yes answer on the fresh form with no pregnancy DI claim in SDI Online means a paper DI claim.
+      if (!newMother && mother === "Y" && received === "Y" && !pregnancyDiClaim(x)) {
+        chk.add(
+          "receivedPregnancyDi",
+          `We could not find a pregnancy-related Disability Insurance claim in your SDI Online account. If you filed your Disability Insurance claim by mail, complete the Claim for Paid Family Leave (PFL) Benefits - New Mother (DE 2501FP) we mailed to you, or call ${PFL_PHONE}.`,
+        );
+      }
+    },
+    next: (x) => {
+      const yesYes = x.app.prescreen?.motherBonding === "Y" && x.app.prescreen?.receivedPregnancyDi === "Y";
+      if (!newMother && yesYes) {
+        const di = pregnancyDiClaim(x);
+        if (di) return switchForm(x, newPflApplication(true, di.id));
+      }
+      if (newMother && !yesYes) return switchForm(x, newPflApplication(false));
+      return undefined;
+    },
+  };
+}
+
+function paymentPage(section: string, step: number): Page {
+  return {
+    key: "payment",
+    title: "Benefit Payment Options",
+    step,
+    buttons: { backLabel: "Previous" },
+    load: (x) => ({ paymentOption: x.app.paymentOption, debitDisclosure: x.app.debitDisclosure ? "on" : "" }),
+    view: ({ values, errors }) => (
+      <>
+        <h2>{section} – Select Your Option</h2>
+        <p>If you're eligible for benefits, you have three options to receive your benefit payments.</p>
+        <RadioQ name="paymentOption" label="Select your payment option:" required options={PAYMENT_OPTIONS} values={values} errors={errors} />
+        <CheckQ name="debitDisclosure" values={values} errors={errors}>
+          I have reviewed the{" "}
+          <a href="/static/info/not-simulated" target="_blank" rel="noopener">
+            Debit Card Fees and Disclosures
+          </a>
+          .
+        </CheckQ>
+        <p>
+          Gather your bank routing and account numbers and select <strong>Next</strong> to continue.
+        </p>
+      </>
+    ),
+    save: (x, chk) => {
+      const option = chk.oneOf("paymentOption", field(x.c, "paymentOption"), codes(PAYMENT_OPTIONS), "Payment option") as PaymentOption | undefined;
+      const disclosure = checked(x.c, "debitDisclosure");
+      // INFERRED: the disclosure box is required only for Debit Card.
+      if (option === "debit_card" && !disclosure) chk.add("debitDisclosure", "You must review the Debit Card Fees and Disclosures to select Debit Card.");
+      if (writable(x, chk, "paymentOption")) x.app.paymentOption = option;
+      x.app.debitDisclosure = disclosure;
+      if (x.app.paymentOption !== "direct_deposit") x.app.bank = undefined;
+    },
+  };
+}
+
+function bankPage(step: number): Page {
+  return {
+    key: "bank",
+    title: "Enter Your Banking Information",
+    step,
+    skip: (x) => x.app.paymentOption !== "direct_deposit",
+    buttons: { backLabel: "Back", next: "Submit", draft: false, cancel: false },
+    requiredNote: false,
+    load: (x) => ({
+      routingNumber: x.app.bank?.routingNumber,
+      accountNumber: x.app.bank?.accountNumber,
+      confirmAccountNumber: x.app.bank?.confirmAccountNumber,
+      accountType: x.app.bank?.accountType,
+      termsAccepted: x.app.bank?.termsAccepted ? "on" : "",
+    }),
+    view: ({ profile, values, errors }) => (
+      <>
+        <p class="req-note">
+          <span class="req">*</span>Required Field
+        </p>
+        <Kv
+          rows={[
+            ["First Name", profile.firstName.toUpperCase()],
+            ["Last Name", profile.lastName.toUpperCase()],
+          ]}
+        />
+        <h2>Routing and Account Number Sample</h2>
+        <p>
+          On a check, the routing number is the 9-digit number at the bottom left. The account number follows it, then the check number.
+        </p>
+        <TextQ name="routingNumber" label="Routing Number" hint="Routing number must be 9 digits." required values={values} errors={errors} maxlength={9} />
+        <SecretQ name="accountNumber" label="Account Number" hint="Account number must be 5-17 digits." values={values} errors={errors} />
+        <SecretQ name="confirmAccountNumber" label="Confirm Account Number" values={values} errors={errors} />
+        <RadioQ name="accountType" label="Account Type" required options={ACCOUNT_TYPES} values={values} errors={errors} inline />
+        <h2>Before You Submit</h2>
+        <p>If your bank does not accept direct deposit, you will receive benefit payments on a prepaid debit card.</p>
+        <p>
+          <Req2 />
+          You must read and agree to the following documents
+        </p>
+        <ul>
+          <li>
+            <a href="/static/info/not-simulated" target="_blank" rel="noopener">
+              Direct Deposit Terms of Use (PDF)
+            </a>
+          </li>
+          <li>
+            <a href="/static/info/not-simulated" target="_blank" rel="noopener">
+              Prepaid Debit Card Disclosures (PDF)
+            </a>
+          </li>
+        </ul>
+        <CheckQ name="termsAccepted" values={values} errors={errors}>
+          I have read and agree to the terms of use and disclosures.
+        </CheckQ>
+      </>
+    ),
+    save: (x, chk) => {
+      const c = x.c;
+      const routing = field(c, "routingNumber");
+      const account = field(c, "accountNumber");
+      const confirm = field(c, "confirmAccountNumber");
+      if (!routing) chk.add("routingNumber", "Routing Number is required.");
+      else if (!/^\d{9}$/.test(routing)) chk.add("routingNumber", "Routing number must be 9 digits.");
+      else if (!isRoutingNumber(routing)) chk.add("routingNumber", "Routing Number is not a valid bank routing number. Check the number and try again.");
+      if (!account) chk.add("accountNumber", "Account Number is required.");
+      else if (!/^\d{5,17}$/.test(account)) chk.add("accountNumber", "Account number must be 5-17 digits.");
+      if (!confirm) chk.add("confirmAccountNumber", "Confirm Account Number is required.");
+      else if (confirm !== account) chk.add("confirmAccountNumber", "Confirm Account Number must match Account Number.");
+      const type = chk.oneOf("accountType", field(c, "accountType"), codes(ACCOUNT_TYPES), "Account Type") as "Checking" | "Savings" | undefined;
+      const terms = checked(c, "termsAccepted");
+      if (!terms) chk.add("termsAccepted", "You must read and agree to the terms of use and disclosures.");
+      const bank = { ...x.app.bank } as NonNullable<App["bank"]>;
+      if (writable(x, chk, "routingNumber")) bank.routingNumber = routing;
+      if (writable(x, chk, "accountNumber")) bank.accountNumber = account;
+      if (writable(x, chk, "confirmAccountNumber")) bank.confirmAccountNumber = confirm;
+      if (writable(x, chk, "accountType")) bank.accountType = type as "Checking" | "Savings";
+      bank.termsAccepted = terms;
+      x.app.bank = bank;
+    },
+  };
+}
+
+const Req2: FC = () => <span class="req">*</span>;
+
+/** A masked text field with a Show toggle, like the hosted banking page. */
+const SecretQ: FC<{ name: string; label: string; hint?: string; values: Values; errors: Errors }> = ({ name, label, hint, values, errors }) => {
+  const v = values[name];
+  return (
+    <Question name={name} label={label} hint={hint} required errors={errors}>
+      <input type="password" id={name} name={name} value={typeof v === "string" ? v : ""} maxlength={17} autocomplete="off" aria-required="true" />{" "}
+      <button type="button" class="btn small" data-toggle-show={name} aria-pressed="false">
+        Show
+      </button>
+    </Question>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+/* Fresh bonding claim (DE 2501F)                                      */
+/* ------------------------------------------------------------------ */
+
+const PROOF_LIST = [
+  "Child's Birth Certificate",
+  "Official letter from foster care agency",
+  "Child's Hospital Birth Certificate",
+  "Adoptive Placement Agreement, AD-907",
+  "Declaration of Paternity, CS-909",
+  "Independent Adoption Placement Agreement, AD-924",
+  "Agency - Foster Parents Agreement, SOC - 156 page 3 only",
+  "Other evidence of relationship",
+];
+
+const beforeYouStartFresh: Page = {
+  key: "before-you-start",
+  title: "Information for Before You Start and After You File",
+  step: 0,
+  requiredNote: false,
+  buttons: { back: false, draft: false },
+  view: () => (
+    <>
+      <h2>Before you Start: Information you need to apply for Paid Family Leave (PFL) Initial Claim Form for Bonding (DE 2501F)</h2>
+      <p>PFL will use information provided in your EDD online profile, including:</p>
+      <ul>
+        <li>
+          Your name (including other names under which you have worked), date of birth, gender, preferred language, and Social Security account number.
+        </li>
+        <li>Your mailing address (including ZIP code) and telephone number (including area code).</li>
+        <li>The last date you worked for any employer.</li>
+        <li>Your occupation.</li>
+        <li>
+          The name, mailing address and telephone number of your last employer or employers. (Be specific about the spelling of the employer's name and
+          make sure the mailing address is correct. An incorrect address may delay benefit payments.)
+        </li>
+        <li>Any period you returned to work or will continue to work during your period of PFL.</li>
+        <li>The reason why you have reduced work hours or stopped working.</li>
+        <li>
+          Information concerning the new minor child with whom you are bonding, including your relationship to the child, the date of foster care or
+          adoption placement, and the Social Security number of the child, if available.
+        </li>
+      </ul>
+      <h3>PROOF OF RELATIONSHIP FOR BONDING</h3>
+      <p>
+        To be eligible for PFL benefits to bond with a new minor child you will also need to submit one of the documents listed below to provide proof
+        of your relationship to the child. ONLY send copies of these documents:
+      </p>
+      <ul>
+        {PROOF_LIST.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+      <p>You will be shown how to submit the proof of relationship document once you have filed your PFL claim.</p>
+      <CommonBeforeYouStart form="an Initial Claim Form for Bonding, DE 2501F" />
+    </>
+  ),
+};
+
+const CommonBeforeYouStart: FC<{ form: string }> = ({ form }) => (
+  <>
+    <h3>BENEFIT AMOUNT</h3>
+    <p>
+      Your weekly benefit amount will be determined by using the highest quarter of your wages in your base period. Refer to the DI and PFL Weekly
+      Benefits Chart for further information.
+    </p>
+    <h3>FILING A DRAFT</h3>
+    <p>
+      If you begin the on-line process to submit {form}, you may save your progress as a draft, to complete at a later date. Your draft copy will be
+      maintained for thirty (30) calendar days. After that thirty (30) day period the draft will be deleted and you will be required to begin a new
+      application. All available information will be considered before paying or disqualifying your claim. Benefits will be paid only for the days to
+      which you are eligible. If payment of benefits is denied or reduced, you will receive a written notice stating the reason.
+    </p>
+    <p>
+      Note: It may be necessary to send some documents via US Postal Service. This includes Paid Family Leave (PFL) payments and PFL claim-related
+      forms.
+    </p>
+    <p>When contacting PFL through the mail, include your name and Social Security number on all correspondence.</p>
+    <h3>YOUR RIGHTS</h3>
+    <p>You also have the right to appeal any disqualification, overpayment, or penalty.</p>
+    <h2>After You Have Filed Your Application</h2>
+    <h3>WHEN YOUR CLAIM IS RECEIVED</h3>
+    <p>
+      When you have successfully transmitted an electronic bonding claim, the PFL office will notify you of your weekly benefit amount and request any
+      additional information needed to determine your eligibility. If you meet all eligible requirements, a payment will be issued to you from a
+      central payment center. The majority of claims are processed and payments issued within fourteen (14) days of receipt of a correctly completed
+      claim.
+    </p>
+    <h3>SPECIAL CIRCUMSTANCES RELATING TO YOUR PAID FAMILY LEAVE CLAIM</h3>
+    <p>
+      Child Support: If you owe court-ordered child support, part of your benefits may be withheld. For questions, call the Department of Child Support
+      Services at 1-866-249-0773.
+    </p>
+    <p>
+      Death of Care or Bonding Recipient: If the child with whom you are bonding dies, report the death to PFL. Benefits are payable through the date of
+      death, if otherwise eligible.
+    </p>
+  </>
+);
+
+const INSTRUCTIONS_AGREEMENT =
+  "I have read and understand the instructions above. I understand that failure to supply any or all information may cause delay in issuing benefit payments or may cause a denial of benefits. If I make any false statement or misrepresentation or knowingly withhold a material fact to obtain or increase any benefit or payment, EDD will disqualify me from receiving benefits and/or services and may initiate criminal prosecution against me.";
+
+function saveESignature(x: X, chk: Checker): void {
+  const ok = checked(x.c, "eSignature");
+  if (!ok) chk.add("eSignature", "You must check the box to show you have read and understand the instructions.");
+  x.app.eSignature = ok;
+}
+
+const instructionsFresh: Page = {
+  key: "instructions",
+  title: "Applying for Paid Family Leave (PFL) Initial Claim Form for Bonding",
+  step: 0,
+  buttons: { backLabel: "Previous", draft: false },
+  load: (x) => ({ eSignature: x.app.eSignature ? "on" : "" }),
+  view: ({ values, errors }) => (
+    <>
+      <h2>Applying for Paid Family Leave (PFL) Initial Claim Form for Bonding (DE 2501F)</h2>
+      <p>
+        Please read these instructions and information before completing the electronic Claim for Paid Family Leave (PFL) Benefits (DE 2501F). Do not
+        complete this claim form if you are insured by a Voluntary Plan maintained by your employer. (Ask your employer for the proper forms.)
+      </p>
+      <p>
+        (B) Call {PFL_PHONE} for required forms and instructions if: 1. A disability prevents you from completing the claim form and you need to designate
+        a representative to sign for you. 2. You are an authorized representative filing for benefits on behalf of a physically or mentally incapacitated
+        care provider/care recipient or a deceased care provider/care recipient.
+      </p>
+      <p>
+        Do NOT submit an electronic PFL Claim for bonding if the purpose of your family leave is to care for a seriously ill family member. Follow these
+        instructions to file for a Paid Family Leave Care application. 1. Select New Claim. 2. Choose Paid Family Leave Care.
+      </p>
+      <h3>INELIGIBILITY:</h3>
+      <p>
+        You may apply for benefits even if you are not sure you are eligible. Below are some reasons why you may not be eligible for benefits:
+      </p>
+      <ul>
+        <li>If you are claiming or receiving Unemployment Insurance or Disability Insurance (DI) benefits.</li>
+        <li>If you are receiving workers' compensation benefits at a weekly rate equal to or greater than the PFL rate.</li>
+        <li>If you are in custody of law enforcement authorities because you were convicted of violating law or ordinance.</li>
+      </ul>
+      <h3>PAYMENT OF BENEFITS:</h3>
+      <p>
+        You will be paid 1/7 of your weekly benefit amount for each calendar day you are eligible unless benefits are reduced for some reason.
+      </p>
+      <h3>TAXABILITY OF BENEFITS:</h3>
+      <p>Paid Family Leave benefits are subject to federal income tax. They are not subject to California state income tax.</p>
+      <h3>OVERPAYMENT:</h3>
+      <p>If you are paid benefits you are not eligible for, you will have to pay them back.</p>
+      <h3>DISQUALIFICATION:</h3>
+      <p>
+        If you make a false statement or withhold a material fact to obtain benefits, a false statement disqualification of up to 92 days may be
+        assessed. In addition, any resulting overpayment may be increased by a 30 percent penalty.
+      </p>
+      <CheckQ name="eSignature" required values={values} errors={errors}>
+        {INSTRUCTIONS_AGREEMENT}
+      </CheckQ>
+    </>
+  ),
+  save: saveESignature,
+};
+
+/* ---------- Step 1 ---------- */
+
+function readOtherNames(text: string): App["otherNames"] {
+  return text
+    .split(/[,;]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((entry) => {
+      const words = entry.split(/\s+/);
+      return words.length === 1 ? { lastName: words[0] } : { firstName: words.slice(0, -1).join(" "), lastName: words[words.length - 1] };
+    });
+}
+
+const PersonalKv: FC<{ x: X }> = ({ x }) => {
+  const p = x.profile;
+  return (
+    <Kv
+      rows={[
+        ["Social Security Number", "XXX-XX-XXXX"],
+        ["EDD Customer Account Number", p.eddcan],
+        ["Full Name", fullName(p)],
+        ["Date of Birth", "XX-XX-XXXX"],
+        ["Gender", p.genderIdentity],
+        ["Mailing Address", lines([...addressLines(p.mailingAddress), ...(p.mailingAddress.country === "United States" ? ["United States"] : [])].join("\n"))],
+        ["Phone Number", p.phones[0] ? formatPhone(p.phones[0].number) : ""],
+        ["Preferred Language", p.spokenLanguage],
+      ]}
+    />
+  );
+};
+
+const personalPage: Page = {
+  key: "personal",
+  title: "Personal Information",
+  step: 1,
+  buttons: { backLabel: "Previous" },
+  load: (x) => ({ otherNames: x.app.otherNames.map((n) => [n.firstName, n.lastName].filter(Boolean).join(" ")).join(", ") }),
+  view: (x) => (
+    <>
+      <h2>Verify Your Personal Information</h2>
+      <p>
+        If your personal information has changed, select <strong>Save as Draft</strong>, then select <strong>Profile</strong> from the main menu to
+        update your information before completing this form.
+      </p>
+      <div class="panel">
+        <PersonalKv x={x} />
+      </div>
+      <TextQ name="otherNames" label="Other Names (if any, under which you have worked):" values={x.values} errors={x.errors} maxlength={100} />
+    </>
+  ),
+  save: (x, chk) => {
+    const text = chk.text("otherNames", field(x.c, "otherNames"), "Other Names", {
+      max: 100,
+      pattern: /^[A-Za-z][A-Za-z .,;'-]*$/,
+      patternHint: "can only contain letters, spaces, hyphens, apostrophes, periods and commas",
+    });
+    if (writable(x, chk, "otherNames")) x.app.otherNames = text ? readOtherNames(text) : [];
+  },
+};
+
+/* ---------- Step 2: employment and employers ---------- */
+
+interface PendingEmployer extends Partial<ClaimEmployer> {
+  /** True when typed after "Employer Not Found" rather than picked from search. */
+  manual: boolean;
+  complete?: boolean;
+}
+
+const pending = (x: X) => x.draft.work.pflEmployer as PendingEmployer | undefined;
+const MAX_EMPLOYERS = 10;
+
+function saveEmployment(x: X, chk: Checker): void {
+  const c = x.c;
+  const app = x.app;
+  const occupation = chk.text("occupation", field(c, "occupation"), "Occupation", { required: true, max: 50, pattern: /^[A-Za-z0-9][A-Za-z0-9 .,&'/-]*$/ });
+  const stateGov = chk.yesNo("stateGovWorker", field(c, "stateGovWorker"), ask("Are you a state government employee?"));
+  const unit =
+    field(c, "stateGovWorker") === "Y"
+      ? chk.text("bargainingUnit", field(c, "bargainingUnit"), "Bargaining unit number", { max: 4, pattern: /^[A-Za-z0-9]+$/, patternHint: "can only contain letters and numbers" })
+      : undefined;
+  const share = chk.yesNo("shareWithEmployer", field(c, "shareWithEmployer"), ask("May we disclose benefit payment information to your employer(s)?"));
+  const more = chk.yesNo("moreThanOneEmployer", field(c, "moreThanOneEmployer"), ask("Do you have more than one employer?"));
+  const reason = chk.oneOf("whyStopped", field(c, "whyStopped"), codes(STOP_REASONS), "Reason for reducing work hours or stopping work");
+  const other =
+    field(c, "whyStopped") === "other" ? chk.text("whyStoppedOther", field(c, "whyStoppedOther"), "Other Reason", { required: true, max: 100 }) : undefined;
+  if (writable(x, chk, "occupation")) app.occupation = occupation;
+  if (writable(x, chk, "stateGovWorker")) app.stateGovWorker = stateGov;
+  if (writable(x, chk, "bargainingUnit")) app.bargainingUnit = unit;
+  if (writable(x, chk, "shareWithEmployer")) app.shareWithEmployer = share;
+  if (writable(x, chk, "moreThanOneEmployer")) app.moreThanOneEmployer = more;
+  if (writable(x, chk, "whyStopped")) app.whyStopped = reason;
+  if (writable(x, chk, "whyStoppedOther")) app.whyStoppedOther = other;
+}
+
+const employmentPage: Page = {
+  key: "employment",
+  title: "Employment Information",
+  step: 2,
+  buttons: { backLabel: "Previous" },
+  load: (x) => ({
+    occupation: x.app.occupation,
+    stateGovWorker: x.app.stateGovWorker,
+    bargainingUnit: x.app.bargainingUnit,
+    shareWithEmployer: x.app.shareWithEmployer,
+    moreThanOneEmployer: x.app.moreThanOneEmployer,
+    whyStopped: x.app.whyStopped,
+    whyStoppedOther: x.app.whyStoppedOther,
+  }),
+  view: ({ app, values, errors }) => (
+    <>
+      <h2>Your Employment Details</h2>
+      <TextQ name="occupation" label="Occupation:" required values={values} errors={errors} maxlength={50} />
+      <YesNoQ name="stateGovWorker" label="Are you a state government employee?" required values={values} errors={errors} />
+      <TextQ name="bargainingUnit" label={`If "Yes," indicate bargaining unit number:`} values={values} errors={errors} maxlength={4} size="tiny" />
+      <YesNoQ name="shareWithEmployer" label="May we disclose benefit payment information to your employer(s)?" required values={values} errors={errors} />
+      <YesNoQ name="moreThanOneEmployer" label="Do you have more than one employer?" required values={values} errors={errors} />
+      <RadioQ name="whyStopped" label="Reason for reducing work hours or stopping work:" required options={STOP_REASONS} values={values} errors={errors} />
+      <TextQ name="whyStoppedOther" label="Other Reason:" values={values} errors={errors} maxlength={100} when="whyStopped=other" />
+      <h2>Employer Information</h2>
+      <p>Enter your current or most recent employer information.</p>
+      <p>Note: An incorrect employer name or address can delay benefit payments.</p>
+      <div id="employers" class={errors.employers ? "has-error" : undefined}>
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>Employer Name</th>
+              <th>Employer Address</th>
+              <th>Last Day of Work</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {app.employers.length === 0 ? (
+              <tr>
+                <td class="empty" colspan={4}>
+                  No Results Found
+                </td>
+              </tr>
+            ) : (
+              app.employers.map((e, i) => (
+                <tr>
+                  <td>{e.name}</td>
+                  <td>{addressLines(e.address).join(", ")}</td>
+                  <td>{showDate(e.lastDayWorked)}</td>
+                  <td>
+                    <button class="linkish" type="submit" name="action" value={`remove:${i}`} formnovalidate>
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+        {errors.employers ? <span class="field-error">{errors.employers}</span> : null}
+        <div class="btn-row center">
+          <button class="btn" type="submit" name="action" value="add-employer" formnovalidate>
+            Add Employer
+          </button>
+        </div>
+      </div>
+    </>
+  ),
+  save: (x, chk) => {
+    saveEmployment(x, chk);
+    if (x.app.employers.length === 0) chk.add("employers", "You must add at least one employer.");
+  },
+  action: (action, x, chk) => {
+    // Keep what was typed above the table before leaving for the employer pages.
+    saveEmployment(x, new Checker(x.today));
+    if (action === "add-employer") {
+      if (x.app.employers.length >= MAX_EMPLOYERS) {
+        chk.add("employers", `You can add up to ${MAX_EMPLOYERS} employers.`);
+        return undefined;
+      }
+      delete x.draft.work.pflEmployer;
+      delete x.draft.work.pflSearch;
+      delete x.draft.work.pflSuggested;
+      return "employer-search";
+    }
+    if (action.startsWith("remove:")) {
+      const index = Number(action.slice(7));
+      if (Number.isInteger(index) && index >= 0 && index < x.app.employers.length) x.app.employers.splice(index, 1);
+      if (x.app.employers.length === 0) x.draft.completed = x.draft.completed.filter((k) => k !== "employment");
+    }
+    return undefined;
+  },
+};
+
+const employerSearchPage: Page = {
+  key: "employer-search",
+  title: "Employment Details",
+  step: 2,
+  sub: true,
+  buttons: false,
+  back: () => "employment",
+  load: (x) => ({ employerSearch: (x.draft.work.pflSearch as string | undefined) ?? "" }),
+  view: ({ ep, draft, values, errors }) => {
+    const searched = draft.work.pflSearch as string | undefined;
+    const results = searched ? searchEmployers(ep, searched) : [];
+    return (
+      <>
+        <h2>Employer Search</h2>
+        <Question
+          name="employerSearch"
+          label="Employer Name"
+          required
+          hint={
+            <>
+              You can use the name on your paystub or W-2. If you are self employed, select <strong>Employer Not Found</strong>.
+            </>
+          }
+          errors={errors}
+        >
+          <input type="text" id="employerSearch" name="employerSearch" value={typeof values.employerSearch === "string" ? values.employerSearch : ""} maxlength={60} autocomplete="off" />{" "}
+          <button class="btn small" type="submit" name="action" value="search">
+            Search
+          </button>
+        </Question>
+        {searched !== undefined ? (
+          <>
+            <h2>Search Results</h2>
+            <table class="grid">
+              <thead>
+                <tr>
+                  <th>Employer Name</th>
+                </tr>
+              </thead>
+              <tbody>
+                {results.length === 0 ? (
+                  <tr>
+                    <td class="empty">No Results Found</td>
+                  </tr>
+                ) : (
+                  results.map((e) => (
+                    <tr>
+                      <td>
+                        <button class="linkish" type="submit" name="action" value={`pick:${e.id}`} formnovalidate>
+                          {e.name}
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </>
+        ) : null}
+        <div class="btn-row">
+          <button class="btn" type="submit" name="action" value="back" formnovalidate>
+            Previous
+          </button>
+          <div class="mid">
+            <button class="btn" type="submit" name="action" value="cancel" formnovalidate>
+              Cancel
+            </button>
+          </div>
+          <button class="btn" type="submit" name="action" value="notfound" formnovalidate>
+            Employer Not Found
+          </button>
+        </div>
+      </>
+    );
+  },
+  action: (action, x, chk) => {
+    const typed = field(x.c, "employerSearch");
+    if (action === "search") {
+      const text = chk.text("employerSearch", typed, "Employer Name", { required: true, max: 60 });
+      if (text) x.draft.work.pflSearch = text;
+      return undefined;
+    }
+    if (action.startsWith("pick:")) {
+      const employer = employerById(x.ep, action.slice(5));
+      if (!employer) return undefined;
+      const next: PendingEmployer = {
+        manual: false,
+        employerId: employer.id,
+        name: employer.name,
+        addressType: employer.address.country === "United States" ? "US" : "International",
+        address: { ...employer.address },
+        phone: employer.phone,
+      };
+      x.draft.work.pflEmployer = next;
+      return "employer-details";
+    }
+    if (action === "notfound") {
+      const next: PendingEmployer = { manual: true, name: typed || undefined, addressType: "US" };
+      x.draft.work.pflEmployer = next;
+      return "employer-details";
+    }
+    return undefined;
+  },
+};
+
+const employerDetailsPage: Page = {
+  key: "employer-details",
+  title: "Employment Details",
+  step: 2,
+  sub: true,
+  buttons: { backLabel: "Previous", draft: false },
+  back: () => "employer-search",
+  load: (x) => {
+    const p = pending(x);
+    return {
+      employerName: p?.name,
+      ...addressFieldValues("employer", p?.address),
+      employerAddressType: p?.addressType ?? "US",
+      employerPhone: p?.phone,
+      employerPhoneExt: p?.phoneExt,
+      employerPhoneInternational: p?.phoneInternational ? "on" : "",
+      employerLastDayWorked: toDateInput(p?.lastDayWorked),
+    };
+  },
+  view: (x) => {
+    const p = pending(x);
+    const { values, errors } = x;
+    return (
+      <>
+        <h2>Employer Information</h2>
+        <p>Enter your current or most recent employer information.</p>
+        <p>Note: An incorrect employer name or address can delay benefit payments.</p>
+        {p && !p.manual ? (
+          <Question name="employerName" label="Name of Employer:" errors={errors}>
+            <strong>{p.name}</strong>
+          </Question>
+        ) : (
+          <TextQ
+            name="employerName"
+            label="Name of Employer:"
+            hint={`If you're self employed, enter "Self" for Employer Name.`}
+            required
+            values={values}
+            errors={errors}
+            maxlength={60}
+          />
+        )}
+        <AddressFields prefix="employer" values={values} errors={errors} />
+        <TextQ name="employerPhone" label="Employer Phone Number:" placeholder="(No dashes or spaces)" values={values} errors={errors} maxlength={15} />
+        <TextQ name="employerPhoneExt" label="Ext:" values={values} errors={errors} maxlength={6} size="tiny" />
+        <CheckQ name="employerPhoneInternational" values={values} errors={errors}>
+          Check here if the phone number is international
+        </CheckQ>
+        <DateQ
+          name="employerLastDayWorked"
+          label="Last day you worked for this employer:"
+          hint="This does not include vacation, sick, or other time off."
+          required
+          values={values}
+          errors={errors}
+        />
+      </>
+    );
+  },
+  save: (x, chk) => {
+    const c = x.c;
+    const p: PendingEmployer = { ...(pending(x) ?? { manual: true }) };
+    const name = p.manual ? chk.text("employerName", field(c, "employerName"), "Name of Employer", { required: true, max: 60 }) : p.name;
+    const { type, address } = readAddressFields(c, chk, "employer", "Employer");
+    const international = checked(c, "employerPhoneInternational");
+    const phone = chk.phone("employerPhone", field(c, "employerPhone"), "Employer Phone Number", { international });
+    const ext = chk.text("employerPhoneExt", field(c, "employerPhoneExt"), "Ext", { max: 6, pattern: /^\d+$/, patternHint: "must contain numbers only" });
+    const leave = x.app.leaveStart;
+    const last = chk.date("employerLastDayWorked", field(c, "employerLastDayWorked"), "Last day you worked for this employer", {
+      required: true,
+      notFuture: true,
+      notAfter: [leave, `${START_PHRASE} (${showDate(leave)})`],
+    });
+    if (name) p.name = name;
+    p.addressType = type;
+    if (address) p.address = address;
+    if (writable(x, chk, "employerPhone")) p.phone = phone;
+    if (writable(x, chk, "employerPhoneExt")) p.phoneExt = ext;
+    p.phoneInternational = international;
+    if (last) p.lastDayWorked = last;
+    p.complete = chk.ok;
+    p.addressStandardized = false;
+    x.draft.work.pflEmployer = p;
+  },
+  next: (x) => {
+    const p = pending(x);
+    if (!p?.complete || !p.address) return "employer-details";
+    const suggested = standardizeAddress(p.address);
+    if (x.ep.faults.addressSuggestion && p.addressType === "US" && !sameAddress(p.address, suggested)) {
+      x.draft.work.pflSuggested = suggested;
+      return "employer-address";
+    }
+    commitEmployer(x);
+    return "employment";
+  },
+};
+
+function commitEmployer(x: X): void {
+  const p = pending(x);
+  if (p?.complete && p.name && p.address && p.lastDayWorked && x.app.employers.length < MAX_EMPLOYERS) {
+    const employer: ClaimEmployer = {
+      employerId: p.employerId,
+      name: p.name,
+      addressType: p.addressType ?? "US",
+      address: p.address,
+      phone: p.phone,
+      phoneExt: p.phoneExt,
+      phoneInternational: p.phoneInternational,
+      lastDayWorked: p.lastDayWorked,
+      addressStandardized: p.addressStandardized,
+    };
+    x.app.employers.push(employer);
+  }
+  delete x.draft.work.pflEmployer;
+  delete x.draft.work.pflSearch;
+  delete x.draft.work.pflSuggested;
+}
+
+const employerAddressPage: Page = {
+  key: "employer-address",
+  title: "Employment Details",
+  step: 2,
+  sub: true,
+  buttons: false,
+  requiredNote: false,
+  back: () => "employer-details",
+  view: (x) => {
+    const p = pending(x);
+    const suggested = x.draft.work.pflSuggested as Address | undefined;
+    return (
+      <>
+        <h2>Address Validation</h2>
+        <p>The address you have provided has been updated to meet USPS standards. Please verify the address is correct.</p>
+        <h2>Entered Address</h2>
+        <p>{p?.address ? validationLines(p.address) : null}</p>
+        <h2>Updated Address</h2>
+        <p>{suggested ? validationLines(suggested) : null}</p>
+        <p>Would you like to proceed with the standardized address? Select 'Yes' to proceed or 'No' to return to correct the address.</p>
+        <div class="btn-row center">
+          <button class="btn" type="submit" name="action" value="no" formnovalidate>
+            No
+          </button>
+          <button class="btn" type="submit" name="action" value="yes" id="btn-next">
+            Yes
+          </button>
+        </div>
+      </>
+    );
+  },
+  action: (action, x) => {
+    const p = pending(x);
+    const suggested = x.draft.work.pflSuggested as Address | undefined;
+    if (!p?.complete) return "employment";
+    if (action === "no") return "employer-details";
+    if (action === "yes") {
+      if (suggested) {
+        p.address = suggested;
+        p.addressStandardized = true;
+      }
+      commitEmployer(x);
+      return "employment";
+    }
+    return undefined;
+  },
+};
+
+/* ---------- Step 3: Section 7 - Additional Questions ---------- */
+
+const additionalPage: Page = {
+  key: "additional",
+  title: "Additional Questions",
+  step: 3,
+  buttons: { backLabel: "Previous" },
+  load: (x) => ({
+    lastDayWorked: toDateInput(x.app.lastDayWorked),
+    leaveStart: toDateInput(x.app.leaveStart),
+    claimMaxWeeks: x.app.claimMaxWeeks,
+    leaveEnd: toDateInput(x.app.leaveEnd),
+    returnedDate: toDateInput(x.app.returnedDate),
+    plannedReturnDate: toDateInput(x.app.plannedReturnDate),
+    workWhileOnLeave: x.app.workWhileOnLeave,
+    payTypes: x.app.payTypes ?? [],
+    payOtherKind: x.app.payOtherKind,
+    custody: x.app.custody,
+    workersComp: x.app.workersComp,
+  }),
+  view: ({ values, errors }) => (
+    <>
+      <h2>Section 7 - Additional Questions</h2>
+      <DateQ name="lastDayWorked" label="Date you last worked:" required values={values} errors={errors} />
+      <p>The date you want your Paid Family Leave claim to begin should not be before the child's date of birth (or the Date of foster care or adoption placement).</p>
+      <DateQ name="leaveStart" label="Date you want your Paid Family Leave claim to begin:" required values={values} errors={errors} />
+      <YesNoQ name="claimMaxWeeks" label="Do you want to claim the maximum amount of benefit weeks now?" required values={values} errors={errors} />
+      <DateQ name="leaveEnd" label={`If "No," enter the date you want to be paid through:`} values={values} errors={errors} />
+      <DateQ name="returnedDate" label="Date you returned to work:" values={values} errors={errors} />
+      <DateQ name="plannedReturnDate" label="Or date you plan to return to work:" values={values} errors={errors} />
+      <YesNoQ name="workWhileOnLeave" label="Will you work at any time during your family leave?" required values={values} errors={errors} />
+      <Question
+        name="payTypes"
+        label="If you will receive any type of pay from your employer(s) during your family leave, indicate type of pay:"
+        errors={errors}
+      >
+        <CheckGroup name="payTypes" options={PFL_PAY_TYPES} values={values} />
+      </Question>
+      <SelectQ name="payOtherKind" label={`Specify if "Other type of pay":`} options={OTHER_PAY_KINDS} values={values} errors={errors} />
+      <YesNoQ
+        name="custody"
+        label="At any time during your Paid Family Leave, were you in the custody of law enforcement authorities because you were convicted of violating a law or ordinance?"
+        required
+        values={values}
+        errors={errors}
+      />
+      <YesNoQ
+        name="workersComp"
+        label="Have you claimed or do you plan to claim Workers' Compensation Benefits for any portion of the period covered by this claim?"
+        required
+        values={values}
+        errors={errors}
+      />
+    </>
+  ),
+  save: (x, chk) => {
+    const c = x.c;
+    const app = x.app;
+    const start = chk.date("leaveStart", field(c, "leaveStart"), "Date you want your Paid Family Leave claim to begin", { required: true, notFuture: true });
+    const startPhrase: [CalDate | undefined, string] = [start, `${START_PHRASE} (${showDate(start)})`];
+    if (start) {
+      const event = bondingEvent(app);
+      if (app.relationship) checkBondingWindow(chk, "leaveStart", start, event.date, event.what);
+      for (const e of app.employers) {
+        if (compareDates(e.lastDayWorked, start) > 0) {
+          chk.add("leaveStart", `Date you want your Paid Family Leave claim to begin cannot be before the last day you worked for ${e.name} (${showDate(e.lastDayWorked)}).`);
+          break;
+        }
+      }
+    }
+    const last = chk.date("lastDayWorked", field(c, "lastDayWorked"), "Date you last worked", { required: true, notFuture: true, notAfter: startPhrase });
+    const max = chk.yesNo("claimMaxWeeks", field(c, "claimMaxWeeks"), ask("Do you want to claim the maximum amount of benefit weeks now?"));
+    const end =
+      field(c, "claimMaxWeeks") === "N"
+        ? chk.date("leaveEnd", field(c, "leaveEnd"), "Date you want to be paid through", { required: true, notBefore: startPhrase })
+        : undefined;
+    const returned = chk.date("returnedDate", field(c, "returnedDate"), "Date you returned to work", { notFuture: true, notBefore: startPhrase });
+    const planned = chk.date("plannedReturnDate", field(c, "plannedReturnDate"), "Date you plan to return to work", { notBefore: startPhrase });
+    const work = chk.yesNo("workWhileOnLeave", field(c, "workWhileOnLeave"), ask("Will you work at any time during your family leave?"));
+    const payTypes = fields(c, "payTypes").filter((t) => codes(PFL_PAY_TYPES).includes(t));
+    const otherKind = payTypes.includes("other")
+      ? chk.oneOf("payOtherKind", field(c, "payOtherKind"), codes(OTHER_PAY_KINDS), `Specify if "Other type of pay"`)
+      : undefined;
+    const custody = chk.yesNo(
+      "custody",
+      field(c, "custody"),
+      ask("At any time during your Paid Family Leave, were you in the custody of law enforcement authorities because you were convicted of violating a law or ordinance?"),
+    );
+    const wc = chk.yesNo(
+      "workersComp",
+      field(c, "workersComp"),
+      ask("Have you claimed or do you plan to claim Workers' Compensation Benefits for any portion of the period covered by this claim?"),
+    );
+
+    if (writable(x, chk, "leaveStart")) {
+      app.leaveStart = start;
+      // The online form asks one start date; it is both the leave start and the claim start.
+      app.claimStart = start;
+      app.differentStart = start ? "N" : undefined;
+    }
+    if (writable(x, chk, "lastDayWorked")) app.lastDayWorked = last;
+    if (writable(x, chk, "claimMaxWeeks")) app.claimMaxWeeks = max;
+    if (field(c, "claimMaxWeeks") !== "N") app.leaveEnd = undefined;
+    else if (writable(x, chk, "leaveEnd")) app.leaveEnd = end;
+    if (writable(x, chk, "returnedDate")) {
+      app.returnedDate = returned;
+      app.returnedToWork = returned ? "Y" : "N";
+    }
+    if (writable(x, chk, "plannedReturnDate")) app.plannedReturnDate = planned;
+    if (writable(x, chk, "workWhileOnLeave")) app.workWhileOnLeave = work;
+    app.payTypes = payTypes;
+    app.payFromEmployer = payTypes.length > 0 ? "Y" : "N";
+    if (!payTypes.includes("other")) app.payOtherKind = undefined;
+    else if (writable(x, chk, "payOtherKind")) app.payOtherKind = otherKind;
+    if (writable(x, chk, "custody")) app.custody = custody;
+    if (writable(x, chk, "workersComp")) app.workersComp = wc;
+  },
+};
+
+/* ---------- Step 4: Bonding Certification ---------- */
+
+const NON_FOSTER = "relationship=biological|adopted|stepchild|other|";
+
+const certificationPage: Page = {
+  key: "certification",
+  title: "Bonding Certification",
+  step: 4,
+  buttons: { backLabel: "Previous" },
+  load: (x) => {
+    const ch = x.app.child;
+    const w = x.app.placementWorker;
+    return {
+      relationship: x.app.relationship,
+      placementDate: toDateInput(x.app.placementDate),
+      childSsn: ch.ssn,
+      childFirstName: ch.firstName,
+      childMiddleInitial: ch.middleInitial,
+      childLastName: ch.lastName,
+      childSuffix: ch.suffix,
+      childDob: toDateInput(ch.dob),
+      childGender: ch.gender,
+      childAddressDifferent: ch.sameAddress === "Y" ? "N" : ch.sameAddress === "N" ? "Y" : undefined,
+      placementWorkerName: w?.name,
+      placementWorkerEmail: w?.email,
+      placementWorkerPhone: w?.phone,
+      placementWorkerPhoneExt: w?.phoneExt,
+    };
+  },
+  view: ({ values, errors }) => (
+    <>
+      <h2>Section 3 - Personal Information</h2>
+      <SelectQ name="relationship" label="Child relationship:" required options={CHILD_RELATIONSHIPS} values={values} errors={errors} />
+      <DateQ name="placementDate" label="If you select foster care, adoption or guardianship, please provide the date of placement:" values={values} errors={errors} />
+      <div data-show-when={NON_FOSTER}>
+        <h2>Section 4 - Child's Legal Name and Information</h2>
+        <TextQ name="childSsn" label="Child's Social Security Number (if available):" placeholder="(Do not enter dashes)" values={values} errors={errors} maxlength={9} />
+        <TextQ name="childFirstName" label="Child's First Name:" required values={values} errors={errors} maxlength={30} />
+        <TextQ name="childMiddleInitial" label="Middle Initial:" values={values} errors={errors} maxlength={1} size="tiny" />
+        <TextQ name="childLastName" label="Last Name:" required values={values} errors={errors} maxlength={30} />
+        <TextQ name="childSuffix" label="Suffix:" values={values} errors={errors} maxlength={4} size="tiny" />
+        <DateQ name="childDob" label="Date of Birth:" required values={values} errors={errors} />
+        <RadioQ name="childGender" label="Child's Gender:" required options={GENDERS} values={values} errors={errors} inline />
+        <YesNoQ name="childAddressDifferent" label="Is child's residence address different from your residence address?" required values={values} errors={errors} />
+      </div>
+      <div data-show-when="relationship=foster">
+        <h2>Section 4 - Foster Care Bonding</h2>
+        <TextQ name="placementWorkerName" label="Placement Worker First and Last Name:" values={values} errors={errors} maxlength={60} />
+        <TextQ name="placementWorkerEmail" label="Placement Worker Email:" values={values} errors={errors} maxlength={80} />
+        <TextQ name="placementWorkerPhone" label="Placement Worker Phone Number:" placeholder="(No dashes or spaces)" values={values} errors={errors} maxlength={10} />
+        <TextQ name="placementWorkerPhoneExt" label="Ext:" values={values} errors={errors} maxlength={6} size="tiny" />
+      </div>
+    </>
+  ),
+  save: (x, chk) => {
+    const c = x.c;
+    const app = x.app;
+    const rel = chk.oneOf("relationship", field(c, "relationship"), codes(CHILD_RELATIONSHIPS), "Child relationship");
+    const relRaw = field(c, "relationship");
+    const foster = relRaw === "foster";
+    const usesPlacement = !(relRaw === "biological" || relRaw === "stepchild");
+    const placement = usesPlacement
+      ? chk.date("placementDate", field(c, "placementDate"), "Date of placement", { required: relRaw === "adopted" || foster, notFuture: true })
+      : undefined;
+
+    if (writable(x, chk, "relationship")) {
+      app.relationship = rel;
+      app.bondingType = rel === "adopted" ? "adopted" : rel === "foster" ? "foster" : rel ? "newborn" : undefined;
+      if (app.proofType && !(PROOF_TYPES[rel ?? "other"] ?? []).some((o) => o[0] === app.proofType)) app.proofType = undefined;
+    }
+    if (!usesPlacement) app.placementDate = undefined;
+    else if (writable(x, chk, "placementDate")) app.placementDate = placement;
+
+    if (foster) {
+      const name = chk.text("placementWorkerName", field(c, "placementWorkerName"), "Placement Worker First and Last Name", { max: 60, pattern: NAME_PATTERN, patternHint: NAME_HINT });
+      const email = chk.text("placementWorkerEmail", field(c, "placementWorkerEmail"), "Placement Worker Email", {
+        max: 80,
+        pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+        patternHint: "must be a valid email address",
+      });
+      const phone = chk.phone("placementWorkerPhone", field(c, "placementWorkerPhone"), "Placement Worker Phone Number");
+      const ext = chk.text("placementWorkerPhoneExt", field(c, "placementWorkerPhoneExt"), "Ext", { max: 6, pattern: /^\d+$/, patternHint: "must contain numbers only" });
+      const w = { ...app.placementWorker };
+      if (writable(x, chk, "placementWorkerName")) w.name = name;
+      if (writable(x, chk, "placementWorkerEmail")) w.email = email;
+      if (writable(x, chk, "placementWorkerPhone")) w.phone = phone;
+      if (writable(x, chk, "placementWorkerPhoneExt")) w.phoneExt = ext;
+      app.placementWorker = w;
+      // The foster form does not collect the child's details.
+      app.child = {};
+    } else {
+      const ssn = chk.ssn("childSsn", field(c, "childSsn"), "Child's Social Security Number");
+      const first = chk.text("childFirstName", field(c, "childFirstName"), "Child's First Name", { required: true, max: 30, pattern: NAME_PATTERN, patternHint: NAME_HINT });
+      const mi = chk.text("childMiddleInitial", field(c, "childMiddleInitial"), "Middle Initial", { max: 1, pattern: /^[A-Za-z]$/, patternHint: "must be a letter" });
+      const last = chk.text("childLastName", field(c, "childLastName"), "Last Name", { required: true, max: 30, pattern: NAME_PATTERN, patternHint: NAME_HINT });
+      const suffix = chk.text("childSuffix", field(c, "childSuffix"), "Suffix", { max: 4, pattern: /^[A-Za-z.]+$/, patternHint: "can only contain letters and periods" });
+      const dob = chk.date("childDob", field(c, "childDob"), "Date of Birth", { required: true, notFuture: true });
+      const gender = chk.oneOf("childGender", field(c, "childGender"), codes(GENDERS), "Child's Gender");
+      const different = chk.yesNo("childAddressDifferent", field(c, "childAddressDifferent"), ask("Is child's residence address different from your residence address?"));
+      const ch = { ...app.child };
+      if (writable(x, chk, "childSsn")) ch.ssn = ssn;
+      if (writable(x, chk, "childFirstName")) ch.firstName = first;
+      if (writable(x, chk, "childMiddleInitial")) ch.middleInitial = mi?.toUpperCase();
+      if (writable(x, chk, "childLastName")) ch.lastName = last;
+      if (writable(x, chk, "childSuffix")) ch.suffix = suffix;
+      if (writable(x, chk, "childDob")) ch.dob = dob;
+      if (writable(x, chk, "childGender")) ch.gender = gender;
+      if (writable(x, chk, "childAddressDifferent")) ch.sameAddress = different === "Y" ? "N" : different === "N" ? "Y" : undefined;
+      if (ch.sameAddress !== "N") ch.address = undefined;
+      app.child = ch;
+      app.placementWorker = undefined;
+    }
+
+    // Leave start (Section 7) against the birth or placement date just entered.
+    const event = bondingEvent(app);
+    if (app.relationship && event.date && !chk.errors[event.field]) {
+      if (!checkBondingWindow(chk, event.field, app.leaveStart, event.date, event.what)) {
+        // Keep the conflicting date out of the application until it is fixed.
+        if (event.field === "childDob") app.child.dob = undefined;
+        else app.placementDate = undefined;
+      }
+    }
+  },
+};
+
+const childAddressPage: Page = {
+  key: "child-address",
+  title: "Child's Residence Address",
+  step: 4,
+  skip: (x) => x.app.relationship === "foster" || x.app.child.sameAddress !== "N",
+  buttons: { backLabel: "Previous" },
+  load: (x) => addressFieldValues("child", x.app.child.address),
+  view: ({ values, errors }) => (
+    <>
+      <h2>Section 6 - Residence Address</h2>
+      <p>Choose US or International before filling in the address.</p>
+      <AddressFields prefix="child" values={values} errors={errors} />
+    </>
+  ),
+  save: (x, chk) => {
+    const { address } = readAddressFields(x.c, chk, "child", "Child's");
+    if (address) x.app.child = { ...x.app.child, address };
+  },
+};
+
+const proofPage: Page = {
+  key: "proof",
+  title: "Bonding Certification",
+  step: 4,
+  buttons: { backLabel: "Previous" },
+  load: (x) => ({ proofType: x.app.proofType }),
+  view: ({ app, values, errors }) => (
+    <>
+      <h2>Section 5 - Proof of Relationship</h2>
+      <p>To be eligible for Paid Family Leave benefits to bond with a new child, you must submit an approved "Proof of Relationship" document.</p>
+      <p>
+        The "Proof of Relationship" must be received by the Paid Family Leave Office no later than ten (10) days from the date you submit your online
+        bonding claim.
+      </p>
+      <p>
+        <em>Proof of Relationship document includes:</em>
+      </p>
+      <ul>
+        {PROOF_LIST.map((item) => (
+          <li>
+            <em>{item}</em>
+          </li>
+        ))}
+      </ul>
+      <SelectQ
+        name="proofType"
+        label={`Please indicate the type of "Proof of Relationship" you plan on providing from the list of approved "Proof of Relationship" documents:`}
+        required
+        options={PROOF_TYPES[app.relationship ?? "other"] ?? PROOF_TYPES.other!}
+        values={values}
+        errors={errors}
+      />
+      <p>
+        <em>
+          Failure to submit the "Proof of Relationship" will result in claim disqualification and no payment will be issued. Instructions for
+          submitting "Proof of Relationship" will be provided on the confirmation page.
+        </em>
+      </p>
+    </>
+  ),
+  save: (x, chk) => {
+    const list = PROOF_TYPES[x.app.relationship ?? "other"] ?? PROOF_TYPES.other!;
+    const v = chk.oneOf("proofType", field(x.c, "proofType"), codes(list), `Type of "Proof of Relationship"`);
+    if (writable(x, chk, "proofType")) x.app.proofType = v;
+  },
+};
+
+/* ---------- Step 5: Declaration ---------- */
+
+const ESIGN_INTRO =
+  "Read the information below and check the box if you agree. A check in the box indicates an electronic signature executed by you, and is a legally binding equivalent of traditional hand-written signatures.";
+
+const BONDING_CERT =
+  "By my signature on this bonding certification, I authorize the medical provider, adoption agency, adoption party(ies), or foster care placement agency to disclose to the Employment Development Department all facts concerning the birth, adoption, or foster care placement of the above-named child. I understand that willfully making a false statement or concealing a material fact in order to obtain payment of benefits is a violation of California law punishable by imprisonment or fine or both. I declare under penalty of perjury that the foregoing statement, including any accompanying statements or documents, is to the best of my knowledge and belief true, correct, and complete. I agree that photocopies of this authorization shall be as valid as the original, and I understand that authorizations contained in this claim statement are granted for a period of fifteen years from the date of my signature or the effective date of the claim, whichever is later.";
+
+const FOSTER_CERT =
+  "By my signature on this foster care bonding certification, I authorize the foster care placement agency to disclose to the Employment Development Department all facts concerning foster care placement. I understand that willfully making a false statement or concealing a material fact in order to obtain payment of benefits is a violation of California law punishable by imprisonment or fine or both. I declare under penalty of perjury that the foregoing statement, including any accompanying statements or documents, is to the best of my knowledge and belief true, correct, and complete. I agree that photocopies of this authorization shall be as valid as the original, and I understand that authorizations contained in this claim statement are granted for a period of 15 years from the date of my signature or the effective date of the claim, whichever is later.";
+
+const CLAIM_DECLARATION: Child = (
+  <>
+    By my electronic signature on this claim statement, I (1) claim Paid Family Leave benefits and certify that throughout the period covered by this
+    claim I was bonding with the bonding recipient named above; (2) authorize EDD to release my personal information as shown on this claim to the
+    bonding recipient; (3) authorize my employer(s) to disclose to EDD all facts concerning my employment that are within their knowledge; and (4)
+    authorize release and use of information as stated in the Information Collection and Access section of the{" "}
+    <a href="/static/info/not-simulated" target="_blank" rel="noopener">
+      Important Paid Family Leave Program Information
+    </a>{" "}
+    page. I understand that willfully making a false statement or concealing a material fact in order to obtain payment of benefits is a violation of
+    California law punishable by imprisonment or fine or both. I declare under penalty of perjury that the foregoing statement, including any
+    accompanying statements, is to the best of my knowledge and belief true, correct, and complete. I agree that photocopies of this authorization shall
+    be as valid as the original, and I understand that authorizations contained in this claim statement are granted for a period of fifteen years from
+    the date of my electronic signature or the effective date of the claim, whichever is later.
+  </>
+);
+
+function saveDeclaration(x: X, chk: Checker): void {
+  const agreed = checked(x.c, "declarationAgreed");
+  if (!agreed) chk.add("declarationAgreed", "You must check the box to sign the declaration.");
+  x.app.declarationAgreed = agreed;
+}
+
+const declarationFresh: Page = {
+  key: "declaration",
+  title: "Declaration",
+  step: 5,
+  buttons: { backLabel: "Previous", next: "Submit" },
+  load: (x) => ({ bondingCertificationAgreed: x.app.bondingCertificationAgreed ? "on" : "", declarationAgreed: x.app.declarationAgreed ? "on" : "" }),
+  view: ({ app, values, errors }) => (
+    <>
+      <h2>Section 9 - Declaration</h2>
+      <p>{ESIGN_INTRO}</p>
+      <CheckQ name="bondingCertificationAgreed" required values={values} errors={errors}>
+        {app.relationship === "foster" ? FOSTER_CERT : BONDING_CERT}
+      </CheckQ>
+      <CheckQ name="declarationAgreed" required values={values} errors={errors}>
+        {CLAIM_DECLARATION}
+      </CheckQ>
+    </>
+  ),
+  save: (x, chk) => {
+    const cert = checked(x.c, "bondingCertificationAgreed");
+    if (!cert) chk.add("bondingCertificationAgreed", "You must check the box to sign the bonding certification.");
+    x.app.bondingCertificationAgreed = cert;
+    saveDeclaration(x, chk);
+    // Employers can be deleted after the Employment page was completed.
+    if (x.app.employers.length === 0) chk.add("declarationAgreed", "You must add at least one employer on the Employment Information page before you submit.");
+  },
+};
+
+/* ---------- After submit ---------- */
+
+const surveyPage: AfterPage = {
+  key: "survey",
+  title: "Paid Family Leave (PFL) Survey Questions",
+  nextLabel: "Submit",
+  view: ({ values, errors }) => (
+    <>
+      <RequiredNote />
+      <h2>Paid Family Leave (PFL) Survey</h2>
+      <p>
+        The EDD has received your portion of your claim for Paid Family Leave benefits. There is one more step to complete before you receive your claim
+        receipt number. Please answer the questions below and then select the "Submit" button for your receipt number.
+      </p>
+      <RadioQ
+        name="survey"
+        label="Before you filed your Paid Family Leave (PFL) claim, how did you learn about the Paid Family Leave (PFL) benefit program? Please select the response that best applies:"
+        required
+        options={PFL_SURVEY}
+        values={values}
+        errors={errors}
+      />
+    </>
+  ),
+  save: (x, chk) => {
+    const v = chk.oneOf("survey", field(x.c, "survey"), codes(PFL_SURVEY), ask("how did you learn about the Paid Family Leave (PFL) benefit program?"));
+    if (v) (x.claim.application as App).survey = [v];
+  },
+};
+
+const ConfirmationPanel: FC<{ x: AfterCtx }> = ({ x }) => (
+  <div class="panel">
+    <h2>Confirmation Information</h2>
+    <Kv
+      rows={[
+        ["Claimant Name", fullName(x.profile)],
+        ["Social Security Number", maskSsn(x.profile.ssn)],
+        ["Date you requested to have your Paid Family Leave claim begin", showDate(pflClaimStart(x.claim.application as App))],
+        ["Receipt Number", <strong id="receipt-number">{x.claim.receiptNumber}</strong>],
+      ]}
+    />
+  </div>
+);
+
+const HomeButton: FC = () => (
+  <div class="btn-row left">
+    <a class="btn" href="/sdio/home">
+      SDI Online Home
+    </a>
+  </div>
+);
+
+const confirmationFresh: AfterPage = {
+  key: "confirmation",
+  title: "Confirmation",
+  view: (x) => (
+    <>
+      <p>
+        IMPORTANT: Print this page for your records. If a printer is unavailable at this time, record the Form Receipt Number below. The Form Receipt
+        Number is required to retrieve a copy of the <em>Paid Family Leave Claim Bonding</em> (DE 2501F) application. You will not be able to access your
+        confirmation page and Form Receipt Number after this window is closed.
+      </p>
+      <p>
+        Most claims are processed and a decision is made within two weeks of the date the claim was submitted. If you have not received anything from PFL
+        within 10 days or if you have any questions you may call {PFL_PHONE}.
+      </p>
+      <ConfirmationPanel x={x} />
+      <h2>Instructions for Submitting Proof of Relationship</h2>
+      <p>
+        To be eligible for Paid Family Leave benefits to bond with a new child you must submit an approved "Proof of Relationship" document. The "Proof of
+        Relationship" must be received by the Paid Family Leave Office no later than ten (10) days from the date you submit your online bonding claim.
+      </p>
+      <p>
+        <em>Failure to submit the "Proof of Relationship" will result in claim disqualification and no payment will be issued.</em>
+      </p>
+      <div class="cards" style="grid-template-columns: 1fr 1fr">
+        <div class="card">
+          <h3>Electronically</h3>
+          <p>
+            You may attach your electronic "Proof of Relationship" now:{" "}
+            <a href={`/sdio/bonding-document/${x.claim.id}`} id="attach-proof">
+              Attach my Proof of Relationship
+            </a>
+          </p>
+          <p>
+            You may also submit your electronic Proof of Relationship at a later date by following these navigation instructions: 1. Select New Claim on the
+            Main Menu. 2. Choose Add Bonding Document.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Mail</h3>
+          <p>
+            If you are mailing a "Proof of Relationship" document it must be a photocopy. Do not mail originals. On each page include your 9-digit Social
+            Security Number, receipt number and date you requested to have your Paid Family Leave claim begin. The receipt number can be found above.
+          </p>
+          <p>
+            Mail your document to:
+            <br />
+            <strong>
+              EDD - Paid Family Leave
+              <br />
+              PO BOX 997017
+              <br />
+              SACRAMENTO CA 95799-7017
+            </strong>
+          </p>
+        </div>
+      </div>
+      <HomeButton />
+    </>
+  ),
+};
+
+export const pflFlow: WizardFlow<App> = {
+  kind: "PFL_BONDING",
+  owns: (app): app is App => app.kind === "PFL_BONDING" && !app.newMother,
+  steps: [
+    { key: "personal", label: "Personal Information" },
+    { key: "employment", label: "Employment Information" },
+    { key: "additional", label: "Additional Questions" },
+    { key: "certification", label: "Bonding Certification" },
+    { key: "declaration", label: "Declaration" },
+  ],
+  stepStyle: "sentence",
+  pages: [
+    prescreenPage(false),
+    beforeYouStartFresh,
+    instructionsFresh,
+    personalPage,
+    employmentPage,
+    employerSearchPage,
+    employerDetailsPage,
+    employerAddressPage,
+    additionalPage,
+    certificationPage,
+    childAddressPage,
+    proofPage,
+    paymentPage("Section 8", 5),
+    bankPage(5),
+    declarationFresh,
+  ],
+  after: [surveyPage, confirmationFresh],
+};
+
+/* ------------------------------------------------------------------ */
+/* New Mother (DE 2501FP)                                              */
+/* ------------------------------------------------------------------ */
+
+const beforeYouStartNewMother: Page = {
+  key: "before-you-start",
+  title: "Information for Before You Start and After You File",
+  step: 0,
+  requiredNote: false,
+  buttons: { back: false, draft: false },
+  view: () => (
+    <>
+      <h2>Before you Start: Information you need to apply for Claim for Paid Family Leave (PFL) Benefits - New Mother (DE 2501FP)</h2>
+      <p>
+        If you are still claiming pregnancy disability benefits, do not submit this application. Complete this application after your final disability
+        payment is issued.
+      </p>
+      <p>You will need:</p>
+      <ul>
+        <li>The Claim Effective Date and the final date of your pregnancy Disability Insurance claim.</li>
+        <li>Your baby's name, date of birth, and gender. If you had a multiple birth, provide information for only one baby.</li>
+        <li>The last day you worked, and the date you want your Paid Family Leave claim to begin.</li>
+      </ul>
+      <p>
+        New mothers who had a pregnancy-related disability claim do not need to provide proof of relationship documents for bonding.
+      </p>
+      <CommonBeforeYouStart form="a Claim for Paid Family Leave (PFL) Benefits - New Mother, DE 2501FP" />
+    </>
+  ),
+};
+
+const NEW_MOTHER_AGREEMENT =
+  "I have read and understand the instructions above. I understand that failure to supply any or all information may cause delay in issuing benefit checks or may cause a denial of benefits. If I make any false statement or misrepresentation or knowingly withhold a material fact to obtain or increase any benefit or payment, EDD will disqualify me from receiving benefits and/or services and may initiate criminal prosecution against me.";
+
+const instructionsNewMother: Page = {
+  key: "instructions",
+  title: "Applying for Claim for Paid Family Leave (PFL) Benefits - New Mother",
+  step: 0,
+  buttons: { backLabel: "Previous", draft: false },
+  load: (x) => ({ eSignature: x.app.eSignature ? "on" : "" }),
+  view: ({ values, errors }) => (
+    <>
+      <h2>Applying for Claim for Paid Family Leave (PFL) Benefits - New Mother</h2>
+      <p>
+        Our records indicate you are a new mother receiving State Disability Insurance (SDI) Benefits for a pregnancy-related disability. After your baby
+        is born and you have recovered from your disability, you may be eligible for Paid Family Leave (PFL) benefits if you remain off work to bond with
+        your baby. NOTE: If you wish to claim additional PFL benefits for reasons other than bonding, please call {PFL_PHONE}.
+      </p>
+      <p>{ESIGN_INTRO}</p>
+      <CheckQ name="eSignature" required values={values} errors={errors}>
+        {NEW_MOTHER_AGREEMENT}
+      </CheckQ>
+    </>
+  ),
+  save: saveESignature,
+};
+
+const initialPage: Page = {
+  key: "initial",
+  title: "Initial Questions",
+  step: 1,
+  buttons: { backLabel: "Previous" },
+  load: (x) => ({ addressDifferent: x.app.addressDifferent, stoppedClaimingDi: x.app.stoppedClaimingDi }),
+  view: ({ profile, values, errors }) => (
+    <>
+      <h2>Section 1 - Contact Information</h2>
+      <div class="panel">
+        <Kv
+          rows={[
+            ["Claimant Name", fullName(profile)],
+            ["EDD Customer Account Number", profile.eddcan],
+            ["Mailing Address", lines(addressLines(profile.mailingAddress).join("\n"))],
+            ["Phone Number", profile.phones[0] ? formatPhone(profile.phones[0].number) : ""],
+          ]}
+        />
+      </div>
+      <p>
+        If your personal information has changed, select Save as Draft. To update your personal information before completing this form, select Profile.
+        Submission of the Claim for Paid Family Leave (PFL) Benefits – New Mother, DE2501FP, is available Monday – Saturday, 6 a.m. to 6 p.m. and Sunday,
+        6 a.m. to 5:30 p.m.
+      </p>
+      <YesNoQ
+        name="addressDifferent"
+        label="Is this address different from the address where you received your last payment for your Disability Insurance claim?"
+        values={values}
+        errors={errors}
+      />
+      <YesNoQ name="stoppedClaimingDi" label="Have you stopped claiming Disability Insurance benefits?" required values={values} errors={errors} />
+    </>
+  ),
+  save: (x, chk) => {
+    x.app.addressDifferent = yesNoOptional(field(x.c, "addressDifferent"));
+    const stopped = chk.yesNo("stoppedClaimingDi", field(x.c, "stoppedClaimingDi"), ask("Have you stopped claiming Disability Insurance benefits?"));
+    if (writable(x, chk, "stoppedClaimingDi")) x.app.stoppedClaimingDi = stopped;
+    // INFERRED: the tutorial tells claimants still on DI not to submit; the gym blocks Next instead.
+    if (stopped === "N") {
+      chk.add(
+        "stoppedClaimingDi",
+        "If you are still claiming pregnancy disability benefits, do not submit this application. Select Save as Draft and complete this application after your final disability payment is issued.",
+      );
+    }
+  },
+};
+
+const diClaimPage: Page = {
+  key: "di-claim",
+  title: "DI Claim Information",
+  step: 2,
+  buttons: { backLabel: "Previous" },
+  load: (x) => {
+    const prior = priorDiClaim(x);
+    return {
+      diClaimStart: toDateInput(x.app.diClaimStart ?? prior?.effectiveDate),
+      diClaimEnd: toDateInput(x.app.diClaimEnd ?? prior?.benefitEnd ?? prior?.paidThrough),
+    };
+  },
+  view: ({ profile, values, errors }) => (
+    <>
+      <h2>Section 2 - DI Claim Information</h2>
+      <Kv rows={[["Social Security Number", maskSsn(profile.ssn)]]} />
+      <DateQ name="diClaimStart" label="Disability Insurance Claim Effective Date:" required values={values} errors={errors} />
+      <DateQ name="diClaimEnd" label="Final Date of Disability Insurance Benefits:" required values={values} errors={errors} />
+      <p>
+        Do not submit this form unless you have stopped claiming Disability Insurance benefits and you are ready to claim PFL benefits to bond with your
+        baby/babies.
+      </p>
+    </>
+  ),
+  save: (x, chk) => {
+    const c = x.c;
+    const start = chk.date("diClaimStart", field(c, "diClaimStart"), "Disability Insurance Claim Effective Date", { required: true, notFuture: true });
+    const end = chk.date("diClaimEnd", field(c, "diClaimEnd"), "Final Date of Disability Insurance Benefits", {
+      required: true,
+      notFuture: true,
+      notBefore: [start, "the Disability Insurance Claim Effective Date"],
+    });
+    if (writable(x, chk, "diClaimStart")) x.app.diClaimStart = start;
+    if (writable(x, chk, "diClaimEnd")) x.app.diClaimEnd = end;
+    if (x.app.startDayAfterDi === "Y" && x.app.diClaimEnd) {
+      x.app.claimStart = addDays(x.app.diClaimEnd, 1);
+      x.app.leaveStart = x.app.claimStart;
+    }
+    // INFERRED: this form has no employer entry; the employer comes from the DI claim.
+    const prior = priorDiClaim(x);
+    if (x.app.employers.length === 0 && prior?.application.kind === "DI") x.app.employers = structuredClone(prior.application.employers);
+  },
+};
+
+const claimInfoPage: Page = {
+  key: "claim-info",
+  title: "Paid Family Leave Claim Information",
+  step: 3,
+  buttons: { backLabel: "Previous" },
+  load: (x) => {
+    const app = x.app;
+    const prior = priorDiClaim(x);
+    return {
+      childFirstName: app.child.firstName,
+      childMiddleInitial: app.child.middleInitial,
+      childLastName: app.child.lastName,
+      childSuffix: app.child.suffix,
+      childDob: toDateInput(app.child.dob ?? prior?.medical?.actualDelivery),
+      childGender: app.child.gender,
+      lastDayWorked: toDateInput(app.lastDayWorked),
+      startDayAfterDi: app.startDayAfterDi,
+      claimStart: app.startDayAfterDi === "N" ? toDateInput(app.claimStart) : "",
+      claimMaxWeeks: app.claimMaxWeeks,
+      leaveEnd: toDateInput(app.leaveEnd),
+      workWhileOnLeave: app.workWhileOnLeave,
+      returnedDate: toDateInput(app.returnedDate),
+      payFromEmployer: app.payFromEmployer,
+      payType: app.payTypes?.[0],
+      payBegin: toDateInput(app.payBegin),
+      payEnd: toDateInput(app.payEnd),
+      moreThanOneEmployer: app.moreThanOneEmployer,
+      workersComp: app.workersComp,
+    };
+  },
+  view: ({ values, errors }) => (
+    <>
+      <h2>Section 3 - Baby Information</h2>
+      <p>If you had a multiple birth, provide information for only one baby.</p>
+      <TextQ name="childFirstName" label="Baby's First Name:" required values={values} errors={errors} maxlength={30} />
+      <TextQ name="childMiddleInitial" label="Baby's Middle Initial:" values={values} errors={errors} maxlength={1} size="tiny" />
+      <TextQ name="childLastName" label="Baby's Last Name:" required values={values} errors={errors} maxlength={30} />
+      <TextQ name="childSuffix" label="Baby's Suffix:" values={values} errors={errors} maxlength={4} size="tiny" />
+      <DateQ name="childDob" label="Baby's Date of Birth:" required values={values} errors={errors} />
+      <RadioQ name="childGender" label="Baby's Gender:" required options={GENDERS} values={values} errors={errors} inline />
+      <h2>Section 4 - Paid Family Leave Claim Information</h2>
+      <p>Any overlapping period between Disability Insurance and Paid Family Leave will result in a disqualification of benefits from one of the programs.</p>
+      <DateQ name="lastDayWorked" label="Last Day Worked:" required values={values} errors={errors} />
+      <YesNoQ
+        name="startDayAfterDi"
+        label="Do you want your Paid Family Leave claim to begin on the day after you stop claiming disability insurance benefits?"
+        required
+        values={values}
+        errors={errors}
+      />
+      <DateQ name="claimStart" label={`If "No," enter the date you want your Paid Family Leave claim to begin:`} values={values} errors={errors} />
+      <YesNoQ name="claimMaxWeeks" label="Do you want to claim the maximum amount of benefit weeks now?" required values={values} errors={errors} />
+      <DateQ name="leaveEnd" label={`If "No," enter the date you want to be paid through:`} values={values} errors={errors} />
+      <h2>Section 5 - Employer Information</h2>
+      <YesNoQ name="workWhileOnLeave" label="Will you work at any time during your family leave?" required values={values} errors={errors} />
+      <DateQ name="returnedDate" label={`If "Yes," enter the date you returned to work:`} values={values} errors={errors} />
+      <YesNoQ
+        name="payFromEmployer"
+        label="Will you continue to receive wages from your employer(s) during the period you are claiming Paid Family Leave benefits?"
+        required
+        values={values}
+        errors={errors}
+      />
+      <SelectQ name="payType" label={`If "Yes," indicate type of pay`} options={PFL_PAY_TYPES} values={values} errors={errors} />
+      <DateQ name="payBegin" label="Beginning Payment Date:" values={values} errors={errors} />
+      <DateQ name="payEnd" label="Ending Payment Date:" values={values} errors={errors} />
+      <YesNoQ name="moreThanOneEmployer" label="Do you have more than one employer?" required values={values} errors={errors} />
+      <YesNoQ name="workersComp" label="Have you filed or do you intend to file for workers' compensation benefits?" required values={values} errors={errors} />
+    </>
+  ),
+  save: (x, chk) => {
+    const c = x.c;
+    const app = x.app;
+    // Baby
+    const first = chk.text("childFirstName", field(c, "childFirstName"), "Baby's First Name", { required: true, max: 30, pattern: NAME_PATTERN, patternHint: NAME_HINT });
+    const mi = chk.text("childMiddleInitial", field(c, "childMiddleInitial"), "Baby's Middle Initial", { max: 1, pattern: /^[A-Za-z]$/, patternHint: "must be a letter" });
+    const last = chk.text("childLastName", field(c, "childLastName"), "Baby's Last Name", { required: true, max: 30, pattern: NAME_PATTERN, patternHint: NAME_HINT });
+    const suffix = chk.text("childSuffix", field(c, "childSuffix"), "Baby's Suffix", { max: 4, pattern: /^[A-Za-z.]+$/, patternHint: "can only contain letters and periods" });
+    const dob = chk.date("childDob", field(c, "childDob"), "Baby's Date of Birth", { required: true, notFuture: true });
+    const gender = chk.oneOf("childGender", field(c, "childGender"), codes(GENDERS), "Baby's Gender");
+
+    // Claim start: the day after DI ends, or a typed date.
+    const afterDi = chk.yesNo(
+      "startDayAfterDi",
+      field(c, "startDayAfterDi"),
+      ask("Do you want your Paid Family Leave claim to begin on the day after you stop claiming disability insurance benefits?"),
+    );
+    let start: CalDate | undefined;
+    if (afterDi === "N") {
+      start = chk.date("claimStart", field(c, "claimStart"), "Date you want your Paid Family Leave claim to begin", { required: true, notFuture: true });
+    } else if (afterDi === "Y" && app.diClaimEnd) {
+      start = addDays(app.diClaimEnd, 1);
+      if (compareDates(start, x.today) > 0) {
+        chk.add(
+          "startDayAfterDi",
+          `The day after your Final Date of Disability Insurance Benefits is ${showDate(start)}, a future date. Paid Family Leave claims cannot be filed before the leave begins. Select Save as Draft and complete this application on or after that date.`,
+        );
+        start = undefined;
+      }
+    }
+    if (start && dob && !checkBondingWindow(chk, afterDi === "N" ? "claimStart" : "childDob", start, dob, "date of birth")) start = undefined;
+    const startPhrase: [CalDate | undefined, string] = [start, `${START_PHRASE} (${showDate(start)})`];
+    const lastDay = chk.date("lastDayWorked", field(c, "lastDayWorked"), "Last Day Worked", { required: true, notFuture: true, notAfter: startPhrase });
+    const max = chk.yesNo("claimMaxWeeks", field(c, "claimMaxWeeks"), ask("Do you want to claim the maximum amount of benefit weeks now?"));
+    const end =
+      field(c, "claimMaxWeeks") === "N"
+        ? chk.date("leaveEnd", field(c, "leaveEnd"), "Date you want to be paid through", { required: true, notBefore: startPhrase })
+        : undefined;
+
+    // Employer
+    const work = chk.yesNo("workWhileOnLeave", field(c, "workWhileOnLeave"), ask("Will you work at any time during your family leave?"));
+    const returned =
+      field(c, "workWhileOnLeave") === "Y" ? chk.date("returnedDate", field(c, "returnedDate"), "Date you returned to work", { notBefore: startPhrase }) : undefined;
+    const pay = chk.yesNo(
+      "payFromEmployer",
+      field(c, "payFromEmployer"),
+      ask("Will you continue to receive wages from your employer(s) during the period you are claiming Paid Family Leave benefits?"),
+    );
+    const payYes = field(c, "payFromEmployer") === "Y";
+    const payType = payYes ? chk.oneOf("payType", field(c, "payType"), codes(PFL_PAY_TYPES), "Type of pay", false) : undefined;
+    const payBegin = payYes ? chk.date("payBegin", field(c, "payBegin"), "Beginning Payment Date") : undefined;
+    const payEnd = payYes ? chk.date("payEnd", field(c, "payEnd"), "Ending Payment Date", { notBefore: [payBegin, "the Beginning Payment Date"] }) : undefined;
+    const more = chk.yesNo("moreThanOneEmployer", field(c, "moreThanOneEmployer"), ask("Do you have more than one employer?"));
+    const wc = chk.yesNo("workersComp", field(c, "workersComp"), ask("Have you filed or do you intend to file for workers' compensation benefits?"));
+
+    const ch = { ...app.child };
+    if (writable(x, chk, "childFirstName")) ch.firstName = first;
+    if (writable(x, chk, "childMiddleInitial")) ch.middleInitial = mi?.toUpperCase();
+    if (writable(x, chk, "childLastName")) ch.lastName = last;
+    if (writable(x, chk, "childSuffix")) ch.suffix = suffix;
+    if (writable(x, chk, "childDob")) ch.dob = dob;
+    if (writable(x, chk, "childGender")) ch.gender = gender;
+    app.child = ch;
+    app.relationship = "biological";
+    app.bondingType = "newborn";
+
+    if (writable(x, chk, "startDayAfterDi")) {
+      app.startDayAfterDi = afterDi;
+      app.differentStart = afterDi === "Y" ? "N" : afterDi === "N" ? "Y" : undefined;
+    }
+    if (!chk.errors.startDayAfterDi && !chk.errors.claimStart && (start || (afterDi === "N" && field(c, "claimStart") === ""))) {
+      app.claimStart = start;
+      app.leaveStart = start;
+    }
+    if (writable(x, chk, "lastDayWorked")) app.lastDayWorked = lastDay;
+    if (writable(x, chk, "claimMaxWeeks")) app.claimMaxWeeks = max;
+    if (field(c, "claimMaxWeeks") !== "N") app.leaveEnd = undefined;
+    else if (writable(x, chk, "leaveEnd")) app.leaveEnd = end;
+    if (writable(x, chk, "workWhileOnLeave")) app.workWhileOnLeave = work;
+    if (field(c, "workWhileOnLeave") !== "Y") {
+      app.returnedDate = undefined;
+      app.returnedToWork = "N";
+    } else if (writable(x, chk, "returnedDate")) {
+      app.returnedDate = returned;
+      app.returnedToWork = returned ? "Y" : "N";
+    }
+    if (writable(x, chk, "payFromEmployer")) app.payFromEmployer = pay;
+    if (!payYes) {
+      app.payTypes = [];
+      app.payBegin = undefined;
+      app.payEnd = undefined;
+    } else {
+      if (writable(x, chk, "payType")) app.payTypes = payType ? [payType] : [];
+      if (writable(x, chk, "payBegin")) app.payBegin = payBegin;
+      if (writable(x, chk, "payEnd")) app.payEnd = payEnd;
+    }
+    if (writable(x, chk, "moreThanOneEmployer")) app.moreThanOneEmployer = more;
+    if (writable(x, chk, "workersComp")) app.workersComp = wc;
+  },
+};
+
+const declarationNewMother: Page = {
+  key: "declaration",
+  title: "Declaration",
+  step: 4,
+  buttons: { backLabel: "Previous", next: "Submit" },
+  load: (x) => ({ declarationAgreed: x.app.declarationAgreed ? "on" : "" }),
+  view: ({ values, errors }) => (
+    <>
+      <h2>Section 7 - Declaration</h2>
+      <p>{ESIGN_INTRO}</p>
+      <CheckQ name="declarationAgreed" required values={values} errors={errors}>
+        {CLAIM_DECLARATION}
+      </CheckQ>
+      <p>
+        <strong>Important:</strong> You cannot modify the application after you select Submit.
+      </p>
+    </>
+  ),
+  save: saveDeclaration,
+};
+
+const confirmationNewMother: AfterPage = {
+  key: "confirmation",
+  title: "Confirmation",
+  view: (x) => (
+    <>
+      <p>
+        IMPORTANT: Print this page for your records. If a printer is unavailable at this time, record the Form Receipt Number below. The Form Receipt
+        Number is required to retrieve a copy of the <em>Claim for Paid Family Leave (PFL) Benefits - New Mother</em> (DE 2501FP) application. You will not
+        be able to access your confirmation page and Form Receipt Number after this window is closed.
+      </p>
+      <p>
+        Most claims are processed and a decision is made within two weeks of the date the claim was submitted. If you have not received anything from PFL
+        within 10 days or if you have any questions you may call {PFL_PHONE}.
+      </p>
+      <ConfirmationPanel x={x} />
+      <p>New mothers who had a pregnancy-related disability claim do not need to provide proof of relationship documents for bonding. You are done!</p>
+      <HomeButton />
+    </>
+  ),
+};
+
+export const newMotherFlow: WizardFlow<App> = {
+  kind: "PFL_BONDING",
+  owns: (app): app is App => app.kind === "PFL_BONDING" && app.newMother,
+  steps: [
+    { key: "initial", label: "Initial Questions" },
+    { key: "di", label: "DI Claim Information" },
+    { key: "claim", label: "Claim Information" },
+    { key: "declaration", label: "Declaration" },
+  ],
+  stepStyle: "sentence",
+  pages: [
+    prescreenPage(true),
+    beforeYouStartNewMother,
+    instructionsNewMother,
+    initialPage,
+    diClaimPage,
+    claimInfoPage,
+    paymentPage("Section 6", 4),
+    bankPage(4),
+    declarationNewMother,
+  ],
+  after: [surveyPage, confirmationNewMother],
+};
+
+/* ------------------------------------------------------------------ */
+/* Add Bonding Document                                                */
+/* ------------------------------------------------------------------ */
+
+const FILE_RULES = (
+  <>
+    <p>
+      To attach a document, select the <strong>Browse</strong> button below.
+    </p>
+    <ul>
+      <li>File size: less than 5MB</li>
+      <li>File type: PDF,JPG, JPEG, TIF or TIFF</li>
+    </ul>
+  </>
+);
+
+function proofOptions(claim: Claim): readonly Option[] {
+  const app = claim.application as App;
+  return PROOF_TYPES[app.relationship ?? "biological"] ?? PROOF_TYPES.other!;
+}
+
+function proofLabel(claim: Claim, code: string | undefined): string {
+  return proofOptions(claim).find((o) => o[0] === code)?.[1] ?? "";
+}
+
+export function pflExtras(): Hono<SiteEnv> {
+  const app = new Hono<SiteEnv>();
+
+  const shell = (c: Ctx, title: string, body: Child, status: 200 | 400 = 200) =>
+    page(
+      c,
+      <SdioPage title={title} nav="new" session={c.get("session")} userName={userName(c)} timeout={timeoutFor(c)}>
+        {body}
+      </SdioPage>,
+      status,
+    );
+
+  /** The account's PFL claim named in the URL, or a redirect to the claim list. */
+  function claimFor(c: Ctx): Response | { claim: Claim; who: { account: { id: string }; profile: { ssn: string } } } {
+    const who = requireProfile(c);
+    if (who instanceof Response) return who;
+    const claim = c.get("ep").state.claims.find((k) => k.id === c.req.param("claimId") && k.accountId === who.account.id && k.program === "PFL");
+    if (!claim) return c.redirect("/sdio/bonding-document", 303);
+    return { claim, who };
+  }
+
+  app.get("/bonding-document", (c) => {
+    const who = requireProfile(c);
+    if (who instanceof Response) return who;
+    const claims = claimsFor(c.get("ep"), who.account.id)
+      .filter((k) => k.program === "PFL")
+      .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+    return shell(
+      c,
+      "Form Attachment",
+      <>
+        <p>
+          To attach a file to your successfully submitted Paid Family Leave claim form, choose the 'Select' link under the Action field. Most claims are
+          processed and a decision is made within two weeks of the date the claim was submitted.
+        </p>
+        <p>
+          <em>If you have not received anything from PFL within 10 days or if you have any questions you may call {PFL_PHONE}.</em>
+        </p>
+        <h2>Select Claim to Attach Document</h2>
+        <table class="grid">
+          <thead>
+            <tr>
+              <th>Form Name</th>
+              <th>Submitted Date</th>
+              <th>Receipt Number</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {claims.length === 0 ? (
+              <tr>
+                <td class="empty" colspan={4}>
+                  No Results Found
+                </td>
+              </tr>
+            ) : (
+              claims.map((k) => (
+                <tr>
+                  <td>{draftFormName(k.application)}</td>
+                  <td>{showDate(k.submittedOn)}</td>
+                  <td>{k.receiptNumber}</td>
+                  <td>
+                    <a href={`/sdio/bonding-document/${k.id}`} data-receipt={k.receiptNumber}>
+                      Select
+                    </a>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+        <div class="btn-row left">
+          <a class="btn" href="/sdio/home">
+            Cancel
+          </a>
+        </div>
+      </>,
+    );
+  });
+
+  const AttachmentView: FC<{ claim: Claim; ssn: string; values: Values; errors: Errors }> = ({ claim, ssn, values, errors }) => (
+    <>
+      <RequiredNote />
+      <ErrorSummary errors={errors} />
+      <div class="panel">
+        <h2>Identifying Information for Previously Submitted Paid Family Leave Initial Bonding Claim</h2>
+        <Kv
+          rows={[
+            ["Your Social Security Number", maskSsn(ssn)],
+            ["Date you requested to have your Paid Family Leave claim begin", showDate(pflClaimStart(claim.application as App))],
+            ["Form Receipt Number", claim.receiptNumber],
+          ]}
+        />
+      </div>
+      <h2>Previously Submitted Attachments for Paid Family Leave Initial Bonding Claim</h2>
+      <DocumentTable docs={claim.documents} />
+      <h2>Attachment</h2>
+      {FILE_RULES}
+      <form method="post" action={`/sdio/bonding-document/${claim.id}`} enctype="multipart/form-data" novalidate data-page="attachment">
+        <SelectQ name="proofType" label="Document Type:" required options={proofOptions(claim)} values={values} errors={errors} />
+        <Question name="document" label={`Please click the "Browse" button to browse for the document:`} required errors={errors}>
+          <input type="file" id="document" name="document" aria-required="true" />
+        </Question>
+        <YesNoQ name="attachMore" label="Do you want to attach more documents?" required values={values} errors={errors} />
+        <div class="btn-row">
+          <a class="btn" href="/sdio/bonding-document">
+            Previous
+          </a>
+          <div class="mid">
+            <a class="btn" href="/sdio/home">
+              Cancel
+            </a>
+          </div>
+          <button class="btn" type="submit" name="action" value="submit" id="btn-next">
+            Submit
+          </button>
+        </div>
+      </form>
+    </>
+  );
+
+  const DocumentTable: FC<{ docs: UploadedDocument[] }> = ({ docs }) =>
+    docs.length === 0 ? (
+      <p>No Results Found</p>
+    ) : (
+      <table class="grid">
+        <thead>
+          <tr>
+            <th>File Name</th>
+            <th>Receipt Number</th>
+          </tr>
+        </thead>
+        <tbody>
+          {docs.map((d) => (
+            <tr>
+              <td>{d.fileName}</td>
+              <td>{d.receiptNumber}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+
+  app.get("/bonding-document/:claimId", (c) => {
+    const s = claimFor(c);
+    if (s instanceof Response) return s;
+    const { claim, who } = s;
+    const values: Values = { proofType: (claim.application as App).proofType, attachMore: "N" };
+    return shell(c, "Attachment", <AttachmentView claim={claim} ssn={who.profile.ssn} values={values} errors={{}} />);
+  });
+
+  app.post("/bonding-document/:claimId", async (c) => {
+    const s = claimFor(c);
+    if (s instanceof Response) return s;
+    const { claim, who } = s;
+    const ep = c.get("ep");
+    const chk = new Checker(ep.today());
+    const file = c.get("files")["document"];
+    const more = chk.yesNo("attachMore", field(c, "attachMore"), ask("Do you want to attach more documents?"));
+    const noFile = !file || file.size === 0 || !file.name;
+    // INFERRED: "No" with no new file after earlier uploads finishes, as the tutorial's last Submit does.
+    if (noFile && more === "N" && claim.documents.length > 0) {
+      const lastDoc = claim.documents[claim.documents.length - 1]!;
+      return go(c, `/sdio/bonding-document/${claim.id}/confirmation/${lastDoc.id}`);
+    }
+    const proofType = chk.oneOf("proofType", field(c, "proofType"), codes(proofOptions(claim)), "Document Type");
+    if (chk.ok) {
+      const result = await acceptUpload(ep, claim, file, proofType);
+      if (result.ok) {
+        if (more === "Y") {
+          flash(c, "success", `The document attachment was uploaded. Receipt Number: ${result.document.receiptNumber}. Save the Receipt Number for future reference.`);
+          return go(c, `/sdio/bonding-document/${claim.id}`);
+        }
+        return go(c, `/sdio/bonding-document/${claim.id}/confirmation/${result.document.id}`);
+      }
+      chk.add("document", result.error);
+    }
+    return shell(c, "Attachment", <AttachmentView claim={claim} ssn={who.profile.ssn} values={formValues(c)} errors={chk.errors} />, 400);
+  });
+
+  app.get("/bonding-document/:claimId/confirmation/:docId", (c) => {
+    const s = claimFor(c);
+    if (s instanceof Response) return s;
+    const { claim } = s;
+    const doc = claim.documents.find((d) => d.id === c.req.param("docId"));
+    if (!doc) return c.redirect(`/sdio/bonding-document/${claim.id}`, 303);
+    return shell(
+      c,
+      "Attachment Confirmation",
+      <>
+        <div class="notice success" role="status">
+          The document attachment was uploaded. Save the Receipt Number for future reference.
+        </div>
+        <div class="panel">
+          <Kv
+            rows={[
+              ["File Name", doc.fileName],
+              ["Document Type", proofLabel(claim, doc.proofType)],
+              ["Receipt Number", <strong id="upload-receipt-number">{doc.receiptNumber}</strong>],
+              ["Form Receipt Number", claim.receiptNumber],
+            ]}
+          />
+        </div>
+        <h2>Previously Submitted Attachments for Paid Family Leave Initial Bonding Claim</h2>
+        <DocumentTable docs={claim.documents} />
+        <p>Your bonding application is now complete! Allow at least 14 days for us to process your application.</p>
+        <div class="btn-row">
+          <a class="btn" href={`/sdio/bonding-document/${claim.id}`} id="attach-another">
+            Attach Another Document
+          </a>
+          <a class="btn" href="/sdio/home">
+            SDI Online Home
+          </a>
+        </div>
+      </>,
+    );
+  });
+
+  return app;
+}

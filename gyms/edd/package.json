@@ -1,0 +1,32 @@
+{
+  "name": "@claire/edd-gym",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local simulation of California EDD myEDD + SDI Online for testing browser agents on DI pregnancy and PFL bonding claims.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "edd-gym": "./src/server.ts"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "dev": "tsx watch src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@claire/edd-rules": "workspace:*",
+    "@claire/gym-protocol": "workspace:*",
+    "@hono/node-server": "^2",
+    "hono": "^5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "node-html-parser": "^9.0.16",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
