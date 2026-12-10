@@ -343,7 +343,10 @@ export function profileSite(): Hono<SiteEnv> {
         if (post.target === "cmdCancel") return c.redirect(PROFILE_HOME, 302);
         if (post.fieldChange) return show(c, post.values);
         if (post.target !== "cmdSave") return undefined;
-        if (closedNow(c)) return show(c, post.values, { hours: HOURS_RULE });
+        if (closedNow(c)) {
+          c.get("ep").log("site.closed", { what: "profile changes", path: new URL(c.req.url).pathname });
+          return show(c, post.values, { hours: HOURS_RULE });
+        }
         const ep = c.get("ep");
         const chk = new Checker(ep.today());
         const apply = p.save(c, who, post.values, chk);

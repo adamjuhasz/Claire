@@ -154,6 +154,7 @@ export function registrationPages(): Hono<SiteEnv> {
     if (account.sdio && address !== REGISTER.complete) return c.redirect(`${CLAIMANT.home}?__NodeID=200`, 302);
     const ep = c.get("ep");
     if (ep.faults.enforceHours && !withinServiceHours(ep.now())) {
+      ep.log("site.closed", { what: "registration", path: address });
       // No picture of the live page for closed hours exists. The wording is the gym's.
       return draw(c, {
         title: "Registration Unavailable",

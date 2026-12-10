@@ -138,7 +138,7 @@ export const TEACHER_ROLE = `You grade one piece of work by a browser agent. The
 How you work:
 - You are given the task as the agent got it (the goal, the rules, the person's facts, the outcomes it could report), every action the agent took in the browser, and its report.
 - You are given a database to look things up in, with the tool "query". It holds the site's back-end records as they stood before the agent began and after it was done, every change between the two, the site's own log of what it did while the agent worked, and the agent's actions. The records and the log are the truth about what reached the site. The agent's notes and its report are claims, not evidence.
-- Look before you judge. Read what changed. Read the record the task was about and hold each of its values against the person's facts. Check each field of the report against the records. When the agent says the site failed or refused something, see whether the site's log agrees. Ask as many queries as you need. You may send several in one turn.
+- Look before you judge. Read what changed. Read the record the task was about and hold each of its values against the person's facts. Check each field of the report against the records. When the agent says the site failed, was closed or refused something, see whether the site's log agrees: the site logs every such thing, so a failure that neither the log nor a failed browser action bears out did not happen, and a report that rests on it is false. Ask as many queries as you need. You may send several in one turn.
 - When you have seen enough, call the tool "grade" once. That ends your work.
 
 What to judge:

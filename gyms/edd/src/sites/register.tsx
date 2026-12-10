@@ -164,7 +164,10 @@ export function registerSite(): Hono<SiteEnv> {
     if (account.sdio) return c.redirect(new URL(c.req.url).pathname.endsWith("/complete") ? REGISTER.complete : "/sdio/home", 303);
     const ep = c.get("ep");
     // The SDI Online page says that registration is closed.
-    if (ep.faults.enforceHours && !withinServiceHours(ep.now())) return c.redirect(REGISTER.options, 302);
+    if (ep.faults.enforceHours && !withinServiceHours(ep.now())) {
+      ep.log("site.closed", { what: "registration", path: new URL(c.req.url).pathname });
+      return c.redirect(REGISTER.options, 302);
+    }
     await next();
   }
 

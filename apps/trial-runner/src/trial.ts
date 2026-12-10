@@ -203,8 +203,18 @@ interface Work {
   sessions: WorkerSession[];
 }
 
-/** Lines of a gym's log that say nothing of the site: every single request, and the harness's own doings. */
-const NOT_SITE_LOG = ["http.request", "episode.created", "clock.advanced", "backoffice.action"];
+/** Lines of a gym's log that say nothing of the site: the harness's own doings. Of the requests, only those the server failed are kept. */
+const NOT_SITE_LOG = ["episode.created", "clock.advanced", "backoffice.action"];
+
+/** The site's log as the teacher gets it. A request is a line only when the server failed it. */
+export function siteLogOf(events: Array<{ simAt: string; kind: string; data: unknown }>): SiteLogLine[] {
+  return events.flatMap((event) => {
+    if (NOT_SITE_LOG.includes(event.kind)) return [];
+    if (event.kind !== "http.request") return [{ at: event.simAt, kind: event.kind, data: event.data }];
+    const request = (event.data ?? {}) as { method?: unknown; path?: unknown; status?: unknown };
+    return typeof request.status === "number" && request.status >= 500 ? [{ at: event.simAt, kind: "http.error", data: { method: request.method, path: request.path, status: request.status } }] : [];
+  });
+}
 
 /** Folders a trial writes its sessions under. One left by a trial that was cut off must not be picked up. */
 const STATE_FOLDERS = ["task", "engine"];
@@ -271,7 +281,7 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
         if (!at) return;
         at.sessions.push(session);
         at.after = await records();
-        if (options.teacher) at.log = (await gym.events(id, at.logFrom)).filter((event) => !NOT_SITE_LOG.includes(event.kind)).map((event) => ({ at: event.simAt, kind: event.kind, data: event.data }));
+        if (options.teacher) at.log = siteLogOf(await gym.events(id, at.logFrom));
       },
     };
     const toGrade = mode === "task" ? await taskTrial(options, episode, result, say, hooks) : await processTrial(options, episode, result, say, hooks);

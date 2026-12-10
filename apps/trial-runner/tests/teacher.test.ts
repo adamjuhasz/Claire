@@ -3,6 +3,7 @@ import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep
 import { createModels } from "@earendil-works/pi-ai/models";
 import { describe, expect, it } from "vitest";
 import { openRecords } from "../src/records.ts";
+import { siteLogOf } from "../src/trial.ts";
 import { diffRecords, fieldKey, overall, readReview, recordsOf, review, teacherMessage, type TeacherInput, type TeacherReview } from "../src/teacher.ts";
 
 function scripted(steps: FauxResponseStep[]) {
@@ -97,6 +98,27 @@ describe("the database the teacher queries", () => {
     } finally {
       db.close();
     }
+  });
+
+  it("gets the site's log without the harness's own lines, and with a request only when the server failed it", () => {
+    const at = "2026-10-14T16:30:00.000Z";
+    const log = siteLogOf([
+      { simAt: at, kind: "episode.created", data: {} },
+      { simAt: at, kind: "http.request", data: { method: "GET", path: "/myedd/s/login", status: 200 } },
+      { simAt: at, kind: "auth.login", data: { email: "maya@example.com" } },
+      { simAt: at, kind: "http.request", data: { method: "POST", path: "/sdio/apply", status: 500, form: { ssn: "123" } } },
+      { simAt: at, kind: "fault.injected", data: { fault: "maintenance" } },
+      { simAt: at, kind: "clock.advanced", data: {} },
+    ]);
+    expect(log.map((line) => [line.kind, line.data])).toEqual([
+      ["auth.login", { email: "maya@example.com" }],
+      ["http.error", { method: "POST", path: "/sdio/apply", status: 500 }],
+      ["fault.injected", { fault: "maintenance" }],
+    ]);
+    // The teacher is told what the log covers, so that a failure with no line can be called false.
+    const db = openRecords(input());
+    expect(db.schema).toContain("The site logs every time it failed, was closed or turned something away");
+    db.close();
   });
 
   it("is only read: anything but one SELECT is turned away, and a bad query is answered with why", () => {

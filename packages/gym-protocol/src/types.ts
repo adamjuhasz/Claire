@@ -182,6 +182,8 @@ export type GymEventKind =
   | "auth.mfa"
   | "auth.logout"
   | "auth.timeout"
+  /** The site turned a visitor away because it was outside its posted hours. */
+  | "site.closed"
   | "identity.verified"
   | "identity.failed"
   | "registration.completed"

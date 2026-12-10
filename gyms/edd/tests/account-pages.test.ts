@@ -36,6 +36,7 @@ describe("SDI Online profile", () => {
     await t.browser.submit({ line1: "2718 Foothill Boulevard", city: "Oakland", state: "CA", zip: "94601" }, { action: "save" });
     expect(t.browser.errors()).toEqual(["You can only make changes Monday-Saturday, 6 a.m. to 6 p.m. and Sunday, 6 a.m. to 5:30 p.m."]);
     expect(t.ep.state.accounts[0]!.sdio!.mailingAddress.line1).toBe("1420 Larkspur Ave");
+    expect(t.ep.events.filter((e) => e.kind === "site.closed").map((e) => (e.data as { what: string }).what)).toEqual(["profile changes"]);
     await t.browser.goto("/sdio/apply");
     expect(t.browser.h1()).toBe("Apply for Benefits");
   });

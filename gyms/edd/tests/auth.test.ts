@@ -232,6 +232,8 @@ describe("SDI Online registration", () => {
     expect(t.browser.text("main")).toMatch(/6 a\.m\./);
     await t.browser.goto("/sdio/register/personal");
     expect(t.browser.h1()).toBe("Registration Unavailable");
+    // The site's log says it turned her away, so a report of "the site was closed" can be checked.
+    expect(t.ep.events.filter((e) => e.kind === "site.closed").map((e) => (e.data as { what: string }).what)).toContain("registration");
   });
 
   it("stays open at night when the hours rule is switched off", async () => {
