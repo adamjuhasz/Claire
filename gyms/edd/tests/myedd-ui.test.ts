@@ -561,6 +561,18 @@ describe("myEDD registration page (real Lightning components)", () => {
     expect(ep.state.accounts).toHaveLength(1);
   });
 
+  regTest(
+    "shows an email from the address as text, never as markup",
+    async (page) => {
+      // Anyone can write the address of this page. An "email" that is markup must show as the characters typed.
+      await page.locator("h1:has-text('Check Your Email')").waitFor();
+      expect(await page.locator("p.intro-text").innerText()).toContain('<img src=x onerror="window.injected=1">@example.com');
+      expect(await page.locator("p.intro-text img").count()).toBe(0);
+      expect(await page.evaluate("window.injected")).toBeUndefined();
+    },
+    `/myedd/s/scpregistration?language=en_US&userEmail=${Buffer.from('myedd:<img src=x onerror="window.injected=1">@example.com', "utf8").toString("base64url")}#success`,
+  );
+
   regTest("creates the account, reloads to Check Your Email, and can resend", async (page, ep) => {
     await fillRegistration(page, "new.user@example.com", GOOD_PASSWORD, { language: "es" });
     expect(await textOf(page, "c-enhanced-dropdown .slds-truncate")).toBe("Español (Spanish)");

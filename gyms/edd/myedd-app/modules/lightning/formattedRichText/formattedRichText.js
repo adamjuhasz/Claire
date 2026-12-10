@@ -2,8 +2,9 @@ import { LightningElement, api } from "lwc";
 
 /**
  * lightning-formatted-rich-text, as the myEDD pages use it: it shows a label
- * that holds markup. The values are the site's own label strings, never text a
- * visitor typed, so they are written in as markup.
+ * that holds markup. The values are the site's own label strings, so they are
+ * written in as markup. A component that puts outside text into a label (an
+ * email from the page's address) must escape it first: nothing here does.
  */
 export default class FormattedRichText extends LightningElement {
   _value = "";

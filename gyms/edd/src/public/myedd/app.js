@@ -13335,6 +13335,7 @@ ${stack}`;
 
   // myedd-app/modules/c/registration/registration.js
   var blank3 = (v) => v == null || v === "";
+  var asText = (v) => String(v).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
   var Registration = class extends LightningElement {
     constructor(...args) {
       super(...args);
@@ -13468,7 +13469,7 @@ ${stack}`;
           compName: "registration.js"
         }).then((email) => {
           if (email == null) return;
-          this.successMessageWithEmail = this.messages.successMessage.replace("#", email);
+          this.successMessageWithEmail = this.messages.successMessage.replace("#", () => asText(email));
           this.registrationSuccessful = true;
           this.userEmailAddress = email;
         }).catch(() => {

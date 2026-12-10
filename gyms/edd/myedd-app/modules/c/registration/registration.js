@@ -13,6 +13,8 @@ import {
 } from "c/api";
 
 const blank = (v) => v == null || v === "";
+/** Text from outside the page, made safe to put into a label that is shown as markup. */
+const asText = (v) => String(v).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /**
  * Create Your Account, and the Check Your Email screen that follows it. Both
@@ -151,7 +153,8 @@ export default class Registration extends LightningElement {
       decodeEmail({ encodedUserEmail: `${encodeURIComponent(encoded)}`, compName: "registration.js" })
         .then((email) => {
           if (email == null) return;
-          this.successMessageWithEmail = this.messages.successMessage.replace("#", email);
+          // The email comes from the page's address, which anyone can write. The label is shown as markup, so the email goes in as text.
+          this.successMessageWithEmail = this.messages.successMessage.replace("#", () => asText(email));
           this.registrationSuccessful = true;
           this.userEmailAddress = email;
         })
