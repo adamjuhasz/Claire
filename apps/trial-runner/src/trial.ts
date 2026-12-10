@@ -11,8 +11,8 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { firstMessage, runSession, wakeMessage, type AgentModel, type PageView, type SessionResult, type UsageTotals, type WakeReason } from "@claire/agent";
-import type { AgentMessage, Episode, FaultConfig, GradeResult, GymClient, UserScript } from "@claire/gym-protocol";
+import { firstMessage, runSession, wakeMessage, type AgentModel, type PageView, type SessionOptions, type SessionResult, type UsageTotals, type WakeReason } from "@claire/agent";
+import { GYM_NOTICE_SELECTOR, type AgentMessage, type Episode, type FaultConfig, type GradeResult, type GymClient, type UserScript } from "@claire/gym-protocol";
 import { answerFrom } from "./user.ts";
 
 export interface TrialOptions {
@@ -34,8 +34,12 @@ export interface TrialOptions {
   keepViews?: number;
   timeZone?: string;
   headless?: boolean;
+  /** Let the model see the gym's own "this is a test copy" notice. Default false: the agent's browser leaves it out. */
+  showGymNotice?: boolean;
   /** Save a picture after every browser action. Default true. */
   recordShots?: boolean;
+  /** The model providers to use, in place of the built-in ones. Tests pass a scripted model here. */
+  models?: SessionOptions["models"];
   onProgress?: (line: string) => void;
 }
 
@@ -217,7 +221,7 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
           input: attempt ? `(The session before this one was cut off by a technical fault. This one carries on from it.)\n\n${input}` : input,
           model: options.model,
           view: options.view,
-          browser: { filesDir, cookies, headless: options.headless ?? true },
+          browser: { filesDir, cookies, headless: options.headless ?? true, hide: options.showGymNotice ? [] : [GYM_NOTICE_SELECTOR] },
           askUser: async (question) => answerFrom(user, question, await now()).answer,
           now,
           timeZone,
@@ -225,6 +229,7 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
           timeoutMs: options.sessionTimeoutMs,
           keepViews: options.keepViews,
           recordShots: options.recordShots,
+          models: options.models,
           onEvent: (event) => {
             if (event.type === "browser.step") say(`  s${n}${attempt ? " (again)" : ""} #${event.n} ${event.tool} ${JSON.stringify(event.args).slice(0, 120)}${event.ok ? "" : "  -> error"}`);
           },

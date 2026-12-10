@@ -8,7 +8,8 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { BrowserActionError, BrowserDriver, PAGE_VIEWS } from "../src/browser/driver.ts";
+import { BrowserActionError, BrowserDriver, PAGE_VIEWS, StaleRefError } from "../src/browser/driver.ts";
+import { createBrowserExtension, PAGE_VIEW_MARK } from "../src/browser/tools.ts";
 
 const FORM = `<!doctype html><html><head><title>Leave form</title><style>body{font:16px sans-serif;margin:20px} .gap{height:1400px}</style></head><body>
 <h1>Apply for leave</h1>
@@ -32,6 +33,16 @@ const FORM = `<!doctype html><html><head><title>Leave form</title><style>body{fo
   <button type="submit" id="go">Submit application</button>
 </form></body></html>`;
 
+/** A page with a site's own "this is a test copy" notice, and one that loads again on every click. */
+const NOTICE = `<!doctype html><html><head><title>Bank details</title></head><body>
+<div data-test="notice" role="note">Practice copy. Do not enter real details.</div>
+<h1>Bank details</h1>
+<form method="get" action="/notice">
+  <label><input type="radio" name="kind" value="c" onclick="this.form.submit()"> Checking</label>
+  <label><input type="radio" name="kind" value="s" onclick="this.form.submit()"> Savings</label>
+  <label for="acct">Account number</label> <input id="acct" name="acct">
+</form></body></html>`;
+
 let server: Server;
 let origin = "";
 const seen: string[] = [];
@@ -41,6 +52,7 @@ beforeAll(async () => {
     seen.push(request.url ?? "");
     response.setHeader("content-type", "text/html");
     if (request.url?.startsWith("/done")) response.end(`<title>Done</title><h1>Received</h1><p id="q">${decodeURIComponent(request.url.split("?")[1] ?? "")}</p>`);
+    else if (request.url?.startsWith("/notice")) response.end(NOTICE);
     else response.end(FORM);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -238,5 +250,78 @@ describe("actions", () => {
     await driver.open(origin);
     const page = (driver as unknown as { pages: Array<{ evaluate<T>(f: () => T): Promise<T> }> }).pages[0]!;
     expect(await page.evaluate(() => document.cookie)).toContain("gym_episode=ep-test");
+  });
+
+  it("leaves out what it was told to hide, in every view", async () => {
+    driver = new BrowserDriver();
+    await driver.open(`${origin}/notice`);
+    expect((await driver.observe("dom")).text).toContain("Practice copy");
+    expect((await driver.observe("accessibility")).text).toContain("Practice copy");
+    const plainTop = (await driver.observe("marks")).text;
+    await driver.close();
+
+    driver = new BrowserDriver({ hide: ['[data-test="notice"]'] });
+    await driver.open(`${origin}/notice`);
+    for (const view of ["dom", "accessibility", "marks"] as const) {
+      const text = (await driver.observe(view)).text;
+      expect(text, view).not.toContain("Practice copy");
+      expect(text, view).toContain("Account number");
+    }
+    // The page still holds the notice; only this browser does not draw it.
+    const page = (driver as unknown as { pages: Array<{ evaluate<T>(f: () => T): Promise<T> }> }).pages[0]!;
+    expect(await page.evaluate(() => document.querySelector('[data-test="notice"]')?.textContent ?? "")).toContain("Practice copy");
+    expect(await page.evaluate(() => document.querySelectorAll("style").length)).toBe(0);
+    expect(plainTop).toContain("Account number");
+  });
+
+  it("refuses a ref from before the page loaded again", async () => {
+    driver = new BrowserDriver();
+    await driver.open(`${origin}/notice`);
+    const before = (await driver.observe("dom")).text;
+    const checking = refOn(before, 'value="c"');
+    const account = refOn(before, 'id="acct"');
+    await driver.click({ ref: checking });
+    await expect(driver.type({ ref: account }, "400123")).rejects.toBeInstanceOf(StaleRefError);
+  });
+});
+
+describe("browser tools", () => {
+  type Out = { output: Array<{ type: string; text?: string }>; isError?: boolean };
+
+  it("shows the page once when a batch of actions outlives a reload", async () => {
+    driver = new BrowserDriver();
+    const steps: Array<{ ok: boolean; note: string }> = [];
+    const extension = createBrowserExtension({ driver, view: "dom", onStep: (step) => void steps.push(step) });
+    const run = (name: string, args: unknown): Promise<Out> => {
+      const tool = extension.tools?.find((t) => t.name === name) as unknown as { execute(args: unknown, api: unknown): Promise<Out> };
+      return tool.execute(args, {});
+    };
+    const text = (out: Out): string => out.output.map((part) => part.text ?? "").join("\n");
+
+    const opened = text(await run("browser_open", { url: `${origin}/notice` }));
+    const checking = refOn(opened, 'value="c"');
+    const savings = refOn(opened, 'value="s"');
+    const account = refOn(opened, 'id="acct"');
+
+    // Three actions sent together, all with refs from the first view. The first one loads the page again.
+    const first = await run("browser_click", { ref: checking });
+    expect(first.isError).toBeFalsy();
+    const second = await run("browser_type", { ref: account, text: "400123" });
+    const third = await run("browser_click", { ref: savings });
+
+    expect(second.isError).toBe(true);
+    expect(text(second)).toContain("Nothing was done");
+    expect(text(second)).toContain(PAGE_VIEW_MARK);
+    expect(text(second)).toContain("Account number");
+    expect(third.isError).toBe(true);
+    expect(text(third)).toContain("Nothing was done");
+    expect(text(third)).not.toContain(PAGE_VIEW_MARK);
+
+    // The view that came with the failure is good to act on.
+    const fresh = refOn(text(second), 'id="acct"');
+    const typed = await run("browser_type", { ref: fresh, text: "400123" });
+    expect(typed.isError).toBeFalsy();
+    expect(text(typed)).toContain("400123");
+    expect(steps.map((s) => s.ok)).toEqual([true, true, false, false, true]);
   });
 });

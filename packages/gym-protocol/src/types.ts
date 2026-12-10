@@ -282,3 +282,11 @@ export interface ApiError {
   message: string;
   details?: unknown;
 }
+
+/**
+ * A gym marks its own "this is a test copy" notices with this selector. The
+ * notices are for people who open a gym page. A runner's browser leaves them
+ * out of what the model sees, so a trial measures how the model reads the
+ * replica and not how it takes the notice.
+ */
+export const GYM_NOTICE_SELECTOR = '[data-gym="simulation-banner"]';

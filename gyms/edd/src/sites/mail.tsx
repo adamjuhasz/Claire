@@ -18,7 +18,7 @@ const Frame: FC<{ title: string; children?: Child }> = ({ title, children }) => 
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="robots" content="noindex, nofollow" />
-      <title>{title} | Simulated Mailbox</title>
+      <title>{title} | Mailbox</title>
       <link rel="stylesheet" href="/static/site.css" />
     </head>
     <body class="mailbox">

@@ -49,6 +49,10 @@ Old page views are cut from the model's context: the newest three to five stay w
 
 The prompt names no website and lists no steps (`src/prompt.ts`). The model reads the pages and decides.
 
+A model often sends several actions in one turn. When the first one makes the page load again, the others name things from the old view. Those do nothing and say so; the first of them returns the page as it is now, so the model can go on without a wasted turn.
+
+`BrowserOptions.hide` takes CSS selectors that the browser does not draw, in any view. The trial runner uses it to keep a gym's own "this is a test copy" notice out of the model's sight.
+
 ## Records
 
 In `stateDir`:

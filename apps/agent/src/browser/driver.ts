@@ -33,6 +33,12 @@ export interface BrowserOptions {
   executablePath?: string;
   /** Cookies every fresh browser starts with. A trial runner uses this to tie the browser to its episode. */
   cookies?: Array<{ name: string; value: string; url: string }>;
+  /**
+   * CSS selectors this browser does not draw. A trial runner uses it to keep a
+   * practice site's own "this is a test copy" notice out of the model's sight:
+   * the site still serves the notice, this browser leaves it out of every view.
+   */
+  hide?: string[];
 }
 
 export type Target = { ref: string } | { x: number; y: number };
@@ -44,6 +50,13 @@ export interface Observation {
 
 /** A failed action, worded for the model. */
 export class BrowserActionError extends Error {}
+
+/** The action named something from an older view of the page. Nothing was done. */
+export class StaleRefError extends BrowserActionError {
+  constructor() {
+    super("That element is no longer on the page.");
+  }
+}
 
 const DEFAULT_VIEWPORT = { width: 1280, height: 800 };
 const MARK_COLOURS = ["#c2185b", "#1565c0", "#2e7d32", "#e65100", "#6a1b9a", "#00838f", "#4e342e", "#283593"];
@@ -97,6 +110,14 @@ export class BrowserDriver {
       this.browser = await chromium.launch({ headless: this.options.headless ?? true, executablePath: this.options.executablePath });
       this.context = await this.browser.newContext({ viewport: this.viewport, deviceScaleFactor: 1, acceptDownloads: true });
       if (this.options.cookies?.length) await this.context.addCookies(this.options.cookies);
+      if (this.options.hide?.length) {
+        // A constructed style sheet: it is there before the page's first paint and adds no node to the page.
+        await this.context.addInitScript((css: string) => {
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(css);
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+        }, `${this.options.hide.join(", ")} { display: none !important; }`);
+      }
       this.context.on("page", (page) => this.adopt(page, !this.openingOwnTab));
       this.pages = [];
       this.starts += 1;
@@ -204,7 +225,7 @@ export class BrowserDriver {
       const at = attributes.indexOf("type");
       return { tag: node.nodeName.toUpperCase(), type: at >= 0 && at % 2 === 0 ? (attributes[at + 1] ?? "").toLowerCase() : "" };
     } catch {
-      throw new BrowserActionError("That element is no longer on the page. Look at the page again.");
+      throw new StaleRefError();
     }
   }
 
@@ -217,7 +238,7 @@ export class BrowserDriver {
     } catch {
       /* handled below */
     }
-    if (!objectId) throw new BrowserActionError("That element is no longer on the page. Look at the page again.");
+    if (!objectId) throw new StaleRefError();
     const result = (await session.send("Runtime.callFunctionOn", {
       objectId,
       functionDeclaration: fn,
@@ -477,7 +498,7 @@ export class BrowserDriver {
       })) as { result: { objectId?: string; subtype?: string } };
       objectId = field.result.subtype === "null" ? undefined : field.result.objectId;
     } catch {
-      throw new BrowserActionError("That element is no longer on the page. Look at the page again.");
+      throw new StaleRefError();
     }
     if (!objectId) throw new BrowserActionError("That is not a file field.");
     await session.send("DOM.setFileInputFiles", { files: [path], objectId });

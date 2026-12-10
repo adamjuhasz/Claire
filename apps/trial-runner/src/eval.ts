@@ -21,7 +21,7 @@ export interface EvalOptions {
   seed?: number;
   /** Trials under way at once. Each has its own browser. Default 2. */
   concurrency?: number;
-  trial?: Pick<TrialOptions, "maxSessions" | "maxTurns" | "sessionTimeoutMs" | "keepViews" | "timeZone" | "headless" | "recordShots" | "faults">;
+  trial?: Pick<TrialOptions, "maxSessions" | "maxTurns" | "sessionTimeoutMs" | "keepViews" | "timeZone" | "headless" | "showGymNotice" | "recordShots" | "faults">;
   onProgress?: (line: string) => void;
 }
 

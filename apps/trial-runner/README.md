@@ -29,6 +29,10 @@ Step 3 stands in for the workflow engine that will start and restart sessions in
 
 Time runs at its real pace during a session and jumps between sessions.
 
+## The gym's test notice
+
+Every gym page carries a notice for people: this is a test copy, do not enter real personal information. A model that reads it may refuse to type the user's bank details, and then the trial measures the notice and not the replica. So the agent's browser leaves the notice out of every view (the gym still serves it; the selector is `GYM_NOTICE_SELECTOR` in `@claire/gym-protocol`). `--show-notice` lets the model see it.
+
 ## The user
 
 Played from a script the gym gives for each scenario, the same in every run:
@@ -57,6 +61,10 @@ Run `i` uses seed `seed + i` for every model and view, so they face the same epi
 ## Models and views
 
 `--models` takes a set name (`default`, `top`, `smoke`, see `src/models.ts`) or a list of `provider/model[@thinking]`. `--views` takes any of `dom`, `accessibility`, `screenshot`, `dom+screenshot`, `marks`, or `all`.
+
+## Tests
+
+`pnpm test` runs with no network. `tests/loop.test.ts` runs whole trials (the gym in process, a real browser, the agent on Pi Durable) with a scripted model in place of a real one, and checks the loop: why sessions start, how time moves, what is written.
 
 ## Cost and time
 

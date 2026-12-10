@@ -5,7 +5,7 @@
  */
 import { defineExtension, defineTool, type Extension, type ToolExecutionResult } from "@earendil-works/pi-durable";
 import { bool, int, num, obj, oneOf, opt, str, type Properties } from "@earendil-works/pi-schema";
-import { BrowserActionError, type BrowserDriver, type Observation, type PageView, type Target, viewTakesCoordinates, viewTakesRefs } from "./driver.ts";
+import { BrowserActionError, type BrowserDriver, StaleRefError, type Observation, type PageView, type Target, viewTakesCoordinates, viewTakesRefs } from "./driver.ts";
 
 export interface BrowserStep {
   tool: string;
@@ -63,6 +63,15 @@ function content(note: string | undefined, observation: Observation | undefined)
 export function createBrowserExtension(options: BrowserToolsOptions): Extension {
   const { driver, view } = options;
 
+  /**
+   * True after an action failed because its target came from an older page
+   * view, until an action works again. A model often sends several actions in
+   * one turn; when the first one reloads the page, the rest name things that
+   * are gone. The first such failure shows the page as it is now, the ones
+   * right after it point back to that view.
+   */
+  let staleShown = false;
+
   /** Run one action, then show the page as the view has it. */
   const act = async (tool: string, args: unknown, action: () => Promise<string | undefined | void>, look = true): Promise<ToolExecutionResult> => {
     const started = Date.now();
@@ -73,10 +82,29 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
       const said = await action();
       note = typeof said === "string" ? said : "";
       result = { output: content(note || undefined, look ? await driver.observe(view) : undefined) };
+      staleShown = false;
     } catch (error) {
       ok = false;
-      note = error instanceof BrowserActionError ? error.message : `The browser failed: ${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)}`;
-      result = { output: [{ type: "text", text: `${note}\nCall browser_look to see the page as it is now.` }], isError: true };
+      if (error instanceof StaleRefError) {
+        const named = view === "marks" ? "number" : "ref";
+        if (staleShown) {
+          note = `Nothing was done. This ${named} is from an older view of the page too. Use the page view you got with the last failed action.`;
+          result = { output: [{ type: "text", text: note }], isError: true };
+        } else {
+          note = `Nothing was done. The page changed after an earlier action, and this ${named} is from an older view of it. Here is the page as it is now. Act again with what this view shows.`;
+          let now: Observation | undefined;
+          try {
+            now = await driver.observe(view);
+          } catch {
+            now = undefined;
+          }
+          result = { output: content(now ? note : `${note}\nCall browser_look to see the page.`, now), isError: true };
+          staleShown = now !== undefined;
+        }
+      } else {
+        note = error instanceof BrowserActionError ? error.message : `The browser failed: ${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)}`;
+        result = { output: [{ type: "text", text: `${note}\nCall browser_look to see the page as it is now.` }], isError: true };
+      }
     }
     await options.onStep?.({ tool, args, ms: Date.now() - started, ok, note });
     return result;

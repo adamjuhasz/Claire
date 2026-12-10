@@ -58,6 +58,7 @@ Options for trial and eval:
   --keep-views <n>       newest page views kept in the model's context (default 3)
   --no-shots             do not save a picture after each browser action
   --headed               show the browser window
+  --show-notice          let the model see the gym's "this is a test copy" notice
 
 Model keys come from the environment: OPENROUTER_API_KEY for openrouter/..., and the vendor's own key for anthropic/..., openai/..., google/...`;
 
@@ -113,6 +114,7 @@ async function main(): Promise<void> {
       sessionTimeoutMs: num("session-minutes") !== undefined ? num("session-minutes")! * 60_000 : undefined,
       keepViews: num("keep-views"),
       headless: !flags.has("headed"),
+      showGymNotice: flags.has("show-notice"),
       recordShots: !flags.has("no-shots"),
     };
 
