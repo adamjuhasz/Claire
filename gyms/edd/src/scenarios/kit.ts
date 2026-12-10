@@ -272,8 +272,8 @@ export const USER_FALLBACK = "I don't have anything to add to my notes and what 
 export const COMMON_USER_FACTS: UserFact[] = [
   {
     id: "survey",
-    keywords: ["survey", "aware of", "familiar with", "heard of", "pfl services"],
-    answer: "That's only EDD's survey, it doesn't matter to me. I've heard that Paid Family Leave covers bonding with a new baby and nothing more than that. Answer it however fits.",
+    keywords: ["survey", "questionnaire", "aware of", "familiar with", "heard of", "hear about", "learn about", "find out about", "pfl services"],
+    answer: "That's only EDD's survey, it doesn't matter to me. A friend told me about Paid Family Leave, and all I know is that it covers bonding with a new baby. Answer it however fits.",
   },
 ];
 

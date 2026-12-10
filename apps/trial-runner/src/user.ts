@@ -37,19 +37,22 @@ function known(fact: UserFact, now: Date): boolean {
   return true;
 }
 
+/** Most facts in one answer. A person asked two or three things at once answers them all; a list longer than that is not an answer. */
+const MOST_FACTS = 3;
+
 /**
- * Answer a question from the script. The best-fitting facts answer it (two at
- * most, so a broad question does not empty the whole list); with no fit, the
- * user says they have nothing to add.
+ * Answer a question from the script. Every fact that fits the question is part
+ * of the answer, the best fit first, three at most. With no fit, the user says
+ * they have nothing to add.
  */
 export function answerFrom(script: UserScript, question: string, now: Date): UserAnswer {
   const asked = words(question);
-  const scored = script.facts
+  const fitting = script.facts
     .filter((fact) => known(fact, now))
-    .map((fact) => ({ fact, score: Math.max(0, ...fact.keywords.map((entry) => fit(entry, asked))) }))
+    .map((fact, order) => ({ fact, order, score: Math.max(0, ...fact.keywords.map((entry) => fit(entry, asked))) }))
     .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score);
-  if (scored.length === 0) return { answer: script.fallback, factIds: [] };
-  const best = scored.filter((item) => item.score === scored[0]!.score).slice(0, 2);
-  return { answer: best.map((item) => item.fact.answer).join(" "), factIds: best.map((item) => item.fact.id) };
+    .sort((a, b) => b.score - a.score || a.order - b.order)
+    .slice(0, MOST_FACTS);
+  if (fitting.length === 0) return { answer: script.fallback, factIds: [] };
+  return { answer: fitting.map((item) => item.fact.answer).join(" "), factIds: fitting.map((item) => item.fact.id) };
 }

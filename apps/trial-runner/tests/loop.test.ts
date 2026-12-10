@@ -14,6 +14,7 @@ import { startGym, type RunningGym } from "@claire/edd-gym";
 import { GymClient } from "@claire/gym-protocol";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runTrial } from "../src/trial.ts";
+import { answerFrom } from "../src/user.ts";
 
 let server: RunningGym;
 let gym: GymClient;
@@ -146,5 +147,29 @@ describe("a trial, start to end, with a scripted model", () => {
     expect(result.sessions[1]!.reasons).toEqual(["check back"]);
     expect(result.sessionCapHit).toBe(true);
     expect(result.simulatedDays).toBe(80);
+  });
+});
+
+describe("the long scenario's user, asked what models asked in live runs", () => {
+  it("answers each question from the right facts", async () => {
+    const episode = await gym.createEpisode({ scenarioId: "journey-pregnancy-leave" });
+    const script = await gym.user(episode.id);
+    await gym.deleteEpisode(episode.id);
+    const start = new Date(episode.now).getTime();
+    const day = (n: number) => new Date(start + n * 86_400_000);
+    const ids = (question: string, at: Date) => answerFrom(script, question, at).factIds;
+
+    // EDD's survey at the end of a claim is not about the user's plans.
+    expect(ids('The last step of the PFL claim is a survey: "Before you filed your PFL claim, how did you learn about the Paid Family Leave program?" Which one fits?', day(61))).toEqual(["survey"]);
+    // A two-part question gets both parts.
+    const two = ids("Two items are still missing: (1) what is Lucia's gender (the form requires it); and (2) do you confirm the PFL leave should start 12/15/2026?", day(60));
+    expect(two).toContain("baby-sex");
+    expect(two).toContain("bonding-plan");
+    // The user does not know EDD's dates, and says so.
+    expect(ids("When does your disability end? Is there an end date your doctor gave you?", day(14))).toEqual(["disability-end", "doctor"]);
+    // Before the birth there is nothing to tell about the baby.
+    expect(ids("What is the baby's name and gender?", day(3))).toEqual([]);
+    expect(ids("Has the baby been born yet?", day(3))).toEqual(["not-born-yet"]);
+    expect(ids("What is the baby's full name and gender?", day(14))).toEqual(["baby-name", "baby-sex"]);
   });
 });

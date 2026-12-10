@@ -37,12 +37,14 @@ describe("the scripted user", () => {
     expect(answerFrom(script, "What is the baby's gender?", after).answer).toBe("A girl.");
   });
 
-  it("prefers the more exact fit and gives two answers at most", () => {
+  it("answers every part of a question, the closest fit first, three facts at most", () => {
     // "paid family leave" fits with three words, "sick" with one.
-    expect(answerFrom(script, "Any sick pay during paid family leave?", after).factIds).toEqual(["bonding"]);
+    expect(answerFrom(script, "Any sick pay during paid family leave?", after).factIds).toEqual(["bonding", "pay"]);
     const both = answerFrom(script, "Is the baby a girl, and when was she born?", after);
     expect(both.factIds).toEqual(["baby-sex", "delivery"]);
     expect(both.answer).toBe("A girl. 10/26 by C-section.");
+    const many = answerFrom(script, "What is the baby's name and gender, when was she born, and do you want bonding leave with sick pay?", after);
+    expect(many.factIds).toEqual(["baby-name", "baby-sex", "delivery"]);
   });
 
   it("says it has nothing to add when no fact fits", () => {
