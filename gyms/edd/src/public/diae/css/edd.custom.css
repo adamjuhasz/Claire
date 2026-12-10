@@ -536,7 +536,7 @@ form#form {
   -webkit-appearance: none;
   appearance: none;
   background: #fff;
-  border: 2px solid #046b99;
+  border: 1px solid #046b99;
   cursor: pointer;
   height: 18px;
   margin: 0 7px 0 0;
@@ -794,7 +794,7 @@ table.grid-view tr.GridEmptyRow td {
   margin-bottom: 10px;
 }
 .claimant-home > h2 + p {
-  margin-top: -2px;
+  margin-top: 0.3px;
 }
 /* Padding, not margin: a margin here would fold into the paragraph's own. */
 .claimant-home > p + .btn-group-left {
@@ -804,7 +804,33 @@ table.grid-view tr.GridEmptyRow td {
   margin-bottom: 8px;
 }
 .claimant-home .table-responsive {
-  margin-bottom: 1px;
+  margin-bottom: 0.2px;
+  margin-top: -0.9px;
+}
+.claimant-home > h2:last-of-type {
+  margin-top: 25.4px;
+}
+/* The four claim tables, measured on the 2026 picture with a row in each: columns at 20%, 40% and the rest (a fourth
+   column is as wide as its text), a 39.4px header with a thin white line under it, 39.4px rows. */
+.claimant-home table.grid-view th:nth-child(1) {
+  width: 20%;
+}
+.claimant-home table.grid-view th:nth-child(2) {
+  width: 40%;
+}
+.claimant-home table.grid-view th:nth-child(3):not(:last-child) {
+  width: 30%;
+}
+.claimant-home table.grid-view th:nth-child(4) {
+  width: 10%;
+}
+.main-content .claimant-home table.grid-view tr.GridHeader th {
+  border-bottom: 1px solid #fff;
+  padding-bottom: 9px;
+}
+.claimant-home table.grid-view tr.GridRow td,
+.claimant-home table.grid-view tr.GridAlternatingRow td {
+  padding-bottom: 8px;
 }
 
 /* Apply for Benefits. Sizes read off EDD's 2026 tutorial picture. */
@@ -869,43 +895,76 @@ table.grid-view tr.GridEmptyRow td {
 
 /* Each page is measured on its tutorial picture and has its own wrapper class. */
 
-/* Personal Information: the grey box of read-only answers. */
-/* The top margin folds into the one of the line above, which is 38px. */
+/* Personal Information: the grey box of read-only answers (bonding tutorial p13, drawn at 75%). */
+/* The status line sits 2.5px closer to the step bar than on the disability pages. */
+.main-content .processbar-status:has(~ .pfl-personal) {
+  margin-top: -2.5px;
+}
+
+/* The top margin folds into the one of the line above. */
 .main-content .pfl-personal .panel.panel-understated {
-  margin-top: 49px;
+  margin-top: 51.5px;
+}
+
+/* The box keeps 15px free on each side, and its heading is as large as a heading outside a box. */
+.main-content .pfl-personal .panel.panel-understated > .panel-heading {
+  padding-left: 15px;
+  padding-right: 15px;
 }
 
 .main-content .pfl-personal .panel-heading h2 {
+  font-size: 31px;
+  line-height: 36.4px;
   margin-bottom: 8px;
 }
 
-.main-content .pfl-personal .panel-body {
-  padding-bottom: 11px;
+.main-content .pfl-personal .panel.panel-understated > .panel-body {
+  padding-bottom: 7px;
+  padding-left: 15px;
+  padding-right: 15px;
 }
 
 .main-content .pfl-personal .panel-body > p {
-  margin-bottom: 7px;
+  margin-bottom: 11px;
 }
 
+/* Rows are one text line (22.857px) high and 15px apart; a name stands 1.5px higher than its answer. */
 .main-content .pfl-personal .row.form-group {
-  margin-bottom: 10px;
+  margin-bottom: 15px;
 }
 
 .main-content .pfl-personal .form-label {
-  line-height: 1.5;
+  line-height: 22.857px;
+  padding-top: 0;
+}
+
+.main-content .pfl-personal .form-label > * {
+  position: relative;
+  top: -1.5px;
 }
 
 .main-content .pfl-personal .form-value {
-  line-height: 22px;
+  line-height: 22.857px;
+  padding-top: 0;
 }
 
-/* Employment Information. The picture stops at the State list; the rows under it keep the same spacing. */
+.main-content .pfl-personal .form-control-col .form-control {
+  height: 36px;
+}
+
+/* Employment Information (bonding tutorial p14, drawn at 75%). The picture stops at the State list; the rows
+   under it keep the same spacing. Rows are anchored on the boxes and radio buttons: a box row is 51px, a row of
+   radio buttons 40px. */
+.main-content .processbar-status:has(~ .pfl-employment) {
+  margin-top: -2.5px;
+}
+
 .main-content .pfl-employment > h2:first-child {
-  margin-top: 50px;
+  margin-top: 51.5px;
 }
 
 .main-content .pfl-employment h2 + .row.form-group {
-  margin-top: -5px;
+  margin-top: -2.5px;
 }
 
 .main-content .pfl-employment .form-control {
@@ -920,35 +979,67 @@ table.grid-view tr.GridEmptyRow td {
   margin-bottom: 13px;
 }
 
+/* A row of Yes and No: the question and its buttons sit 1px lower in the row than a question beside a box. */
+.main-content .pfl-employment .row.form-group:has(.radio-list-inline) {
+  margin-bottom: 13.2px;
+  padding-top: 1px;
+}
+
 .main-content .pfl-employment .row.form-group:has([id$="prtEmployerAddressType"]) {
-  margin-bottom: 16px;
+  margin-bottom: 14.2px;
 }
 
 .main-content .pfl-employment .radio-list:not(.radio-list-inline) .radio-item {
   margin-bottom: 7px;
 }
 
+/* A list of answers one under the other starts 1px higher in its row. */
+.main-content .pfl-employment .radio-list:not(.radio-list-inline) {
+  padding-top: 2px;
+}
+
+.main-content .pfl-employment .row.form-group:has(.radio-list:not(.radio-list-inline)) {
+  margin-bottom: 14px;
+}
+
 .main-content .pfl-employment .row.form-group + h2 {
-  margin-bottom: 22px;
-  margin-top: 29px;
+  margin-bottom: 21.5px;
+  margin-top: 24px;
 }
 
 .main-content .pfl-employment p {
-  margin-bottom: 23px;
+  margin-bottom: 22.2px;
 }
 
 .main-content .pfl-employment p + .row.form-group {
-  margin-top: -17px;
+  margin-top: -11.9px;
 }
 
-/* Additional Questions. Its picture is of an older build: taller step bar, wider row spacing. */
+/* A question's cap line sits 5.5px under the top of its box, and an answer's 3px under the top of its radio button. */
+.main-content .pfl-employment .form-label > * {
+  position: relative;
+  top: -3.5px;
+}
+
+.main-content .pfl-employment .radio-item label {
+  position: relative;
+  top: -2px;
+}
+
+/* Additional Questions (bonding tutorial p16, drawn at 75%). Its picture is of an older build: taller step bar,
+   wider row spacing. The bar starts 2px higher under the title; it is not made taller, so the status line gets the
+   room instead. */
+.main-content .processbar:has(~ .pfl-additional) {
+  margin-top: -2px;
+}
+
 .main-content .processbar-status:has(~ .pfl-additional) {
-  margin-bottom: 15px;
-  padding-top: 7px;
+  margin-bottom: 11.4px;
+  padding-top: 8.5px;
 }
 
 .main-content .pfl-additional > h2:first-child {
-  margin-top: 49px;
+  margin-top: 53.4px;
 }
 
 .main-content .pfl-additional h2 + .row.form-group {
@@ -964,30 +1055,72 @@ table.grid-view tr.GridEmptyRow td {
 }
 
 .main-content .pfl-additional .row.form-group:has(.radio-list) {
+  margin-bottom: 13px;
+}
+
+.main-content .pfl-additional .row.form-group:has([id$="prtWorkWhileOnLeave"]) {
   margin-bottom: 14px;
 }
 
 .main-content .pfl-additional .row.form-group:has(.checkbox-list) {
-  margin-bottom: 12px;
+  margin-bottom: 13.1px;
 }
 
+.main-content .pfl-additional .checkbox-list {
+  padding-top: 2.7px;
+}
+
+/* Margins add up when one is negative: this leaves 30.2px above the buttons. */
+.main-content .pfl-additional .row.form-group:last-child {
+  margin-bottom: -2.8px;
+}
+
+/* A question's lines are 22.857px apart. Its cap line sits 5px under the top of its box and level with the top of
+   its radio button; an answer's sits 3px under the top of its button or tick box. */
 .main-content .pfl-additional .form-label {
-  line-height: 1.37;
+  line-height: 22.857px;
   padding-top: 2px;
 }
 
+.main-content .pfl-additional .form-label > * {
+  position: relative;
+  top: -3px;
+}
+
+.main-content .pfl-additional .radio-item label {
+  position: relative;
+  top: -2px;
+}
+
+.main-content .pfl-additional .checkbox-item label {
+  position: relative;
+  top: -1.5px;
+}
+
 .main-content .pfl-additional p {
-  margin-bottom: 10px;
+  margin-bottom: 11px;
   margin-top: 4px;
 }
 
-/* Bonding Certification. The picture stops at Suffix. */
-.main-content .pfl-certification > h2:first-child {
-  margin-top: 46px;
+/* Bonding Certification (bonding tutorial p19, at 1:1). The picture stops at Suffix. */
+/* Under the title the step bar starts 2.5px higher than on the disability pages, the status line 3.5px and the note
+   4.5px. */
+.main-content .processbar:has(~ .pfl-certification) {
+  margin-top: -2.5px;
 }
 
+.main-content .processbar-status:has(~ .pfl-certification) {
+  margin-bottom: 11px;
+  margin-top: -1px;
+}
+
+.main-content .pfl-certification > h2:first-child {
+  margin-top: 51px;
+}
+
+/* Rows are anchored on the boxes, which are 57px apart. */
 .main-content .pfl-certification h2 + .row.form-group {
-  margin-top: -4px;
+  margin-top: -0.5px;
 }
 
 .main-content .pfl-certification .form-control {
@@ -1002,29 +1135,66 @@ table.grid-view tr.GridEmptyRow td {
   margin-bottom: 14px;
 }
 
+/* Margins add up when one is negative: this leaves 18.1px above the second heading. */
 .main-content .pfl-certification .row.form-group + div > h2,
 .main-content .pfl-certification .row.form-group + h2 {
-  margin-top: 24px;
+  margin-top: -2.9px;
 }
 
-/* Child's Residence Address. */
+/* A question's cap line sits 6px under the top of its box, and its lines are 22px apart. */
+.main-content .pfl-certification .form-label {
+  line-height: 22px;
+}
+
+.main-content .pfl-certification .form-label > * {
+  position: relative;
+  top: -4.6px;
+}
+
+.main-content .pfl-certification .radio-item label {
+  position: relative;
+  top: -2px;
+}
+
+/* Child's Residence Address (bonding tutorial p21, drawn small). It is the same step as Bonding Certification and
+   takes that page's header; its own picture agrees once its title is read one picture row lower. */
+.main-content .processbar:has(~ .pfl-child-address) {
+  margin-top: -0.75px;
+}
+
+.main-content .processbar-status:has(~ .pfl-child-address) {
+  margin-bottom: 12.4px;
+  margin-top: -2px;
+}
+
 .main-content .pfl-child-address > h2:first-child {
-  margin-top: 47px;
+  margin-top: 49.7px;
 }
 
 /* The US / International choice, which has no label. */
 .main-content .pfl-child-address h2 + .row.form-group {
-  margin-bottom: 13.5px;
-  margin-top: -1px;
+  margin-bottom: 13.9px;
+  margin-top: -2.1px;
 }
 
+/* A question's cap line sits 4.5px under the top of its box, and an answer's 3px under the top of its radio button. */
 .main-content .pfl-child-address .form-label {
   padding-top: 2px;
 }
 
+.main-content .pfl-child-address .form-label > * {
+  position: relative;
+  top: -2.5px;
+}
+
+.main-content .pfl-child-address .radio-item label {
+  position: relative;
+  top: -2px;
+}
+
 /* The button row keeps 33px above it; a larger margin on the last row pushes it down. */
 .main-content .pfl-child-address .row.form-group:last-child {
-  margin-bottom: 41px;
+  margin-bottom: 40.3px;
 }
 
 .main-content .pfl-child-address .form-control {
@@ -1036,25 +1206,36 @@ table.grid-view tr.GridEmptyRow td {
 }
 
 /* Employer address check on the PFL form. Its picture is of the older build too, with more room above the first heading. */
+/* Its picture (bonding tutorial p15) is at 1:1. The step bar starts 2px higher under the title than on the newer
+   pictures; the bar itself is not made taller, so the status line gets the room instead. */
+.main-content .processbar:has(~ .pfl-address-validation) {
+  margin-top: -2px;
+}
+
 .main-content .processbar-status:has(~ .pfl-address-validation) {
-  padding-top: 7px;
+  padding-top: 8px;
 }
 
 .main-content .address-validation.pfl-address-validation {
-  margin-top: 50px;
+  margin-top: 52px;
 }
 
 .main-content .pfl-address-validation .btn-group-center.m-t-16 {
-  margin-top: 30px;
+  margin-top: 32px;
 }
 
 .main-content .pfl-address-validation h2 + p {
-  margin-top: -1px;
+  margin-top: -2px;
 }
 
+/* The two lines of an address are 24px apart. */
 .main-content .pfl-address-validation p.address-block {
-  line-height: 23.5px;
-  margin-bottom: 13px;
+  line-height: 24px;
+  margin-bottom: 12.75px;
+}
+
+.main-content .pfl-address-validation h2 + p.address-block {
+  margin-top: -2.75px;
 }
 
 /* Prescreening Questions. This page puts a space after the red star. */
@@ -1072,9 +1253,24 @@ table.grid-view tr.GridEmptyRow td {
   margin-right: 3px;
 }
 
-/* Margins add up when one is negative: this leaves 30px above the buttons. */
+/* Margins add up when one is negative: this leaves 27.6px above the buttons. */
 .main-content .pfl-prescreen .row.form-group:last-child {
-  margin-bottom: -3px;
+  margin-bottom: -5.4px;
+}
+
+/* A question's lines are 22px apart. Its cap line sits 1px under the top of the radio button, and "Yes" 3px under. */
+.main-content .pfl-prescreen .form-label {
+  line-height: 22px;
+}
+
+.main-content .pfl-prescreen .form-label > * {
+  position: relative;
+  top: -3px;
+}
+
+.main-content .pfl-prescreen .radio-item label {
+  position: relative;
+  top: -1.5px;
 }
 
 /* The two long text pages before the form. Lists sit closer here and are indented 40px. */
@@ -1179,24 +1375,35 @@ table.grid-view tr.GridEmptyRow td {
   margin-left: 40px;
 }
 
-/* Proof of Relationship. The list is upright, indented 40px, with its lines close together. */
-/* Its picture starts at the heading: the gap above it is taken from the page before, which is in the same step. */
+/* Proof of Relationship (bonding tutorial p22, drawn small). The list is upright, indented 40px, with its lines
+   close together. */
+/* Its picture starts at the heading: the header and the gap above the heading are taken from Bonding Certification,
+   which is in the same step. */
+.main-content .processbar:has(~ .pfl-proof) {
+  margin-top: -2.5px;
+}
+
+.main-content .processbar-status:has(~ .pfl-proof) {
+  margin-bottom: 11px;
+  margin-top: -1px;
+}
+
 .main-content .pfl-proof > h2:first-child {
-  margin-top: 46px;
+  margin-top: 51px;
 }
 
 .main-content .pfl-proof h2 + p {
-  margin-bottom: 24px;
-  margin-top: -2px;
+  margin-bottom: 23px;
+  margin-top: -0.8px;
 }
 
 .main-content .pfl-proof li {
-  line-height: 22.8px;
+  line-height: 22.857px;
   margin-bottom: 0;
 }
 
 .main-content .pfl-proof p + ul {
-  margin-top: -9px;
+  margin-top: -9.8px;
 }
 
 .main-content .pfl-proof ul {
@@ -1204,29 +1411,66 @@ table.grid-view tr.GridEmptyRow td {
   padding-left: 40px;
 }
 
+/* The question: its list is 36px high and 277px wide, its cap line 5.5px under the top of the list, its lines 22px
+   apart. */
+.main-content .pfl-proof ul + .row.form-group {
+  margin-bottom: 11.6px;
+  margin-top: -8.8px;
+}
+
+.main-content .pfl-proof .form-control-col .form-control {
+  height: 36px;
+}
+
+.main-content .pfl-proof .form-label {
+  line-height: 22px;
+}
+
+.main-content .pfl-proof .form-label > * {
+  position: relative;
+  top: -4px;
+}
+
+/* Margins add up when one is negative: this leaves 27px above the buttons. */
+.main-content .pfl-proof > p:last-child {
+  margin-bottom: -6px;
+}
+
 /* Benefit Payment Options on the PFL forms. */
 .main-content p.required-note:has(+ .pfl-payment) {
-  padding-top: 3px;
+  padding-top: 2px;
 }
 
 .main-content .pfl-payment > h2:first-child {
-  margin-top: 47px;
+  margin-top: 48.8px;
 }
 
 .main-content .pfl-payment p + .row.form-group {
-  margin-top: -11px;
+  margin-top: -11.4px;
+}
+
+.main-content .pfl-payment .form-label > * {
+  position: relative;
+  top: -1px;
 }
 
 .main-content .pfl-payment .radio-item {
   margin-bottom: 3px;
 }
 
+.main-content .pfl-payment .radio-item label {
+  position: relative;
+  top: -1px;
+}
+
 .main-content .pfl-payment .row.form-group + .row.form-group {
   margin-top: -4px;
 }
 
+/* Margins add up when one is negative: this leaves 31px above the buttons. */
 .main-content .pfl-payment .row.form-group + p {
-  padding-top: 6px;
+  margin-bottom: -2px;
+  padding-top: 7.2px;
 }
 
 /* Declaration. The text of a tick box hangs: its later lines start under the first word, not under the box. */
@@ -1438,13 +1682,41 @@ table.grid-view tr.GridEmptyRow td {
   width: 98px;
 }
 
-/* The foster care fields are pictured in a later build, with the rows 50px apart. */
-.main-content .pfl-certification #main_pnlFosterCare .row.form-group {
+/* The foster care fields are pictured in a later build (foster tutorial p18, drawn small): the header sits lower,
+   every box row is 51px, and "Ext:" stands level with the question. */
+.main-content:has(.pfl-certification #main_pnlFosterCare) .processbar {
+  margin-top: -1px;
+}
+
+.main-content:has(.pfl-certification #main_pnlFosterCare) .processbar-status {
   margin-bottom: 14px;
+  margin-top: 0;
+}
+
+.main-content .pfl-certification:has(#main_pnlFosterCare) > h2:first-child {
+  margin-top: 49px;
+}
+
+.main-content .pfl-certification:has(#main_pnlFosterCare) .row.form-group {
+  margin-bottom: 15px;
+}
+
+.main-content .pfl-certification:has(#main_pnlFosterCare) .row.form-group + div > h2 {
+  margin-top: 21.3px;
 }
 
 .main-content .pfl-certification #main_pnlFosterCare h2 + .row.form-group {
-  margin-top: 0;
+  margin-top: -2.1px;
+}
+
+.main-content .pfl-certification #main_pnlFosterCare .form-label > * {
+  top: -3.6px;
+}
+
+.main-content .pfl-certification #main_pnlFosterCare .inline-label {
+  margin: 0 15.3px 0 6.8px;
+  position: relative;
+  top: -6px;
 }
 
 /* Employer phone: the number, "Ext:" and its box together are as wide as one full box. */
@@ -1454,6 +1726,86 @@ table.grid-view tr.GridEmptyRow td {
 
 .main-content .pfl-employment .inline-label {
   margin: 0 17px 0 10px;
+}
+
+/* ---- Paid Family Leave steps, second fit: sizes that hold on every step ---- */
+
+/* Box widths, read off the Bonding Certification picture, which is at 1:1: a full box is 397px wide (a third of
+   the page less 30px), a date box half of that and a one-letter box a quarter. The State list is 94.5px. */
+.main-content :is(.pfl-employment, .pfl-additional, .pfl-certification, .pfl-child-address, .pfl-claim-info, .pfl-proof) .form-control-col .form-control {
+  width: 396.67px;
+}
+
+.main-content :is(.pfl-employment, .pfl-additional, .pfl-certification, .pfl-child-address, .pfl-claim-info, .pfl-proof) .form-control-col .form-control.input-short {
+  width: 198.33px;
+}
+
+.main-content :is(.pfl-employment, .pfl-additional, .pfl-certification, .pfl-child-address, .pfl-claim-info, .pfl-proof) .form-control-col .form-control.input-tiny {
+  width: 99.17px;
+}
+
+.main-content :is(.pfl-employment, .pfl-additional, .pfl-certification, .pfl-child-address, .pfl-claim-info, .pfl-proof) .form-control-col select.form-control {
+  width: auto;
+}
+
+.main-content :is(.pfl-employment, .pfl-additional, .pfl-certification, .pfl-child-address, .pfl-claim-info, .pfl-proof) .form-control-col select.form-control.input-tiny {
+  width: 94.5px;
+}
+
+/* A ZIP code's two boxes, and a phone number with its extension, are together as wide as one full box. */
+.main-content :is(.pfl-employment, .pfl-child-address) .form-control-col .form-control.input-zip5 {
+  width: 297px;
+}
+
+.main-content :is(.pfl-employment, .pfl-child-address) .form-control-col .form-control.input-zip4 {
+  margin-left: 7.5px;
+  width: 92.17px;
+}
+
+.main-content :is(.pfl-employment, .pfl-certification) .form-control-col .form-control.input-phone {
+  width: 254.4px;
+}
+
+.main-content :is(.pfl-employment, .pfl-certification) .form-control-col .form-control.input-ext {
+  width: 92.2px;
+}
+
+/* No picture shows the employer's phone row at a usable size: it takes the placement worker's from the foster
+   picture, with "Ext:" level with the question. */
+.main-content .pfl-employment .form-control-col .inline-label {
+  margin: 0 15.3px 0 6.8px;
+  position: relative;
+  top: -6px;
+}
+
+/* Text in a box starts 14px from the box's left edge, and text in a list 18px. */
+.main-content :is(.pfl-employment, .pfl-additional, .pfl-certification, .pfl-child-address, .pfl-claim-info, .pfl-proof) .form-control-col input.form-control {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.main-content :is(.pfl-employment, .pfl-certification, .pfl-child-address, .pfl-claim-info, .pfl-proof) .form-control-col select.form-control {
+  padding-left: 12px;
+}
+
+.main-content .pfl-certification .form-control-col select.form-control {
+  min-width: 151px;
+}
+
+/* Proof of Relationship: the list of documents is 277px wide. */
+.main-content .pfl-proof .form-control-col select.form-control {
+  width: 277px;
+}
+
+/* Additional Questions: the list of other kinds of pay is 218px wide, and its text starts 3px further in. */
+.main-content .pfl-additional .form-control-col select.form-control {
+  padding-left: 9px;
+  width: 218px;
+}
+
+/* Cancel and Save as Draft stand 14px apart on these pictures. */
+.main-content [class*="pfl-"] ~ .row.btn-row-wizard .btn-group-center .button + .button {
+  margin-left: 14px;
 }
 
 /* A ZIP code in two boxes that together are as wide as one full box. */
@@ -1495,15 +1847,28 @@ table.grid-view tr.GridEmptyRow td {
 .main-content .payment-history .panel-understated > .panel-heading,
 .main-content .claim-update .panel-understated > .panel-heading,
 .main-content .personal-information .panel-understated > .panel-heading {
+  padding-left: 15px;
+  padding-right: 15px;
   padding-top: 22px;
+}
+/* The box title is as large as a heading outside a box. */
+.main-content .inbox-item .panel-understated > .panel-heading h2,
+.main-content .forms-available .panel-understated > .panel-heading h2,
+.main-content .payment-history .panel-understated > .panel-heading h2,
+.main-content .claim-update .panel-understated > .panel-heading h2,
+.main-content .personal-information .panel-understated > .panel-heading h2 {
+  font-size: 31px;
+  line-height: 36.4px;
 }
 .main-content .inbox-item .panel-understated > .panel-body,
 .main-content .forms-available .panel-understated > .panel-body,
 .main-content .payment-history .panel-understated > .panel-body,
 .main-content .claim-update .panel-understated > .panel-body,
 .main-content .personal-information .panel-understated > .panel-body {
-  padding-top: 23px;
   padding-bottom: 27px;
+  padding-left: 15px;
+  padding-right: 15px;
+  padding-top: 23px;
 }
 .main-content .inbox-item .readonly-form .row.form-group,
 .main-content .forms-available .readonly-form .row.form-group,
@@ -1512,20 +1877,63 @@ table.grid-view tr.GridEmptyRow td {
 .main-content .personal-information .readonly-form .row.form-group {
   margin-bottom: 12.5px;
 }
+/* A message and Forms Available: one-line rows are 37.86px apart, as on Claim Summary. */
+.main-content .inbox-item .readonly-form .row.form-group,
+.main-content .forms-available .readonly-form .row.form-group {
+  margin-bottom: 15px;
+}
+.main-content .inbox-item .readonly-form .form-label,
+.main-content .inbox-item .readonly-form .form-value,
+.main-content .forms-available .readonly-form .form-label,
+.main-content .forms-available .readonly-form .form-value {
+  line-height: 22.857px;
+  padding-top: 0;
+}
+.main-content .inbox-item .panel-understated > .panel-heading,
+.main-content .forms-available .panel-understated > .panel-heading {
+  padding-top: 20.8px;
+}
+.main-content .inbox-item .panel-understated > .panel-body {
+  padding-bottom: 24px;
+  padding-top: 26.5px;
+}
+.main-content .forms-available > .panel.panel-understated:first-child {
+  margin-top: 3px;
+}
+.main-content .forms-available .panel-understated > .panel-body {
+  padding-bottom: 23px;
+  padding-top: 25px;
+}
+.main-content .forms-available > p.forms-list {
+  margin-bottom: 14px;
+}
 .main-content .inbox-item > .btn-group-center.m-t-16 {
-  margin-top: 21px;
+  margin-top: 15px;
+}
+/* The Inbox table in the picture: 39px bands (8px above and below a 22.86px line) with 2px of white under each, the header too. */
+.main-content .message-center-inbox table.grid-view th,
+.main-content .message-center-inbox table.grid-view tr:not(.GridEmptyRow) td,
+.main-content .forms-available table.grid-view th,
+.main-content .forms-available table.grid-view tr:not(.GridEmptyRow) td {
+  line-height: 22.857px;
+  padding: 8px;
+}
+.main-content .message-center-inbox table.grid-view tr.GridHeader th,
+.main-content .forms-available table.grid-view tr.GridHeader th {
+  border-bottom: 2px solid #fff;
+  padding: 8px 8px 7px;
 }
 .main-content .forms-available > h2 + p {
   margin-top: -3px;
 }
 .main-content .forms-available > p.forms-note {
-  margin-bottom: 9px;
+  margin-bottom: 12px;
 }
 .main-content .forms-available > p + .table-responsive {
   margin-top: -10px;
 }
 .main-content .forms-available > .btn-group-right.m-t-16 {
-  margin-top: 24px;
+  margin-top: 38px;
 }
 
 /* DI Personal Information, Section 2. From the one picture of this page (an older build). */
@@ -1538,38 +1946,61 @@ table.grid-view tr.GridEmptyRow td {
 
 /* Claim Summary: one grey box holds the whole page. Gaps from pictures p61 and p66 of the profile tutorial. */
 .main-content .claim-summary > .panel.panel-understated {
-  margin-top: 3px;
+  margin-top: 2.5px;
+}
+/* Text in the grey box starts 15px from its edge in both pictures (and on Personal Information's older picture). */
+.main-content .claim-summary > .panel-understated > .panel-body,
+.main-content .personal-information .panel-understated > .panel-body {
+  padding-left: 15px;
+  padding-right: 15px;
 }
 .main-content .claim-summary > .panel-understated > .panel-body {
   padding-top: 25px !important;
 }
+/* Rows are one 22.86px line of text and 15px apart, as on the form pages (37.9px pitch in both pictures). */
 .main-content .claim-summary .readonly-form .row.form-group {
-  margin-bottom: 14px;
+  margin-bottom: 15px;
+}
+.main-content .claim-summary .readonly-form .form-label,
+.main-content .claim-summary .readonly-form .form-value {
+  line-height: 22.857px;
+  padding-top: 0;
 }
 .main-content .claim-summary .panel-body > h2 {
-  margin-top: 57px;
-  margin-bottom: 24px;
+  margin-top: 57.4px;
+  margin-bottom: 25px;
+}
+.main-content .claim-summary .panel-body > h2:has(+ .readonly-form) {
+  margin-bottom: 26.2px;
 }
 .main-content .claim-summary .panel-body > .readonly-form:first-child + h2 {
-  margin-top: 65px;
+  margin-top: 64px;
+}
+.main-content .claim-summary .panel-body > p.summary-link + h2 {
+  margin-top: 58.6px;
 }
 .main-content .claim-summary .panel-body > p {
   margin-bottom: 16px;
 }
 .main-content .claim-summary .panel-body > p + .readonly-form {
-  margin-top: -4px;
+  margin-top: -3px;
+}
+/* With one paragraph under "Claim Status" (the Paid Family Leave picture) the row sits 2.6px closer. */
+.main-content .claim-summary .panel-body > h2 + p + .readonly-form {
+  margin-top: -5.6px;
 }
 .main-content .claim-summary .panel-body > p.summary-link {
-  margin-bottom: 27px;
+  margin-bottom: 25.8px;
 }
 .main-content .claim-summary .btn-group-center .button {
   margin-bottom: 0;
 }
 .main-content .claim-summary .panel-body > ul {
-  padding-top: 2px;
+  padding-top: 0.5px;
   margin-bottom: 27px;
 }
 .main-content .claim-summary .panel-body > ul > li {
+  line-height: 22.857px;
   margin-bottom: 0;
 }
 
@@ -1596,23 +2027,99 @@ table.grid-view tr.GridEmptyRow td {
 .main-content .claim-update-details .update-details-body li {
   margin-bottom: 0;
 }
+/* Measured on the 1:1 picture of this page (p68): lines 23px apart, filled bullets on the inner list, the tick box
+   1px right of the red star. */
+.main-content .claim-update-details .update-details-body p,
+.main-content .claim-update-details .update-details-body li {
+  line-height: 23px;
+}
+.main-content .claim-update-details .update-details-body ul ul {
+  list-style-type: disc;
+}
 .main-content .claim-update-details .row.form-group {
   margin-bottom: 9px;
 }
+.main-content .claim-update-details .row.form-group:has(.form-value) {
+  margin-bottom: 12px;
+  margin-top: -10px;
+}
+.main-content .claim-update-details .row.form-group .form-value {
+  padding-top: 3px;
+}
+.main-content .claim-update-details .row.form-group:has(textarea) {
+  margin-bottom: 5px;
+}
+/* The label's first line sits 6px under the top of the text box. */
+.main-content .claim-update-details .row.form-group .form-label:not(.col-md-12):has(+ .form-control-col textarea) > * {
+  top: 0.5px;
+}
 .main-content .claim-update-details .row.btn-row-wizard {
-  margin-top: 35px;
+  margin-top: 37px;
   margin-bottom: 0;
 }
 .main-content .claim-update-details textarea.form-control {
   width: 386px;
-  height: 81px;
+  height: 82px;
   margin-top: 3px;
 }
+.main-content .claim-update-details .checkbox-row .required-indicator + input {
+  margin-left: -1px;
+  margin-right: 6px;
+}
+/* The disability pages (older-build pictures p62, p63, scale taken from the grey box's width). */
+.main-content .claim-update > .required-note {
+  margin-top: -8.4px;
+}
+.main-content .claim-update > .panel.panel-understated {
+  margin-top: 26.2px;
+}
+.main-content .claim-update .panel-understated > .panel-body {
+  padding: 26.1px 15px 24.3px;
+}
+.main-content .claim-update .readonly-form .row.form-group {
+  margin-bottom: 15px;
+}
+.main-content .claim-update .readonly-form .form-label,
+.main-content .claim-update .readonly-form .form-value {
+  line-height: 22.857px;
+  padding-top: 0;
+}
+.main-content .claim-update > h2 + p {
+  margin-bottom: 6.4px;
+}
+.main-content .claim-update > .row.form-group:has(> .form-value) {
+  margin-bottom: 15.7px;
+}
+.main-content .claim-update > .row.form-group > .form-value {
+  padding-top: 3px;
+}
+.main-content .claim-update > .row.form-group:has(textarea) {
+  margin-bottom: 4.7px;
+}
+.main-content .claim-update textarea.form-control {
+  height: 83px;
+}
+.main-content .claim-update > .row.btn-row-wizard {
+  margin-top: 36.7px;
+}
+/* The first page (p62, a picture stretched 11% top to bottom; its scale is set by the rows it shares with p63). */
+.main-content .claim-update > h2 + p:has(+ .row.form-group select) {
+  margin-bottom: 9.9px;
+}
+.main-content .claim-update > .row.form-group select.form-control {
+  height: 36px;
+}
+.main-content .claim-update > .row.form-group:has(select) + .row.btn-row-wizard {
+  margin-top: 32.6px;
+}
 .main-content .update-claim > .required-note {
-  margin-bottom: 21px;
+  margin-bottom: 25.5px;
 }
 .main-content .update-claim > .row.form-group {
-  margin-bottom: 31px;
+  margin-bottom: 27.6px;
+}
+.main-content .update-claim > .row.form-group select.form-control {
+  height: 36px;
 }
 .main-content .update-claim .update-claim-buttons .button + .button {
   margin-left: 13px;
@@ -1762,7 +2269,7 @@ table.grid-view tr.GridEmptyRow td {
 }
 .main-content .sdi-profile .profile-card h2 {
   line-height: 1.1;
-  margin: 0 0 26px;
+  margin: 0 0 27px;
 }
 .main-content .sdi-profile .profile-card p {
   margin-bottom: 11px;
@@ -1778,9 +2285,9 @@ table.grid-view tr.GridEmptyRow td {
   display: block;
 }
 .main-content .sdi-profile .profile-card .button {
-  margin-bottom: 24px;
+  margin-bottom: 25px;
   margin-top: 1px;
-  padding: 0 6px;
+  padding: 0 5.5px 2px;
 }
 @media (max-width: 991px) {
   .main-content .sdi-profile .profile-row > div {
@@ -1791,42 +2298,68 @@ table.grid-view tr.GridEmptyRow td {
 /* The edit pages. What they share: the note sits a little closer to the title than on the claim form,
    a label stands higher beside its box, and Cancel and Save sit 14px apart in the middle. */
 .main-content .profile-edit {
-  margin-top: -6px;
+  margin-top: -7px;
 }
 .main-content .profile-edit > .required-note {
-  margin-bottom: 26px;
+  margin-bottom: 25.5px;
 }
 .main-content .profile-edit .form-label.text-right-md,
 .main-content .profile-edit .form-value {
   position: relative;
-  top: -5px;
+  top: -4px;
 }
 .main-content .profile-edit > .row.form-group {
-  margin-bottom: 15.5px;
+  margin-bottom: 15px;
 }
 .main-content .profile-edit .form-value {
-  padding-top: 3px;
+  padding-top: 4px;
+}
+/* Text boxes and lists are 36px high and 51px apart, and their text starts 12px in. A text box is 396.67px wide
+   at 1280: a third of the row less its gutters, where the shared rule gives 393px. */
+.main-content .profile-edit .form-control-col .form-control {
+  height: 36px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+@media (min-width: 992px) {
+  .main-content .profile-edit .form-control-col input.form-control {
+    width: calc((100% + 30px) * 2 / 3 - 30px);
+  }
+}
+/* The words beside a radio button sit 1.5px higher against it than the shared rule puts them. */
+.main-content .profile-edit .radio-item input {
+  vertical-align: -4.5px;
 }
 .main-content .profile-edit .profile-buttons {
   padding-top: 41px;
 }
 .main-content .profile-edit .profile-buttons .button + .button {
-  margin-left: 14px;
+  margin-left: 12.5px;
 }
 
 /* Mailing Address and Home Address (pages 43 and 44). The buttons sit 11px closer under the Country list
    of an international address than under the ZIP Code boxes of a US one. */
 .main-content .profile-address > .row.form-group:nth-of-type(1) {
-  margin-bottom: 11px;
+  margin-bottom: 10px;
 }
 .main-content .profile-address > .row.form-group:nth-of-type(2) {
-  margin-bottom: 15px;
+  margin-bottom: 15.8px;
 }
 .main-content .profile-address select.input-tiny {
-  width: 86px;
+  width: 87px;
+}
+/* The two ZIP Code boxes take 75% and 23% of a text box's width, 2% apart. */
+@media (min-width: 992px) {
+  .main-content .profile-address .form-control-col input.form-control.input-zip5 {
+    width: calc(((100% + 30px) * 2 / 3 - 30px) * 0.75);
+  }
+  .main-content .profile-address .form-control-col input.form-control.input-zip4 {
+    margin-left: calc(((100% + 30px) * 2 / 3 - 30px) * 0.02);
+    width: calc(((100% + 30px) * 2 / 3 - 30px) * 0.23);
+  }
 }
 .main-content .profile-address-international select.form-control {
-  width: 273px;
+  width: 277px;
 }
 .main-content .profile-address-international .profile-buttons {
   padding-top: 30px;
@@ -1843,13 +2376,17 @@ table.grid-view tr.GridEmptyRow td {
   margin-right: 27px;
 }
 .main-content .profile-phone > .row.form-group {
-  margin-bottom: 21.5px;
+  margin-bottom: 20.8px;
 }
 .main-content .profile-phone > .row.form-group:nth-of-type(1) {
-  margin-bottom: 17.5px;
+  margin-bottom: 19.1px;
+}
+/* "Primary Phone Number" stands on the line of the words beside its radio buttons. */
+.main-content .profile-phone > .row.form-group:nth-of-type(1) > .form-label {
+  top: -3px;
 }
 .main-content .profile-phone .checkbox-row {
-  padding-top: 8.5px;
+  padding-top: 8px;
 }
 .main-content .profile-phone .profile-buttons {
   padding-top: 16px;
@@ -1857,30 +2394,27 @@ table.grid-view tr.GridEmptyRow td {
 
 /* Communication Method (page 48). */
 .main-content .profile-communication > .required-note {
-  margin-bottom: 32.5px;
+  margin-bottom: 33.5px;
 }
 .main-content .profile-communication .help-text {
   margin-top: 2.5px;
 }
 .main-content .profile-communication .radio-list {
-  padding-top: 4.5px;
+  padding-top: 3.1px;
 }
 .main-content .profile-communication .radio-item {
   margin-bottom: 6.5px;
 }
 .main-content .profile-communication .profile-buttons {
-  padding-top: 15px;
+  padding-top: 15.5px;
 }
 
 /* Language (page 50). Both lists are equally wide there. */
-.main-content .profile-language > .row.form-group {
-  margin-bottom: 17px;
-}
 .main-content .profile-language select.form-control {
   width: 124px;
 }
 .main-content .profile-language .profile-buttons {
-  padding-top: 14px;
+  padding-top: 15.5px;
 }
 
 /* Benefit Payment Option (page 52). The bank fields and the debit card tick box are not pictured. */
@@ -1896,11 +2430,8 @@ table.grid-view tr.GridEmptyRow td {
 .main-content .profile-payment .radio-list-described .radio-item {
   line-height: 1.4;
 }
-.main-content .profile-payment .radio-list-described .radio-item input {
-  top: 2px;
-}
 .main-content .profile-payment .profile-buttons {
-  padding-top: 30px;
+  padding-top: 29px;
 }
 /* ---------- end of the SDI Online Profile block ---------- */
 
