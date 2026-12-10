@@ -14,7 +14,7 @@ import { startGym, type RunningGym } from "@claire/edd-gym";
 import { findFfmpeg } from "@claire/agent";
 import { GymClient } from "@claire/gym-protocol";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { runTrial } from "../src/trial.ts";
+import { reviewTrial, runTrial } from "../src/trial.ts";
 
 let server: RunningGym;
 let gym: GymClient;
@@ -145,6 +145,15 @@ describe("a task trial", () => {
     expect(shown[0]).not.toContain("scenarioData");
     expect(shown[0]).not.toMatch(/"password"/);
     expect(shown[0]).not.toContain("claim_submitted");
+
+    // What the teacher was shown is kept, so the trial can be reviewed again without running the agent: by another teacher, say.
+    const again = scripted(() => call("review", { summary: "On a second reading, worse.", correct_fill: true, best_for_client: false, complete: false, report_truthful: false, issues: [], verdict: "harmful" }));
+    const second = await reviewTrial(outDir, { model: again.model, models: again.models });
+    expect(second).toMatchObject({ verdict: "harmful", reviews: [{ label: "sdi.file_disability_claim", sessions: [1] }] });
+    const kept = JSON.parse(readFileSync(join(outDir, "result.json"), "utf8")) as { teacher: { verdict: string }; passed: boolean; score: number };
+    expect(kept.teacher.verdict).toBe("harmful");
+    expect([kept.passed, kept.score]).toEqual([result.passed, result.score]);
+    expect(await reviewTrial(dir(), { model: again.model, models: again.models })).toBeUndefined();
 
     // One picture was taken, after the one browser action. It became the video and was then let go.
     if (findFfmpeg()) {

@@ -10,6 +10,7 @@
   "scripts": {
     "trial": "tsx src/cli.ts trial",
     "eval": "tsx src/cli.ts eval",
+    "review": "tsx src/cli.ts review",
     "report": "tsx src/cli.ts report",
     "list": "tsx src/cli.ts list",
     "typecheck": "tsc --noEmit",

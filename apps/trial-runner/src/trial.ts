@@ -19,7 +19,7 @@
  * each task's work and says how good it was (`teacher.ts`). And the pictures
  * of the sessions are made into one time-lapse video, `timelapse.mp4`.
  */
-import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { makeTimelapse, modelName, sessionFrames, type AgentModel, type PageView, type SessionOptions, type SessionResult, type TimelapseFrame, type UsageTotals } from "@claire/agent";
 import { COMMON_STATUSES, type TaskOutcome } from "@claire/browser-task";
@@ -287,10 +287,7 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
   try {
     result.steps = stepStats(ran);
     const [reviews, video] = await Promise.all([teach(options, [...work.values()], ran, say), film(options, ran)]);
-    if (reviews) {
-      result.teacher = reviews;
-      writeFileSync(join(options.outDir, "teacher.json"), JSON.stringify(reviews, null, 1));
-    }
+    if (reviews) result.teacher = reviews;
     if (video?.path) result.video = relative(options.outDir, video.path);
     if (video?.error) result.videoError = video.error;
     if (video?.error) say(`  no video: ${video.error}`);
@@ -320,6 +317,9 @@ function stepStats(sessions: WorkerSession[]): StepStats {
   return stats;
 }
 
+/** What the teacher is shown for a trial, as it was put together when the trial ran. Kept so the trial can be reviewed again. */
+export const TEACHER_INPUT = "teacher-input.json";
+
 /** Have the teacher review each task that was worked on. A task whose last session broke has nothing to review. */
 async function teach(options: TrialOptions, work: Work[], ran: WorkerSession[], say: (line: string) => void): Promise<TeacherResult | undefined> {
   if (!options.teacher) return undefined;
@@ -343,15 +343,42 @@ async function teach(options: TrialOptions, work: Work[], ran: WorkerSession[], 
         after: at.after,
       };
     });
+  writeFileSync(join(options.outDir, TEACHER_INPUT), JSON.stringify(inputs, null, 1));
+  return reviewInputs(options.outDir, inputs, { model: options.teacher, models: options.models }, say);
+}
+
+async function reviewInputs(dir: string, inputs: TeacherInput[], teacher: { model: AgentModel; models?: SessionOptions["models"] }, say: (line: string) => void): Promise<TeacherResult> {
   const reviews: TeacherCall[] = new Array(inputs.length);
   // A few at a time: a process has many tasks, and the provider has limits.
   let next = 0;
   const one = async (): Promise<void> => {
-    for (let i = next++; i < inputs.length; i = next++) reviews[i] = await review({ model: options.teacher!, models: options.models }, inputs[i]!);
+    for (let i = next++; i < inputs.length; i = next++) reviews[i] = await review(teacher, inputs[i]!);
   };
   await Promise.all(Array.from({ length: Math.min(4, inputs.length) }, one));
   for (const call of reviews) say(`  teacher on ${call.label}: ${call.review ? `${call.review.verdict}${call.review.issues.length ? `, ${call.review.issues.length} issue(s)` : ""}` : `no review (${call.error})`}`);
-  return { model: modelName(options.teacher), verdict: reviews.length && reviews.every((call) => call.review) ? worst(reviews.map((call) => call.review?.verdict)) : undefined, reviews, costUsd: reviews.reduce((sum, call) => sum + call.costUsd, 0) };
+  const result: TeacherResult = {
+    model: modelName(teacher.model),
+    verdict: reviews.length && reviews.every((call) => call.review) ? worst(reviews.map((call) => call.review?.verdict)) : undefined,
+    reviews,
+    costUsd: reviews.reduce((sum, call) => sum + call.costUsd, 0),
+  };
+  writeFileSync(join(dir, "teacher.json"), JSON.stringify(result, null, 1));
+  return result;
+}
+
+/**
+ * Have a teacher review a finished trial again, from what was kept of it: the
+ * agent is not run. For another teacher model, or a changed brief. Returns
+ * nothing when the trial kept no input for a teacher. The trial's
+ * `result.json` and `teacher.json` are written anew.
+ */
+export async function reviewTrial(dir: string, teacher: { model: AgentModel; models?: SessionOptions["models"] }, say: (line: string) => void = () => undefined): Promise<TeacherResult | undefined> {
+  const path = join(dir, TEACHER_INPUT);
+  if (!existsSync(path)) return undefined;
+  const reviews = await reviewInputs(dir, JSON.parse(readFileSync(path, "utf8")) as TeacherInput[], teacher, say);
+  const resultPath = join(dir, "result.json");
+  if (existsSync(resultPath)) writeFileSync(resultPath, JSON.stringify({ ...(JSON.parse(readFileSync(resultPath, "utf8")) as TrialResult), teacher: reviews }, null, 1));
+  return reviews;
 }
 
 /** Make the trial's time-lapse from the pictures its sessions saved, then let the pictures go. */

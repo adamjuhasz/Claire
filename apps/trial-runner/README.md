@@ -9,6 +9,7 @@ pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-
 pnpm trial --scenario journey-pregnancy-leave --model openrouter/anthropic/claude-haiku-5.5
 pnpm eval  --scenarios tasks --models default --views dom,screenshot --runs 5 --concurrency 3 --out ../../runs/first
 pnpm eval  --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017 --out ../../runs/reliability
+pnpm review --out ../../runs/first --teacher openrouter/google/gemini-4-neon   # the teacher again, no agent run
 pnpm report --out ../../runs/first          # write summary.md again
 ```
 
@@ -69,6 +70,8 @@ The teacher does not change the grade. The two are two readings of the same work
 
 `--teacher <model>` names it; the default is `openrouter/google/gemini-4-neon`. Use a strong model, and not the one under test. `--teacher off` runs without one. A process trial gets a review for each task the workflow handed out, and its verdict is the worst of them. The teacher's spend is counted apart from the spend of the model under test.
 
+What the teacher was shown is kept with each trial (`teacher-input.json`). So `pnpm review --out <dir>` can have every trial of an eval reviewed again without running any agent: by another teacher model, or after the brief in `src/teacher.ts` has changed. It rewrites the reviews and the summary and leaves the grades alone.
+
 ## Reliability
 
 One pass says a model can do a task. It does not say how often. `--reliability` runs each scenario 100 times, four at once (`--runs` and `--concurrency` still override), and the report's Reliability section shows:
@@ -116,7 +119,7 @@ In `--out`:
 - `summary.md`, `summary.json`: pass rate with a 95% Wilson interval, mean score, turns, browser steps, questions, sessions, tokens, cost and wall time. A task trial and a whole process are different measures, so every table keeps them apart. By model, by page view, by both, and by scenario; the Reliability section; the teacher's verdicts, the issues it found most and where it disagrees with the grade; stage by stage for long scenarios; the checks that failed most.
 - `trials/<id>/`:
   - `result.json`: the outcome, the agent's report (for a task trial), what the agent said of the task (`claim`), browser actions and how many did not work (`steps`), the teacher's reviews, the video's name.
-  - `grade.json` (every check), `teacher.json` (every review), `gym-events.json`, `timelapse.mp4`.
+  - `grade.json` (every check), `teacher.json` (every review), `teacher-input.json` (what the teacher was shown), `gym-events.json`, `timelapse.mp4`.
   - For a task trial, `task/try-<n>/`: the session's trace (every browser action with its target), transcript and stored conversation. `task/files/` holds the person's files.
   - For a process trial, `engine/`: `workflow.sqlite`, `process.jsonl` (each session, notice, triage call and step of the world), a history file per run, and `sessions/<run>/<call>-<task>/try-<n>/` for each session.
 

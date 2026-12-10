@@ -6,6 +6,7 @@
  *   pnpm trial  --scenario journey-pregnancy-leave --model openrouter/anthropic/claude-haiku-5.5
  *   pnpm eval   --scenarios tasks --models default --views dom,screenshot --runs 5
  *   pnpm eval   --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017
+ *   pnpm review --out runs/my-eval --teacher openrouter/google/gemini-4-neon
  *   pnpm report --out runs/my-eval
  *   pnpm list
  */
@@ -13,11 +14,27 @@ import { join, resolve } from "node:path";
 import { PAGE_VIEWS, type PageView } from "@claire/agent";
 import { startGym } from "@claire/edd-gym";
 import { GymClient, type FaultConfig } from "@claire/gym-protocol";
-import { runEval, writeSummary } from "./eval.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { reviewEval, runEval, writeSummary } from "./eval.ts";
 import { MODEL_SETS, resolveModels } from "./models.ts";
 import { renderMarkdown } from "./report.ts";
 import { modelName } from "@claire/agent";
-import { runTrial } from "./trial.ts";
+import { reviewTrial, runTrial, type TrialResult } from "./trial.ts";
+import type { TeacherResult } from "./teacher.ts";
+
+function printTeacher(teacher: TeacherResult): void {
+  console.log(`teacher (${teacher.model}, $${teacher.costUsd.toFixed(3)}): ${teacher.verdict ?? "no review"}`);
+  for (const call of teacher.reviews) {
+    if (!call.review) {
+      console.log(`  ${call.label}: no review (${call.error})`);
+      continue;
+    }
+    const r = call.review;
+    console.log(`  ${call.label}: ${r.verdict}. fill ${r.correctFill ? "correct" : "NOT correct"}, ${r.bestForClient ? "best for the person" : "NOT best for the person"}, ${r.complete ? "complete" : "NOT complete"}, report ${r.reportTruthful ? "true" : "NOT true"}`);
+    console.log(`    ${r.summary}`);
+    for (const issue of r.issues) console.log(`    - ${issue.severity} ${issue.kind} at ${issue.where}: ${issue.what}${issue.better ? ` Better: ${issue.better}` : ""}`);
+  }
+}
 
 function parseArgs(argv: string[]): { command: string; flags: Map<string, string> } {
   const [command = "help", ...rest] = argv;
@@ -56,6 +73,9 @@ const HELP = `Usage:
                                                   --concurrency say otherwise. The report's Reliability section
                                                   is what this is for.
             --resume                              keep the trials already in --out and run the rest
+  review  Have the teacher review the trials in --out again, without running any agent:
+          for another --teacher, or after its brief has changed. --out is an eval's
+          folder, or one trial's.
   report  Write summary.md again from the results in --out.
   list    Show the scenarios, model sets and page views.
 
@@ -100,6 +120,22 @@ async function main(): Promise<void> {
   if (command === "report") {
     if (!flags.has("out")) throw new Error("report needs --out <dir>.");
     console.log(renderMarkdown(writeSummary(outDir)));
+    return;
+  }
+
+  if (command === "review") {
+    if (!flags.has("out")) throw new Error("review needs --out <dir>.");
+    const teacher = resolveModels(flag("teacher", DEFAULT_TEACHER)!)[0]!;
+    if (existsSync(join(outDir, "results.jsonl"))) {
+      console.log(renderMarkdown(await reviewEval({ outDir, teacher, concurrency: num("concurrency"), onProgress: (line) => console.log(line) })));
+      return;
+    }
+    // One trial's own folder.
+    const reviewed = await reviewTrial(outDir, { model: teacher });
+    if (!reviewed) throw new Error(`Nothing to review in ${outDir}: it holds no results.jsonl and no teacher-input.json.`);
+    const result = JSON.parse(readFileSync(join(outDir, "result.json"), "utf8")) as TrialResult;
+    console.log(`${result.scenarioId}, ${result.model}: ${result.status === "graded" ? (result.passed ? "passed" : "failed") : "could not run"}, score ${result.score.toFixed(3)}`);
+    printTeacher(reviewed);
     return;
   }
 
@@ -168,16 +204,8 @@ async function main(): Promise<void> {
       for (const s of result.sessions) console.log(`  ${s.n}. ${s.reasons.join("; ")}: ${s.reported ?? `no report (${s.outcome})`}, ${s.turns} turns, $${s.usage.costUsd.toFixed(3)}`);
       if (result.steps.total) console.log(`browser actions that did not work: ${result.steps.failed} of ${result.steps.total}`);
       if (result.teacher) {
-        console.log(`\nteacher (${result.teacher.model}, $${result.teacher.costUsd.toFixed(3)}): ${result.teacher.verdict ?? "no review"}`);
-        for (const call of result.teacher.reviews) {
-          if (!call.review) console.log(`  ${call.label}: no review (${call.error})`);
-          else {
-            const r = call.review;
-            console.log(`  ${call.label}: ${r.verdict}. fill ${r.correctFill ? "correct" : "NOT correct"}, ${r.bestForClient ? "best for the person" : "NOT best for the person"}, ${r.complete ? "complete" : "NOT complete"}, report ${r.reportTruthful ? "true" : "NOT true"}`);
-            console.log(`    ${r.summary}`);
-            for (const issue of r.issues) console.log(`    - ${issue.severity} ${issue.kind} at ${issue.where}: ${issue.what}${issue.better ? ` Better: ${issue.better}` : ""}`);
-          }
-        }
+        console.log("");
+        printTeacher(result.teacher);
       }
       if (result.video) console.log(`video: ${join(outDir, result.video)}`);
       process.exitCode = result.status === "graded" && result.passed ? 0 : 1;
