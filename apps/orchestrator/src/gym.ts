@@ -15,7 +15,7 @@ import { describeStep, type AgentModel, type PageView, type SessionOptions } fro
 import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
 import { LEAVE_REQUESTED, mailEvent, personPort, type LeaveRequestPayload, type MailItem, type MailPayload } from "@claire/edd-process";
 import { enterCookies, GYM_NOTICE_SELECTOR, playEpisode, type AgentMessage, type Episode, type GymClient, type PlayResult, type UserScript } from "@claire/gym-protocol";
-import type { HumanRequest, RunInfo, WorkflowEngine } from "@claire/workflow";
+import { NonRetryableError, type HumanRequest, type RunInfo, type WorkflowEngine } from "@claire/workflow";
 import { createOrchestrator, describeEvent, type SentNotice } from "./orchestrator.ts";
 import type { TriageCall } from "./triage.ts";
 import { noReportReason, runTaskSession, verificationFromMailbox, type SessionRecord, type SessionStart } from "./worker.ts";
@@ -142,6 +142,11 @@ async function host(options: GymHostOptions) {
   const sessions: SessionRecord[] = [];
   const triage: TriageCall[] = [];
   const spend = { usd: 0, capHit: false };
+  /** Note what was spent, and whether that reaches the cap. */
+  const spent = (usd: number): void => {
+    spend.usd += usd;
+    if (options.maxCostUsd !== undefined && spend.usd >= options.maxCostUsd) spend.capHit = true;
+  };
   const now = async (): Promise<Date> => new Date((await gym.getEpisode(id)).now);
 
   const engine: WorkflowEngine = createOrchestrator({
@@ -162,13 +167,17 @@ async function host(options: GymHostOptions) {
       keepViews: options.keepViews,
       recordShots: options.recordShots,
       models: options.models,
-      onSessionStart: options.onSessionStart,
+      // The cap is checked here, before each session, and not only between the world's steps: the engine
+      // starts sessions by itself while it settles (a retry, a task run again with the person's answer).
+      onSessionStart: async (start) => {
+        if (spend.capHit) throw new NonRetryableError(`The spending cap of $${options.maxCostUsd} for this run is reached. No further session is started.`);
+        await options.onSessionStart?.(start);
+      },
       onSession: async (session) => {
         sessions.push(session);
-        spend.usd += session.result.usage.costUsd;
+        spent(session.result.usage.costUsd);
         record("session", session);
         say(`  ${session.label}: ${session.result.taskOutcome?.status ?? `no report (${session.result.outcome})`}, ${session.result.turns} turns, $${session.result.usage.costUsd.toFixed(3)}`);
-        if (options.maxCostUsd !== undefined && spend.usd >= options.maxCostUsd) spend.capHit = true;
         await options.onSessionEnd?.(session);
       },
       onEvent: (event, where) => {
@@ -180,7 +189,7 @@ async function host(options: GymHostOptions) {
       models: options.models,
       onCall: (call) => {
         triage.push(call);
-        spend.usd += call.costUsd;
+        spent(call.costUsd);
         record("triage", call);
       },
     },

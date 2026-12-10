@@ -273,4 +273,14 @@ describe("a process trial", () => {
     expect(notices.length).toBeGreaterThanOrEqual(1);
     expect(titles[0]).toMatch(/disability/i);
   });
+
+  it("starts no session once the spending cap is reached, however the engine came to want one", async () => {
+    // Every session says a fact is missing. The scripted person answers, and the workflow wants the task run again with the answer.
+    const step: FauxResponseStep = (context) =>
+      forTeacher(context) ? teacherTurn(context, { summary: "It stopped.", correct_fill: true, best_for_client: true, complete: true, report_truthful: true, comments: [], rating: 4, passed: true }) : call("report_outcome", { status: "missing_information", missing: ["Name of your health plan"], notes: "The form asks for it." });
+    const { models, model } = scripted(step, 400);
+    const result = await runTrial({ gym, scenarioId: "journey-pregnancy-leave", model, view: "dom", teacher: model, outDir: dir(), models, recordShots: false, maxCostUsd: 0 });
+    expect(result.costCapHit).toBe(true);
+    expect(result.sessions).toHaveLength(1); // the first session reached the cap of nothing
+  });
 });
