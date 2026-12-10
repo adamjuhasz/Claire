@@ -627,7 +627,12 @@ export class WorkflowEngine {
   private async askFromActivity<T>(run: RunInfo, id: string, request: HumanAsk, timeoutMs: number | undefined): Promise<T | undefined> {
     const at = (await this.now()).toISOString();
     this.store.putHuman({ id, runId: run.id, execution: run.execution, kind: request.kind, question: request.question, data: plain(request.data), at });
-    this.emit({ type: "human.requested", request: this.publicHuman(this.store.getHuman(id)!) });
+    const stored = this.store.getHuman(id)!;
+    // The same question from the same attempt was settled before: the process stopped after the answer came
+    // and before the activity ended, and the activity now runs again. Hand back what was settled then.
+    // Waiting again would never end, since a settled question takes no second answer.
+    if (stored.status !== "open") return stored.status === "answered" ? (stored.answer as T) : undefined;
+    this.emit({ type: "human.requested", request: this.publicHuman(stored) });
     this.parked += 1;
     this.wake();
     let timer: NodeJS.Timeout | undefined;

@@ -490,6 +490,28 @@ describe("restarts", () => {
     await second.engine.close();
   });
 
+  it("an activity that runs again after a restart gets the answer its question already had", async () => {
+    const file = join(mkdtempSync(join(tmpdir(), "wf-")), "engine.sqlite");
+    const workflow = defineWorkflow<null, string, Acts>({ name: "login", run: async (ctx) => ctx.activity("code", null) });
+    const first = harness({ store: file });
+    first.engine.register(workflow);
+    await first.engine.start("login", { subject: "u1", input: null });
+    await first.engine.idle();
+    const [question] = first.engine.humanRequests({ status: "open" });
+    await first.engine.close(); // the process stops while the activity waits for the code
+
+    // The answer is stored, and the activity has not ended: it runs again and asks the same question.
+    const second = harness({ store: file });
+    second.engine.register(workflow);
+    await second.engine.answer(question!.id, "482913");
+    await second.engine.recover();
+    await second.engine.idle();
+    expect(second.engine.run("login:u1")).toMatchObject({ status: "completed", result: "482913" });
+    expect(second.engine.humanRequests({ status: "open" })).toEqual([]);
+    expect(second.seen.filter((event) => event.type === "human.requested")).toEqual([]); // nobody is asked twice
+    await second.engine.close();
+  });
+
   it("restart begins again from the top with a clean history", async () => {
     const { engine, calls } = harness();
     engine.register(
