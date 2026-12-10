@@ -163,7 +163,6 @@ const MOST_CUT_OFFS = 2;
 export async function runTrial(options: TrialOptions): Promise<TrialResult> {
   const { gym } = options;
   const began = Date.now();
-  const timeZone = options.timeZone ?? "America/Los_Angeles";
   const say = options.onProgress ?? (() => undefined);
   mkdirSync(options.outDir, { recursive: true });
   // A trial that was cut off (a killed process, a restarted machine) leaves the agent's stored conversation behind.

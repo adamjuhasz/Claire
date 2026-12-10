@@ -8,7 +8,6 @@
  */
 import { addDays, compareDates, daysBetween, pacificDate, type CalDate } from "@claire/edd-rules";
 import type { AgentMessage, UserScript } from "@claire/gym-protocol";
-import type { EpisodeRuntime } from "../core/episode.ts";
 import { claimsFor } from "../domain/claims.ts";
 import type { Claim, EddState, PflBondingApplication } from "../domain/types.ts";
 import { Checks } from "../grader/grade.ts";
