@@ -30,6 +30,8 @@ export interface Source {
   url?: string;
   /** The words relied on, as the source has them. */
   quote?: string;
+  /** Where a copy of the source is kept in the repository, when one is: the quote can then be checked against it. */
+  file?: string;
   /** The last day someone read the source and found it to say this. */
   checkedOn: IsoDate;
   /** The specialist who reviewed this record. Left out until one has. */

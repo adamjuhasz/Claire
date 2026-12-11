@@ -1,0 +1,28 @@
+{
+  "name": "@claire/rule-research",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Keeps the rule records true to the law: a process that reads official sources with a browser, keeps a copy of each page it relies on, checks every finding against the copy, and proposes the changes as a branch.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check:sources": "tsx src/check-cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@claire/browser": "workspace:*",
+    "@claire/leave-rules": "workspace:*",
+    "@claire/workflow": "workspace:*",
+    "@earendil-works/pi-durable": "1.9.0",
+    "@earendil-works/pi-schema": "1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

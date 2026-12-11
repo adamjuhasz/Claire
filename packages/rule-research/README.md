@@ -1,0 +1,98 @@
+# @claire/rule-research
+
+Keeps the [rule records](../leave-rules) true to the law. A process reads official pages with a browser, keeps a copy of each page it relies on, checks every finding against the copy, and proposes the result on a branch for a person to review.
+
+It holds no person's data. It has no knowledge store, no mail and no sign-in. Everything it produces is files in git.
+
+## One cycle
+
+```
+recheck    ask for every figure the pack holds again, with the values hidden
+discover   ask what the pack does not answer yet: the law under the programs, job protection
+propose    hold the findings against the pack, write records and a report, put them on a branch
+```
+
+The first two steps are browser sessions, each on one assignment (`src/assignment.ts`). The third is code. The workflow is `rules.research` (`src/process.ts`), on the same [engine](../workflow) the EDD work runs on. The event `rules.research.requested` starts it. With `everyDays` in the payload it sleeps on the engine's timer after a cycle and goes again, which is all "monthly" means for now.
+
+## What a model does, and what code does
+
+| | Model | Code |
+| --- | --- | --- |
+| Where to look | Follows links from the seed pages, uses a site's search, reads the law a page cites | Blocks the hosts where a person signs in |
+| Whether a page is official | Decides, and writes down who publishes it and why | Flags any page not at a `.gov` address for the reviewer |
+| What the page says | Writes the statement, the value, the citation | Refuses a finding whose quote is not in the saved copy, or whose number is not in its quote |
+| Whether we were right | Never sees the value we hold | Compares each finding with the pack: `confirmed`, `differs`, `upcoming`, `not-found` |
+| Changing the rules | Cannot | Cannot. It writes a proposal. A person merges it or does not. |
+
+No site is on an allow list. The researcher is told what makes a source official (the law itself, or the agency that runs the program), that anything else can only point the way, and that a bill that has not passed is not the law (`src/prompt.ts`).
+
+## The tools of a research session
+
+Besides the [reading browser](../browser#a-browser-that-only-reads):
+
+| Tool | Does |
+| --- | --- |
+| `save_source` | Keeps the text of the page the model is on, with its address, the time and a hash. A copy is never written over. |
+| `search_source` | Finds words in a saved copy and gives the passages back exactly, so a quote can be copied from a long page. |
+| `record_finding` | Hands in one finding. `checkFinding` holds it against the saved copy and refuses it with the reason, while the model still has the page. |
+| `finish_research` | Ends the session. Refused until every question has a finding or is listed as not found, with what was tried. |
+
+A finding is a `figure` (a number, with its unit and the day it holds from when the page gives one) or a `principle` (what the law does, in plain words). Principles are part of the rules: [`Principle`](../leave-rules/src/principle.ts) is a record beside `Param` and `Rule`.
+
+## What a cycle leaves
+
+One folder, which is what goes on the branch (`src/cycle.ts`):
+
+```
+rules/us-ca/research/2026-12-11/
+  report.md            for the reviewer: what disagrees first, then what is new, then what was not found
+  records.json         the findings as rule records: confirmed figures, rows that differ, new Params, Principles
+  findings.jsonl       every finding as it was handed in and checked
+  cycle.json           what was asked, and how each session went
+  sources/             a copy of every page a finding quotes
+  second-reader.json   added by a reviewer who read each finding against its quote
+```
+
+`pnpm check:sources` reads every committed cycle back with no network: each copy matches its hash, each quote is in its copy, each figure's number is in its quote, each record names a copy that holds its quote. It is part of `pnpm check`.
+
+## The proposal
+
+`Proposer` (`src/propose.ts`) is the port. `localBranchProposer` commits the cycle's folder to a new branch of a local repository, in a work tree of its own, and pushes nothing. The one to come runs in a sandbox with git access, pushes the branch and opens a pull request. The workflow does not change.
+
+## How we know it is accurate
+
+Three measures, each of something real. None uses made-up pages.
+
+1. **Agreement with figures a person checked.** The recheck asks for the pack's own figures with the values hidden. The share of answered figures that agree with the pack is the score. A disagreement is read by a person: it is either the model's mistake, our mistake, or a change in the law, and the report gives the page and the words to tell which.
+2. **The gate.** Every finding that is kept has its quote in a saved copy, and for a figure the number in the quote. The count of findings the gate refused shows how often the model tried to write something its page does not say.
+3. **A second reading.** A person, or another model, reads each finding's statement against its quote and marks it supported, partly or unsupported. This catches what the gate cannot: a true quote under a statement that says more than the quote does.
+
+What these do not measure: whether something the law says was missed altogether. Coverage is only as good as the questions asked.
+
+## Limits
+
+- **No PDF reading.** The browser reads pages. Forms and many regulations are published as PDF.
+- **Sites that refuse automated browsers.** The researcher is told never to get past a refusal. It looks for another official page and reports the lead.
+- **A page's own date.** A finding carries a day it holds from only when the page states one.
+- **Present law only.** Pending bills are left out on purpose.
+
+## Run it
+
+```sh
+cd apps/orchestrator
+pnpm orchestrator research list
+pnpm orchestrator research --model openrouter/deepseek/deepseek-v4-pro-0813
+pnpm orchestrator research --model ... --only recheck-us-ca.sdi-1      # one assignment
+pnpm orchestrator research --model ... --every 30                      # stay running, go again every 30 days
+pnpm orchestrator research report rules/us-ca/research/2026-12-11      # after adding second-reader.json
+```
+
+The [orchestrator](../../apps/orchestrator#rule-research) hosts it on an engine of its own.
+
+## Tests
+
+```sh
+pnpm --filter @claire/rule-research test
+```
+
+They cover the code: the saved copy, the gate, the comparison with a pack, the cycle folder and its check, the branch proposer on a scratch repository, and the workflow with a clock moved by hand. They use no model and no network. A test with made-up pages cannot show that a model reads the real law right, so there is none.

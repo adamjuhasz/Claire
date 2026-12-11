@@ -2,11 +2,12 @@
 
 The shape of a leave rule, for any state or plan. It holds no rules itself: California's are in [`@claire/edd-rules`](../edd-rules), and another state would be another package of the same shape.
 
-Three kinds of record:
+Four kinds of record:
 
 - **A figure** (`Param`): a number in the law, such as a waiting period of 7 days or a weekly cap of $1,765. Each has the days its values held from, so a new year's amount is a new row, and a claim that began last year still computes under last year's row.
 - **A rule** (`Rule`): logic that turns facts about a case into one answer, reading figures as they stood on the day the rule decides for. A rule never guesses. It decides, or names the facts it lacks (`needs`), or hands the case to a person (`review`).
-- **A source** (`Source`), on every figure and every rule: what to look up, the words relied on, the day someone last checked it, who reviewed it, and what is still open.
+- **A principle** (`Principle`): what the law does, in plain words, under the figures and rules: which law creates a program, who runs it, who it covers, how one program meets another. It decides nothing. It is what a person or a model reads for a case no rule covers.
+- **A source** (`Source`), on every figure, rule and principle: what to look up, the words relied on, the day someone last checked it, who reviewed it, and what is still open.
 
 ```ts
 import { decide, explain, goodForFiling } from "@claire/leave-rules";

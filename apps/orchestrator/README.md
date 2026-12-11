@@ -1,6 +1,6 @@
 # orchestrator
 
-Runs the workflows as a service. It hosts the [engine](../../packages/workflow) with the [EDD process](../../packages/edd-process) and does the things the workflows need done:
+Runs the workflows as a service. It hosts the [engine](../../packages/workflow) with the [EDD process](../../packages/edd-process) and does the things the workflows need done. It also hosts [rule research](#rule-research), on a second engine.
 
 | Activity | Does |
 | --- | --- |
@@ -29,6 +29,25 @@ pnpm orchestrator questions                                       # what is wait
 `pnpm orchestrator` with no arguments lists every command. `serve` picks up unfinished runs from the store, so it can be stopped and started at any time. Messages for the person go to `outbox.jsonl` beside the store; a real service would hand them to email or text.
 
 The HTTP API behind these commands (`src/http.ts`) listens on `127.0.0.1` only and has no authentication. It is for a process on the same machine.
+
+## Rule research
+
+`pnpm orchestrator research` runs [rule research](../../packages/rule-research): it reads official pages, checks the figures the rules hold, and proposes the result on a branch. It runs on an engine of its own (`src/research.ts`, `createResearchEngine`), with its own store, apart from the engine that runs people's cases. That engine has two activities and nothing else:
+
+| Activity | Does |
+| --- | --- |
+| `research.session` | Runs one [agent](../agent) session with the research profile on one assignment. Its browser only reads, and does not open the hosts where a person signs in to EDD. |
+| `research.propose` | Brings the sessions' work together, writes the records and the report, checks the folder, and hands it to the proposer. |
+
+It has no knowledge store, no mail, no message to a person and no browser task, so a research session cannot reach a person's data even by mistake.
+
+```sh
+pnpm orchestrator research list                                   # the assignments of one cycle
+pnpm orchestrator research --model openrouter/deepseek/deepseek-v4-pro-0813
+pnpm orchestrator research --model ... --every 30                 # stay running; go again every 30 days
+```
+
+The proposal is a commit on a local branch `rules/research-<day>`. Nothing is pushed. Session work is kept under `runs/research/`, outside git.
 
 ## Against a gym
 

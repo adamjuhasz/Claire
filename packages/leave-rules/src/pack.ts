@@ -7,6 +7,7 @@
  * source and whether anyone has checked it.
  */
 import type { Param } from "./param.ts";
+import type { Principle } from "./principle.ts";
 import { decide, type Rule } from "./rule.ts";
 import { goodForFiling, SOURCE_LEVELS, type IsoDate, type Source, type SourceLevel } from "./source.ts";
 
@@ -21,6 +22,8 @@ export interface RulePack {
   name: string;
   params: AnyParam[];
   rules: AnyRule[];
+  /** What the law does, under the figures and rules. */
+  principles?: Principle[];
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -55,6 +58,12 @@ export function problems(pack: RulePack): string[] {
       if (before && before.from >= row.from) found.push(`${param.id}: values are not in date order at ${row.from}`);
       if (row.source) found.push(...sourceProblems(`${param.id} from ${row.from}`, row.source));
     });
+  }
+  for (const principle of pack.principles ?? []) {
+    claim(principle.id);
+    found.push(...sourceProblems(principle.id, principle.source));
+    if (!principle.text.trim()) found.push(`${principle.id}: says nothing`);
+    if (principle.from !== undefined && !DAY.test(principle.from)) found.push(`${principle.id}: "${principle.from}" is not a day`);
   }
   for (const r of pack.rules) {
     claim(r.id);

@@ -33,12 +33,15 @@ packages/          Shared code
   edd-process/     EDD's leave process as workflows, and the catalog of browser tasks
   browser-task/    The format of one task for the agent, and of its report
   gym-protocol/    The contract for driving a gym: types and a client for its control API
+  browser/         One browser for a model to work in: the driver, the page views, the tools
+  rule-research/   Keeps the rules true to the law: reads official pages, checks each finding against a saved copy, proposes a branch
 gyms/edd/          The simulated EDD site
 evals/edd/         Scenarios, answer keys and checks for the gym
 apps/
   agent/           One session of the browser agent
   orchestrator/    Runs the workflows as a service
   trial-runner/    Scores models on the eval
+rules/             What rule research proposed, cycle by cycle: report, records, and a copy of every page quoted
 ```
 
 Each folder has its own README. Code flows one way: `packages` know nothing of the rest, the gym uses only packages, the eval uses the gym, and apps use all of them. The one exception is the agent, which uses only packages, so it can never read a gym's records or an eval's answers. `pnpm check:boundaries` enforces this.

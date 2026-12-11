@@ -66,12 +66,21 @@ importers:
       '@claire/edd-process':
         specifier: workspace:*
         version: link:../../packages/edd-process
+      '@claire/edd-rules':
+        specifier: workspace:*
+        version: link:../../packages/edd-rules
       '@claire/gym-protocol':
         specifier: workspace:*
         version: link:../../packages/gym-protocol
       '@claire/knowledge':
         specifier: workspace:*
         version: link:../../packages/knowledge
+      '@claire/leave-rules':
+        specifier: workspace:*
+        version: link:../../packages/leave-rules
+      '@claire/rule-research':
+        specifier: workspace:*
+        version: link:../../packages/rule-research
       '@claire/workflow':
         specifier: workspace:*
         version: link:../../packages/workflow
@@ -274,6 +283,37 @@ importers:
         version: link:../dates
 
   packages/leave-rules: {}
+
+  packages/rule-research:
+    dependencies:
+      '@claire/browser':
+        specifier: workspace:*
+        version: link:../browser
+      '@claire/leave-rules':
+        specifier: workspace:*
+        version: link:../leave-rules
+      '@claire/workflow':
+        specifier: workspace:*
+        version: link:../workflow
+      '@earendil-works/pi-durable':
+        specifier: 1.9.0
+        version: 1.9.0(@smithy/signature-v4@5.7.6)(esbuild@0.28.2)(google-auth-library@10.9.1)(ws@8.23.1)
+      '@earendil-works/pi-schema':
+        specifier: 1.9.0
+        version: 1.9.0
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(@types/node@22.20.7)(tsx@4.23.15)
 
   packages/workflow:
     dependencies:

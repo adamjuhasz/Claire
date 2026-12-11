@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Runs the EDD workflows: takes in events, keeps timers, starts a browser session for each task, reads sign-in codes from mail, and asks a person when it must.",
+  "description": "Runs the workflows: the EDD ones (events, timers, a browser session for each task, sign-in codes from mail, a person when it must) and, on an engine of its own, rule research.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -16,8 +16,11 @@
     "@claire/agent": "workspace:*",
     "@claire/browser-task": "workspace:*",
     "@claire/edd-process": "workspace:*",
+    "@claire/edd-rules": "workspace:*",
     "@claire/gym-protocol": "workspace:*",
     "@claire/knowledge": "workspace:*",
+    "@claire/leave-rules": "workspace:*",
+    "@claire/rule-research": "workspace:*",
     "@claire/workflow": "workspace:*",
     "@earendil-works/pi-ai": "1.9.0"
   },
