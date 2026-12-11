@@ -84,6 +84,24 @@ describe("the task catalog", () => {
     expect(checkOutcome(fileNewMotherBonding(base).outcome, { status: "not_yet", notes: "Too early." })).toEqual({ ok: false, problems: ["status not_yet needs earliestDate"] });
     expect(checkOutcome(checkClaim({ ...base, program: "DI" }).outcome, { status: "found", claimId: "DI-1", claimStatus: "Not Eligible", decision: "refused", notes: "x" }).ok).toBe(false);
   });
+
+  it("asks a filed report whether the account was set up, only where the task sets one up", () => {
+    const filed = { status: "filed", receiptNumber: "R1000000000012345", notes: "Sent." };
+    for (const account of ["none", "login_only"] as const) {
+      const outcome = fileDisabilityClaim({ ...base, account }).outcome;
+      expect(checkOutcome(outcome, filed)).toEqual({ ok: false, problems: ["status filed needs accountCreated"] });
+      expect(checkOutcome(outcome, { ...filed, accountCreated: true }).ok).toBe(true);
+      // False is an answer, not a gap.
+      expect(checkOutcome(outcome, { ...filed, accountCreated: false })).toEqual({ ok: true, outcome: { ...filed, accountCreated: false } });
+      // Only a filed report owes the answer.
+      expect(checkOutcome(outcome, { status: "already_filed", claimId: "DI-1000-000-001", claimStatus: "Pending", notes: "Already there." }).ok).toBe(true);
+    }
+    for (const account of [undefined, "registered", "password_forgotten"] as const) {
+      const outcome = fileDisabilityClaim({ ...base, account }).outcome;
+      expect(checkOutcome(outcome, filed).ok).toBe(true);
+      expect(checkOutcome(outcome, { ...filed, accountCreated: false }).ok).toBe(true);
+    }
+  });
 });
 
 describe("EDD's messages", () => {
