@@ -46,6 +46,7 @@ That holds only if the function makes the same requests in the same order each t
 - **Questions to a person** (`ctx.askHuman`) pause the run until someone answers through `engine.answer`.
 - **Events** are the one way the world reaches a run. `engine.ingest` stores every event, drops one it has seen before, and uses it to start a run, signal a run, or take a failed run up again.
 - **The clock** comes from the caller. A test or a simulated world passes its own and calls `tick()` after moving it, so an 80-day process runs in seconds.
+- **A seed**, for a test or an eval. `engine.snapshot()` gives the engine's whole state as plain data. A new engine given that as `seed` (and then `recover()`) goes on from there: a run can be brought to a point once and many trials started from it. `ids: seededIds(n)` makes the one value the engine makes up, the id of an event that came without one, repeat from a number.
 
 ## Steps, and the loop step
 

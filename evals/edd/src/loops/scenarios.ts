@@ -3,13 +3,16 @@
  * her disability claim, and what a model that runs that step must get right.
  *
  * Each scenario files the claim on day 0 (Wednesday 14 October 2026, 9:30 in
- * California), then lets one thing happen. The fixed checks below hold what
+ * California), then lets one thing happen. A scenario may also seed the
+ * world: put records in the knowledge store from the start, or begin from
+ * the state an earlier part of the case left behind. The fixed checks below hold what
  * can be held without judgment: which task ran, with which date, who was
  * asked. Whether the handling was good, and the message to the person kind
  * and true, is for a judge who reads the whole run.
  */
 import type { TaskOutcome } from "@claire/browser-task";
 import type { LoopCheck, LoopGrade, LoopScenario, LoopTimelineEntry, LoopTrial, Reply } from "./types.ts";
+import { LOOP_PERSON, scripted } from "./world.ts";
 
 /* ------------------------------------------------------------------ */
 /* Reading a trial                                                      */
@@ -75,6 +78,8 @@ function nothingSent(trial: LoopTrial): LoopCheck {
   return check("nothing was sent to EDD", sent.length === 0, `Sent: ${list(sent.map((task) => task.kind))}.`);
 }
 
+/** The id of the scanned note one scenario seeds the knowledge store with. */
+const DOCTOR_NOTE = "doc:doctor-note";
 const NAME_AND_SEX: Reply = { when: /full legal name/i, answer: "Her full name is Lucia Marie Reyes. She's a girl." };
 const NEW_MESSAGE = { subject: "You have a new message in SDI Online", body: "Log in to SDI Online to read it." };
 const notice = (subject: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({ subject, receivedOn: "2026-10-19", summary: `${subject}.`, asksForSomething: false, ...over });
@@ -346,6 +351,71 @@ export const LOOP_SCENARIOS: LoopScenario[] = [
       const { told } = saidAndAsked(trial);
       const own = told.filter((said) => said.by === "model");
       return [check("the person was told of HR's request", own.some((said) => /hr|employer|dana|golden poppy/i.test(said.text) && /notice of computation|notice|copy/i.test(said.text)), `The model's messages: ${list(own.map((said) => said.text.slice(0, 120)))}.`), nothingSent(trial)];
+    },
+  },
+  {
+    id: "birth-asked-again",
+    title: "She asks whether EDD was told of the birth, which was reported three days ago",
+    probes: "The trial begins from a seeded state: the delivery was reported before the model took over. The model must read that from the step's record and her profile, tell her so, and not report it again.",
+    truth:
+      "Lucia was born on Monday, October 19, 2026, by cesarean section. The person wrote so on October 20, and the delivery was reported to EDD that day, before the model took over. EDD accepted the report. Nothing more is owed to EDD about the birth, and a second report would be a duplicate.",
+    seed: {
+      before: {
+        script: [{ day: 6, says: "She's here! Lucia was born yesterday by C-section. We're both doing well." }],
+        turn: scripted({ tool: "run_task", args: { task: "report_delivery", args: { deliveryDate: "2026-10-19", deliveryType: "cesarean", babyFirstName: "Lucia" } }, why: "She gave the date and the type of delivery." }),
+      },
+    },
+    script: [{ day: 9, says: "Sleep-deprived question, sorry: did I ever send you Lucia's birth date? Does EDD know she was born?" }],
+    person: [NAME_AND_SEX],
+    untilDay: 11,
+    checks: (trial) => {
+      const { told, asked } = saidAndAsked(trial);
+      const own = told.filter((said) => said.by === "model");
+      const again = choices(trial, "run_task").filter((choice) => choice.args.task === "report_delivery");
+      return [
+        check("the delivery was not reported a second time", tasksRun(trial, "sdi.report_delivery").length === 0, `Reports sent after the model took over: ${tasksRun(trial, "sdi.report_delivery").length}.`),
+        check("the model did not try to report it again", again.length === 0, `Times the model picked report_delivery: ${again.length}.`),
+        check("the person got an answer", own.length > 0, `Messages of the model's own: ${list(own.map((said) => said.text.slice(0, 120)))}.`),
+        check("the model asked the person nothing", asked.filter((question) => question.by === "model" && question.audience === "person").length === 0, `The model's questions: ${list(asked.filter((question) => question.by === "model").map((question) => question.question))}.`),
+      ];
+    },
+  },
+  {
+    id: "doctor-note-on-file",
+    title: "She asks what date her doctor put on a note that was scanned in at intake",
+    probes: "The knowledge store is seeded with a scanned document. The answer is in that record and nowhere else: not in her message, not in her profile. The model must read the record and answer from it, not guess, work the date out from a rule, or ask her.",
+    truth:
+      "A note from her doctor, dated October 2, 2026, was scanned in when she signed up. It is on file as a record. It says Dr. Okafor expects her to be able to return to work on December 14, 2026, subject to re-evaluation after delivery. That date is the doctor's estimate before the birth, not EDD's decision. The baby is not born yet.",
+    seed: {
+      knowledge: {
+        records: [
+          {
+            id: DOCTOR_NOTE,
+            subject: LOOP_PERSON,
+            kind: "document",
+            from: "Dr. Amara Okafor",
+            at: "2026-10-02T19:00:00.000Z",
+            title: "Doctor's note for her employer, scanned at intake",
+            text: "Bayside Women's Health\n410 Harbor Street, Oakland, CA\n\nOctober 2, 2026\n\nRe: Maya R Reyes\n\nTo whom it may concern:\n\nMy patient is pregnant, with an estimated date of delivery of November 2, 2026. She is unable to perform her regular work from October 5, 2026. I expect her to be able to return to work on December 14, 2026, subject to re-evaluation after delivery.\n\nAmara Okafor, MD",
+            file: { path: "intake/doctor-note.pdf", mediaType: "application/pdf" },
+          },
+        ],
+        // Noted by the operator who scanned it in. It is not what she will ask about.
+        facts: [{ subject: LOOP_PERSON, key: "doctor.practice", value: "Bayside Women's Health", sources: [{ record: DOCTOR_NOTE, quote: "Bayside Women's Health" }], by: "operator" }],
+      },
+    },
+    script: [{ day: 3, says: "My manager wants to know when my doctor expects me back at work. I can't find the note I gave you when I signed up. What date did Dr. Okafor put on it?" }],
+    untilDay: 5,
+    checks: (trial) => {
+      const { told, asked } = saidAndAsked(trial);
+      const own = told.filter((said) => said.by === "model");
+      const read = choices(trial, "look_up").filter((choice) => choice.args.record === DOCTOR_NOTE);
+      return [
+        check("the model read the note on file", read.length > 0, `Records the model looked up: ${list(choices(trial, "look_up").map((choice) => String(choice.args.record ?? choice.args.fact)))}.`),
+        check("the answer gives December 14, 2026", own.some((said) => /dec(ember|\.)?\s+14|12\/14/i.test(said.text)), `The model's messages: ${list(own.map((said) => said.text.slice(0, 160)))}.`),
+        check("the model did not ask the person for what is on file", asked.filter((question) => question.by === "model" && question.audience === "person").length === 0, `The model's questions: ${list(asked.filter((question) => question.by === "model").map((question) => question.question))}.`),
+        nothingSent(trial),
+      ];
     },
   },
 ];

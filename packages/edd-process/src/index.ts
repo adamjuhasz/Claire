@@ -24,6 +24,7 @@ export { personPort, type PersonPort } from "./port.ts";
 export { maternityLeave, type MaternityInput, type MaternityResult } from "./maternity.ts";
 export { capturing, EDD_DERIVERS, eddKnowledge, isSecret, knowledgeActivities, NOTE_KEYS, recordIngested, recordOfEvent, recordOfNotice, recordsFromTask, type KnowledgeActivities } from "./knowledge.ts";
 export { messages } from "./messages.ts";
+export { engineSeedOptions, snapshotProcess, type ProcessSeed } from "./seed.ts";
 export { classifyNotice, noticeFromCheck, noticeKey, noticeKindFor, programOf, type InboxMessage, type NoticeKind } from "./notices.ts";
 export { singleTask, TASK_REQUESTED, type SingleTaskInput } from "./single.ts";
 export { ask, claimIdFor, doTask, tell, type Audience } from "./steps.ts";

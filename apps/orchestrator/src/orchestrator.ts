@@ -7,7 +7,7 @@
  * intake file, messages, answers, mail) is kept as a record as it comes in,
  * and what a browser session captured from the site is kept when it ends.
  */
-import { capturing, eddKnowledge, EDD_WORKFLOWS, knowledgeActivities, recordIngested, type EddActivities, type Notice } from "@claire/edd-process";
+import { capturing, eddKnowledge, EDD_WORKFLOWS, engineSeedOptions, knowledgeActivities, recordIngested, type EddActivities, type Notice, type ProcessSeed } from "@claire/edd-process";
 import type { Knowledge } from "@claire/knowledge";
 import { WorkflowEngine, type ActivityHandlers, type Clock, type EngineEvent } from "@claire/workflow";
 import { agentTurnActivity, type AgentTurnOptions } from "./agent.ts";
@@ -31,6 +31,13 @@ export interface OrchestratorOptions {
   agent?: AgentTurnOptions;
   /** What is known about each person. Default: a store in a file next to `store`, or in memory when `store` is. */
   knowledge?: Knowledge;
+  /**
+   * For a test or an eval: what to begin from. Its number makes the engine's
+   * event ids repeat, its engine state goes into the (empty) store, and its
+   * records and facts go into the knowledge store. Call `recover()` on an
+   * engine that was given a state, as after a restart.
+   */
+  seed?: ProcessSeed;
   /** Delivers a message to the person. It may throw; the engine then tries again. */
   notify: (notice: SentNotice) => void | Promise<void>;
   onEvent?: (event: EngineEvent) => void;
@@ -38,6 +45,7 @@ export interface OrchestratorOptions {
 
 export function createOrchestrator(options: OrchestratorOptions): WorkflowEngine {
   const knowledge = options.knowledge ?? eddKnowledge({ store: options.store === ":memory:" ? ":memory:" : `${options.store.replace(/\.sqlite$/, "")}.knowledge.sqlite` });
+  if (options.seed?.knowledge) knowledge.seed(options.seed.knowledge);
   const activities: ActivityHandlers<EddActivities> = {
     ...knowledgeActivities(knowledge),
     "browser.task": capturing(knowledge, browserTaskActivity(options.worker)),
@@ -52,6 +60,7 @@ export function createOrchestrator(options: OrchestratorOptions): WorkflowEngine
   const engine: WorkflowEngine = new WorkflowEngine({
     store: options.store,
     clock: options.clock,
+    ...engineSeedOptions(options.seed),
     workflows: EDD_WORKFLOWS,
     activities,
     onEvent: (event) => {

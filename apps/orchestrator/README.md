@@ -33,3 +33,5 @@ The HTTP API behind these commands (`src/http.ts`) listens on `127.0.0.1` only a
 ## Against a gym
 
 `src/gym.ts` runs the same machinery against a gym episode, where the gym's clock is the clock and its mailbox is the person's mail. `runGymProcess` drives a whole leave through the engine. `runGymTask` hands one task straight to the worker with no engine, so it measures the agent alone. The [trial runner](../trial-runner) uses both.
+
+For a test or an eval, `createOrchestrator` and `runGymProcess` take a `seed`: a number that makes the engine's event ids repeat, an engine state to go on from, and records to put in the knowledge store. `runGymProcess` gives back where both stood at the end (`state`, also written to `process-seed.json`), in the same shape.

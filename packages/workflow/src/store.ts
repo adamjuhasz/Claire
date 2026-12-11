@@ -40,6 +40,10 @@ CREATE TABLE IF NOT EXISTS human_requests (
 
 type Row = Record<string, unknown>;
 
+const TABLES = ["events", "runs", "history", "timers", "activities", "human_requests"] as const;
+/** A store's whole content: each table's rows, as they are stored. */
+export type StoreDump = Record<(typeof TABLES)[number], Array<Record<string, unknown>>>;
+
 const json = (value: unknown): string => JSON.stringify(value === undefined ? null : value);
 const parse = (text: unknown): unknown => (typeof text === "string" ? JSON.parse(text) : undefined);
 
@@ -85,6 +89,27 @@ export class Store {
 
   close(): void {
     this.db.close();
+  }
+
+  /** Every row of every table, as stored. */
+  dump(): StoreDump {
+    return Object.fromEntries(TABLES.map((table) => [table, this.all(`SELECT * FROM ${table} ORDER BY rowid`)])) as StoreDump;
+  }
+
+  /** Fill an empty store from a dump. A store that holds anything is left alone, and this throws. */
+  load(dump: StoreDump): void {
+    for (const table of TABLES) if (this.get(`SELECT 1 AS found FROM ${table} LIMIT 1`)) throw new Error(`The store already holds ${table}. A seed goes into an empty store only.`);
+    this.transaction(() => {
+      for (const table of TABLES) {
+        const known = new Set(this.all(`PRAGMA table_info(${table})`).map((column) => String(column.name)));
+        for (const row of dump[table] ?? []) {
+          const columns = Object.keys(row);
+          const unknown = columns.filter((column) => !known.has(column));
+          if (unknown.length) throw new Error(`The seed's ${table} has a column this store does not: ${unknown.join(", ")}.`);
+          this.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, ...columns.map((column) => row[column] as SQLInputValue));
+        }
+      }
+    });
   }
 
   /** Do several writes as one: all of them, or none. */

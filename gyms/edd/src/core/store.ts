@@ -41,10 +41,12 @@ export class EpisodeStore {
     if (Number.isNaN(start.getTime())) throw new RangeError(`"now" is not a valid date-time: ${request.now}`);
     const startPath = request.startPath ?? DEFAULT_START_PATH;
     if (typeof startPath !== "string" || !startPath.startsWith("/") || startPath.startsWith("//")) throw new RangeError('"startPath" must be a path on the site, beginning with "/".');
+    if (request.random !== undefined && (!Number.isInteger(request.random) || request.random < 0 || request.random > 0xffffffff)) throw new RangeError('"random" must be a whole number as a snapshot gave it.');
+    if (request.random !== undefined && request.state === undefined) throw new RangeError('"random" goes with a "state": it is where that state\'s number stream stood.');
     const state = situation ? situation.build({ start, seed }).state : checkState(request.state);
     const clock = new SimClock(start, request.timeScale ?? 1);
     const episodeId = id ?? this.newId();
-    const episode = new EpisodeRuntime(episodeId, seed, clock, state, { ...request.faults }, runJob, start, startPath);
+    const episode = new EpisodeRuntime(episodeId, seed, clock, state, { ...request.faults }, runJob, start, startPath, request.random);
     episode.log("episode.created", { situation: situation?.id, seed, now: start.toISOString() });
     this.episodes.set(episodeId, episode);
     return episode;

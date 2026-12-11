@@ -27,8 +27,10 @@ import { PASSING_RATING, RATINGS, type Rating } from "./teacher.ts";
 export interface LoopEvalOptions {
   outDir: string;
   scenarios: string[];
-  /** Runs of each scenario. */
+  /** Runs of each scenario. Run i uses seed `seed + i - 1`, so every model faces the same worlds. */
   runs: number;
+  /** The first seed. Default 1. */
+  seed?: number;
   /** The model that takes the turns. */
   model: AgentModel;
   /** The model that grades each run. Left out, only the fixed checks grade. */
@@ -45,6 +47,8 @@ export interface LoopResult {
   id: string;
   scenario: string;
   run: number;
+  /** The seed the run's world was made from: its ids, and for a scenario that begins from a seeded state, that state. */
+  seed?: number;
   model: string;
   /** `error` when the model could not take a turn: the run says nothing about its choices. */
   status: "graded" | "error";
@@ -107,7 +111,8 @@ async function runOne(options: LoopEvalOptions, scenarioId: string, run: number)
       calls.push({ turn: call.request.step.turn, tool: call.choice.tool, costUsd: call.costUsd, inputTokens: call.inputTokens, outputTokens: call.outputTokens, ms: call.ms });
     },
   });
-  const trial = await runLoopScenario(scenario, { turn });
+  const seed = (options.seed ?? 1) + run - 1;
+  const trial = await runLoopScenario(scenario, { turn, seed });
   const checks = gradeLoopTrial(scenario, trial);
   const failedToRun = trial.turnError !== undefined;
   const teacher = options.teacher && !failedToRun ? await reviewLoop({ model: options.teacher, models: options.models }, scenario, trial) : undefined;
@@ -115,6 +120,7 @@ async function runOne(options: LoopEvalOptions, scenarioId: string, run: number)
     id,
     scenario: scenarioId,
     run,
+    seed,
     model: modelName(options.model),
     status: failedToRun ? "error" : "graded",
     error: trial.turnError,

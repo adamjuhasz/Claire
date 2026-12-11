@@ -97,7 +97,7 @@ export function controlApi(store: EpisodeStore): Hono {
 
   episode.get("/state", (c) => {
     const ep = c.get("ep");
-    const snapshot: EpisodeSnapshot = { episode: describe(ep, origin(c.req.url)), state: ep.state, codebook: codebook() };
+    const snapshot: EpisodeSnapshot = { episode: describe(ep, origin(c.req.url)), state: ep.state, random: ep.rng.position, codebook: codebook() };
     return c.json(snapshot);
   });
 

@@ -127,6 +127,17 @@ export interface ProfileView {
   records: Array<Pick<SourceRecord, "id" | "kind" | "from" | "at" | "title">>;
 }
 
+/**
+ * A starting state for the store: records, and the facts someone noted from
+ * them. Facts that code derives are left out: they come back as the records
+ * go in. It is plain data, so a test or an eval can write one by hand, or take
+ * one from a store that has run (`snapshot`) and start another from it.
+ */
+export interface KnowledgeSeed {
+  records: NewRecord[];
+  facts?: NewFact[];
+}
+
 /** A fact was noted that its records do not carry. */
 export class NotInRecord extends Error {
   constructor(message: string) {

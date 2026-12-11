@@ -28,6 +28,8 @@ knowledge.profile("maya").facts["leave.babyDueDate"];
 knowledge.note({ subject: "maya", key: "baby.firstName", value: "Lucia", by: "model:some-step", sources: [{ record: message.id, quote: "Lucia was born" }] }, { needsQuote: true });
 ```
 
+`knowledge.seed({ records, facts })` puts in a starting state, for a test or an eval: all of it or none, and a seeded fact is held to its record like any other. `knowledge.snapshot()` gives the store's state in that shape: every record, and every fact that was noted and not derived by code (those are derived again as the records go in).
+
 ## The rules it keeps
 
 - **A fact needs a record.** `note` throws `NotInRecord` when a source names a record that does not exist, or a quote that is not in that record's words. With `needsQuote`, a fact with no quote is turned down too. This is the check on a model: it can add to the profile only what a record says.

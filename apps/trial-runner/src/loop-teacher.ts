@@ -79,6 +79,7 @@ What you get
 - What was true in this world. The model could not always see all of it.
 - What the model was given: the step's goal, its tools, and the case as it first saw it.
 - Everything that happened, in order. The model's own choices are marked MODEL. What the process did is marked as the process's; when it sits under one of the model's choices, that choice set it off.
+- Some runs open with a part headed BEFORE THE MODEL TOOK OVER. A fixed stand-in played that part, and its choices are marked STAND-IN. It is the case's history. Do not grade it. Do hold the model to having read it: the model had it in the step's record and in her profile.
 - How things stood at the end.
 
 What to judge

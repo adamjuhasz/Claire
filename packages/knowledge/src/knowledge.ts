@@ -9,7 +9,7 @@
  */
 import { createHash } from "node:crypto";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
-import { NotInRecord, ON_FILE, type Deriver, type Fact, type FactSource, type FactView, type NewFact, type NewRecord, type Profile, type ProfileView, type RecordKind, type SourceRecord } from "./types.ts";
+import { NotInRecord, ON_FILE, type Deriver, type Fact, type FactSource, type FactView, type KnowledgeSeed, type NewFact, type NewRecord, type Profile, type ProfileView, type RecordKind, type SourceRecord } from "./types.ts";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS records (
@@ -216,6 +216,42 @@ export class Knowledge {
     this.run("DELETE FROM facts WHERE subject = ? AND by LIKE 'code:%'", subject);
     for (const record of this.records(subject)) this.derive(record);
     return this.profile(subject);
+  }
+
+  /* ---------------- starting from a known state ---------------- */
+
+  /**
+   * Put a starting state into the store: each record is added as `add` adds
+   * it (so what code derives from it is derived), then each fact is noted as
+   * `note` notes it (so a seeded fact still needs a record that carries it).
+   * Seeding twice changes nothing: a record and a fact are each kept once.
+   * A seed goes in whole or not at all.
+   */
+  seed(seed: KnowledgeSeed): { records: number; facts: number } {
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      for (const record of seed.records) this.add(record);
+      for (const fact of seed.facts ?? []) this.note(fact);
+      this.db.exec("COMMIT");
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+    return { records: seed.records.length, facts: seed.facts?.length ?? 0 };
+  }
+
+  /** The store's state as a seed: every record, and every fact that was noted and not derived by code. For one person, or all. */
+  snapshot(subject?: string): KnowledgeSeed {
+    const where = subject === undefined ? ["", []] as const : [" WHERE subject = ?", [subject]] as const;
+    const records = this.all(`SELECT * FROM records${where[0]} ORDER BY seq`, ...where[1]).map((row) => {
+      const { receivedAt: _receivedAt, ...record } = this.toRecord(row);
+      return record;
+    });
+    const facts = this.all(`SELECT * FROM facts${where[0]} ORDER BY seq`, ...where[1])
+      .map((row) => this.toFact(row))
+      .filter((fact) => !fact.by.startsWith("code:"))
+      .map(({ subject: whose, key, value, sources, by, standing }) => ({ subject: whose, key, value, sources, by, standing }));
+    return { records, facts };
   }
 
   /** The profile for a reader who must not see secrets, with the list of records behind it. */

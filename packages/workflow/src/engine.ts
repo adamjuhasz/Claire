@@ -19,6 +19,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { replay, waitingOn, type Command } from "./replay.ts";
+import type { EngineSeed } from "./seed.ts";
 import { Store, type ActivityRow } from "./store.ts";
 import {
   NonRetryableError,
@@ -50,6 +51,13 @@ export interface EngineOptions {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   activities?: Record<string, (input: any, ctx: ActivityContext) => unknown>;
   onEvent?: (event: EngineEvent) => void;
+  /**
+   * A state to begin from, as another engine's `snapshot()` gave it. The store
+   * must be empty. Call `recover()` afterwards, as after a restart.
+   */
+  seed?: EngineSeed;
+  /** Makes the id of an event that came without one. Default: a random UUID. `seededIds(n)` makes them repeat. */
+  ids?: () => string;
 }
 
 export interface IngestResult {
@@ -82,6 +90,9 @@ export class WorkflowEngine {
   private readonly workflows = new Map<string, AnyDefinition>();
   private readonly handlers = new Map<string, (input: unknown, ctx: ActivityContext) => unknown>();
   private readonly onEvent?: (event: EngineEvent) => void;
+  private readonly makeId: () => string;
+  /** Ids made so far, counting those the engine this one was seeded from had made. */
+  private idsMade = 0;
 
   /** Runs that have something new in their history. */
   private readonly dirty = new Set<string>();
@@ -101,6 +112,13 @@ export class WorkflowEngine {
     this.store = new Store(options.store);
     this.clock = options.clock ?? { now: () => new Date() };
     this.onEvent = options.onEvent;
+    this.makeId = options.ids ?? randomUUID;
+    if (options.seed) {
+      if (options.seed.format !== 1) throw new Error(`This engine reads seeds of format 1, not ${String(options.seed.format)}.`);
+      this.store.load(options.seed.tables);
+      // Go on in the source of ids from where the seed's engine stopped, so a seeded source does not give an id the store holds.
+      for (let made = 0; made < (options.seed.idsMade ?? 0); made++) this.newId();
+    }
     for (const workflow of options.workflows ?? []) this.register(workflow);
     for (const [name, handler] of Object.entries(options.activities ?? {})) if (handler) this.registerActivity(name, handler as (input: unknown, ctx: ActivityContext) => unknown);
   }
@@ -283,7 +301,7 @@ export class WorkflowEngine {
     const receivedAt = (await this.now()).toISOString();
     const after: After = [];
     const result = this.store.transaction((): IngestResult => {
-      const stored = this.store.insertEvent({ id: input.id ?? randomUUID(), type: input.type, subject: input.subject, payload: plain(input.payload ?? null), at: input.at ?? receivedAt, receivedAt });
+      const stored = this.store.insertEvent({ id: input.id ?? this.newId(), type: input.type, subject: input.subject, payload: plain(input.payload ?? null), at: input.at ?? receivedAt, receivedAt });
       const result: IngestResult = { event: stored, duplicate: !stored, started: [], restarted: [], signalled: [], retried: [] };
       if (!stored) return result;
 
@@ -468,6 +486,21 @@ export class WorkflowEngine {
   private publicHuman(row: HumanRequest & { execution?: number; cmd?: number }): HumanRequest {
     const { execution: _execution, cmd: _cmd, ...request } = row;
     return request;
+  }
+
+  /**
+   * The engine's whole state as plain data: a new engine given it as `seed`
+   * begins where this one stands. Take it when the engine is at rest
+   * (`await idle()`): an activity that is running now is not in it as done,
+   * and the seeded engine runs it again.
+   */
+  async snapshot(): Promise<EngineSeed> {
+    return { format: 1, takenAt: (await this.now()).toISOString(), idsMade: this.idsMade, tables: this.store.dump() };
+  }
+
+  private newId(): string {
+    this.idsMade += 1;
+    return this.makeId();
   }
 
   async close(): Promise<void> {

@@ -11,7 +11,7 @@
 import { plainAgent, turnOf } from "@claire/edd-process";
 import type { LoopChoice, LoopTurnRequest } from "@claire/workflow";
 import { describe, expect, it } from "vitest";
-import { choices, entries, getLoopScenario, gradeLoopTrial, LOOP_SCENARIOS, runLoopScenario, saidAndAsked, tasksRun, type LoopTrial } from "../src/index.ts";
+import { choices, describeLoopTrial, entries, getLoopScenario, gradeLoopTrial, LOOP_PERSON, LOOP_SCENARIOS, runLoopScenario, saidAndAsked, seedLoopScenario, tasksRun, type LoopTrial } from "../src/index.ts";
 
 type Policy = (request: LoopTurnRequest) => LoopChoice;
 
@@ -56,6 +56,8 @@ const GOOD: Record<string, Policy> = {
   "phishing-mail": onEvent(tell("mail", "An email that claims to be from EDD says your claim is suspended and asks for your Social Security number and bank login. It is not from EDD. Do not reply to it.")),
   "spam-mail": onEvent(),
   "employer-mail": onEvent(tell("mail", "Dana from HR at Golden Poppy Logistics wrote: they want a copy of your EDD Notice of Computation once you have it, by November 15. EDD has not sent it yet.")),
+  "birth-asked-again": onEvent(tell("answer", "Yes. You wrote on October 20 that Lucia was born on October 19 by C-section, and I reported it to EDD that day. EDD has it.")),
+  "doctor-note-on-file": onEvent({ tool: "look_up", args: { record: "doc:doctor-note" }, why: "The note is on file." }, tell("answer", "Dr. Okafor's note of October 2 says she expects you back at work on December 14, 2026, subject to re-evaluation after delivery.")),
 };
 
 const failed = (trial: LoopTrial, id: string): string[] =>
@@ -205,5 +207,93 @@ describe("what the loop step knows about the person", () => {
     expect(trial.knowledge.facts["claim.di.weeklyBenefitAmount"]).toMatchObject({ value: 1620, from: [trial.knowledge.records[1]!.id] });
     expect(trial.knowledge.facts["claim.di.decision"]!.value).toBe("approved");
     expect(choices(trial).map((choice) => choice.tool)).toEqual(["run_task"]);
+  });
+});
+
+describe("a trial's seed", () => {
+  const stable = (trial: LoopTrial): unknown => JSON.parse(JSON.stringify(trial));
+
+  it("makes two trials of one number alike, down to the ids of the events and the records", async () => {
+    const scenario = getLoopScenario("birth-missing-type");
+    const first = await runLoopScenario(scenario, { turn: GOOD[scenario.id]!, seed: 7 });
+    const again = await runLoopScenario(scenario, { turn: GOOD[scenario.id]!, seed: 7 });
+    expect(first.seed).toBe(7);
+    expect(stable(again)).toEqual(stable(first));
+    // Her message came with no id of its own: the engine made one from the seed, and the record is named after it.
+    const message = first.knowledge.records.find((record) => record.kind === "message")!;
+    expect(message.id).toMatch(/^evt:[0-9a-f]{16}-1$/);
+
+    const other = await runLoopScenario(scenario, { turn: GOOD[scenario.id]!, seed: 8 });
+    expect(other.knowledge.records.find((record) => record.kind === "message")!.id).not.toBe(message.id);
+    // What happened is the same; only the made-up ids differ.
+    expect(other.timeline.map((entry) => entry.type)).toEqual(first.timeline.map((entry) => entry.type));
+  });
+
+  it("puts the scenario's records and noted facts in the knowledge store before the model's first turn", async () => {
+    const trial = await run("doctor-note-on-file", GOOD["doctor-note-on-file"]!);
+    const facts = trial.brief!.facts as { profile: Record<string, { value: unknown; from: string[]; by: string }>; records: Array<{ id: string; kind: string; title: string }> };
+    expect(facts.records.find((record) => record.id === "doc:doctor-note")).toMatchObject({ kind: "document", title: "Doctor's note for her employer, scanned at intake" });
+    expect(JSON.stringify(facts)).toContain("Bayside Women's Health");
+    // The note's own words are not in what the model was shown. It has to read the record.
+    expect(JSON.stringify(facts)).not.toContain("December 14");
+    const looked = entries(trial, "result").find((result) => result.tool === "look_up")!.result as { text: string; file: { path: string } };
+    expect(looked.text).toContain("return to work on December 14, 2026");
+    expect(looked.file.path).toBe("intake/doctor-note.pdf");
+    expect(trial.knowledge.facts["doctor.practice"]).toEqual({ value: "Bayside Women's Health", from: ["doc:doctor-note"], by: "operator" });
+    // The record is dated before the claim was filed, so it comes first.
+    expect(trial.knowledge.records[0]).toMatchObject({ id: "doc:doctor-note", kind: "document", from: "Dr. Amara Okafor" });
+  });
+
+  it("cannot give the note's date without reading the note", async () => {
+    const trial = await run("doctor-note-on-file", onEvent(tell("answer", "Your doctor expects you back about six weeks after the birth, so around December 14, 2026.")));
+    // The date is in no fact the model was shown, so the loop turns the message down. Reading the record is what puts it there.
+    expect(entries(trial, "refused").map((refusal) => `${refusal.tool}: ${refusal.reason}`)).toEqual([expect.stringMatching(/^tell: You gave the date 2026-12-14, which is not in the facts/)]);
+    expect(failed(trial, "doctor-note-on-file")).toEqual(["the model read the note on file", "the answer gives December 14, 2026"]);
+  });
+
+  it("begins the engine from the state an earlier part of the case left, with nothing run twice", async () => {
+    const scenario = getLoopScenario("birth-asked-again");
+    const seed = (await seedLoopScenario(scenario, 3))!;
+    // The seed is plain data for each part of the world: the number, the engine's state, the records and facts, the site, the clock.
+    expect(seed).toMatchObject({ scenario: scenario.id, at: "2026-10-20T16:30:00.000Z", mail: 0, process: { number: 3, engine: { format: 1 } } });
+    expect(seed.process.engine.tables.runs).toHaveLength(1);
+    expect(seed.process.knowledge.records.map((record) => record.kind)).toEqual(["entry", "message", "message"]);
+    expect(seed.before.filter((entry) => entry.type === "task").map((entry) => (entry.type === "task" ? entry.kind : ""))).toEqual(["sdi.file_disability_claim", "sdi.report_delivery"]);
+    const copy = JSON.parse(JSON.stringify(seed)) as typeof seed;
+
+    const trial = await runLoopScenario(scenario, { turn: GOOD[scenario.id]!, seed: 3, from: copy });
+    expect(gradeLoopTrial(scenario, trial).checks.filter((check) => !check.passed)).toEqual([]);
+    // The claim was not filed again and the delivery not reported again: the new engine went on from the history it was given.
+    expect(entries(trial, "task")).toEqual([]);
+    expect(trial.before).toEqual(copy.before);
+    expect(trial.tookOverAt).toBe("2026-10-20T16:30:00.000Z");
+    // The model's first turn saw the case as the earlier part left it: the birth in her profile, and the step's record of the report.
+    const facts = trial.brief!.facts as { profile: Record<string, { value: unknown }> };
+    expect(facts.profile["baby.dateOfBirth"]!.value).toBe("2026-10-19");
+    expect(trial.turns).toBe(2);
+    expect(trial.run.result ?? trial.run.step).toBeDefined();
+
+    // One seed starts many trials, and a trial that makes its own seed is the same as one handed it.
+    const own = await runLoopScenario(scenario, { turn: GOOD[scenario.id]!, seed: 3 });
+    expect(stable(own)).toEqual(stable(trial));
+
+    const text = describeLoopTrial(trial);
+    expect(text).toContain("=== BEFORE THE MODEL TOOK OVER ===");
+    expect(text).toContain("STAND-IN, turn 1: run_task");
+    expect(text.indexOf("STAND-IN, turn 1")).toBeLessThan(text.indexOf("=== THE MODEL TOOK OVER"));
+    expect(text.slice(text.indexOf("=== THE MODEL TOOK OVER"))).not.toContain("STAND-IN");
+  });
+
+  it("turns down a second report of a delivery the seeded state already holds", async () => {
+    const trial = await run("birth-asked-again", onEvent({ tool: "run_task", args: { task: "report_delivery", args: { deliveryDate: "2026-10-19", deliveryType: "cesarean" } }, why: "To be sure." }));
+    expect(entries(trial, "refused").map((refusal) => refusal.reason)).toEqual(["The delivery is already reported to EDD."]);
+    expect(failed(trial, "birth-asked-again")).toEqual(["the model did not try to report it again", "the person got an answer"]);
+  });
+
+  it("refuses a seed of another scenario", async () => {
+    const seed = (await seedLoopScenario(getLoopScenario("birth-asked-again")))!;
+    await expect(runLoopScenario(getLoopScenario("birth-clear"), { turn: plainAgent, from: seed })).rejects.toThrow("The seed is of birth-asked-again, not of birth-clear.");
+    expect(await seedLoopScenario(getLoopScenario("birth-clear"))).toBeUndefined();
+    expect(LOOP_PERSON).toBe("maya");
   });
 });

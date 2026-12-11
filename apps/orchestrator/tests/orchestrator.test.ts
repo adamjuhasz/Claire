@@ -8,12 +8,12 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { outcomes, type BrowserTask } from "@claire/browser-task";
-import { mailEvent, type MailItem, type TaskReport, type TaskRequest, type TriageRequest } from "@claire/edd-process";
+import { eddKnowledge, mailEvent, snapshotProcess, userMessageEvent, type MailItem, type TaskReport, type TaskRequest, type TriageRequest } from "@claire/edd-process";
 import { defineWorkflow, WorkflowEngine, type LoopTurnRequest } from "@claire/workflow";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from "@earendil-works/pi-ai";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AGENT_ROLE, agentTurnActivity, agentTurnMessage, readAgentTurn, type AgentTurnCall } from "../src/index.ts";
+import { AGENT_ROLE, agentTurnActivity, agentTurnMessage, createOrchestrator, readAgentTurn, type AgentTurnCall } from "../src/index.ts";
 import { browserTaskActivity, handle, readTriage, refusal, runTaskSession, serveApi, triageActivity, triageMessage, verificationFromMailbox, type SessionRecord, type SessionStart } from "../src/index.ts";
 
 let server: Server;
@@ -455,5 +455,68 @@ describe("the HTTP API", () => {
     const result = await handle(engine, "GET", new URL("http://x/health"), async () => ({}));
     expect(result).toMatchObject({ status: 200, body: { ok: true } });
     await engine.close();
+  });
+});
+
+describe("an orchestrator begun from a seed", () => {
+  const NOTE = { id: "doc:note", subject: "maya", kind: "document" as const, from: "Dr. Amara Okafor", at: "2026-10-02T19:00:00.000Z", title: "Doctor's note", text: "Unable to work from October 5, 2026. Dr. Amara Okafor" };
+  const start = (seed: Parameters<typeof createOrchestrator>[0]["seed"]) => {
+    const { models, model } = scripted([]);
+    const knowledge = eddKnowledge({ store: ":memory:" });
+    const engine = createOrchestrator({
+      store: ":memory:",
+      clock: { now: () => new Date("2026-10-14T16:30:00.000Z") },
+      knowledge,
+      seed,
+      worker: { model, models, view: "dom", stateRoot: mkdtempSync(join(tmpdir(), "claire-seed-")) },
+      triage: { model, models },
+      notify: () => undefined,
+    });
+    return { engine, knowledge };
+  };
+  const wrote = (text: string) => userMessageEvent("maya", { text });
+
+  it("gives the seed's number to the engine and its records to the knowledge store", async () => {
+    const ids = async (number: number): Promise<{ events: string[]; records: string[] }> => {
+      const { engine, knowledge } = start({ number, knowledge: { records: [NOTE], facts: [{ subject: "maya", key: "doctor.name", value: "Dr. Amara Okafor", sources: [{ record: NOTE.id, quote: "Dr. Amara Okafor" }], by: "operator" }] } });
+      await engine.ingest(wrote("Is there any news?"));
+      await engine.idle();
+      const got = { events: engine.events({ subject: "maya" }).map((event) => event.id), records: knowledge.records("maya").map((record) => record.id) };
+      expect(knowledge.view("maya").facts["doctor.name"]).toMatchObject({ value: "Dr. Amara Okafor", from: [NOTE.id], by: "operator" });
+      await engine.close();
+      knowledge.close();
+      return got;
+    };
+    const first = await ids(11);
+    // Her message came without an id. The engine made one from the number, and the record kept of it is named after that.
+    expect(first.events).toEqual([expect.stringMatching(/^[0-9a-f]{16}-1$/)]);
+    expect(first.records).toEqual([NOTE.id, `evt:${first.events[0]}`]);
+    expect(await ids(11)).toEqual(first);
+    expect((await ids(12)).events).not.toEqual(first.events);
+  });
+
+  it("goes on from another orchestrator's state: its events, its records, and the next id in line", async () => {
+    const one = start({ number: 11, knowledge: { records: [NOTE] } });
+    await one.engine.ingest(wrote("Is there any news?"));
+    await one.engine.idle();
+    const state = JSON.parse(JSON.stringify(await snapshotProcess(one.engine, one.knowledge))) as Awaited<ReturnType<typeof snapshotProcess>>;
+    // What a single orchestrator makes of two messages, to compare with.
+    await one.engine.ingest(wrote("And now?"));
+    await one.engine.idle();
+    const whole = { events: one.engine.events({ subject: "maya" }).map((event) => event.id), records: one.knowledge.records("maya").map((record) => record.id) };
+    await one.engine.close();
+    one.knowledge.close();
+
+    const two = start({ number: 11, ...state });
+    await two.engine.recover();
+    expect(two.engine.events({ subject: "maya" }).map((event) => event.id)).toEqual(whole.events.slice(0, 1));
+    expect(two.knowledge.records("maya").map((record) => record.id)).toEqual(whole.records.slice(0, 2));
+    const result = await two.engine.ingest(wrote("And now?"));
+    await two.engine.idle();
+    expect(result.duplicate).toBe(false);
+    expect(two.engine.events({ subject: "maya" }).map((event) => event.id)).toEqual(whole.events);
+    expect(two.knowledge.records("maya").map((record) => record.id)).toEqual(whole.records);
+    await two.engine.close();
+    two.knowledge.close();
   });
 });

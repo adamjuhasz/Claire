@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { entryDeriver, flatten, Knowledge, nest, NotInRecord, ON_FILE, type Deriver } from "../src/index.ts";
+import { entryDeriver, flatten, Knowledge, nest, NotInRecord, ON_FILE, type Deriver, type KnowledgeSeed } from "../src/index.ts";
 
 const intake = entryDeriver({ name: "intake", when: (record) => record.kind === "entry" });
 /** Reads the weekly amount off an agency notice. */
@@ -121,5 +121,59 @@ describe("the profile", () => {
     expect(two.k.records("maya")).toHaveLength(1);
     expect(two.k.profile("maya").facts["me.legalName"]!.value).toBe("Maya R Reyes");
     two.k.close();
+  });
+});
+
+describe("a seed", () => {
+  const seed: KnowledgeSeed = {
+    records: [
+      { id: "intake-1", subject: "maya", kind: "entry", from: "person", at: "2026-10-01T17:00:00.000Z", title: "Intake", data: FILE },
+      { id: "scan-1", subject: "maya", kind: "document", from: "Dr. Amara Okafor", at: "2026-10-06T17:00:00.000Z", title: "Doctor's note (scan)", text: "Estimated date of delivery: November 2, 2026. Expected to return to work on December 28, 2026.", file: { path: "scans/note.pdf", mediaType: "application/pdf" } },
+    ],
+    facts: [{ subject: "maya", key: "leave.expectedReturnToWork", value: "2026-12-28", sources: [{ record: "scan-1", quote: "return to work on December 28, 2026" }], by: "operator" }],
+  };
+
+  it("puts a starting state into the store: records as they would be added, facts as they would be noted", () => {
+    const { k } = knowledge();
+    expect(k.seed(seed)).toEqual({ records: 2, facts: 1 });
+    expect(k.records("maya").map((record) => [record.id, record.kind, record.at])).toEqual([["intake-1", "entry", "2026-10-01T17:00:00.000Z"], ["scan-1", "document", "2026-10-06T17:00:00.000Z"]]);
+    const facts = k.profile("maya").facts;
+    // What code derives from a seeded record is derived, with nothing in the seed to say so.
+    expect(facts["me.legalName"]).toMatchObject({ value: "Maya R Reyes", by: "code:intake", sources: [{ record: "intake-1" }] });
+    expect(facts["leave.expectedReturnToWork"]).toMatchObject({ value: "2026-12-28", by: "operator", at: "2026-10-06T17:00:00.000Z" });
+    // Seeding again changes nothing.
+    k.seed(seed);
+    expect(k.records("maya")).toHaveLength(2);
+    expect(k.snapshot("maya").facts).toHaveLength(1);
+  });
+
+  it("holds a seeded fact to its record, like any other", () => {
+    const { k } = knowledge();
+    expect(() => k.seed({ records: seed.records, facts: [{ subject: "maya", key: "baby.sex", value: "female", sources: [{ record: "scan-1", quote: "It's a girl" }], by: "operator" }] })).toThrow(NotInRecord);
+    // A seed that fails leaves nothing behind.
+    expect(k.records("maya")).toEqual([]);
+    expect(() => k.seed({ records: [], facts: seed.facts })).toThrow('There is no record "scan-1" for this person.');
+  });
+
+  it("can be taken from a store that has run, and starts another in the same state", () => {
+    const one = knowledge();
+    one.k.seed(seed);
+    one.tick();
+    const said = one.k.add({ subject: "maya", kind: "message", from: "person", title: "Message", text: "Lucia was born on October 24." });
+    one.k.note({ subject: "maya", key: "baby.firstName", value: "Lucia", sources: [{ record: said.id, quote: "Lucia was born" }], by: "model:some-step" }, { needsQuote: true });
+    one.k.add({ subject: "rosa", kind: "entry", from: "person", title: "Intake", data: { me: { legalName: "Rosa Ortiz" } } });
+
+    const taken = one.k.snapshot("maya");
+    expect(taken.records.map((record) => record.id)).toEqual(["intake-1", "scan-1", said.id]);
+    // Only what was noted is in it. What code derived comes back from the records.
+    expect(taken.facts!.map((fact) => [fact.key, fact.by])).toEqual([["leave.expectedReturnToWork", "operator"], ["baby.firstName", "model:some-step"]]);
+    expect(one.k.snapshot().records).toHaveLength(4);
+
+    const two = knowledge();
+    two.k.seed(JSON.parse(JSON.stringify(taken)) as KnowledgeSeed);
+    const strip = (profile: ReturnType<Knowledge["profile"]>) => Object.fromEntries(Object.entries(profile.facts).map(([key, { notedAt: _notedAt, ...fact }]) => [key, fact]));
+    expect(strip(two.k.profile("maya"))).toEqual(strip(one.k.profile("maya")));
+    expect(two.k.view("maya").records).toEqual(one.k.view("maya").records);
+    expect(two.k.records("rosa")).toEqual([]);
   });
 });

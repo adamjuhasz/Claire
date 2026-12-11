@@ -45,6 +45,8 @@ An episode begins from one of two things:
 
 The same seed and starting state give the same receipt numbers, claim IDs and codes, so runs repeat.
 
+An episode can also go on from another's snapshot. `GET /episodes/<id>/state` gives the records and `random`, the episode's place in the seed's number stream. Post those back as `{ state, random, seed, now }` and the new episode makes up the numbers the first would have made up next. The event log and browser sessions are not carried over.
+
 ## Time and the back office
 
 Each episode has a simulated clock. `timeScale: 0` freezes it so only the harness moves it; `gym.advance(id, { days: 8 })` moves it and runs whatever came due.

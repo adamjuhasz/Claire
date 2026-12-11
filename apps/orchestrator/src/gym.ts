@@ -13,7 +13,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describeStep, type AgentModel, type PageView, type SessionOptions } from "@claire/agent";
 import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
-import { LEAVE_REQUESTED, mailEvent, personPort, type LeaveRequestPayload, type MailItem, type MailPayload } from "@claire/edd-process";
+import { eddKnowledge, LEAVE_REQUESTED, mailEvent, personPort, snapshotProcess, type LeaveRequestPayload, type MailItem, type MailPayload, type ProcessSeed } from "@claire/edd-process";
 import { enterCookies, GYM_NOTICE_SELECTOR, playEpisode, type AgentMessage, type Episode, type GymClient, type PlayResult, type UserScript } from "@claire/gym-protocol";
 import { NonRetryableError, type HumanRequest, type RunInfo, type WorkflowEngine } from "@claire/workflow";
 import { createOrchestrator, describeEvent, type SentNotice } from "./orchestrator.ts";
@@ -73,6 +73,12 @@ interface GymHostOptions {
   /** Start no more browser sessions once the run has spent this much. */
   maxCostUsd?: number;
   models?: SessionOptions["models"];
+  /**
+   * What the engine and the knowledge store begin from, beside the site's own
+   * seed: the trial's number, a state of the engine, records about the
+   * person. The person's subject in both is `person`.
+   */
+  seed?: ProcessSeed;
   /** Called before each browser session begins. The session waits for it. */
   onSessionStart?: (start: SessionStart) => unknown;
   /** Called when a browser session has ended. The world stands still until it returns. */
@@ -102,6 +108,8 @@ export interface GymProcessResult {
   runs: RunInfo[];
   /** Questions for an operator that nobody answered. */
   operatorQuestions: HumanRequest[];
+  /** Where the engine and the knowledge store stood at the end, as a seed another run can begin from. Also written to `process-seed.json`. */
+  state: Required<Pick<ProcessSeed, "engine" | "knowledge">>;
   costUsd: number;
   costCapHit: boolean;
 }
@@ -155,9 +163,13 @@ async function host(options: GymHostOptions) {
   };
   const now = async (): Promise<Date> => new Date((await gym.getEpisode(id)).now);
 
+  // The knowledge store is opened here, where it would be by default, so that its state can be read at the end.
+  const knowledge = eddKnowledge({ store: join(options.outDir, "workflow.knowledge.sqlite") });
   const engine: WorkflowEngine = createOrchestrator({
     store: join(options.outDir, "workflow.sqlite"),
     clock: { now },
+    knowledge,
+    seed: options.seed,
     worker: {
       model: options.model,
       view: options.view,
@@ -245,23 +257,29 @@ async function host(options: GymHostOptions) {
   const writeHistories = (runs: RunInfo[]): void => {
     for (const run of runs) writeFileSync(join(options.outDir, `history-${run.id.replace(/[^a-zA-Z0-9._-]+/g, "_")}.json`), JSON.stringify(engine.history(run.id), null, 1));
   };
-  return { engine, notices, sessions, triage, agentTurns, spend, play, writeHistories };
+  return { engine, knowledge, notices, sessions, triage, agentTurns, spend, play, writeHistories };
 }
 
 /** Run the leave process the brief asks for, until the time given. */
 export async function runGymProcess(options: GymProcessOptions): Promise<GymProcessResult> {
   const { episode } = options;
-  const { engine, notices, sessions, triage, agentTurns, spend, play, writeHistories } = await host(options);
+  const { engine, knowledge, notices, sessions, triage, agentTurns, spend, play, writeHistories } = await host(options);
   try {
-    await engine.ingest({ id: `intake:${episode.id}`, type: LEAVE_REQUESTED, subject: PERSON, payload: intakeFrom(options.brief, options.kind ?? "maternity", options.timeZone), at: episode.now });
+    // An engine that was given a state goes on from it, as after a restart. The person's process is then under way already, and is not begun again.
+    if (options.seed?.engine) await engine.recover();
+    if (engine.runs({ subject: PERSON }).length === 0) await engine.ingest({ id: `intake:${episode.id}`, type: LEAVE_REQUESTED, subject: PERSON, payload: intakeFrom(options.brief, options.kind ?? "maternity", options.timeZone), at: episode.now });
     const played = await play(options.user, options.until);
     const runs = engine.runs({ subject: PERSON });
     const mine = new Set(runs.map((run) => run.id));
     const open = engine.humanRequests({}).filter((request) => mine.has(request.runId) && (request.data as { audience?: string } | undefined)?.audience === "operator" && request.status !== "answered");
     writeHistories(runs);
-    return { messages: notices.map((notice) => ({ at: notice.at, text: notice.text })), notices, sessions, triage, agentTurns, play: played, runs, operatorQuestions: open, costUsd: spend.usd, costCapHit: spend.capHit };
+    await engine.idle();
+    const state = await snapshotProcess(engine, knowledge);
+    writeFileSync(join(options.outDir, "process-seed.json"), JSON.stringify(state));
+    return { messages: notices.map((notice) => ({ at: notice.at, text: notice.text })), notices, sessions, triage, agentTurns, play: played, runs, operatorQuestions: open, state, costUsd: spend.usd, costCapHit: spend.capHit };
   } finally {
     await engine.close();
+    knowledge.close();
   }
 }
 

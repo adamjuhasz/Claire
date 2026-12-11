@@ -68,6 +68,12 @@ export interface CreateEpisodeRequest {
   startPath?: string;
   /** Drives every generated value (receipt numbers, claim IDs, passcodes). */
   seed?: number;
+  /**
+   * With a `state` taken from another episode's snapshot: that snapshot's
+   * `random`, so this episode goes on in the seed's number stream where the
+   * other stood, and makes up the numbers it would have made up next.
+   */
+  random?: number;
   /** Override the simulated start time. */
   now?: IsoDateTime;
   /** Simulated seconds per real second. 1 = real time. 0 = frozen clock. */
@@ -230,6 +236,13 @@ export interface EpisodeSnapshot {
   episode: Episode;
   /** Full simulated back-end state. Shape is gym specific. */
   state: unknown;
+  /**
+   * Where the seed's number stream stands. An episode created with this
+   * `state`, the episode's `seed` and `now`, and this `random` is a copy that
+   * goes on as this one would. The event log and the browser sessions are not
+   * carried over.
+   */
+  random?: number;
   /** The wording of the coded answers in `state`, for whoever reads it without the pages. */
   codebook?: CodeMeaning[];
 }

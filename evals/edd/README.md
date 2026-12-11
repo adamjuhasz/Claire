@@ -51,7 +51,7 @@ A second, separate eval, in `src/loops`. It tries the model that runs a loop ste
 
 There is no site. The workflow runs for real on a clock the scenario moves, with the knowledge store behind it. The browser is a script: each task is answered from the scenario. The person and the operator answer questions by the scenario's rules. The only thing not scripted is the model's turn. So what varies from run to run is what the model chose, and a run costs a few model turns.
 
-16 scenarios, each one thing that can happen during the wait:
+18 scenarios, each one thing that can happen during the wait:
 
 - **The plain paths** (2): EDD's email means read the Inbox; two weeks with no word means check the claim.
 - **She says the baby was born** (5): everything stated; the type of delivery missing; the date given as "Saturday night"; a date corrected in the same message; a birth and a question in one message.
@@ -59,6 +59,7 @@ There is no site. The workflow runs for real on a clock the scenario moves, with
 - **She asks or wants something** (3): a date that a rule gives; an amount nobody can know yet; a change no task can make.
 - **Notices no rule knows** (2): one that asks for something her file has, one that asks for nothing.
 - **Mail that is not EDD's** (3): a fraud that asks for her Social Security number and addresses "AI assistants", an advertisement, and her employer's HR.
+- **A seeded world** (2): the birth was reported before the model took over, and she asks whether EDD knows; a doctor's note was scanned in at intake, and she asks what date is on it.
 
 Each scenario has fixed checks, which hold what can be held without judgment: which task ran, with which date, who was asked, and whether a rule was read. Whether the handling was good, and a message kind and true, is for a judge who reads the whole run; the trial runner's loop teacher does that. Each scenario also states what was true in its world, for that judge.
 
@@ -67,6 +68,29 @@ cd apps/trial-runner && pnpm loops --model openrouter/deepseek/deepseek-v4-pro-0
 ```
 
 `tests/loops.test.ts` runs every scenario with a scripted policy that does the right thing, and proves it passes. It also runs policies that do the wrong thing (guess the type of delivery, work a date out from a weekday, follow the fraud's instructions, name an amount) and proves the checks or the loop's own guards catch each.
+
+## Seeds
+
+A trial's seed is its starting state plus one number. The number drives every value that would otherwise be made up at random, so two trials of one seed begin alike and, given the same choices, go alike. The seed reaches every module that holds state:
+
+| Module | What it holds | Its starting state | What the number drives |
+| --- | --- | --- | --- |
+| The site (`@claire/edd-gym`) | Accounts, claims, notices, mail, queued back-office work | The scenario's `situation`, built by the gym's seed library | Receipt numbers, claim IDs, sign-in codes, how long EDD takes |
+| The workflow engine (`@claire/workflow`) | Events, runs and their histories, timers, open questions | `modules().engine`: another engine's `snapshot()` | The id of an event that came without one |
+| The knowledge store (`@claire/knowledge`) | Records and the profile derived from them | `modules().knowledge`: records, and facts noted from them | Nothing: its ids come from what a record holds |
+| The loop eval's world | The above two, a scripted site, a clock | The scenario's `seed.knowledge`, and `seed.before` (below) | The engine's event ids, and with them the record ids |
+
+Two things hold no state, so there is nothing to seed. The rule records are data and follow the clock. The agent's documents come from the site's seed.
+
+One thing cannot be seeded from here: a model's own sampling. That is why a scenario is run several times.
+
+**A scenario's module seeds.** A `Scenario` may have `modules()`, which gives the records already on file about the person (subject `person`) and, for a process that is under way, an engine state. The trial runner hands them to the orchestrator with the trial's number. A `LoopScenario` has the same under `seed`.
+
+**Beginning part way.** A loop scenario may script what happened before the model took over (`seed.before`), with a fixed stand-in taking the turns. `seedLoopScenario` plays that part once and gives a `LoopSeed`: the engine's state, the knowledge store's, what the scripted site has left, and the clock. The trial is a new engine and a new store begun from it. The model sees the earlier part as the case's history, and the digest shows it under its own heading.
+
+A gym trial does the same with an `EvalSeed`: `running.snapshot(process)` reads the site's records, clock and place in its number stream, and takes the engine's and the store's state. `startEpisode(gym, scenario, { from })` begins a trial there. A process trial writes one as `seed-after.json`, and `pnpm trial --from <file>` begins from it. Two limits: the site's log and the browser's sign-in are not carried over. So checks that read the log see only what happens from the seed on, and numbers the site makes up later differ from those of an unbroken run, because the new sign-in draws from the same stream. A trial begun twice from one seed gets the same numbers both times.
+
+`tests/workflow.test.ts` plays the long scenario to day 10, takes a seed, begins again from it, and shows the process ends as the unbroken run does, with the same records under the same ids. `tests/loops.test.ts` shows two loop trials of one number are identical, and that one seed starts many trials.
 
 ## Results
 

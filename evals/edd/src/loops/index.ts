@@ -8,5 +8,5 @@
  */
 export { describeLoopBrief, describeLoopTrial } from "./digest.ts";
 export { choices, entries, getLoopScenario, gradeLoopTrial, LOOP_SCENARIOS, saidAndAsked, stepOutcome, tasksRun } from "./scenarios.ts";
-export { LOOP_FACTS, LOOP_START, runLoopScenario, type LoopRunOptions } from "./world.ts";
+export { LOOP_FACTS, LOOP_PERSON, LOOP_START, runLoopScenario, scripted, seedLoopScenario, type LoopRunOptions, type LoopSeed } from "./world.ts";
 export type { LoopCheck, LoopGrade, LoopScenario, LoopScriptEvent, LoopTimelineEntry, LoopTrial, Reply } from "./types.ts";

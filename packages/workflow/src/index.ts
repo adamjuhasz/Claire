@@ -1,4 +1,6 @@
 export { WorkflowEngine, type EngineOptions, type IngestResult } from "./engine.ts";
+export { seededIds, type EngineSeed } from "./seed.ts";
+export type { StoreDump } from "./store.ts";
 export {
   Evidence,
   LOOP_TOOLS,

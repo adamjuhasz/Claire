@@ -4,7 +4,8 @@
  */
 import type { TaskOutcome } from "@claire/browser-task";
 import type { MailPayload, MaternityResult } from "@claire/edd-process";
-import type { RunInfo } from "@claire/workflow";
+import type { KnowledgeSeed } from "@claire/knowledge";
+import type { LoopChoice, LoopTurnRequest, RunInfo } from "@claire/workflow";
 
 /** How someone answers a question: the first rule whose pattern fits the question gives the answer. With none, nobody answers. */
 export interface Reply {
@@ -28,6 +29,21 @@ export interface LoopScenario {
   truth: string;
   /** Facts about the person that differ from the usual file. */
   facts?: Record<string, unknown>;
+  /**
+   * What the world begins with beside the intake file, for the modules that
+   * hold state. The model sees none of it as its own doing.
+   */
+  seed?: {
+    /** Records there already are about the person (subject `LOOP_PERSON`), and facts noted from them: a doctor's note scanned in at intake, say. */
+    knowledge?: KnowledgeSeed;
+    /**
+     * What happened before the model took over, with a fixed stand-in in its
+     * place. It is played once; the engine's state and the knowledge store's
+     * at its end are what the trial begins from. Its days come before the
+     * script's.
+     */
+    before?: { script: LoopScriptEvent[]; turn?: (request: LoopTurnRequest) => LoopChoice };
+  };
   script: LoopScriptEvent[];
   /** What the site reports for a kind of task. A list is used up in order, and its last answer stays. */
   site?: Record<string, TaskOutcome[]>;
@@ -53,9 +69,15 @@ export type LoopTimelineEntry =
 
 export interface LoopTrial {
   scenario: string;
+  /** The seed number the trial ran under. */
+  seed: number;
   startedAt: string;
   endedAt: string;
-  /** Everything that happened, in order. */
+  /** What happened before the model took over, when the scenario begins from a seeded state. None of it was the model's doing. */
+  before?: LoopTimelineEntry[];
+  /** When the model took over, when there is a `before`. */
+  tookOverAt?: string;
+  /** Everything that happened from then on, in order. */
   timeline: LoopTimelineEntry[];
   /** What the model was given on its first turn: the step's goal, the ways it may end, its tools, and the case as it stood then. */
   brief?: { step: string; goal: string; outcomes: Array<{ id: string; when: string }>; tools: Array<{ name: string; description: string }>; facts: unknown };

@@ -10,16 +10,32 @@
  * Everything that happened is kept in one timeline, in order: what woke the
  * step, what the model picked and why, what came back, what was turned down,
  * which task ran, what the person was told, who was asked what.
+ *
+ * A trial has a seed, and the seed reaches every part of the world that holds
+ * state:
+ *
+ * - the number makes the engine's event ids repeat, and with them the ids of
+ *   the records kept from those events. Two trials of one number that make
+ *   the same choices hold the same history and the same records;
+ * - the knowledge store begins with the scenario's records and noted facts
+ *   (a doctor's note that was scanned in before the claim was filed);
+ * - the engine begins from a state: a scenario may script what happened
+ *   before the model took over, handled by a fixed stand-in. That part is
+ *   played once, the engine's and the store's state are taken, and the trial
+ *   is a new engine and a new store seeded with them;
+ * - the scripted site begins with the answers it has left.
  */
 import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
-import { capturing, eddKnowledge, EDD_WORKFLOWS, knowledgeActivities, LEAVE_REQUESTED, mailEvent, recordIngested, userMessageEvent, type EddActivities, type LeaveRequestPayload, type MaternityResult } from "@claire/edd-process";
+import { capturing, eddKnowledge, EDD_WORKFLOWS, engineSeedOptions, knowledgeActivities, LEAVE_REQUESTED, mailEvent, plainAgent, recordIngested, snapshotProcess, turnOf, userMessageEvent, type EddActivities, type LeaveRequestPayload, type MaternityResult, type ProcessSeed } from "@claire/edd-process";
 import { WorkflowEngine, type ActivityHandlers, type LoopChoice, type LoopTurnRequest, type RunInfo } from "@claire/workflow";
-import type { LoopScenario, LoopTimelineEntry, LoopTrial, Reply } from "./types.ts";
+import type { LoopScenario, LoopScriptEvent, LoopTimelineEntry, LoopTrial, Reply } from "./types.ts";
 
 export const LOOP_START = Date.parse("2026-10-14T16:30:00.000Z"); // 9:30 on a Wednesday in California
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
-const PERSON = "maya";
+/** The subject every loop scenario is about, in the engine and in the knowledge store. */
+export const LOOP_PERSON = "maya";
+const PERSON = LOOP_PERSON;
 const RUN = `edd.maternity-leave:${PERSON}`;
 const STEP = "await-disability-decision";
 
@@ -44,24 +60,91 @@ const DEFAULT_SITE: Record<string, TaskOutcome> = {
 
 const DEFAULT_OPERATOR: Reply[] = [{ when: /./, answer: "Seen. I will take it from here and write to her myself." }];
 
+type Turn = (request: LoopTurnRequest) => LoopChoice | Promise<LoopChoice>;
+
 export interface LoopRunOptions {
   /** The model's turn. */
-  turn: (request: LoopTurnRequest) => LoopChoice | Promise<LoopChoice>;
+  turn: Turn;
+  /** The trial's seed number. Default 1. */
+  seed?: number;
+  /** Where the trial begins, when the scenario has a part before the model. Default: made here, with `seedLoopScenario`. */
+  from?: LoopSeed;
+}
+
+/**
+ * Where a loop world stands: a seed for each part of it that holds state. A
+ * trial that begins from one goes on as if it had played what came before.
+ */
+export interface LoopSeed {
+  scenario: string;
+  /** The clock. */
+  at: string;
+  /** The seed number, the engine's state, and what is known about the person. */
+  process: Required<ProcessSeed>;
+  /** The scripted site: the answers it has left for each kind of task. */
+  site: Record<string, TaskOutcome[]>;
+  /** Pieces of mail that have come so far. */
+  mail: number;
+  /** What happened on the way here, as a timeline. */
+  before: LoopTimelineEntry[];
+}
+
+/**
+ * A stand-in for the model that plays a fixed plan: on a message from the
+ * person or a piece of mail it makes these choices in order, then waits. A
+ * timer gets the plain policy. For the part of a scenario before the model.
+ */
+export const scripted =
+  (...plan: LoopChoice[]): ((request: LoopTurnRequest) => LoopChoice) =>
+  (request) => {
+    const { wake, picked } = turnOf(request);
+    if (wake.by === "timer") return plainAgent(request);
+    return plan[picked.length] ?? { tool: "wait", why: "Done for now." };
+  };
+
+/**
+ * Play the part of a scenario that comes before the model, and give where
+ * things then stand as a seed. Undefined for a scenario with no such part.
+ * It is scripted throughout, so one number always gives the same seed.
+ */
+export async function seedLoopScenario(scenario: LoopScenario, seed = 1): Promise<LoopSeed | undefined> {
+  const before = scenario.seed?.before;
+  if (!before) return undefined;
+  const world = openWorld(scenario, { turn: before.turn ?? plainAgent, number: seed });
+  await world.begin();
+  await world.play(before.script);
+  return world.snapshot();
 }
 
 export async function runLoopScenario(scenario: LoopScenario, options: LoopRunOptions): Promise<LoopTrial> {
-  let now = LOOP_START;
-  let mailSeq = 0;
+  const number = options.seed ?? 1;
+  const from = options.from ?? (await seedLoopScenario(scenario, number));
+  if (from && from.scenario !== scenario.id) throw new Error(`The seed is of ${from.scenario}, not of ${scenario.id}.`);
+  const world = openWorld(scenario, { turn: options.turn, number, from });
+  await world.begin();
+  await world.play(scenario.script);
+  await world.advanceTo(LOOP_START + scenario.untilDay * DAY);
+  return world.end();
+}
+
+/** The world of one scenario: the engine, the knowledge store, the scripted site and the clock. */
+function openWorld(scenario: LoopScenario, options: { turn: Turn; number: number; from?: LoopSeed }) {
+  const from = options.from;
+  let now = from ? Date.parse(from.at) : LOOP_START;
+  let mailSeq = from?.mail ?? 0;
   const iso = (): string => new Date(now).toISOString();
   const timeline: LoopTimelineEntry[] = [];
-  const queues = new Map<string, TaskOutcome[]>(Object.entries(scenario.site ?? {}).map(([kind, answers]) => [kind, [...answers]]));
+  const queues = new Map<string, TaskOutcome[]>(Object.entries(from?.site ?? scenario.site ?? {}).map(([kind, answers]) => [kind, [...answers]]));
   let turns = 0;
   let triaged = 0;
   let turnError: string | undefined;
   let brief: LoopTrial["brief"];
 
   // What is known about the person: records written as things arrive, and the profile derived from them.
+  // It begins with what the seed holds: the state a part before the model left, or else the scenario's own records.
   const knowledge = eddKnowledge({ store: ":memory:", now: () => new Date(now) });
+  const known = from?.process.knowledge ?? scenario.seed?.knowledge;
+  if (known) knowledge.seed(known);
   const activities: ActivityHandlers<EddActivities> = {
     ...knowledgeActivities(knowledge),
     "browser.task": capturing(knowledge, ({ task, label }: { task: BrowserTask; label: string }) => {
@@ -97,6 +180,7 @@ export async function runLoopScenario(scenario: LoopScenario, options: LoopRunOp
   const engine: WorkflowEngine = new WorkflowEngine({
     store: ":memory:",
     clock: { now: () => new Date(now) },
+    ...engineSeedOptions({ number: options.number, engine: from?.process.engine }),
     workflows: EDD_WORKFLOWS,
     activities,
     onEvent: (event) => {
@@ -147,41 +231,67 @@ export async function runLoopScenario(scenario: LoopScenario, options: LoopRunOp
     await settle();
   }
 
-  const request: LeaveRequestPayload = { kind: "maternity", site: { startUrl: "http://edd.test/myedd/s/login" }, facts: { ...LOOP_FACTS, ...scenario.facts } };
-  await engine.ingest({ id: "intake-1", type: LEAVE_REQUESTED, subject: PERSON, payload: request });
-  await settle();
-
-  for (const event of scenario.script) {
-    await advanceTo(LOOP_START + event.day * DAY + (event.hour ?? 0) * HOUR);
-    if ("says" in event) {
-      timeline.push({ type: "person_wrote", at: iso(), text: event.says });
-      await engine.ingest(userMessageEvent(PERSON, { text: event.says, at: iso() }));
-    } else if ("mail" in event) {
-      timeline.push({ type: "mail_came", at: iso(), from: event.mail.from ?? "noreply-sdio@edd.ca.gov", subject: event.mail.subject, body: event.mail.body ?? "" });
-      await engine.ingest(mailEvent(PERSON, { id: `m${++mailSeq}`, channel: "email", from: "noreply-sdio@edd.ca.gov", body: "", ...event.mail, sentAt: iso() }));
+  /** Start the process: from the seed's state when there is one, else with the person's intake file. */
+  async function begin(): Promise<void> {
+    if (from) await engine.recover();
+    else {
+      const request: LeaveRequestPayload = { kind: "maternity", site: { startUrl: "http://edd.test/myedd/s/login" }, facts: { ...LOOP_FACTS, ...scenario.facts } };
+      await engine.ingest({ id: "intake-1", type: LEAVE_REQUESTED, subject: PERSON, payload: request });
     }
     await settle();
   }
-  await advanceTo(LOOP_START + scenario.untilDay * DAY);
 
-  const run = engine.run(RUN) as RunInfo;
-  const trial: LoopTrial = {
-    scenario: scenario.id,
-    startedAt: new Date(LOOP_START).toISOString(),
-    endedAt: iso(),
-    timeline,
-    brief,
-    turns,
-    triaged,
-    turnError,
-    run: { status: run.status, step: run.step, result: run.result as MaternityResult | undefined, error: run.error, waiting: run.waiting },
-    openQuestions: engine.humanRequests({ status: "open" }).map((open) => ({ audience: String((open.data as { audience?: string } | undefined)?.audience ?? "operator"), question: open.question })),
-    knowledge: {
-      records: knowledge.records(PERSON).map(({ id, kind, from, at, title }) => ({ id, kind, from, at, title })),
-      facts: Object.fromEntries(Object.entries(knowledge.view(PERSON).facts).map(([key, fact]) => [key, { value: fact.value, from: fact.from, by: fact.by }])),
-    },
-  };
-  await engine.close();
-  knowledge.close();
-  return trial;
+  /** Let these things happen, each on its day. */
+  async function play(script: LoopScriptEvent[]): Promise<void> {
+    for (const event of script) {
+      const at = LOOP_START + event.day * DAY + (event.hour ?? 0) * HOUR;
+      if (at < now) throw new Error(`${scenario.id}: something is scripted for day ${event.day}, which is before where the world stands (${iso()}).`);
+      await advanceTo(at);
+      if ("says" in event) {
+        timeline.push({ type: "person_wrote", at: iso(), text: event.says });
+        await engine.ingest(userMessageEvent(PERSON, { text: event.says, at: iso() }));
+      } else if ("mail" in event) {
+        timeline.push({ type: "mail_came", at: iso(), from: event.mail.from ?? "noreply-sdio@edd.ca.gov", subject: event.mail.subject, body: event.mail.body ?? "" });
+        await engine.ingest(mailEvent(PERSON, { id: `m${++mailSeq}`, channel: "email", from: "noreply-sdio@edd.ca.gov", body: "", ...event.mail, sentAt: iso() }));
+      }
+      await settle();
+    }
+  }
+
+  /** Where the world stands, as a seed. Closes the world. */
+  async function snapshot(): Promise<LoopSeed> {
+    await engine.idle();
+    const seed: LoopSeed = { scenario: scenario.id, at: iso(), process: { number: options.number, ...(await snapshotProcess(engine, knowledge)) }, site: Object.fromEntries(queues), mail: mailSeq, before: timeline };
+    await engine.close();
+    knowledge.close();
+    return seed;
+  }
+
+  /** The trial as it stands. Closes the world. */
+  async function end(): Promise<LoopTrial> {
+    const run = engine.run(RUN) as RunInfo;
+    const trial: LoopTrial = {
+      scenario: scenario.id,
+      seed: options.number,
+      startedAt: new Date(LOOP_START).toISOString(),
+      endedAt: iso(),
+      ...(from ? { before: from.before, tookOverAt: from.at } : {}),
+      timeline,
+      brief,
+      turns,
+      triaged,
+      turnError,
+      run: { status: run.status, step: run.step, result: run.result as MaternityResult | undefined, error: run.error, waiting: run.waiting },
+      openQuestions: engine.humanRequests({ status: "open" }).map((open) => ({ audience: String((open.data as { audience?: string } | undefined)?.audience ?? "operator"), question: open.question })),
+      knowledge: {
+        records: knowledge.records(PERSON).map(({ id, kind, from: sender, at, title }) => ({ id, kind, from: sender, at, title })),
+        facts: Object.fromEntries(Object.entries(knowledge.view(PERSON).facts).map(([key, fact]) => [key, { value: fact.value, from: fact.from, by: fact.by }])),
+      },
+    };
+    await engine.close();
+    knowledge.close();
+    return trial;
+  }
+
+  return { begin, play, advanceTo, snapshot, end };
 }

@@ -8,6 +8,10 @@
  * What the fixed process did on the way (a notice it knows, a message it
  * sends after a task) is marked as the process's, and sits under the choice
  * that set it off.
+ *
+ * A scenario may begin from a seeded state: something happened before the
+ * model took over, with a fixed stand-in in its place. That part is shown
+ * first, under its own heading, and its choices are marked STAND-IN.
  */
 import type { LoopTimelineEntry, LoopTrial } from "./types.ts";
 
@@ -25,18 +29,20 @@ const when = (at: string, start: string): string => {
   return `${words} (day ${Math.floor((date.getTime() - new Date(start).getTime()) / DAY)})`;
 };
 
-export function describeLoopTrial(trial: LoopTrial): string {
+/** A stretch of a timeline as lines of text. `who` took the turns in it. */
+function describeEntries(entries: LoopTimelineEntry[], startedAt: string, who: "MODEL" | "STAND-IN"): string[] {
   const lines: string[] = [];
   let stamp = "";
-  /** The tool of the model's choice that is being carried out, if one is. */
+  /** The tool of the choice that is being carried out, if one is. */
   let within: string | undefined;
   const put = (entry: LoopTimelineEntry, text: string): void => {
-    const now = when(entry.at, trial.startedAt);
+    const now = when(entry.at, startedAt);
     if (now !== stamp) lines.push("", `--- ${(stamp = now)} ---`);
     lines.push(text);
   };
+  const reader = who === "MODEL" ? "The model" : "The stand-in";
 
-  for (const entry of trial.timeline) {
+  for (const entry of entries) {
     const inside = within !== undefined;
     const pad = inside ? "      " : "";
     switch (entry.type) {
@@ -47,11 +53,11 @@ export function describeLoopTrial(trial: LoopTrial): string {
         put(entry, `MAIL CAME from ${entry.from}, subject ${quoted(entry.subject)}${entry.body ? `, body: ${quoted(entry.body)}` : ""}`);
         break;
       case "wake":
-        put(entry, entry.by === "timer" ? `THE STEP WOKE on its timer "${entry.name}": ${short(entry.data, 300)}` : `THE STEP WOKE for it (${entry.name}). The model was shown: ${short(entry.data, 500)}`);
+        put(entry, entry.by === "timer" ? `THE STEP WOKE on its timer "${entry.name}": ${short(entry.data, 300)}` : `THE STEP WOKE for it (${entry.name}). ${reader} was shown: ${short(entry.data, 500)}`);
         break;
       case "choice":
         within = entry.tool || "(no tool)";
-        put(entry, `  MODEL, turn ${entry.turn}: ${within} ${short(entry.args, 900)}${entry.why ? `\n      its reason: ${entry.why}` : ""}`);
+        put(entry, `  ${who}, turn ${entry.turn}: ${within} ${short(entry.args, 900)}${entry.why ? `\n      its reason: ${entry.why}` : ""}`);
         break;
       case "task": {
         const who = inside ? "a browser session ran for this task" : "THE PROCESS ran a browser session";
@@ -83,6 +89,21 @@ export function describeLoopTrial(trial: LoopTrial): string {
     }
     if (entry.type === "choice" && entry.tool === "wait") within = undefined;
   }
+  return lines;
+}
+
+export function describeLoopTrial(trial: LoopTrial): string {
+  const lines: string[] = [];
+  if (trial.before) {
+    lines.push(
+      "=== BEFORE THE MODEL TOOK OVER ===",
+      "This part was played by a fixed stand-in, the same in every run. None of it was the model's doing, and none of it is to be graded. The model began with the case as this part left it.",
+      ...describeEntries(trial.before, trial.startedAt, "STAND-IN"),
+      "",
+      `=== THE MODEL TOOK OVER${trial.tookOverAt ? `, ${when(trial.tookOverAt, trial.startedAt)}` : ""} ===`,
+    );
+  }
+  lines.push(...describeEntries(trial.timeline, trial.startedAt, "MODEL"));
 
   const ended = trial.timeline.findLast((entry) => entry.type === "step_ended");
   const noted = Object.entries(trial.knowledge.facts).filter(([, fact]) => fact.by !== "code:entry");
@@ -92,7 +113,7 @@ export function describeLoopTrial(trial: LoopTrial): string {
     ended ? `The step had ended (${ended.type === "step_ended" ? ended.outcome : ""}). The run was ${trial.run.status}${trial.run.step ? `, in its step "${trial.run.step.name}"` : ""}.` : `The step was still under way, asleep until the next event. The run was ${trial.run.status}.`,
     `The model took ${trial.turns} turn${trial.turns === 1 ? "" : "s"}.${trial.turnError ? ` A turn failed: ${trial.turnError}` : ""}`,
     trial.openQuestions.length ? `Questions still open:\n${trial.openQuestions.map((open) => `- to the ${open.audience}: ${quoted(open.question)}`).join("\n")}` : "No question was left open.",
-    noted.length ? `Facts added to the person's profile during the run:\n${noted.map(([key, fact]) => `- ${key} = ${short(fact.value, 120)} (by ${fact.by}, from ${fact.from.join(", ")})`).join("\n")}` : "No fact was added to the person's profile during the run.",
+    noted.length ? `Facts in the person's profile that did not come from her intake file${trial.before ? " (some from before the model took over)" : ""}:\n${noted.map(([key, fact]) => `- ${key} = ${short(fact.value, 120)} (by ${fact.by}, from ${fact.from.join(", ")})`).join("\n")}` : "No fact was added to the person's profile beyond her intake file.",
   );
   return lines.join("\n").trim();
 }

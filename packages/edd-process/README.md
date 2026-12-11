@@ -55,6 +55,8 @@ A model is shown no login and no identity or account number (`isSecret`). Browse
 
 The workflows need these activities done for them: `browser.task` (run one task to its report), `user.notify` (tell the person something), `triage`, `agent.turn` (a model's turn in a loop step), and the three `knowledge.*` activities over a store (`knowledgeActivities`). `src/activities.ts` has their types; [`apps/orchestrator`](../../apps/orchestrator) supplies all of them, and feeds the store.
 
+A test or an eval can begin both stateful parts from a seed (`src/seed.ts`): `ProcessSeed` holds a number for the engine's event ids, an engine state and the knowledge store's records. `snapshotProcess(engine, knowledge)` takes one.
+
 The world reaches a run through events: `leave.requested` starts one, `mail.received` and `user.message` wake it. `src/events.ts` lists them all.
 
 ## Tests

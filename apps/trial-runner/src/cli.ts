@@ -13,7 +13,7 @@
  */
 import { join, resolve } from "node:path";
 import { PAGE_VIEWS, type PageView } from "@claire/agent";
-import { listScenarios, LOOP_SCENARIOS, summaryOf } from "@claire/edd-eval";
+import { listScenarios, LOOP_SCENARIOS, summaryOf, type EvalSeed } from "@claire/edd-eval";
 import { codebook, startGym } from "@claire/edd-gym";
 import { GymClient, type FaultConfig } from "@claire/gym-protocol";
 import { existsSync, readFileSync } from "node:fs";
@@ -89,6 +89,7 @@ const HELP = `Usage:
             --model <provider/model[@thinking]>   the model that takes the turns (default openrouter/deepseek/deepseek-v4-pro-0813)
             --scenarios <id,id|all>               (default all)
             --runs <n>                            (default 3)
+            --seed <n>                            the first run's seed (default 1); run i uses seed + i - 1
             --concurrency <n>                     (default 4)
             --teacher <model|off>                 grades each run from its whole record
             --review                              grade the runs in --out again with --teacher; no model run
@@ -106,7 +107,10 @@ Options for trial and eval:
   --agent-model <model>  for a scenario over weeks: the model that takes the turns of a loop step (default: --triage-model)
   --out <dir>            where results go (default runs/<time>)
   --gym <url>            use a gym that is already running, instead of starting one
-  --seed <n>             first seed (default 1)
+  --seed <n>             first seed (default 1). It drives every made-up value: the site's numbers and the
+                         engine's event ids
+  --from <file>          trial only: begin where an earlier trial of the scenario stood, from the
+                         seed-after.json a process trial wrote (site, engine and knowledge store)
   --max-cost <dollars>   start nothing further in a trial once its model spend reaches this
   --max-turns <n>        most rounds of tool calls in one session (default 150)
   --session-minutes <n>  real-time limit of one session (default 30)
@@ -159,7 +163,7 @@ async function main(): Promise<void> {
     const [model] = resolveModels(flag("model", "openrouter/deepseek/deepseek-v4-pro-0813")!);
     const runs = num("runs") ?? 3;
     console.log(`${ids.length} loop scenario(s) x ${runs} run(s) = ${ids.length * runs} runs with ${modelName(model!)}${teacher === "off" ? ", no teacher" : `, teacher ${teacher}`}. Results: ${outDir}`);
-    await runLoopEval({ outDir, scenarios: ids, runs, model: model!, teacher: teacher === "off" ? undefined : resolveModels(teacher)[0], concurrency: num("concurrency"), onProgress: progress });
+    await runLoopEval({ outDir, scenarios: ids, runs, seed: num("seed"), model: model!, teacher: teacher === "off" ? undefined : resolveModels(teacher)[0], concurrency: num("concurrency"), onProgress: progress });
     console.log(`\n${readFileSync(join(outDir, "summary.md"), "utf8")}`);
     return;
   }
@@ -246,7 +250,9 @@ async function main(): Promise<void> {
       if (unfit) throw new Error(unfit);
       const [scenarioId] = known([flag("scenario", "di-pregnancy-standard")!]);
       console.log(`${scenarioId} with ${modelName(model!)} (${view})${trial.teacher ? `, teacher ${modelName(trial.teacher)}` : ""}. Results: ${outDir}`);
-      const result = await runTrial({ ...trial, gym, scenarioId: scenarioId!, model: model!, view: view!, seed: num("seed"), outDir, onProgress: (line) => console.log(line) });
+      // A saved seed is data this runner wrote: the state of the site, the engine and the knowledge store.
+      const from = flags.has("from") ? (JSON.parse(readFileSync(resolve(flag("from")!), "utf8")) as EvalSeed) : undefined;
+      const result = await runTrial({ ...trial, gym, scenarioId: scenarioId!, model: model!, view: view!, seed: num("seed"), from, outDir, onProgress: (line) => console.log(line) });
       console.log(`\n${result.status === "error" ? "COULD NOT RUN" : result.passed ? "PASSED" : "FAILED"}  checks ${result.checksPassed ? "pass" : "fail"} (score ${result.score.toFixed(3)})${result.teacher ? `, ${teacherWord(result.teacher)}` : ""}`);
       if (result.error) console.log(`error: ${result.error}`);
       if (result.stages.length > 1) for (const s of result.stages) console.log(`  ${s.stage}: ${s.passed}/${s.total} checks, score ${s.score.toFixed(2)}`);
