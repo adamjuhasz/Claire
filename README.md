@@ -20,38 +20,39 @@ All three passed the eval's checks and the teacher rated each 5 of 5. Every pers
 ## How it fits together
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 16, "rankSpacing": 28}}}%%
 flowchart TB
   world["The person, or an operator<br/>intake, mail, messages, answers"]
 
-  subgraph engines["Engines"]
+  subgraph line[" "]
     direction LR
-    runner(["Trial runner<br/>trials, teacher model, reports"])
-    orch(["Orchestrator<br/>the workflow engine, as a service"])
-    agent(["Browser agent<br/>one task per session"])
-    runner -.->|"in a test, runs through"| orch
-    orch <-->|"task, report"| agent
-  end
-
-  subgraph modules["Modules"]
-    direction LR
-    evals["EDD eval<br/>scenarios, answer keys,<br/>checks on the gym's records"]
-    proc["EDD process<br/>workflows, catalog of tasks"]
-    know["Knowledge store<br/>records, and a profile<br/>derived from them"]
-    rules["Rule records<br/>dated figures and rules,<br/>each with its source"]
-    evals ~~~ proc ~~~ know ~~~ rules
+    subgraph engines["Engines"]
+      direction LR
+      runner(["Trial runner<br/>scores models"])
+      orch(["Orchestrator<br/>runs workflows"])
+      agent(["Browser agent<br/>one task each"])
+      runner -.-> orch
+      orch <-->|"task, report"| agent
+    end
+    subgraph modules["Modules"]
+      direction TB
+      proc["EDD process<br/>the workflows"]
+      know["Knowledge store<br/>records, profile"]
+      rules["Rule records<br/>dated, sourced"]
+      evals["EDD eval<br/>scenarios"]
+    end
+    engines -->|use| modules
   end
 
   subgraph sites["Sites"]
     direction LR
-    gym[/"EDD gym<br/>simulated site, back office, clock"/]
+    gym[/"EDD gym<br/>simulated site"/]
     site[/"EDD website"/]
     gym -.->|"stands in for"| site
   end
 
-  world <-->|"events in, messages and questions out"| engines
-  engines -->|"run and read"| modules
-  modules ~~~ sites
-  engines -->|browser| sites
+  world <-->|"events in, messages and questions out"| line
+  line -->|browser| sites
 
   classDef engine fill:#1f3a5f,stroke:#0b1f38,stroke-width:2px,color:#ffffff
   classDef module fill:#e8f0fe,stroke:#4a6fa5,stroke-width:1px,color:#111111
@@ -61,6 +62,7 @@ flowchart TB
   class evals,proc,know,rules module
   class world,gym,site outside
   class runner,evals,gym testonly
+  style line fill:none,stroke:none
 ```
 
 Dark, rounded boxes are engines: they run. Light boxes are modules: what the engines run and read. A dashed border marks what exists only in a test.
