@@ -53,10 +53,11 @@ const NOTICE = `<!doctype html><html><head><title>Bank details</title></head><bo
   <label for="why">Explain your request</label> <textarea id="why" name="why" maxlength="255"></textarea>
 </form></body></html>`;
 
-/** A button under a "please wait" layer that covers the whole window, and a second button with nothing on it. */
+/** A button under a "please wait" layer that covers the whole window, and a checkbox that takes no clicks itself. */
 const COVERED = `<!doctype html><html><head><title>Saving</title></head><body>
 <button id="save" onclick="document.getElementById('out').textContent='saved'">Save and continue</button>
 <p id="out"></p>
+<div id="box" aria-label="Paperless box" style="padding:12px"><input type="checkbox" id="paperless" aria-label="Go paperless" style="pointer-events:none"></div>
 <div id="wait" role="status" aria-label="Please wait" onclick="this.remove()" style="position:fixed;inset:0;background:rgba(0,0,0,.4)"></div>
 </body></html>`;
 
@@ -417,12 +418,21 @@ describe("browser tools", () => {
     const covered = await run("browser_open", { url: `${origin}/covered` });
     const save = refOn(covered, 'id="save"');
     const missed = await run("browser_click", { ref: save });
-    expect(missed.split(PAGE_VIEW_MARK)[0]).toContain('The click did not reach it. Something else lies on top of it, and the click landed there: div "Please wait".');
+    expect(missed.split(PAGE_VIEW_MARK)[0]).toContain('The click did not reach it. It landed on something else at that spot: div "Please wait".');
     expect(missed.split(PAGE_VIEW_MARK)[0]).not.toContain("Clicked:");
     expect(missed.split(PAGE_VIEW_MARK)[1]).not.toContain("saved");
     // That click removed the layer. The same click now reaches the button and says so.
     const reached = await run("browser_click", { ref: refOn(missed, 'id="save"') });
     expect(reached.split(PAGE_VIEW_MARK)[0]).toContain('Clicked: button "Save and continue".');
     expect(reached.split(PAGE_VIEW_MARK)[1]).toContain("saved");
+
+    // A click that lands on the box around a checkbox leaves the checkbox as it was, and is not called a click on it.
+    const paperless = refOn(reached, 'id="paperless"');
+    const boxed = await run("browser_click", { ref: paperless });
+    expect(boxed.split(PAGE_VIEW_MARK)[0]).toContain('The click did not reach it. It landed on something else at that spot: div "Paperless box".');
+    expect(boxed.split(PAGE_VIEW_MARK)[0]).not.toContain("Clicked:");
+    const line = (view: string) => view.split("\n").find((l) => l.includes('id="paperless"')) ?? "";
+    expect(line(boxed)).not.toBe("");
+    expect(line(boxed)).toBe(line(reached));
   });
 });

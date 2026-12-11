@@ -344,8 +344,9 @@ export class BrowserDriver {
       const { options, chosen } = await this.listOptions(page, backendNodeId);
       return `That is a drop-down list and was not clicked. Chosen now: "${chosen}". Choices: ${options.map((o) => `"${o}"`).join(" | ")}. Pick one with browser_select.`;
     }
-    // A click by ref goes to the middle of the element, as a person's would. When something unrelated lies on
-    // top of that spot (a dialog, a "please wait" layer), the click lands on that, and the result has to say so.
+    // A click by ref goes to the middle of the element, as a person's would. When that spot belongs to something
+    // else (a dialog or "please wait" layer on top, or the box around a control that takes no clicks itself),
+    // the click lands on that, and the result has to say so.
     let onTop: string | undefined;
     if (!point) {
       point = await this.centre(page, backendNodeId);
@@ -359,13 +360,14 @@ export class BrowserDriver {
       await this.call(page, backendNodeId, "function () { this.click(); }");
     }
     await this.settle(page);
-    return onTop ? `The click did not reach it. Something else lies on top of it, and the click landed there: ${onTop}.` : undefined;
+    return onTop ? `The click did not reach it. It landed on something else at that spot: ${onTop}.` : undefined;
   }
 
   /**
    * The element a click at this point would land on, when it is not the element aimed at or part of it.
-   * Its own children, what holds it and its label all count as the element. Where that cannot be told
-   * (a frame, an element that has gone), nothing is reported.
+   * Its own children and its label count as the element: a click on either works it. What holds it does
+   * not: a click that lands on the box around a checkbox leaves the checkbox as it was. Where it cannot
+   * be told (a frame, an element that has gone), nothing is reported.
    */
   private async covering(page: Page, backendNodeId: number, point: { x: number; y: number }): Promise<number | undefined> {
     try {
@@ -381,7 +383,7 @@ export class BrowserDriver {
           if (!other || other === this || other.nodeType !== 1) return false;
           if (other.ownerDocument !== this.ownerDocument || other.tagName === "IFRAME" || other.tagName === "FRAME") return false;
           const holds = (outer, inner) => { for (let n = inner; n; n = n.parentNode || n.host) if (n === outer) return true; return false; };
-          if (holds(this, other) || holds(other, this)) return false;
+          if (holds(this, other)) return false;
           if (this.labels && Array.from(this.labels).some((label) => holds(label, other))) return false;
           const label = other.closest ? other.closest("label") : null;
           if (label && label.control === this) return false;
