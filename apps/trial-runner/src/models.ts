@@ -1,5 +1,5 @@
 /** Named lists of models, so an eval can say `--models default` instead of six long names. */
-import { parseModel, type AgentModel } from "@claire/agent";
+import { modelName, parseModel, readsPictures, viewSendsPictures, type AgentModel, type PageView } from "@claire/agent";
 
 /**
  * All through OpenRouter, so one key covers every vendor. Each can read
@@ -39,4 +39,13 @@ export function resolveModels(text: string): AgentModel[] {
   const names = MODEL_SETS[text] ?? text.split(",").map((part) => part.trim()).filter(Boolean);
   if (names.length === 0) throw new Error("No model was named.");
   return names.map(parseModel);
+}
+
+/**
+ * Why this model cannot be tried with this page view, or nothing when it can.
+ * A view that is a picture, given to a model that reads none, tests nothing.
+ */
+export function mismatch(model: AgentModel, view: PageView, seesPictures: (model: AgentModel) => boolean = readsPictures): string | undefined {
+  if (!viewSendsPictures(view) || seesPictures(model)) return undefined;
+  return `${modelName(model)} reads no pictures, and the ${view} view is a picture. Use dom or accessibility with it.`;
 }

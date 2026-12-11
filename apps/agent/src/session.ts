@@ -133,6 +133,12 @@ export function defaultModels(): Models {
   return models;
 }
 
+/** Whether the model takes pictures, by its provider's list of models. A model the list does not have is taken to. */
+export function readsPictures(model: AgentModel, models: Models = defaultModels()): boolean {
+  const known = models.getModel(model.provider, model.modelId);
+  return known === undefined || known.input.includes("image");
+}
+
 type AnyMessage = { role?: string; toolName?: string; content?: unknown };
 
 /**

@@ -69,6 +69,11 @@ function usesCoordinates(view: PageView): boolean {
   return view === "screenshot" || view === "dom+screenshot";
 }
 
+/** The view hands the model a picture, so only a model that reads pictures can work with it. */
+export function viewSendsPictures(view: PageView): boolean {
+  return view === "screenshot" || view === "dom+screenshot" || view === "marks";
+}
+
 export function viewTakesRefs(view: PageView): boolean {
   return usesRefs(view);
 }
