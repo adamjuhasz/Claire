@@ -23,6 +23,8 @@ import { googleProvider } from "@earendil-works/pi-ai/providers/google";
 import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
 import { openrouterProvider } from "@earendil-works/pi-ai/providers/openrouter";
 import { createRegistry, defineExtension, GenerationTask, Harness, hook, section, type Conversation } from "@earendil-works/pi-durable";
+import { markTransient } from "./transient.ts";
+import { leaveThinkingToProvider } from "./thinking.ts";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { BrowserDriver, type BrowserOptions, type PageView } from "./browser/driver.ts";
 import { createBrowserExtension, PAGE_VIEW_MARK, type BrowserStep } from "./browser/tools.ts";
@@ -34,7 +36,7 @@ export interface AgentModel {
   /** A pi-ai provider name: `openrouter`, `anthropic`, `openai` or `google`. */
   provider: string;
   modelId: string;
-  /** How hard the model thinks, where the model has such a setting. */
+  /** How hard the model thinks, where the model has such a setting. Left out, the provider's own default for the model applies; `off` turns thinking off where the model allows it. */
   thinkingLevel?: "off" | "minimal" | "low" | "medium" | "high" | "xhigh";
 }
 
@@ -130,6 +132,12 @@ export function defaultModels(): Models {
   models.setProvider(openaiProvider());
   models.setProvider(googleProvider());
   return models;
+}
+
+/** Whether the model takes pictures, by its provider's list of models. A model the list does not have is taken to. */
+export function readsPictures(model: AgentModel, models: Models = defaultModels()): boolean {
+  const known = models.getModel(model.provider, model.modelId);
+  return known === undefined || known.input.includes("image");
 }
 
 type AnyMessage = { role?: string; toolName?: string; content?: unknown };
@@ -259,6 +267,10 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
       hooks: [
         hook(GenerationTask, {
           beforeRequest: (request) => ({ messages: trimOldViews(request.messages as never, keepViews) as never }),
+          // No thinking level was asked for: say nothing about it, so the provider's default for the model applies.
+          beforeProviderRequest: (request) => (options.model.thinkingLevel === undefined ? { payload: leaveThinkingToProvider(request.payload) } : undefined),
+          // A provider error that a second try gets past is marked, so the harness tries the same turn again.
+          afterResponse: (message) => void markTransient(message as never),
           // A model that stops with plain words has not ended the session. Say so, twice at most.
           onYield: () => {
             if (nudges >= 2) return undefined;
@@ -345,11 +357,14 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     let lastWords = "";
     let turns = 0;
     let modelError: string | undefined;
+    // The last thing the model's side sent was an error, so the session broke off; it did not choose to stop.
+    let endedOnError = false;
     for (const entry of entries) {
       for (const message of entry.model ?? []) {
         if (message.role !== "assistant") continue;
         turns += 1;
-        if (message.stopReason === "error" && message.errorMessage) modelError = message.errorMessage;
+        endedOnError = message.stopReason === "error";
+        if (endedOnError && message.errorMessage) modelError = message.errorMessage;
         const parts = Array.isArray(message.content) ? (message.content as Array<{ type?: string; text?: string; name?: string; arguments?: Record<string, unknown> }>) : [];
         const words = parts
           .filter((p) => p.type === "text" && p.text)
@@ -378,7 +393,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     if (options.task && report && ended) result = { outcome: "complete", message: report.notes, taskOutcome: report, ...base };
     else if (end && ended) result = { outcome: end.status, message: end.message, checkBackAt: end.status === "waiting" ? end.checkBackAt : undefined, ...base };
     else if (error && turns === 0) result = { outcome: "failed", message: "", error: modelError ?? error, ...base };
-    else if (modelError && !lastWords) result = { outcome: "failed", message: "", error: modelError, ...base };
+    else if (modelError && (endedOnError || !lastWords)) result = { outcome: "failed", message: "", error: modelError, ...base };
     else result = { outcome: "stopped", message: lastWords, error, ...base };
 
     writeFileSync(join(options.stateDir, "transcript.json"), JSON.stringify(slim(await entriesAfter(root, 0)), null, 1));

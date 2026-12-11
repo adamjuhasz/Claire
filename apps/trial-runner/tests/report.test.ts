@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { plan } from "../src/eval.ts";
-import { resolveModels } from "../src/models.ts";
+import { mismatch, resolveModels } from "../src/models.ts";
 import { quantile, renderMarkdown, summarize, wilson } from "../src/report.ts";
 import type { TeacherResult, TeacherReview } from "../src/teacher.ts";
 import { modelName, parseModel } from "@claire/agent";
@@ -60,6 +60,21 @@ describe("the eval plan", () => {
     expect(specs.filter((s) => s.run === 2).every((s) => s.seed === 11)).toBe(true);
     // Whole runs come one after another, so stopping early leaves a balanced set.
     expect(specs.slice(0, 8).every((s) => s.run === 1)).toBe(true);
+  });
+
+  it("leaves a model that reads no pictures out of the picture views, and keeps it in the others", () => {
+    const [flash, pro] = resolveModels("openrouter/deepseek/deepseek-v4.1-flash-1017,openrouter/deepseek/deepseek-v4-pro-0813");
+    // By the provider's own list of models: Flash reads pictures, Pro does not.
+    for (const view of ["dom", "accessibility", "screenshot", "dom+screenshot", "marks"] as const) expect(mismatch(flash!, view)).toBeUndefined();
+    expect(mismatch(pro!, "dom")).toBeUndefined();
+    expect(mismatch(pro!, "accessibility")).toBeUndefined();
+    for (const view of ["screenshot", "dom+screenshot", "marks"] as const) expect(mismatch(pro!, view)).toContain("reads no pictures");
+    // A model the list does not know is not held back.
+    expect(mismatch(parseModel("openai/x"), "screenshot")).toBeUndefined();
+
+    const specs = plan({ scenarios: ["s1"], models: [flash!, pro!], views: ["dom", "screenshot", "marks"], runs: 2 }, (model, view) => mismatch(model, view) === undefined);
+    expect(specs.filter((s) => s.model === flash).map((s) => s.view)).toEqual(["dom", "screenshot", "marks", "dom", "screenshot", "marks"]);
+    expect(specs.filter((s) => s.model === pro).map((s) => s.view)).toEqual(["dom", "dom"]);
   });
 });
 

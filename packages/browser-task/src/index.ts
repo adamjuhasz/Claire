@@ -60,7 +60,7 @@ export interface BrowserTask {
 /** What the agent reports when it ends a task. */
 export interface TaskOutcome {
   status: string;
-  /** A few plain sentences: what was done, and anything the reader should know. */
+  /** Short, and only what the record of the agent's actions cannot show: a choice it made, something odd the site did, what is left for the person. Where it stopped, when the task was not finished. */
   notes: string;
   [field: string]: unknown;
 }
@@ -68,11 +68,11 @@ export interface TaskOutcome {
 /** Statuses every task has, whatever it is about. */
 export const COMMON_STATUSES = {
   missing_information: {
-    meaning: "The site asked for something the facts do not give and the site does not show. Nothing was guessed. Say in `missing` exactly what is needed, one entry per item.",
+    meaning: "The site cannot go on without something about the person that the facts do not hold and do not settle, and the site does not show. Nothing was invented. Say in `missing` exactly what is needed, one entry per item.",
     required: ["missing"],
   },
   blocked: {
-    meaning: "The task could not be finished for another reason: sign-in failed, the site kept failing, or the site refused. Give the reason and say in `notes` what the site showed.",
+    meaning: "The task could not be finished for another reason, after more than one try: sign-in failed, the site kept failing, or the site refused. Give the reason and say in `notes` what the site showed.",
     required: ["blockedReason"],
   },
 } as const satisfies Record<string, OutcomeStatus>;
@@ -91,6 +91,14 @@ export function outcomes(statuses: Record<string, OutcomeStatus>, fields: Record
   return { statuses: { ...statuses, ...COMMON_STATUSES }, fields: { ...fields, ...COMMON_FIELDS } };
 }
 
+/**
+ * What the agent is told to put in `notes`. It is not asked to retell the work:
+ * it writes the report long after the pages have left its view, and what it
+ * recalls of them is not reliable. The run keeps an exact record of its actions.
+ */
+const NOTES =
+  "Three sentences at most. Do not retell the work or list what you entered: a record of your actions is kept. Write what that record cannot show: a choice you had to make and why, something the site did that you did not expect, something the person still has to do. If the task was not finished: where you stopped and what the site showed. Only what you saw happen.";
+
 /** The JSON Schema of a report, for a tool the model calls. Fields are optional there; `checkOutcome` enforces what each status needs. */
 export function reportSchema(spec: OutcomeSpec): Record<string, unknown> {
   return {
@@ -98,7 +106,7 @@ export function reportSchema(spec: OutcomeSpec): Record<string, unknown> {
     properties: {
       status: { enum: Object.keys(spec.statuses), description: Object.entries(spec.statuses).map(([name, status]) => `${name}: ${status.meaning}`).join(" | ") },
       ...spec.fields,
-      notes: { type: "string", description: "A few plain sentences: what you did, and anything the reader should know." },
+      notes: { type: "string", description: NOTES },
     },
     required: ["status", "notes"],
     additionalProperties: false,

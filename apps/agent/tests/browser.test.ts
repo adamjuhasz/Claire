@@ -53,6 +53,14 @@ const NOTICE = `<!doctype html><html><head><title>Bank details</title></head><bo
   <label for="why">Explain your request</label> <textarea id="why" name="why" maxlength="255"></textarea>
 </form></body></html>`;
 
+/** A button under a "please wait" layer that covers the whole window, and a checkbox that takes no clicks itself. */
+const COVERED = `<!doctype html><html><head><title>Saving</title></head><body>
+<button id="save" onclick="document.getElementById('out').textContent='saved'">Save and continue</button>
+<p id="out"></p>
+<div id="box" aria-label="Paperless box" style="padding:12px"><input type="checkbox" id="paperless" aria-label="Go paperless" style="pointer-events:none"></div>
+<div id="wait" role="status" aria-label="Please wait" onclick="this.remove()" style="position:fixed;inset:0;background:rgba(0,0,0,.4)"></div>
+</body></html>`;
+
 let server: Server;
 let origin = "";
 const seen: string[] = [];
@@ -64,6 +72,7 @@ beforeAll(async () => {
     if (request.url?.startsWith("/done")) response.end(`<title>Done</title><h1>Received</h1><p id="q">${decodeURIComponent(request.url.split("?")[1] ?? "")}</p>`);
     else if (request.url?.startsWith("/notice")) response.end(NOTICE);
     else if (request.url?.startsWith("/groups")) response.end(GROUPS);
+    else if (request.url?.startsWith("/covered")) response.end(COVERED);
     else response.end(FORM);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -246,6 +255,16 @@ describe("actions", () => {
     await expect(driver.click({ ref: "e999999" })).rejects.toBeInstanceOf(BrowserActionError);
   });
 
+  it("takes a click on a label's text as a click on the label", async () => {
+    driver = new BrowserDriver();
+    await driver.open(origin);
+    const view = (await driver.observe("dom")).text;
+    // The words inside a label are a node of their own, numbered right after it. A model sometimes names that one.
+    const label = Number(refOn(view, 'for="first"').slice(1));
+    expect(await driver.labelOf({ ref: `e${label + 1}` })).toBe('label "First name *"');
+    expect(await driver.click({ ref: `e${label + 1}` })).toBeUndefined();
+  });
+
   it("uploads only the user's own files", async () => {
     const filesDir = mkdtempSync(join(tmpdir(), "claire-files-"));
     writeFileSync(join(filesDir, "birth-certificate.pdf"), "%PDF-1.4 test");
@@ -373,9 +392,13 @@ describe("browser tools", () => {
       return (await tool.execute(args, {})).output.map((part) => part.text ?? "").join("\n");
     };
     const page = await run("browser_open", { url: `${origin}/form` });
-    await run("browser_type", { ref: refOn(page, 'id="first"'), text: "Maya" });
-    await run("browser_select", { ref: refOn(page, 'id="state"'), option: "California" });
-    await run("browser_click", { ref: refOn(page, 'value="N"') });
+    const typed = await run("browser_type", { ref: refOn(page, 'id="first"'), text: "Maya" });
+    const picked = await run("browser_select", { ref: refOn(page, 'id="state"'), option: "California" });
+    const clicked = await run("browser_click", { ref: refOn(page, 'value="N"') });
+    // The model is told what each action landed on, ahead of the page view. A ref means nothing once its view is gone; these lines stay.
+    expect(typed.split(PAGE_VIEW_MARK)[0]).toContain('Typed into: text "First name *".');
+    expect(picked.split(PAGE_VIEW_MARK)[0]).toContain('Picked from: select "State". Chose "California".');
+    expect(clicked.split(PAGE_VIEW_MARK)[0]).toContain('Clicked: radio [Have you returned to work?] "No".');
     await run("browser_click", { ref: refOn(page, 'id="agree"') });
     // The label is read before the click, which leaves the page the button was on.
     await run("browser_click", { ref: refOn(page, 'id="go"') });
@@ -384,7 +407,7 @@ describe("browser tools", () => {
     expect(steps.map((s) => s.target)).toEqual([undefined, 'text "First name *"', 'select "State"', 'radio [Have you returned to work?] "No"', 'checkbox "I agree"', 'button "Submit application"', undefined]);
     expect(steps[0]!.address).toBe(`${origin}/form`);
     expect(steps[5]!.address).toContain("/done?");
-    // The model is shown none of this: it is for the record.
+    // The page view itself carries none of these labels.
     expect(page).not.toContain("[Have you returned to work?]");
 
     // A question that is no fieldset's legend still names its choices, and a button input goes by its caption, not its name.
@@ -394,5 +417,32 @@ describe("browser tools", () => {
     await run("browser_click", { ref: refOn(groups, 'id="dd"') });
     await run("browser_click", { ref: refOn(groups, 'id="next"') });
     expect(steps.slice(1).map((s) => s.target)).toEqual(['radio [*Are you self employed?] "No"', 'checkbox [How should we pay you?] "Direct deposit"', 'submit "Next"']);
+
+    // A click that was not made as asked does not claim the control. A drop-down is not clicked at all.
+    const form = await run("browser_open", { url: `${origin}/form` });
+    const list = (await run("browser_click", { ref: refOn(form, 'id="state"') })).split(PAGE_VIEW_MARK)[0]!;
+    expect(list).toContain("was not clicked");
+    expect(list).not.toContain("Clicked:");
+
+    // Something on top of the control takes the click, and the result names that instead.
+    const covered = await run("browser_open", { url: `${origin}/covered` });
+    const save = refOn(covered, 'id="save"');
+    const missed = await run("browser_click", { ref: save });
+    expect(missed.split(PAGE_VIEW_MARK)[0]).toContain('The click did not reach it. It landed on something else at that spot: div "Please wait".');
+    expect(missed.split(PAGE_VIEW_MARK)[0]).not.toContain("Clicked:");
+    expect(missed.split(PAGE_VIEW_MARK)[1]).not.toContain("saved");
+    // That click removed the layer. The same click now reaches the button and says so.
+    const reached = await run("browser_click", { ref: refOn(missed, 'id="save"') });
+    expect(reached.split(PAGE_VIEW_MARK)[0]).toContain('Clicked: button "Save and continue".');
+    expect(reached.split(PAGE_VIEW_MARK)[1]).toContain("saved");
+
+    // A click that lands on the box around a checkbox leaves the checkbox as it was, and is not called a click on it.
+    const paperless = refOn(reached, 'id="paperless"');
+    const boxed = await run("browser_click", { ref: paperless });
+    expect(boxed.split(PAGE_VIEW_MARK)[0]).toContain('The click did not reach it. It landed on something else at that spot: div "Paperless box".');
+    expect(boxed.split(PAGE_VIEW_MARK)[0]).not.toContain("Clicked:");
+    const line = (view: string) => view.split("\n").find((l) => l.includes('id="paperless"')) ?? "";
+    expect(line(boxed)).not.toBe("");
+    expect(line(boxed)).toBe(line(reached));
   });
 });

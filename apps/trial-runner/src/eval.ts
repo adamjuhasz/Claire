@@ -9,6 +9,7 @@ import type { AgentModel, PageView, SessionOptions } from "@claire/agent";
 import type { CodeMeaning, GymClient } from "@claire/gym-protocol";
 import { renderMarkdown, summarize, type Summary } from "./report.ts";
 import { modelName } from "@claire/agent";
+import { mismatch } from "./models.ts";
 import { teacherWord } from "./teacher.ts";
 import { reviewTrial, runTrial, withGrade, type TrialOptions, type TrialResult } from "./trial.ts";
 
@@ -40,13 +41,18 @@ export type StoredTrial = TrialResult & { id: string; run: number };
 
 const safe = (text: string): string => text.replace(/[^a-zA-Z0-9._-]+/g, "_");
 
-export function plan(options: Pick<EvalOptions, "scenarios" | "models" | "views" | "runs" | "seed">): TrialSpec[] {
+/**
+ * Every trial of the eval. A model is left out of a page view it cannot work
+ * with (`fits` says no): a picture view with a model that reads no pictures.
+ */
+export function plan(options: Pick<EvalOptions, "scenarios" | "models" | "views" | "runs" | "seed">, fits: (model: AgentModel, view: PageView) => boolean = () => true): TrialSpec[] {
   const out: TrialSpec[] = [];
   // Runs are the outer loop, so a stopped eval has some of everything, not all of one model.
   for (let run = 0; run < options.runs; run++) {
     for (const scenarioId of options.scenarios) {
       for (const model of options.models) {
         for (const view of options.views) {
+          if (!fits(model, view)) continue;
           out.push({ id: `${safe(scenarioId)}__${safe(modelName(model))}__${safe(view)}__r${run + 1}`, scenarioId, model, view, run: run + 1, seed: (options.seed ?? 1) + run });
         }
       }
@@ -117,7 +123,11 @@ export async function reviewEval(options: {
 export async function runEval(options: EvalOptions): Promise<Summary> {
   mkdirSync(options.outDir, { recursive: true });
   const say = options.onProgress ?? (() => undefined);
-  const specs = plan(options);
+  // A model that reads no pictures is left out of the picture views, and the run says so.
+  const left = options.models.flatMap((model) => options.views.map((view) => mismatch(model, view)).filter((why): why is string => why !== undefined));
+  for (const why of left) say(`Left out: ${why}`);
+  const specs = plan(options, (model, view) => mismatch(model, view) === undefined);
+  if (specs.length === 0) throw new Error(`Nothing to run.${left.length ? ` ${left.join(" ")}` : ""}`);
   // Trials that ran and were scored are kept. Ones that could not be run are tried again.
   const done = new Set(readResults(options.outDir).filter((t) => t.status === "graded").map((t) => t.id));
   const queue = specs.filter((spec) => !done.has(spec.id));

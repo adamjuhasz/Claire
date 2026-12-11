@@ -21,7 +21,7 @@ export const STANDARD_AUTHORIZATIONS = [
   "Agree to the release of my health information to EDD (the HIPAA authorization on the claim form).",
   "Agree to the declarations and certifications on EDD forms, as long as what is entered matches these facts.",
   "Accept the terms and disclosures of EDD's payment processor for the payment method named in these facts.",
-  "Answer optional surveys on the site any way that fits; they do not matter.",
+  "Answer the site's surveys and feedback questions any way that fits, whether or not the site marks them required. They are not part of the claim.",
 ];
 
 export interface TaskBase {
@@ -72,6 +72,7 @@ const ACCOUNT_RULES: Record<AccountState, string[]> = {
 };
 
 export function fileDisabilityClaim(input: TaskBase & { account?: AccountState; files?: TaskFile[] }): BrowserTask {
+  const setsUpAccount = input.account === "none" || input.account === "login_only";
   return {
     kind: "sdi.file_disability_claim",
     title: "File a Disability Insurance claim for pregnancy",
@@ -83,7 +84,7 @@ export function fileDisabilityClaim(input: TaskBase & { account?: AccountState; 
       ...ACCOUNT_RULES[input.account ?? "registered"],
       "Before starting a new application, look at what the account already holds. If a DI claim for this disability is already there, do not file again: report already_filed. If a saved draft of it is there, continue that draft and check what it holds against the facts.",
       "Enter dates, names, the employer and the payment details exactly as the facts give them. Enter the true dates even if the site warns that the claim is late.",
-      "List every employer in the facts and no others. If the site's employer search does not find one, enter it by hand.",
+      "List every employer in the facts and no others. Pick each one from the site's employer search. Type an employer in yourself only when the search has no row for it.",
       "Report other last names only if the facts list any.",
       "Submit one application. If the site fails while submitting, find out whether the application went through before trying again.",
       "File nothing else: no Paid Family Leave claim, no change to the profile.",
@@ -93,14 +94,15 @@ export function fileDisabilityClaim(input: TaskBase & { account?: AccountState; 
     startUrl: input.startUrl,
     outcome: outcomes(
       {
-        filed: { meaning: "The application was submitted in this session and the confirmation page showed a receipt number.", required: ["receiptNumber"] },
+        // Where the task sets the account up, the report must say whether that was done: left optional, some models leave it out.
+        filed: { meaning: "The application was submitted in this session and the confirmation page showed a receipt number.", required: setsUpAccount ? ["receiptNumber", "accountCreated"] : ["receiptNumber"] },
         already_filed: { meaning: "A DI claim for this disability was already on the account, so nothing was filed. Give its Claim ID and the status the site shows for it.", required: ["claimId", "claimStatus"] },
       },
       {
         receiptNumber: RECEIPT,
         claimId: newClaimId("DI", "a Paid Family Leave claim's ID"),
         claimStatus: { type: "string", description: "The status words the site shows next to the claim, for example Medical Certification Needed." },
-        accountCreated: { type: "boolean", description: "True when you had to create the myEDD account or finish SDI Online registration." },
+        accountCreated: { type: "boolean", description: "True when you created the myEDD account or finished SDI Online registration in this session. False when the account was ready to use." },
       },
     ),
   };

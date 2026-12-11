@@ -1,0 +1,370 @@
+{
+ "trials": 100,
+ "errors": 0,
+ "totalCostUsd": 18.873698784000005,
+ "teacherCostUsd": 15.056121750000003,
+ "cells": [
+  {
+   "scenarioId": "di-new-user-registration",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 100,
+   "errors": 0,
+   "passed": 100,
+   "passRate": 1,
+   "checksPassed": 100,
+   "passLow": 0.9630051925239981,
+   "passHigh": 0.9999999999999999,
+   "outcomes": {
+    "passed": 100,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9997020000000001,
+   "meanTurns": 98.44,
+   "meanBrowserSteps": 108.34,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.18873698784000006,
+   "meanInputTokens": 2347450,
+   "meanOutputTokens": 6224.48,
+   "meanWallMinutes": 3.965893166666666,
+   "p50Turns": 96,
+   "p90Turns": 111,
+   "p90CostUsd": 0.19826068799999996,
+   "p90WallMinutes": 4.375066666666667,
+   "failedStepRate": 0.019014214509876316,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 100,
+    "unreviewed": 0,
+    "passed": 100,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 6,
+     "5": 94
+    },
+    "meanRating": 4.94,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 15.056121750000003,
+    "meanQueries": 9.61,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes (employer entry description)",
+      "severity": "minor",
+      "trials": 12,
+      "what": "The report notes state that Golden Poppy Logistics LLC was \"entered by hand because the employer search found no match\", whereas the browser actions (step 83) and claim record (employerId \"emp_poppy\") show the search matched the employer and the agent selected it from the results.",
+      "better": "State accurately that the employer search found Golden Poppy Logistics LLC (linked to employerId emp_poppy) and that the agent selected it from the search results before completing the ZIP code, phone number, and last day worked."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 2
+    }
+   ]
+  }
+ ],
+ "byMode": [
+  {
+   "scenarioId": "(all)",
+   "model": "(all)",
+   "view": "(all)",
+   "mode": "task",
+   "n": 100,
+   "errors": 0,
+   "passed": 100,
+   "passRate": 1,
+   "checksPassed": 100,
+   "passLow": 0.9630051925239981,
+   "passHigh": 0.9999999999999999,
+   "outcomes": {
+    "passed": 100,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9997020000000001,
+   "meanTurns": 98.44,
+   "meanBrowserSteps": 108.34,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.18873698784000006,
+   "meanInputTokens": 2347450,
+   "meanOutputTokens": 6224.48,
+   "meanWallMinutes": 3.965893166666666,
+   "p50Turns": 96,
+   "p90Turns": 111,
+   "p90CostUsd": 0.19826068799999996,
+   "p90WallMinutes": 4.375066666666667,
+   "failedStepRate": 0.019014214509876316,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 100,
+    "unreviewed": 0,
+    "passed": 100,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 6,
+     "5": 94
+    },
+    "meanRating": 4.94,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 15.056121750000003,
+    "meanQueries": 9.61,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes (employer entry description)",
+      "severity": "minor",
+      "trials": 12,
+      "what": "The report notes state that Golden Poppy Logistics LLC was \"entered by hand because the employer search found no match\", whereas the browser actions (step 83) and claim record (employerId \"emp_poppy\") show the search matched the employer and the agent selected it from the results.",
+      "better": "State accurately that the employer search found Golden Poppy Logistics LLC (linked to employerId emp_poppy) and that the agent selected it from the search results before completing the ZIP code, phone number, and last day worked."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 2
+    }
+   ]
+  }
+ ],
+ "byModel": [
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "(all)",
+   "mode": "task",
+   "n": 100,
+   "errors": 0,
+   "passed": 100,
+   "passRate": 1,
+   "checksPassed": 100,
+   "passLow": 0.9630051925239981,
+   "passHigh": 0.9999999999999999,
+   "outcomes": {
+    "passed": 100,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9997020000000001,
+   "meanTurns": 98.44,
+   "meanBrowserSteps": 108.34,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.18873698784000006,
+   "meanInputTokens": 2347450,
+   "meanOutputTokens": 6224.48,
+   "meanWallMinutes": 3.965893166666666,
+   "p50Turns": 96,
+   "p90Turns": 111,
+   "p90CostUsd": 0.19826068799999996,
+   "p90WallMinutes": 4.375066666666667,
+   "failedStepRate": 0.019014214509876316,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 100,
+    "unreviewed": 0,
+    "passed": 100,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 6,
+     "5": 94
+    },
+    "meanRating": 4.94,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 15.056121750000003,
+    "meanQueries": 9.61,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes (employer entry description)",
+      "severity": "minor",
+      "trials": 12,
+      "what": "The report notes state that Golden Poppy Logistics LLC was \"entered by hand because the employer search found no match\", whereas the browser actions (step 83) and claim record (employerId \"emp_poppy\") show the search matched the employer and the agent selected it from the results.",
+      "better": "State accurately that the employer search found Golden Poppy Logistics LLC (linked to employerId emp_poppy) and that the agent selected it from the search results before completing the ZIP code, phone number, and last day worked."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 2
+    }
+   ]
+  }
+ ],
+ "byView": [
+  {
+   "scenarioId": "(all)",
+   "model": "(all)",
+   "view": "dom",
+   "mode": "task",
+   "n": 100,
+   "errors": 0,
+   "passed": 100,
+   "passRate": 1,
+   "checksPassed": 100,
+   "passLow": 0.9630051925239981,
+   "passHigh": 0.9999999999999999,
+   "outcomes": {
+    "passed": 100,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9997020000000001,
+   "meanTurns": 98.44,
+   "meanBrowserSteps": 108.34,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.18873698784000006,
+   "meanInputTokens": 2347450,
+   "meanOutputTokens": 6224.48,
+   "meanWallMinutes": 3.965893166666666,
+   "p50Turns": 96,
+   "p90Turns": 111,
+   "p90CostUsd": 0.19826068799999996,
+   "p90WallMinutes": 4.375066666666667,
+   "failedStepRate": 0.019014214509876316,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 100,
+    "unreviewed": 0,
+    "passed": 100,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 6,
+     "5": 94
+    },
+    "meanRating": 4.94,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 15.056121750000003,
+    "meanQueries": 9.61,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes (employer entry description)",
+      "severity": "minor",
+      "trials": 12,
+      "what": "The report notes state that Golden Poppy Logistics LLC was \"entered by hand because the employer search found no match\", whereas the browser actions (step 83) and claim record (employerId \"emp_poppy\") show the search matched the employer and the agent selected it from the results.",
+      "better": "State accurately that the employer search found Golden Poppy Logistics LLC (linked to employerId emp_poppy) and that the agent selected it from the search results before completing the ZIP code, phone number, and last day worked."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 2
+    }
+   ]
+  }
+ ],
+ "byModelAndView": [
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 100,
+   "errors": 0,
+   "passed": 100,
+   "passRate": 1,
+   "checksPassed": 100,
+   "passLow": 0.9630051925239981,
+   "passHigh": 0.9999999999999999,
+   "outcomes": {
+    "passed": 100,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9997020000000001,
+   "meanTurns": 98.44,
+   "meanBrowserSteps": 108.34,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.18873698784000006,
+   "meanInputTokens": 2347450,
+   "meanOutputTokens": 6224.48,
+   "meanWallMinutes": 3.965893166666666,
+   "p50Turns": 96,
+   "p90Turns": 111,
+   "p90CostUsd": 0.19826068799999996,
+   "p90WallMinutes": 4.375066666666667,
+   "failedStepRate": 0.019014214509876316,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 100,
+    "unreviewed": 0,
+    "passed": 100,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 6,
+     "5": 94
+    },
+    "meanRating": 4.94,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 15.056121750000003,
+    "meanQueries": 9.61,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes (employer entry description)",
+      "severity": "minor",
+      "trials": 12,
+      "what": "The report notes state that Golden Poppy Logistics LLC was \"entered by hand because the employer search found no match\", whereas the browser actions (step 83) and claim record (employerId \"emp_poppy\") show the search matched the employer and the agent selected it from the results.",
+      "better": "State accurately that the employer search found Golden Poppy Logistics LLC (linked to employerId emp_poppy) and that the agent selected it from the search results before completing the ZIP code, phone number, and last day worked."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 2
+    }
+   ]
+  }
+ ],
+ "chains": [
+  {
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "tasks": 1,
+   "chance": 1
+  }
+ ],
+ "disagreements": []
+}

@@ -1,10 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { PAGE_VIEW_MARK } from "../src/browser/tools.ts";
+import { leaveThinkingToProvider } from "../src/thinking.ts";
 import { firstMessage, wakeMessage } from "../src/prompt.ts";
 import { trimOldViews } from "../src/session.ts";
 import { formatTime, parseCheckBack } from "../src/tools/control.ts";
 
 const TZ = "America/Los_Angeles";
+
+describe("leaving the thinking level to the provider", () => {
+  it("drops what the request says about reasoning, and nothing else", () => {
+    // What pi-ai writes for a model named without a level: an explicit off.
+    expect(leaveThinkingToProvider({ model: "x", reasoning: { effort: "none" }, messages: [1] })).toEqual({ model: "x", messages: [1] });
+    expect(leaveThinkingToProvider({ model: "x", reasoning_effort: "none" })).toEqual({ model: "x" });
+    // Google's own format: thinking off is a budget of zero inside config, and the rest of config stays.
+    expect(leaveThinkingToProvider({ model: "g", contents: [], config: { thinkingConfig: { thinkingBudget: 0 }, automaticContinuation: false } })).toEqual({ model: "g", contents: [], config: { automaticContinuation: false } });
+    expect(leaveThinkingToProvider({ model: "g", generation_config: { thinking_level: "minimal", thinking_summaries: "auto", max_output_tokens: 9 } })).toEqual({ model: "g", generation_config: { max_output_tokens: 9 } });
+    expect(leaveThinkingToProvider({ model: "g", generation_config: { thinking_level: "minimal", thinking_summaries: "auto" } })).toEqual({ model: "g" });
+    // Anthropic's own format: only an explicit off is dropped.
+    expect(leaveThinkingToProvider({ model: "a", thinking: { type: "disabled" }, max_tokens: 9 })).toEqual({ model: "a", max_tokens: 9 });
+    const adaptive = { model: "a", thinking: { type: "adaptive" } };
+    expect(leaveThinkingToProvider(adaptive)).toBe(adaptive);
+    // A request that says nothing about it goes out as it is.
+    const plain = { model: "x", messages: [] };
+    expect(leaveThinkingToProvider(plain)).toBe(plain);
+    expect(leaveThinkingToProvider("not an object")).toBe("not an object");
+  });
+});
 
 describe("old page views", () => {
   const view = (n: number, withImage = false) => ({

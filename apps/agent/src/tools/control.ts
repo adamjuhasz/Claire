@@ -53,7 +53,7 @@ export function createControlExtension(options: ControlOptions): Extension {
     defineTool({
       name: "ask_user",
       description:
-        "Ask the user one question and get their answer. Use it for a fact you need and were not told, or for a choice only the user can make. Do not ask for what you were already told.",
+        "Ask the user one question and get their answer. Use it for a fact you need and were not told, or for a choice only the user can make. Do not ask for what you were told or can work out from it.",
       parameters: obj({ question: str({ description: "One clear question, in plain words." }) }),
       execute: async (args) => {
         if (!options.askUser) return { output: [{ type: "text", text: "The user cannot be reached right now. Go on with what you know, and tell them what is open when you end the session." }] };
@@ -120,10 +120,10 @@ export function createTaskExtension(options: TaskToolOptions): Extension {
     defineTool({
       name: "get_verification",
       description:
-        "Get the newest sign-in code or link the site sent to the person's email or phone. Call it after the site says it has sent one. This is the only way to get it: you cannot open their mail.",
+        "Get the newest code or link the site sent to the person, by email or by text message. Call it after the site says it has sent one. This is the only way to get it: you cannot open their mail.",
       parameters: obj({
         kind: oneOf(["code", "link"], { description: "code: digits to type in. link: an address to open, as in an email that confirms an account or resets a password." }),
-        about: opt(str({ description: "What the site said it sent and where, for example: verification code to the email on file." })),
+        about: opt(str({ description: "What the site said it sent and where, for example: verification code to the email on file, or code by text to the phone ending in 0118." })),
       }),
       execute: async (args) => {
         const request: VerificationRequest = { kind: args.kind, about: args.about };
@@ -143,7 +143,7 @@ export function createTaskExtension(options: TaskToolOptions): Extension {
     }),
     defineTool({
       name: REPORT_TOOL,
-      description: "End the task and report how it went. Give the status that fits, the fields that status needs, and notes. This ends the session.",
+      description: "End the task and report how it went. Give the status that fits, the fields that status needs, and short notes. This ends the session.",
       parameters: unsafe<Record<string, unknown>>(reportSchema(options.task.outcome) as Schema),
       execute: async (args) => {
         const check = checkOutcome(options.task.outcome, args);

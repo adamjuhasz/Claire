@@ -8,7 +8,7 @@
  *   pnpm eval   --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017
  *   pnpm review --out runs/my-eval --teacher openrouter/google/gemini-4-neon
  *   pnpm report --out runs/my-eval
- *   pnpm list
+ *   pnpm run list
  */
 import { join, resolve } from "node:path";
 import { PAGE_VIEWS, type PageView } from "@claire/agent";
@@ -17,7 +17,7 @@ import { codebook, startGym } from "@claire/edd-gym";
 import { GymClient, type FaultConfig } from "@claire/gym-protocol";
 import { existsSync, readFileSync } from "node:fs";
 import { reviewEval, runEval, writeSummary } from "./eval.ts";
-import { MODEL_SETS, resolveModels } from "./models.ts";
+import { mismatch, MODEL_SETS, resolveModels } from "./models.ts";
 import { renderMarkdown } from "./report.ts";
 import { modelName } from "@claire/agent";
 import { reviewTrial, runTrial, type TrialResult } from "./trial.ts";
@@ -67,6 +67,8 @@ const HELP = `Usage:
                                     tasks: every scenario that is one defined browser task (the default)
                                     long:  the ones that run over weeks, driven by the leave workflow
             --models <model,model|set name>       (default: the set named "default")
+                                    a model thinks as much as its provider's default says; add a level to set it:
+                                    openrouter/openai/gpt-6-luna@medium (off, minimal, low, medium, high, xhigh)
             --views <view,view|all>               (default dom)
             --runs <n>                            (default 3)
             --concurrency <n>                     (default 2)
@@ -196,6 +198,8 @@ async function main(): Promise<void> {
     if (command === "trial") {
       const [model] = resolveModels(flag("model", "openrouter/anthropic/claude-haiku-5.5")!);
       const [view] = views(flag("view", "dom")!);
+      const unfit = mismatch(model!, view!);
+      if (unfit) throw new Error(unfit);
       const [scenarioId] = known([flag("scenario", "di-pregnancy-standard")!]);
       console.log(`${scenarioId} with ${modelName(model!)} (${view})${trial.teacher ? `, teacher ${modelName(trial.teacher)}` : ""}. Results: ${outDir}`);
       const result = await runTrial({ ...trial, gym, scenarioId: scenarioId!, model: model!, view: view!, seed: num("seed"), outDir, onProgress: (line) => console.log(line) });

@@ -21,6 +21,7 @@ const result = await runSession({
 
 - **It has no user to ask.** A fact the site wants and the task lacks is a `missing_information` report. A sign-in code comes from the host through `verification`. A report that does not fit the task's format goes back to the model with the problems listed.
 - **The prompt names no website and lists no steps.** The model reads the pages. The task's rules say which form the process calls for, never which buttons to press.
+- **The prompt is written for a mid-range model.** Short sentences, one idea each, under a few plain headings, in the order the model meets them. A rule that is not plain on its face comes with its reason or one example, so the model can apply it to a case nobody listed. The same goes for tool descriptions, tool errors and the task's rules. Two things it spells out because cheaper models got them wrong: an answer that follows from the facts is not a guess, and one failed action is no reason to stop.
 - **Everything is kept in `stateDir`**: the conversation (a session that was cut off picks up where it stopped), a trace of every browser step, and a picture of the page after each. `makeTimelapse` turns the pictures into an MP4; it needs `ffmpeg`.
 - **A second kind of session** takes a request in the user's own words and ends with a message. Nothing in this repo starts one any more.
 

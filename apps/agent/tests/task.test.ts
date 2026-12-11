@@ -118,7 +118,9 @@ describe("a task session", () => {
     expect(result.turns).toBe(4);
 
     // The task role, and the task's tools: no user to ask, no session to come back to.
-    expect(seen[0]!.system).toContain("You carry out one task on a website");
+    expect(seen[0]!.system).toContain("You do one task on a website");
+    // The report is not a retelling: the notes are for what the run's own record cannot show.
+    expect(seen[0]!.system).toContain("do not retell the work or list what you entered");
     expect(seen[0]!.tools).toEqual(expect.arrayContaining(["browser_open", "get_verification", "report_outcome", "current_time"]));
     expect(seen[0]!.tools).not.toContain("ask_user");
     expect(seen[0]!.tools).not.toContain("end_session");
@@ -154,5 +156,49 @@ describe("a task session", () => {
     expect(result.outcome).toBe("stopped");
     expect(result.taskOutcome).toBeUndefined();
     expect(result.message).toBe("I could not get in.");
+  });
+
+  it("goes on from the same turn when the provider's stream breaks, without starting the session over", async () => {
+    const { models, model } = scripted([
+      fauxAssistantMessage("", { stopReason: "error", errorMessage: "JSON error injected into SSE stream" }),
+      fauxAssistantMessage("I could not get in."),
+      fauxAssistantMessage("I could not get in."),
+      fauxAssistantMessage("I could not get in."),
+    ]);
+    const theTask = task();
+    const result = await runSession({
+      stateDir: mkdtempSync(join(tmpdir(), "claire-task-")),
+      sessionId: "t3",
+      input: taskMessage({ task: theTask, now: new Date(), timeZone: TZ }),
+      task: theTask,
+      model,
+      view: "dom",
+      models,
+      recordShots: false,
+    });
+    expect(result.outcome).toBe("stopped");
+    expect(result.error).toBeUndefined();
+    expect(result.message).toBe("I could not get in.");
+  }, 30_000);
+
+  it("counts a session as broken when the provider's error ended it, whatever the model said before", async () => {
+    const { models, model } = scripted([
+      fauxAssistantMessage("I will create the account and file the form."),
+      fauxAssistantMessage("", { stopReason: "error", errorMessage: "The request contains invalid encrypted reasoning." }),
+    ]);
+    const theTask = task();
+    const result = await runSession({
+      stateDir: mkdtempSync(join(tmpdir(), "claire-task-")),
+      sessionId: "t2",
+      input: taskMessage({ task: theTask, now: new Date(), timeZone: TZ }),
+      task: theTask,
+      model,
+      view: "dom",
+      models,
+      recordShots: false,
+    });
+    expect(result.outcome).toBe("failed");
+    expect(result.error).toBe("The request contains invalid encrypted reasoning.");
+    expect(result.taskOutcome).toBeUndefined();
   });
 });

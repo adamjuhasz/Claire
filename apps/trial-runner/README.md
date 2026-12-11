@@ -4,7 +4,7 @@ Scores models on the scenarios of the [EDD eval](../../evals/edd), run on the [E
 
 ```sh
 cd apps/trial-runner
-pnpm list                                   # scenarios, model sets, page views
+pnpm run list                               # scenarios, model sets, page views
 pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5
 pnpm eval  --scenarios tasks --models default --runs 5 --out ../../runs/first
 pnpm eval  --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017 --out ../../runs/reliability
@@ -12,7 +12,7 @@ pnpm review --out ../../runs/first          # the teacher again, with no agent r
 pnpm report --out ../../runs/first          # write summary.md again
 ```
 
-`pnpm trial` with no arguments lists every option. Models named `openrouter/...` need `OPENROUTER_API_KEY`. Each trial starts its own headless Chromium, and the gym runs in-process unless `--gym <url>` names one.
+`pnpm trial --help` lists every option; with no arguments it runs the default scenario. Models named `openrouter/...` need `OPENROUTER_API_KEY`. A model runs on its provider's default amount of thinking; add a level to set it, as in `openrouter/openai/gpt-6-luna@medium` (`off`, `minimal`, `low`, `medium`, `high`, `xhigh`). Each trial starts its own headless Chromium, and the gym runs in-process unless `--gym <url>` names one.
 
 ## What is measured
 
@@ -28,7 +28,7 @@ What to do in EDD's process, and when, is decided by the [workflow](../../packag
 A trial passes when two graders both pass it.
 
 - **The eval's fixed checks.** Exact facts: what reached the site, values in the records against the answer key, fields of the report against the records. See the [eval's README](../../evals/edd).
-- **The teacher.** A second model, an agent of its own. It gets the task as the agent got it, every browser action and the report, and a read-only database of the site's records before and after. It looks up what it needs, then gives a pass or a fail, a rating from 1 to 5 and comments. It asks what the checks cannot: was every value right, was this the best truthful outcome for the person, and does the report match the records? A rating of 4 or 5 passes.
+- **The teacher.** A second model, an agent of its own. It gets the task as the agent got it, every browser action and the report, and a read-only database of the site's records before and after. It looks up what it needs, then gives a pass or a fail, a rating from 1 to 5 and comments. It asks what the checks cannot: was every value right, was this the best truthful outcome for the person, and does the report match the records? That goes for the report's notes too: each thing they say happened is held against the site's log. A rating of 4 or 5 passes.
 
 The teacher is not shown the checks, so the two are separate readings of the same work. Where they disagree is where a person should look: the checks lack one, or the teacher is wrong. `--teacher <model>` names it (default `openrouter/google/gemini-4-neon`); `--teacher off` runs without one.
 
