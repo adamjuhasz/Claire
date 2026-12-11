@@ -170,6 +170,16 @@ export class BrowserDriver {
         this.browser = await chromium.launch({ headless: this.options.headless ?? true, executablePath: this.options.executablePath });
         this.context = await this.browser.newContext({ viewport: this.viewport, deviceScaleFactor: 1, acceptDownloads: true });
       }
+      // A browser can go away on its own: a crash here, or the cloud service ending the session.
+      // Forget it then, so the next action starts a new one and says so, in place of failing for good.
+      const started = this.browser;
+      started.on("disconnected", () => {
+        if (this.browser !== started) return;
+        this.browser = undefined;
+        this.context = undefined;
+        this.pages = [];
+        this.pendingChooser = undefined;
+      });
       if (this.options.cookies?.length) await this.context.addCookies(this.options.cookies);
       if (this.options.blockHosts?.length) await this.context.route((url) => this.blocked(url.hostname), (route) => route.abort("blockedbyclient"));
       if (this.options.hide?.length) {

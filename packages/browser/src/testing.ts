@@ -19,6 +19,8 @@ export interface FakeFirecrawl {
   calls: Array<{ method: string; path: string; authorization?: string; body?: unknown }>;
   /** Sessions started and not yet ended. */
   open: Set<string>;
+  /** End the browser under every session, as the service does when a session dies. Later sessions get a new one. */
+  drop(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -36,8 +38,8 @@ function freePort(): Promise<number> {
 
 export async function fakeFirecrawl(options: { apiKey?: string } = {}): Promise<FakeFirecrawl> {
   const apiKey = options.apiKey ?? "fc-test-key";
-  const port = await freePort();
-  const browser: Browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
+  let port = await freePort();
+  let browser: Browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
   const calls: FakeFirecrawl["calls"] = [];
   const open = new Set<string>();
   let made = 0;
@@ -73,6 +75,11 @@ export async function fakeFirecrawl(options: { apiKey?: string } = {}): Promise<
     options: { apiKey, apiUrl },
     calls,
     open,
+    async drop() {
+      await browser.close().catch(() => undefined);
+      port = await freePort();
+      browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
+    },
     async close() {
       await new Promise((resolve) => server.close(resolve));
       await browser.close().catch(() => undefined);

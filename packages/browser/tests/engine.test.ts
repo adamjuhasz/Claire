@@ -91,6 +91,22 @@ describe("the browser engine", () => {
     expect(fake.open.size).toBe(0);
   });
 
+  it("starts a new session when the cloud browser goes away mid-run, and says so", async () => {
+    driver = new BrowserDriver({ engine: "firecrawl", firecrawl: fake.options, reading: true });
+    await driver.open(origin);
+    const first = [...fake.open][0]!;
+
+    await fake.drop();
+    await vi.waitFor(() => expect(driver!.isOpen).toBe(false));
+
+    // The next action does not fail for good: it ends the dead session, starts another, and opens the page there.
+    await driver.open(`${origin}/next`);
+    expect(fake.open.has(first)).toBe(false);
+    expect(fake.open.size).toBe(1);
+    expect((await driver.pageText())?.title).toBe("Section 2628");
+    expect((await driver.observe("dom")).text).toContain("The browser was restarted");
+  });
+
   it("says what is wrong when there is no key, or the service refuses it", async () => {
     vi.stubEnv("FIRECRAWL_API_KEY", "");
     driver = new BrowserDriver({ engine: "firecrawl", firecrawl: { apiUrl: fake.options.apiUrl } });
