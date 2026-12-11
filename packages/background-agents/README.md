@@ -4,7 +4,7 @@ Background agents for [Pi](https://pi.dev). An agent starts others that work whi
 
 That is the difference from a subagent, which is a task handed off and a result handed back.
 
-The full design is in [SPEC.md](SPEC.md). It is not published yet.
+The full design is in [SPEC.md](SPEC.md). Version 1.0.0 is ready to publish. It is not on npm yet.
 
 ## Where it stands
 
@@ -12,7 +12,7 @@ The full design is in [SPEC.md](SPEC.md). It is not published yet.
 | --- | --- |
 | The core, on [`@earendil-works/pi-durable`](https://github.com/earendil-works/pi/tree/main/packages/durable) | Built and tested. A program built on the library can use it today. |
 | The extension for the Pi terminal agent | Built and tested, and run in Pi 1.9.0 with a real model. |
-| On npm | Not yet. |
+| On npm | Not yet. Version 1.0.0 is ready. |
 
 ## Use in Pi's terminal agent
 
@@ -189,7 +189,7 @@ It follows two of Pi Durable's own examples (`packages/durable/test/examples`): 
 - **More tools for agents in the terminal.** Pi's own `grep`, `find` and `ls`, and tools from other extensions and MCP servers.
 - **`wait` holds a process.** It looks ten times a second while it waits. Parking it on a signal, as `ask` does, would let a host with no long-lived process sleep.
 - **How well a model uses it.** One small model was run through spawning in parallel, waiting, answering a question and sending later work, and did each. That is not a measure across models or of hard tasks.
-- **Publishing.** A public repository, and a yes.
+- **Publishing.** The package is ready and is published from this folder. It waits for a yes.
 
 ## Tests
 
