@@ -1,4 +1,6 @@
+import { latest, valueOn, type Param } from "@claire/leave-rules";
 import { parts, type CalDate } from "./dates.ts";
+import { CONTRIBUTION_RATE, DI_MAX_WEEKS_PARAM, MAX_WEEKLY, MIDDLE_BAND_WEEKLY, MIN_BASE_WAGES, MIN_BENEFIT_WAGE, MIN_WEEKLY, PFL_MAX_WEEKS_PARAM, SEVENTY_TIER_ABOVE, STATE_AVERAGE_WEEKLY_WAGE } from "./params.ts";
 
 /**
  * Yearly numbers that set SDI benefit amounts. A claim keeps the numbers of
@@ -7,51 +9,59 @@ import { parts, type CalDate } from "./dates.ts";
  */
 export interface BenefitYear {
   year: number;
-  /** State average weekly wage. EDD does not print it; derived from its tables. */
+  /** State average weekly wage. EDD does not print it, and no amount is computed from it. */
   stateAverageWeeklyWage: number;
   maxWeeklyBenefit: number;
-  /** Flat amount paid in the band between the 90% and 70% tiers (63% of SAWW per EDD's table). */
+  /** Flat amount paid in the band between the 90% and 70% tiers. */
   middleBandBenefit: number;
+  /** Highest-quarter wages above which the 70% tier applies. */
+  seventyPercentTierAbove: number;
   /** Worker contribution rate, as a fraction. */
   contributionRate: number;
 }
 
-/**
- * Sources: DE 2589 Rev. 17 (1-26), edd.ca.gov Contribution Rates and Benefit
- * Amounts, EDD news release 25-01. The formula below reproduces every row of
- * the 2026 DE 2589 table.
- */
-export const BENEFIT_YEARS: Readonly<Record<number, BenefitYear>> = {
-  2025: {
-    year: 2025,
-    stateAverageWeeklyWage: 1704,
-    maxWeeklyBenefit: 1681,
-    middleBandBenefit: 1074,
-    contributionRate: 0.012,
-  },
-  2026: {
-    year: 2026,
-    stateAverageWeeklyWage: 1789,
-    maxWeeklyBenefit: 1765,
-    middleBandBenefit: 1127,
-    contributionRate: 0.013,
-  },
-};
+/** The year's figures as they stand on its first day. They live in params.ts, each with its source. */
+function yearFrom(year: number): BenefitYear {
+  const day = `${year}-01-01`;
+  return {
+    year,
+    stateAverageWeeklyWage: valueOn(STATE_AVERAGE_WEEKLY_WAGE, day),
+    maxWeeklyBenefit: valueOn(MAX_WEEKLY, day),
+    middleBandBenefit: valueOn(MIDDLE_BAND_WEEKLY, day),
+    seventyPercentTierAbove: valueOn(SEVENTY_TIER_ABOVE, day),
+    contributionRate: valueOn(CONTRIBUTION_RATE, day),
+  };
+}
 
-export const MIN_WEEKLY_BENEFIT = 50;
+/** The years EDD has published amounts for: one per row of the weekly maximum. */
+const YEARS = (MAX_WEEKLY as Param).values.filter((row) => row.value !== null).map((row) => Number(row.from.slice(0, 4)));
+
+/** The formula below reproduces every row of the 2026 DE 2589 table. */
+export const BENEFIT_YEARS: Readonly<Record<number, BenefitYear>> = Object.fromEntries(YEARS.map((year) => [year, yearFrom(year)]));
+
+export const MIN_WEEKLY_BENEFIT = latest(MIN_WEEKLY);
 /** Highest-quarter wages below this pay the minimum. CUIC 2655(f). */
-export const MIN_BENEFIT_WAGE_FLOOR = 722.5;
+export const MIN_BENEFIT_WAGE_FLOOR = latest(MIN_BENEFIT_WAGE);
 /** Total base period wages needed for a valid claim. CUIC 2652. */
-export const MIN_BASE_PERIOD_WAGES = 300;
-export const DI_MAX_WEEKS = 52;
-export const PFL_MAX_WEEKS = 8;
+export const MIN_BASE_PERIOD_WAGES = latest(MIN_BASE_WAGES);
+export const DI_MAX_WEEKS = latest(DI_MAX_WEEKS_PARAM);
+export const PFL_MAX_WEEKS = latest(PFL_MAX_WEEKS_PARAM);
 
+/** True when EDD has published amounts for the year this claim begins in. */
+export function hasBenefitYear(claimStart: CalDate): boolean {
+  return BENEFIT_YEARS[parts(claimStart).year] !== undefined;
+}
+
+/**
+ * The figures for the year a claim begins in. For a year EDD has not published
+ * yet, this gives the nearest year it has, which suits a gym and nothing else:
+ * check `hasBenefitYear` before telling a real person an amount.
+ */
 export function benefitYearFor(claimStart: CalDate): BenefitYear {
   const { year } = parts(claimStart);
   const known = BENEFIT_YEARS[year];
   if (known) return known;
-  const years = Object.keys(BENEFIT_YEARS).map(Number);
-  const nearest = year < Math.min(...years) ? Math.min(...years) : Math.max(...years);
+  const nearest = year < Math.min(...YEARS) ? Math.min(...YEARS) : Math.max(...YEARS);
   return BENEFIT_YEARS[nearest] as BenefitYear;
 }
 
@@ -73,13 +83,12 @@ export interface WeeklyBenefit {
  *   above                             -> 70% of HQ / 13, rounded up, capped
  */
 export function weeklyBenefit(highestQuarterWages: number, year: BenefitYear): WeeklyBenefit {
-  const quarterly = year.stateAverageWeeklyWage * 13;
   let weekly: number;
   let tier: BenefitTier;
   if (highestQuarterWages < MIN_BENEFIT_WAGE_FLOOR) {
     weekly = MIN_WEEKLY_BENEFIT;
     tier = "minimum";
-  } else if (highestQuarterWages <= 0.9 * quarterly + 1e-9) {
+  } else if (highestQuarterWages <= year.seventyPercentTierAbove + 1e-9) {
     // 90% of weekly wages, but never more than the flat middle-band amount.
     // Between 70% and 90% of the state average quarterly wage that flat amount
     // (63% of the state average weekly wage) is what everyone gets.

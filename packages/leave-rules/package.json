@@ -1,0 +1,9 @@
+{
+  "name": "@claire/leave-rules",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The shape of a leave rule, for any state or plan: dated figures, rules that decide or say what they lack, and the source each one rests on. Holds no rules itself.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" }
+}

@@ -214,9 +214,15 @@ importers:
         specifier: workspace:*
         version: link:../workflow
 
-  packages/edd-rules: {}
+  packages/edd-rules:
+    dependencies:
+      '@claire/leave-rules':
+        specifier: workspace:*
+        version: link:../leave-rules
 
   packages/gym-protocol: {}
+
+  packages/leave-rules: {}
 
   packages/workflow: {}
 
