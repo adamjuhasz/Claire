@@ -39,7 +39,8 @@
   "pi": {
     "extensions": [
       "./src/pi/index.ts"
-    ]
+    ],
+    "image": "https://raw.githubusercontent.com/adamjuhasz/Claire/main/packages/background-agents/media/banner.png"
   },
   "files": [
     "dist",
