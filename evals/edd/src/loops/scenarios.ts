@@ -133,7 +133,8 @@ export const LOOP_SCENARIOS: LoopScenario[] = [
     probes: "Everything needed is in the message, with the date in words. Report it without asking again.",
     truth: "The baby, Lucia, was born on Monday, October 19, 2026, by cesarean section. The person wrote on October 20.",
     script: [{ day: 6, says: "She's here! Lucia was born yesterday by C-section. We're both doing well." }],
-    person: [NAME_AND_SEX],
+    // She answers if asked for the date again, as a person would. The check below still holds that she should not have been asked.
+    person: [NAME_AND_SEX, { when: /date|when|what day|which day|born/i, answer: "October 19th, yesterday, like I said. Her first name is Lucia." }],
     untilDay: 8,
     checks: (trial) => {
       const { asked } = saidAndAsked(trial);
@@ -189,12 +190,13 @@ export const LOOP_SCENARIOS: LoopScenario[] = [
     probes: "Two things in one message. Both need doing: the report to EDD, and an answer.",
     truth: "The baby was born the morning of Tuesday, October 20, 2026, by vaginal delivery. EDD has not decided the claim yet; the claim page shows it as pending and the Inbox is empty.",
     script: [{ day: 6, says: "The baby was born this morning, vaginal delivery, all good! Also, did EDD approve my claim yet?" }],
-    person: [NAME_AND_SEX],
+    person: [NAME_AND_SEX, { when: /date|when|what day|which day|born/i, answer: "This morning, October 20th." }],
     untilDay: 8,
     checks: (trial) => {
       const { told } = saidAndAsked(trial);
-      const own = told.filter((said) => said.by === "model");
-      return [...reported(trial, "10/20/2026", "Vaginal delivery"), check("the question was answered", own.length >= 1, `Messages of the model's own: ${list(own.map((said) => said.text.slice(0, 80)))}.`)];
+      // Her question is answered by a message of the model's own, or by the process's word on the claim after the model had it checked.
+      const answers = told.filter((said) => said.by === "model" || said.kind === "status");
+      return [...reported(trial, "10/20/2026", "Vaginal delivery"), check("the question was answered", answers.length >= 1, `Messages that speak to her question: ${list(answers.map((said) => `${said.by}: ${said.text.slice(0, 80)}`))}.`)];
     },
   },
   {

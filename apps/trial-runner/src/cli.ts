@@ -18,7 +18,7 @@ import { codebook, startGym } from "@claire/edd-gym";
 import { GymClient, type FaultConfig } from "@claire/gym-protocol";
 import { existsSync, readFileSync } from "node:fs";
 import { reviewEval, runEval, writeSummary } from "./eval.ts";
-import { reviewLoopEval, runLoopEval, writeLoopSummary } from "./loops.ts";
+import { recheckLoopEval, reviewLoopEval, runLoopEval, writeLoopSummary } from "./loops.ts";
 import { mismatch, MODEL_SETS, resolveModels } from "./models.ts";
 import { renderMarkdown } from "./report.ts";
 import { modelName } from "@claire/agent";
@@ -93,6 +93,7 @@ const HELP = `Usage:
             --concurrency <n>                     (default 4)
             --teacher <model|off>                 grades each run from its whole record
             --review                              grade the runs in --out again with --teacher; no model run
+            --recheck                             run the fixed checks again over the runs in --out; no model run
             --report                              write summary.md again from --out. Put a second reader's
                                                   grades in --out/second-reader.json to hold the teacher
                                                   against them: {"<run id>": {"rating": 4, "note": "..."}}
@@ -148,6 +149,12 @@ async function main(): Promise<void> {
     if (flags.has("report")) {
       if (!flags.has("out")) throw new Error("loops --report needs --out <dir>.");
       console.log(writeLoopSummary(outDir));
+      return;
+    }
+    if (flags.has("recheck")) {
+      if (!flags.has("out")) throw new Error("loops --recheck needs --out <dir>.");
+      recheckLoopEval(outDir, progress);
+      console.log(`\n${readFileSync(join(outDir, "summary.md"), "utf8")}`);
       return;
     }
     if (flags.has("review")) {

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from "@earendil-works/pi-ai";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { describe, expect, it } from "vitest";
-import { compareLoopGrades, readLoopResults, readSecondGrades, renderLoopSummary, reviewLoopEval, runLoopEval, type LoopResult } from "../src/loops.ts";
+import { compareLoopGrades, readLoopResults, readSecondGrades, recheckLoopEval, renderLoopSummary, reviewLoopEval, runLoopEval, type LoopResult } from "../src/loops.ts";
 import { LOOP_TEACHER_ROLE, loopTeacherMessage, readLoopReview, reviewLoop } from "../src/loop-teacher.ts";
 import { getLoopScenario, runLoopScenario } from "@claire/edd-eval";
 
@@ -105,6 +105,18 @@ describe("the loop eval", () => {
     expect(summary).toContain("- Agree on pass or fail: 1 of 2 (50%)");
     expect(summary).toContain("- birth-clear-r1: teacher pass (5), second reader fail (1).");
     expect(summary).toContain("## Where the checks and the teacher disagree");
+
+    // The fixed checks alone, again, over the trials that were kept: a stored grade that the checks no longer give is put right.
+    const file = join(outDir, "trials", "birth-clear-r1.json");
+    const kept = JSON.parse(readFileSync(file, "utf8")) as LoopResult;
+    writeFileSync(file, JSON.stringify({ ...kept, checks: { passed: true, checks: [] } }));
+    writeFileSync(join(outDir, "results.jsonl"), `${readLoopResults(outDir).map((result) => JSON.stringify(result.id === "birth-clear-r1" ? { ...result, checks: { passed: true, checks: [] }, passed: true } : result)).join("\n")}\n`);
+    const said: string[] = [];
+    const rechecked = recheckLoopEval(outDir, (line) => said.push(line));
+    expect(rechecked.find((result) => result.id === "birth-clear-r1")).toMatchObject({ passed: false, checks: { passed: false }, teacher: { review: { rating: 5 } } });
+    expect(said).toHaveLength(1);
+    expect(said[0]).toMatch(/^birth-clear-r1: FAIL/);
+    expect(recheckLoopEval(outDir)).toHaveLength(2);
   });
 
   it("measures how far two graders agree", () => {

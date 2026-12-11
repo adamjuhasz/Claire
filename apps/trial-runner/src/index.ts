@@ -1,5 +1,5 @@
 export { plan, readResults, reviewEval, runEval, writeSummary, type EvalOptions, type StoredTrial, type TrialSpec } from "./eval.ts";
-export { compareLoopGrades, loopDigest, readLoopResults, readSecondGrades, renderLoopSummary, reviewLoopEval, runLoopEval, writeLoopSummary, type GradeComparison, type LoopEvalOptions, type LoopResult, type SecondGrade } from "./loops.ts";
+export { compareLoopGrades, loopDigest, readLoopResults, readSecondGrades, recheckLoopEval, renderLoopSummary, reviewLoopEval, runLoopEval, writeLoopSummary, type GradeComparison, type LoopEvalOptions, type LoopResult, type SecondGrade } from "./loops.ts";
 export { LOOP_COMMENT_KINDS, LOOP_TEACHER_ROLE, loopTeacherMessage, readLoopReview, reviewLoop, type LoopComment, type LoopCommentKind, type LoopReview, type LoopTeacherCall, type LoopTeacherOptions } from "./loop-teacher.ts";
 export { MODEL_SETS, resolveModels } from "./models.ts";
 export { quantile, renderMarkdown, summarize, wilson, type Cell, type Disagreement, type Outcomes, type Summary, type TeacherCell } from "./report.ts";

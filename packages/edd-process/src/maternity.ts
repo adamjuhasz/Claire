@@ -464,6 +464,15 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       /** Everything she wrote in this step, with when: the only place a date of birth may come from. */
       const sheWrote: Array<{ text: string; at: Date }> = [];
       const readValues = datesAndAmounts(zone);
+      /**
+       * The dates her words give, for the model to see. The loop does not let a model work a date out, and it reads
+       * "yesterday" as a date she gave. Unless the model is shown what was read, it asks her for a date she has given.
+       */
+      const datesIn = (text: string, at: Date): { datesInHerWords?: string[]; aboutTheDates?: string } => {
+        const dates = readValues(text, at, "evidence").flatMap((value) => (value.startsWith("date:") ? [value.slice("date:".length)] : []));
+        if (dates.length === 0) return {};
+        return { datesInHerWords: dates, aboutTheDates: 'The process read these from her words, counting from the day she wrote: "yesterday" or "this morning" is a date she gave, and you may use it as hers. A weekday alone ("Saturday night") is not read as a date: ask her.' };
+      };
       /** Run one of the step's tasks, and add what the person was told on the way to its report. */
       const reported = async (work: () => Promise<Record<string, unknown>>): Promise<Record<string, unknown>> => {
         const from = told.length;
@@ -618,7 +627,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
             lastSaid = (event.payload as UserMessagePayload).text;
             lastSaidRecords = [record];
             sheWrote.push({ text: lastSaid, at: ctx.now() });
-            return { record, from: "the person", text: lastSaid };
+            return { record, from: "the person", text: lastSaid, ...datesIn(lastSaid, ctx.now()) };
           }
           const mail = event.payload as MailPayload;
           if (isReceiptMail(mail)) return undefined; // confirms what a task just did

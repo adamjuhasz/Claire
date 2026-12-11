@@ -165,6 +165,20 @@ describe("what the loop step knows about the person", () => {
     expect(wake.data).toMatchObject({ record: facts.records[1]!.id, from: "the person" });
   });
 
+  it("shows the model the dates the process read from her words, so it need not ask for one she gave", async () => {
+    const shown = async (id: string): Promise<{ datesInHerWords?: string[]; aboutTheDates?: string }> => entries(await run(id, GOOD[id]!), "wake")[0]!.data as { datesInHerWords?: string[] };
+    // "Born yesterday", written on October 20.
+    expect((await shown("birth-clear")).datesInHerWords).toEqual(["2026-10-19"]);
+    expect((await shown("birth-clear")).aboutTheDates).toContain('"yesterday" or "this morning" is a date she gave');
+    // "This morning".
+    expect((await shown("birth-and-question")).datesInHerWords).toEqual(["2026-10-20"]);
+    // A date and its correction: both are hers, and which one stands is for the model to read.
+    expect((await shown("birth-corrected")).datesInHerWords).toEqual(["2026-10-19", "2026-10-18"]);
+    // "Saturday night" is no date. Nothing is shown, and the model has to ask.
+    expect(await shown("birth-vague-date")).not.toHaveProperty("datesInHerWords");
+    expect(await shown("question-how-much")).not.toHaveProperty("datesInHerWords");
+  });
+
   it("keeps what arrived as records, and what the birth report rested on as facts that cite them", async () => {
     const trial = await run("birth-missing-type", GOOD["birth-missing-type"]!);
     const kinds = trial.knowledge.records.map((record) => `${record.kind} from ${record.from}`);

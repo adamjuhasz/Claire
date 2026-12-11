@@ -195,6 +195,23 @@ export async function reviewLoopEval(options: { outDir: string; teacher: AgentMo
   return all;
 }
 
+/** Run the fixed checks again over the runs kept in `outDir`, with no model: for after a check has changed. The teacher's grades stay. */
+export function recheckLoopEval(outDir: string, onProgress?: (line: string) => void): LoopResult[] {
+  for (const result of readLoopResults(outDir).filter((kept) => kept.status === "graded")) {
+    const file = join(outDir, "trials", `${result.id}.json`);
+    const stored = JSON.parse(readFileSync(file, "utf8")) as LoopResult & { trial: LoopTrial };
+    const checks = gradeLoopTrial(getLoopScenario(result.scenario), stored.trial);
+    const next: LoopResult = { ...result, checks, passed: passes(checks, result.teacher, result.teacher !== undefined) };
+    if (JSON.stringify(next.checks) === JSON.stringify(result.checks)) continue;
+    writeFileSync(file, `${JSON.stringify({ ...stored, ...next }, null, 1)}\n`);
+    appendFileSync(join(outDir, "results.jsonl"), `${JSON.stringify(next)}\n`);
+    onProgress?.(`${next.id}: ${word(next)}`);
+  }
+  const all = readLoopResults(outDir);
+  writeLoopSummary(outDir, all);
+  return all;
+}
+
 /* ------------------------------------------------------------------ */
 /* Two graders, held against each other                                 */
 /* ------------------------------------------------------------------ */
