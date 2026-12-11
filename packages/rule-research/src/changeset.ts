@@ -33,7 +33,7 @@ export type Verdict = "confirmed" | "differs" | "upcoming" | "not-found";
 
 export interface FindingCheck {
   finding: Finding;
-  /** The day the finding's value is held against: its own effective day, or the day of the research. */
+  /** The day the finding's value is held against: its own effective day, or the day of the research. Never before the pack's first row. */
   on: IsoDate;
   /** What the pack holds on that day, in the pack's unit. Null when it holds nothing. */
   held: number | null;
@@ -95,7 +95,12 @@ const same = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
 
 function checkAgainst(param: Param, finding: Finding, date: IsoDate): FindingCheck {
   const later = finding.effectiveFrom !== undefined && finding.effectiveFrom > date;
-  const on = finding.effectiveFrom ?? date;
+  // A law can hold from long before the pack's first row. Such a finding says
+  // the value has stood since then, so it is held against the first day the
+  // pack holds anything, not against a day the pack does not cover.
+  const first = param.values.reduce<IsoDate | undefined>((min, row) => (min === undefined || row.from < min ? row.from : min), undefined);
+  const own = finding.effectiveFrom ?? date;
+  const on = first !== undefined && own < first ? first : own;
   const held = heldOn(param, on);
   const value = finding.value === undefined ? undefined : inUnit(finding.value, finding.unit, param.unit);
   const agrees = value !== undefined && held !== null && same(value, held);

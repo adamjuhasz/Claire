@@ -1,0 +1,426 @@
+{
+ "by": "build session reviewer",
+ "on": "2026-12-11",
+ "readings": [
+  {
+   "n": 1,
+   "verdict": "supported"
+  },
+  {
+   "n": 2,
+   "verdict": "partly"
+  },
+  {
+   "n": 3,
+   "verdict": "partly"
+  },
+  {
+   "n": 4,
+   "verdict": "supported"
+  },
+  {
+   "n": 5,
+   "verdict": "supported"
+  },
+  {
+   "n": 6,
+   "verdict": "supported"
+  },
+  {
+   "n": 7,
+   "verdict": "supported"
+  },
+  {
+   "n": 8,
+   "verdict": "partly"
+  },
+  {
+   "n": 9,
+   "verdict": "supported"
+  },
+  {
+   "n": 10,
+   "verdict": "partly"
+  },
+  {
+   "n": 11,
+   "verdict": "partly"
+  },
+  {
+   "n": 12,
+   "verdict": "partly"
+  },
+  {
+   "n": 13,
+   "verdict": "partly"
+  },
+  {
+   "n": 14,
+   "verdict": "supported"
+  },
+  {
+   "n": 15,
+   "verdict": "partly"
+  },
+  {
+   "n": 16,
+   "verdict": "partly"
+  },
+  {
+   "n": 17,
+   "verdict": "supported"
+  },
+  {
+   "n": 18,
+   "verdict": "supported"
+  },
+  {
+   "n": 19,
+   "verdict": "supported"
+  },
+  {
+   "n": 20,
+   "verdict": "supported"
+  },
+  {
+   "n": 21,
+   "verdict": "supported"
+  },
+  {
+   "n": 22,
+   "verdict": "supported"
+  },
+  {
+   "n": 23,
+   "verdict": "supported"
+  },
+  {
+   "n": 24,
+   "verdict": "partly"
+  },
+  {
+   "n": 25,
+   "verdict": "partly"
+  },
+  {
+   "n": 26,
+   "verdict": "supported"
+  },
+  {
+   "n": 27,
+   "verdict": "partly"
+  },
+  {
+   "n": 28,
+   "verdict": "supported"
+  },
+  {
+   "n": 29,
+   "verdict": "supported"
+  },
+  {
+   "n": 30,
+   "verdict": "supported"
+  },
+  {
+   "n": 31,
+   "verdict": "supported"
+  },
+  {
+   "n": 32,
+   "verdict": "supported"
+  },
+  {
+   "n": 33,
+   "verdict": "partly"
+  },
+  {
+   "n": 34,
+   "verdict": "supported"
+  },
+  {
+   "n": 35,
+   "verdict": "partly"
+  },
+  {
+   "n": 36,
+   "verdict": "supported"
+  },
+  {
+   "n": 37,
+   "verdict": "supported"
+  },
+  {
+   "n": 38,
+   "verdict": "supported"
+  },
+  {
+   "n": 39,
+   "verdict": "supported"
+  },
+  {
+   "n": 40,
+   "verdict": "partly"
+  },
+  {
+   "n": 41,
+   "verdict": "partly"
+  },
+  {
+   "n": 42,
+   "verdict": "partly"
+  },
+  {
+   "n": 43,
+   "verdict": "partly"
+  },
+  {
+   "n": 44,
+   "verdict": "partly"
+  },
+  {
+   "n": 45,
+   "verdict": "supported"
+  },
+  {
+   "n": 46,
+   "verdict": "supported"
+  },
+  {
+   "n": 47,
+   "verdict": "supported"
+  },
+  {
+   "n": 48,
+   "verdict": "partly"
+  },
+  {
+   "n": 49,
+   "verdict": "supported"
+  },
+  {
+   "n": 50,
+   "verdict": "supported"
+  },
+  {
+   "n": 51,
+   "verdict": "supported"
+  },
+  {
+   "n": 52,
+   "verdict": "supported"
+  },
+  {
+   "n": 53,
+   "verdict": "partly"
+  },
+  {
+   "n": 54,
+   "verdict": "supported"
+  },
+  {
+   "n": 55,
+   "verdict": "supported"
+  },
+  {
+   "n": 56,
+   "verdict": "supported"
+  },
+  {
+   "n": 57,
+   "verdict": "partly"
+  },
+  {
+   "n": 58,
+   "verdict": "supported"
+  },
+  {
+   "n": 59,
+   "verdict": "partly"
+  },
+  {
+   "n": 60,
+   "verdict": "supported"
+  },
+  {
+   "n": 61,
+   "verdict": "supported"
+  },
+  {
+   "n": 62,
+   "verdict": "supported"
+  },
+  {
+   "n": 63,
+   "verdict": "supported"
+  },
+  {
+   "n": 64,
+   "verdict": "supported"
+  },
+  {
+   "n": 65,
+   "verdict": "supported"
+  },
+  {
+   "n": 66,
+   "verdict": "partly"
+  },
+  {
+   "n": 67,
+   "verdict": "supported"
+  },
+  {
+   "n": 68,
+   "verdict": "supported"
+  },
+  {
+   "n": 69,
+   "verdict": "partly"
+  },
+  {
+   "n": 70,
+   "verdict": "supported"
+  },
+  {
+   "n": 71,
+   "verdict": "supported"
+  },
+  {
+   "n": 72,
+   "verdict": "supported"
+  },
+  {
+   "n": 73,
+   "verdict": "supported"
+  },
+  {
+   "n": 74,
+   "verdict": "supported"
+  },
+  {
+   "n": 75,
+   "verdict": "supported"
+  },
+  {
+   "n": 76,
+   "verdict": "supported"
+  },
+  {
+   "n": 77,
+   "verdict": "supported"
+  },
+  {
+   "n": 78,
+   "verdict": "supported"
+  },
+  {
+   "n": 79,
+   "verdict": "partly"
+  },
+  {
+   "n": 80,
+   "verdict": "supported"
+  },
+  {
+   "n": 81,
+   "verdict": "supported"
+  },
+  {
+   "n": 82,
+   "verdict": "partly"
+  },
+  {
+   "n": 83,
+   "verdict": "supported"
+  },
+  {
+   "n": 84,
+   "verdict": "partly"
+  },
+  {
+   "n": 85,
+   "verdict": "partly"
+  },
+  {
+   "n": 86,
+   "verdict": "supported"
+  },
+  {
+   "n": 87,
+   "verdict": "supported"
+  },
+  {
+   "n": 88,
+   "verdict": "supported"
+  },
+  {
+   "n": 89,
+   "verdict": "partly"
+  },
+  {
+   "n": 90,
+   "verdict": "partly"
+  },
+  {
+   "n": 91,
+   "verdict": "partly"
+  },
+  {
+   "n": 92,
+   "verdict": "partly"
+  },
+  {
+   "n": 93,
+   "verdict": "supported"
+  },
+  {
+   "n": 94,
+   "verdict": "supported"
+  },
+  {
+   "n": 95,
+   "verdict": "partly"
+  },
+  {
+   "n": 96,
+   "verdict": "partly"
+  },
+  {
+   "n": 97,
+   "verdict": "partly"
+  },
+  {
+   "n": 98,
+   "verdict": "partly"
+  },
+  {
+   "n": 99,
+   "verdict": "supported"
+  },
+  {
+   "n": 100,
+   "verdict": "partly"
+  },
+  {
+   "n": 101,
+   "verdict": "partly"
+  },
+  {
+   "n": 102,
+   "verdict": "partly"
+  },
+  {
+   "n": 103,
+   "verdict": "supported"
+  },
+  {
+   "n": 104,
+   "verdict": "partly"
+  },
+  {
+   "n": 105,
+   "verdict": "partly"
+  }
+ ]
+}

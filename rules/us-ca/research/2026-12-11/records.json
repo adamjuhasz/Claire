@@ -1,0 +1,1104 @@
+{
+ "date": "2026-12-11",
+ "pack": "us-ca.sdi",
+ "confirmed": [
+  {
+   "param": "us-ca.di.waiting-period-days",
+   "value": 7,
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2627(b)(1)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=UIC&sectionNum=2627.",
+    "quote": "(b) (1) He or she has been unemployed and disabled for a waiting period of seven consecutive days during each disability benefit period with respect to which waiting period no disability benefits are payable.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-576748f5.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislative Information (leginfo.legislature.ca.gov), the official statutory database published by the California Legislature."
+   }
+  },
+  {
+   "param": "us-ca.di.earliest-filing-day",
+   "value": 9,
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Disability Insurance Claim Process (Step 2: File Your Claim — When to File Your Claim)",
+    "url": "https://edd.ca.gov/en/disability/DI_Claim_Process/",
+    "quote": "No earlier than nine days after your disability begins.",
+    "file": "sources/edd-ca-gov-en-disability-di-claim-process-cc7f0121.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), official state agency website (edd.ca.gov) administering California State Disability Insurance."
+   }
+  },
+  {
+   "param": "us-ca.di.late-after-days",
+   "value": 49,
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Disability Insurance Claim Process (Step 2: File Your Claim — When to File Your Claim)",
+    "url": "https://edd.ca.gov/en/disability/DI_Claim_Process/",
+    "quote": "No later than 49 days after your disability begins.",
+    "file": "sources/edd-ca-gov-en-disability-di-claim-process-cc7f0121.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), official state agency website (edd.ca.gov) administering California State Disability Insurance."
+   }
+  },
+  {
+   "param": "us-ca.di.medical-certificate-due-days",
+   "value": 49,
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Disability Insurance Claim Process (Step 3: Get a Medical Certification)",
+    "url": "https://edd.ca.gov/en/disability/DI_Claim_Process/",
+    "quote": "It is your responsibility to have your licensed health professional complete and sign the certification and submit it to us within 49 days from the date your disability begins so you don't lose benefits or have your claim disqualified.",
+    "file": "sources/edd-ca-gov-en-disability-di-claim-process-cc7f0121.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), official state agency website (edd.ca.gov) administering California State Disability Insurance."
+   }
+  },
+  {
+   "param": "us-ca.sdi.decision-days",
+   "value": 14,
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2701.5(a)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=UIC&sectionNum=2701.5.",
+    "quote": "(a) The department shall issue the initial payment for unemployment compensation disability benefits to a monetarily eligible claimant who is otherwise determined eligible by the department under applicable law and regulation within 14 days of receipt of the claimant’s properly completed first disability claim.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-12420d68.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislative Information (leginfo.legislature.ca.gov), the official statutory database published by the California Legislature."
+   }
+  },
+  {
+   "param": "us-ca.di.max-weeks",
+   "value": 52,
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2653",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=UIC&sectionNum=2653.",
+    "quote": "Except as provided in Sections 708 and 708.5, the maximum amount of benefits payable to an individual during any one disability benefit period shall be 52 times his or her weekly benefit amount, but in no case shall the total amount of the benefits payable be more than the total wages paid to the individual during his or her disability base period.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-a22685b2.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislative Information (leginfo.legislature.ca.gov), the official statutory database published by the California Legislature."
+   }
+  },
+  {
+   "param": "us-ca.di.pregnancy.prenatal-weeks",
+   "value": 4,
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Pregnancy Leave",
+    "url": "https://edd.ca.gov/en/disability/pregnancy-leave/",
+    "quote": "You should apply when your physician/practitioner says you cannot work and you begin losing wages, typically 4 weeks before your due date.",
+    "file": "sources/edd-ca-gov-en-disability-pregnancy-leave-2c076017.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), published on edd.ca.gov, the official state agency administering California State Disability Insurance."
+   }
+  },
+  {
+   "param": "us-ca.di.pregnancy.postpartum-weeks-vaginal",
+   "value": 6,
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Pregnancy Leave",
+    "url": "https://edd.ca.gov/en/disability/pregnancy-leave/",
+    "quote": "Most mothers continue receiving disability benefits while recovering from childbirth. It typically lasts 6-8 weeks after the baby is born and depends on what type of birth you had:\nNatural birth: 6 weeks",
+    "file": "sources/edd-ca-gov-en-disability-pregnancy-leave-2c076017.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), published on edd.ca.gov, the official state agency administering California State Disability Insurance."
+   }
+  },
+  {
+   "param": "us-ca.di.pregnancy.postpartum-weeks-cesarean",
+   "value": 8,
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Pregnancy Leave",
+    "url": "https://edd.ca.gov/en/disability/pregnancy-leave/",
+    "quote": "Most mothers continue receiving disability benefits while recovering from childbirth. It typically lasts 6-8 weeks after the baby is born and depends on what type of birth you had:\nNatural birth: 6 weeks\nCaesarean section: 8 weeks",
+    "file": "sources/edd-ca-gov-en-disability-pregnancy-leave-2c076017.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), published on edd.ca.gov, the official state agency administering California State Disability Insurance."
+   }
+  },
+  {
+   "param": "us-ca.pfl.late-after-days",
+   "value": 41,
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 3301(e)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?sectionNum=3301.&nodeTreePath=2.2.7&lawCode=UIC",
+    "quote": "(e) An individual shall file a claim for family temporary disability insurance benefits not later than the 41st consecutive day following the first compensable day with respect to which the claim is made for benefits, which time shall be extended by the department upon a showing of good cause.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-774e08f1.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, published on California Legislative Information (leginfo.legislature.ca.gov), the official state website for California statutes."
+   }
+  },
+  {
+   "param": "us-ca.pfl.max-weeks",
+   "value": 8,
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 3301(d)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?sectionNum=3301.&nodeTreePath=2.2.7&lawCode=UIC",
+    "quote": "(d) No more than eight weeks of family temporary disability insurance benefits shall be paid within any 12-month period.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-774e08f1.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, published on California Legislative Information (leginfo.legislature.ca.gov), the official state website for California statutes."
+   }
+  },
+  {
+   "param": "us-ca.pfl.bonding-window-months",
+   "value": 12,
+   "source": {
+    "level": "statute",
+    "cite": "22 CCR 3303-1(b)",
+    "url": "https://govt.westlaw.com/calregs/Document/IFE9B20595B6011EC9451000D3A7C4BC3?viewType=FullText&originationContext=documenttoc&transitionType=CategoryPageItem&contextData=(sc.Default)",
+    "quote": "(b) Eligibility for benefits under this section for the birth or placement of a minor child expires at the end of the 12-month period that begins on the child's date of birth or placement.",
+    "file": "sources/govt-westlaw-com-calregs-document-ife9b20595b6011ec9451000d3a7c4bc3-f81d0445.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Office of Administrative Law (OAL), Barclays Official California Code of Regulations hosted on Westlaw (govt.westlaw.com/calregs)"
+   }
+  },
+  {
+   "param": "us-ca.sdi.appeal-days",
+   "value": 30,
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2707.2(a)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=2.&article=4.",
+    "quote": "The claimant may appeal therefrom to an administrative law judge within 30 days from service of the notice of determination. The 30-day period may be extended for good cause.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-6fdcda59.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Office of Legislative Counsel, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   }
+  },
+  {
+   "param": "us-ca.sdi.min-weekly-benefit",
+   "value": 50,
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2655(f)(1)(A)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=2.&article=2.",
+    "quote": "For periods of disability commencing on or after January 1, 2025, the weekly benefit amount shall be as follows:\n(A) When the amount of wages paid to the individual for employment by employers during the quarter of the individual’s disability base period in which these wages were highest is less than seven hundred twenty-two dollars and fifty cents ($722.50), then fifty dollars ($50).",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-838dbd1e.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Office of Legislative Counsel, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   }
+  },
+  {
+   "param": "us-ca.sdi.min-benefit-wage-floor",
+   "value": 722.5,
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2655(f)(1)(A)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=2.&article=2.",
+    "quote": "For periods of disability commencing on or after January 1, 2025, the weekly benefit amount shall be as follows:\n(A) When the amount of wages paid to the individual for employment by employers during the quarter of the individual’s disability base period in which these wages were highest is less than seven hundred twenty-two dollars and fifty cents ($722.50), then fifty dollars ($50).",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-838dbd1e.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Office of Legislative Counsel, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   }
+  },
+  {
+   "param": "us-ca.sdi.min-base-period-wages",
+   "value": 300,
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2652",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=2.&article=2.",
+    "quote": "An individual cannot establish a valid claim unless he has during his disability base period been paid wages for employment by employers of not less than three hundred dollars ($300).",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-838dbd1e.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Office of Legislative Counsel, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   }
+  },
+  {
+   "param": "us-ca.sdi.max-weekly-benefit",
+   "value": 1765,
+   "source": {
+    "level": "agency",
+    "cite": "EDD \"Contribution Rates and Benefit Amounts\" page (edd.ca.gov/en/disability/Contribution_Rates_and_Benefit_Amounts/)",
+    "url": "https://edd.ca.gov/en/disability/Contribution_Rates_and_Benefit_Amounts/",
+    "quote": "2026 Voluntary Plan Employee Contribution and Benefit Rate\nEffective January 1, 2026\nEmployee Contribution Rate\t1.3%\nTaxable Wage Ceiling (per employee per year)\t$NA\nMaximum Contribution (per employee per year)\t$NA\nMaximum Weekly Benefit Amount (WBA)\t$1,765",
+    "file": "sources/edd-ca-gov-en-disability-contribution-rates-and-benefit-amounts-4fb43ca1.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), official agency website (edd.ca.gov)"
+   }
+  },
+  {
+   "param": "us-ca.sdi.middle-band-weekly-benefit",
+   "value": 1127,
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Disability Insurance Benefit Payment Amounts",
+    "url": "https://edd.ca.gov/en/disability/Calculating_DI_Benefit_Payment_Amounts/",
+    "quote": "$65,119.64 to $83,725.20\t$16,279.91 to $20,931.30\t$1,127",
+    "file": "sources/edd-ca-gov-en-disability-calculating-di-benefit-payment-amounts-967695e0.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), the state agency that administers California State Disability Insurance (DI and PFL), published on its official edd.ca.gov website."
+   }
+  },
+  {
+   "param": "us-ca.sdi.seventy-percent-tier-above",
+   "value": 20931.3,
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Disability Insurance Benefit Payment Amounts",
+    "url": "https://edd.ca.gov/en/disability/Calculating_DI_Benefit_Payment_Amounts/",
+    "quote": "$65,119.64 to $83,725.20\t$16,279.91 to $20,931.30\t$1,127\nMore than $83,725.24\t$20,931.31 or more\t70% of weekly wages up to a $1,765 maximum",
+    "file": "sources/edd-ca-gov-en-disability-calculating-di-benefit-payment-amounts-967695e0.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), the state agency that administers California State Disability Insurance (DI and PFL), published on its official edd.ca.gov website."
+   }
+  },
+  {
+   "param": "us-ca.sdi.state-average-weekly-wage",
+   "value": 1789,
+   "source": {
+    "level": "agency",
+    "cite": "DIR Newsline No. 2026-98 (December 3, 2026), DWC announces temporary total disability rates for 2027",
+    "url": "https://www.dir.ca.gov/DIRNews/2026/2026-98.html",
+    "quote": "The SAWW is the average weekly wage paid to California employees covered by unemployment insurance, as reported by the U.S. Department of Labor (DOL) for the 12-month period ending March 31.\nFor the 12 months ending March 31, 2026, the SAWW increased from $1,789 to $1,874, representing a 4.75% increase.",
+    "file": "sources/dir-ca-gov-dirnews-2026-2026-98-html-395be6a9.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Department of Industrial Relations (DIR), Division of Workers' Compensation (DWC), a state agency reporting the California State Average Weekly Wage as determined by the U.S. Department of Labor under the same statutory definition used by Unemployment Insurance Code section 2655(g)(2), published on dir.ca.gov."
+   }
+  },
+  {
+   "param": "us-ca.sdi.contribution-rate",
+   "value": 0.013,
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Contribution Rates, Withholding Schedules, and Meals and Lodging Values",
+    "url": "https://edd.ca.gov/en/payroll_taxes/rates_and_withholding/",
+    "quote": "The SDI withholding rate for 2026 is 1.3 percent. Effective January 1, 2024, Senate Bill 951 removes the taxable wage limit and maximum withholdings for each employee subject to SDI contributions.",
+    "file": "sources/edd-ca-gov-en-payroll-taxes-rates-and-withholding-8fe89ea3.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), the state agency that administers California State Disability Insurance and payroll tax withholding, published on its official edd.ca.gov website."
+   }
+  }
+ ],
+ "rows": [],
+ "params": [
+  {
+   "id": "unasked.dir-maximum-ttd-weekly-rate-2027-statutory-cap-f",
+   "label": "DIR maximum TTD weekly rate (2027 statutory cap for SDI)",
+   "unit": "usd",
+   "source": {
+    "level": "agency",
+    "cite": "DIR/DWC News Release No. 2026-98 (December 3, 2026), \"DWC announces temporary total disability rates for 2027\"",
+    "url": "https://www.dir.ca.gov/DIRNews/2026/2026-98.html",
+    "quote": "The Division of Workers’ Compensation (DWC) today announced that the minimum and maximum weekly temporary total disability (TTD) rates will increase effective January 1, 2027. The minimum TTD rate will increase from $264.61 to $277.18, while the maximum TTD rate will increase from $1764.11 to $1847.93.",
+    "file": "sources/dir-ca-gov-dirnews-2026-2026-98-html-395be6a9.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Department of Industrial Relations (DIR), Division of Workers' Compensation (DWC), official agency press release (dir.ca.gov)"
+   },
+   "values": [
+    {
+     "from": "2027-01-01",
+     "value": 1847.93
+    }
+   ]
+  },
+  {
+   "id": "unasked.sdi-employee-contribution-rate-2027",
+   "label": "SDI employee contribution rate (2027)",
+   "unit": "ratio",
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Contribution Rates, Withholding Schedules, and Meals and Lodging Values",
+    "url": "https://edd.ca.gov/en/payroll_taxes/rates_and_withholding/",
+    "quote": "The SDI withholding rate for 2027 is 1.4 percent. Effective January 1, 2024, all wages are subject to SDI contributions.",
+    "file": "sources/edd-ca-gov-en-payroll-taxes-rates-and-withholding-8fe89ea3.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), the state agency that administers California State Disability Insurance and payroll tax withholding, published on its official edd.ca.gov website."
+   },
+   "values": [
+    {
+     "from": "2027-01-01",
+     "value": 0.014
+    }
+   ]
+  },
+  {
+   "id": "unasked.california-state-average-weekly-wage-2027",
+   "label": "California State Average Weekly Wage (2027)",
+   "unit": "usd",
+   "source": {
+    "level": "agency",
+    "cite": "DIR Newsline No. 2026-98 (December 3, 2026), DWC announces temporary total disability rates for 2027",
+    "url": "https://www.dir.ca.gov/DIRNews/2026/2026-98.html",
+    "quote": "The SAWW is the average weekly wage paid to California employees covered by unemployment insurance, as reported by the U.S. Department of Labor (DOL) for the 12-month period ending March 31.\nFor the 12 months ending March 31, 2026, the SAWW increased from $1,789 to $1,874, representing a 4.75% increase.",
+    "file": "sources/dir-ca-gov-dirnews-2026-2026-98-html-395be6a9.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Department of Industrial Relations (DIR), Division of Workers' Compensation (DWC), a state agency reporting the California State Average Weekly Wage as determined by the U.S. Department of Labor under the same statutory definition used by Unemployment Insurance Code section 2655(g)(2), published on dir.ca.gov."
+   },
+   "values": [
+    {
+     "from": "2027-01-01",
+     "value": 1874
+    }
+   ]
+  },
+  {
+   "id": "unasked.di-waiting-period",
+   "label": "DI waiting period",
+   "unit": "days",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2627(b)(1)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=2.&article=1.",
+    "quote": "(b) (1) He or she has been unemployed and disabled for a waiting period of seven consecutive days during each disability benefit period with respect to which waiting period no disability benefits are payable.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-d84a4396.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "values": [
+    {
+     "from": "2016-07-01",
+     "value": 7
+    }
+   ]
+  },
+  {
+   "id": "unasked.di-first-claim-filing-deadline",
+   "label": "DI first claim filing deadline",
+   "unit": "days",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2706.1(a)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=2.&article=4.",
+    "quote": "(a) A first claim, accompanied by a certificate on a form furnished by the department to the claimant, shall be filed not later than the 41st consecutive day following the first compensable day of unemployment and disability with respect to which the claim is made for benefits, which time shall be extended by the department upon a showing of good cause.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-6fdcda59.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "values": [
+    {
+     "from": "2025-01-01",
+     "value": 41
+    }
+   ]
+  },
+  {
+   "id": "unasked.2026-sdi-employee-withholding-rate",
+   "label": "2026 SDI employee withholding rate",
+   "unit": "ratio",
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Contribution Rates, Withholding Schedules, and Meals and Lodging Values (https://edd.ca.gov/en/payroll_taxes/rates_and_withholding/)",
+    "url": "https://edd.ca.gov/en/payroll_taxes/rates_and_withholding/",
+    "quote": "The SDI withholding rate for 2026 is 1.3 percent. Effective January 1, 2024, Senate Bill 951 removes the taxable wage limit and maximum withholdings for each employee subject to SDI contributions.",
+    "file": "sources/edd-ca-gov-en-payroll-taxes-rates-and-withholding-8fe89ea3.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), official state agency website (edd.ca.gov)"
+   },
+   "values": [
+    {
+     "from": "2026-01-01",
+     "value": 0.013
+    }
+   ]
+  },
+  {
+   "id": "unasked.2027-sdi-employee-withholding-rate",
+   "label": "2027 SDI employee withholding rate",
+   "unit": "ratio",
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Contribution Rates, Withholding Schedules, and Meals and Lodging Values (https://edd.ca.gov/en/payroll_taxes/rates_and_withholding/)",
+    "url": "https://edd.ca.gov/en/payroll_taxes/rates_and_withholding/",
+    "quote": "The SDI withholding rate for 2027 is 1.4 percent. Effective January 1, 2024, all wages are subject to SDI contributions.",
+    "file": "sources/edd-ca-gov-en-payroll-taxes-rates-and-withholding-8fe89ea3.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), official state agency website (edd.ca.gov)"
+   },
+   "values": [
+    {
+     "from": "2027-01-01",
+     "value": 0.014
+    }
+   ]
+  },
+  {
+   "id": "us-ca.pdl.max-months",
+   "label": "Most months of Pregnancy Disability Leave a worker may take for one pregnancy",
+   "unit": "months",
+   "source": {
+    "level": "statute",
+    "cite": "California Government Code section 12945(a)(1)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=12945.",
+    "quote": "For an employer to refuse to allow an employee disabled by pregnancy, childbirth, or a related medical condition to take a leave for a reasonable period of time not to exceed four months and thereafter return to work, as set forth in the council’s regulations.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-430e47fa.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "values": [
+    {
+     "from": "2022-06-30",
+     "value": 4
+    },
+    {
+     "from": "2026-12-11",
+     "value": 4,
+     "source": {
+      "level": "agency",
+      "cite": "CRD Leave for Pregnancy Disability and Child Bonding: Quick Reference Guide (citing Cal. Code Regs., tit. 2, § 11042)",
+      "url": "https://calcivilrights.ca.gov/employment/pdl-bonding-guide/",
+      "quote": "Up to 4 months, based on hours worked per week and duration of disability. PDL will run at the same time as FMLA. (Cal. Code Regs., tit. 2, § 11042).",
+      "file": "sources/calcivilrights-ca-gov-employment-pdl-bonding-guide-5fa56a89.md",
+      "checkedOn": "2026-12-11",
+      "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Civil Rights Department (CRD), official State of California agency website (calcivilrights.ca.gov)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "us-ca.pdl.employer-min-employees",
+   "label": "Fewest employees an employer must have for Pregnancy Disability Leave to apply",
+   "unit": "count",
+   "source": {
+    "level": "statute",
+    "cite": "California Government Code section 12926(d) (defining \"employer\" for Government Code section 12945)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=12926.",
+    "quote": "“Employer” includes any person regularly employing five or more persons, or any person acting as an agent of an employer, directly or indirectly, the state or any political or civil subdivision of the state, and cities, except as follows:",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-00850a76.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "values": [
+    {
+     "from": "2026-01-01",
+     "value": 5
+    },
+    {
+     "from": "2026-12-11",
+     "value": 5,
+     "source": {
+      "level": "agency",
+      "cite": "CRD Leave for Pregnancy Disability and Child Bonding: Quick Reference Guide (citing Gov. Code, § 12945 & Cal. Code Regs., tit. 2, §§ 11035 & 11037)",
+      "url": "https://calcivilrights.ca.gov/employment/pdl-bonding-guide/",
+      "quote": "I have a pregnancy-related disability and my employer has 5+ employees. (Gov. Code, § 12945 & Cal. Code Regs., tit. 2, §§ 11035 & 11037).",
+      "file": "sources/calcivilrights-ca-gov-employment-pdl-bonding-guide-5fa56a89.md",
+      "checkedOn": "2026-12-11",
+      "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Civil Rights Department (CRD), official State of California agency website (calcivilrights.ca.gov)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "us-ca.cfra.max-workweeks",
+   "label": "Most workweeks of California Family Rights Act leave in a 12-month period",
+   "unit": "weeks",
+   "source": {
+    "level": "statute",
+    "cite": "California Government Code section 12945.2(a)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=12945.2.",
+    "quote": "It shall be an unlawful employment practice for any employer, as defined in paragraph (4) of subdivision (b), to refuse to grant a request by any employee with more than 12 months of service with the employer, and who has at least 1,250 hours of service with the employer during the previous 12-month period or who meets the requirements of subdivision (r), to take up to a total of 12 workweeks in any 12-month period for family care and medical leave.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-a63d6a2f.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "values": [
+    {
+     "from": "2023-01-01",
+     "value": 12
+    },
+    {
+     "from": "2026-12-11",
+     "value": 12,
+     "source": {
+      "level": "agency",
+      "cite": "CRD Leave for Pregnancy Disability and Child Bonding: Quick Reference Guide (citing Cal. Code Regs., tit. 2, § 11090)",
+      "url": "https://calcivilrights.ca.gov/employment/pdl-bonding-guide/",
+      "quote": "Up to 12 weeks within one year of the child’s birth, adoption, or start of foster care. CFRA leave will run after PDL. CFRA leave will run at the same time as FMLA. (Cal. Code Regs., tit. 2, § 11090).",
+      "file": "sources/calcivilrights-ca-gov-employment-pdl-bonding-guide-5fa56a89.md",
+      "checkedOn": "2026-12-11",
+      "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Civil Rights Department (CRD), official State of California agency website (calcivilrights.ca.gov)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "us-ca.cfra.employer-min-employees",
+   "label": "Fewest employees an employer must have for the California Family Rights Act to apply",
+   "unit": "count",
+   "source": {
+    "level": "statute",
+    "cite": "California Government Code section 12945.2(b)(4)(A)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=12945.2.",
+    "quote": "Any person who directly employs five or more persons to perform services for a wage or salary.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-a63d6a2f.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "values": [
+    {
+     "from": "2023-01-01",
+     "value": 5
+    },
+    {
+     "from": "2026-12-11",
+     "value": 5,
+     "source": {
+      "level": "agency",
+      "cite": "CRD Leave for Pregnancy Disability and Child Bonding: Quick Reference Guide (citing Gov. Code, § 12945.2 & Cal. Code Regs., tit. 2, §§ 11087 & 11088)",
+      "url": "https://calcivilrights.ca.gov/employment/pdl-bonding-guide/",
+      "quote": "I have a new child (via birth, adoption, or foster placement), I have worked for my employer for 1+ year, I have 1250+ hours of service in the past year, and my employer has 5+ employees. (Gov. Code, § 12945.2 & Cal. Code Regs., tit. 2, §§ 11087 & 11088).",
+      "file": "sources/calcivilrights-ca-gov-employment-pdl-bonding-guide-5fa56a89.md",
+      "checkedOn": "2026-12-11",
+      "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Civil Rights Department (CRD), official State of California agency website (calcivilrights.ca.gov)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "us-ca.cfra.min-hours-worked",
+   "label": "Hours a worker must have worked in the past 12 months to be eligible for California Family Rights Act leave",
+   "unit": "count",
+   "source": {
+    "level": "statute",
+    "cite": "California Government Code section 12945.2(a)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=12945.2.",
+    "quote": "It shall be an unlawful employment practice for any employer, as defined in paragraph (4) of subdivision (b), to refuse to grant a request by any employee with more than 12 months of service with the employer, and who has at least 1,250 hours of service with the employer during the previous 12-month period or who meets the requirements of subdivision (r), to take up to a total of 12 workweeks in any 12-month period for family care and medical leave.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-a63d6a2f.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "values": [
+    {
+     "from": "2023-01-01",
+     "value": 1250
+    },
+    {
+     "from": "2026-12-11",
+     "value": 1250,
+     "source": {
+      "level": "agency",
+      "cite": "CRD Leave for Pregnancy Disability and Child Bonding: Quick Reference Guide (citing Gov. Code, § 12945.2 & Cal. Code Regs., tit. 2, §§ 11087 & 11088)",
+      "url": "https://calcivilrights.ca.gov/employment/pdl-bonding-guide/",
+      "quote": "I have a new child (via birth, adoption, or foster placement), I have worked for my employer for 1+ year, I have 1250+ hours of service in the past year, and my employer has 5+ employees. (Gov. Code, § 12945.2 & Cal. Code Regs., tit. 2, §§ 11087 & 11088).",
+      "file": "sources/calcivilrights-ca-gov-employment-pdl-bonding-guide-5fa56a89.md",
+      "checkedOn": "2026-12-11",
+      "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Civil Rights Department (CRD), official State of California agency website (calcivilrights.ca.gov)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "unasked.cfra-minimum-months-of-service",
+   "label": "CFRA minimum months of service",
+   "unit": "months",
+   "source": {
+    "level": "statute",
+    "cite": "California Government Code section 12945.2(a)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=12945.2.",
+    "quote": "It shall be an unlawful employment practice for any employer, as defined in paragraph (4) of subdivision (b), to refuse to grant a request by any employee with more than 12 months of service with the employer, and who has at least 1,250 hours of service with the employer during the previous 12-month period or who meets the requirements of subdivision (r), to take up to a total of 12 workweeks in any 12-month period for family care and medical leave.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-a63d6a2f.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "values": [
+    {
+     "from": "2023-01-01",
+     "value": 12
+    }
+   ]
+  },
+  {
+   "id": "us-fed.fmla.max-workweeks",
+   "label": "Most workweeks of Family and Medical Leave Act leave in a 12-month period for the birth of a child",
+   "unit": "weeks",
+   "source": {
+    "level": "statute",
+    "cite": "29 CFR 825.200(a)(1)",
+    "url": "https://www.ecfr.gov/current/title-29/subtitle-B/chapter-V/subchapter-C/part-825/subpart-B/section-825.200",
+    "quote": "(a) Except in the case of leave to care for a covered servicemember with a serious injury or illness, an eligible employee's FMLA leave entitlement is limited to a total of 12 workweeks of leave during any 12-month period for any one, or more, of the following reasons:\n(1) The birth of the employee's son or daughter, and to care for the newborn child;",
+    "file": "sources/ecfr-gov-current-title-29-subtitle-b-chapter-v-subchapter-c-part-825-subpart-b-s-9451a918.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: U.S. Office of the Federal Register / National Archives and Records Administration, Electronic Code of Federal Regulations (ecfr.gov) The page gives no day this holds from, so the day it was read stands in."
+   },
+   "values": [
+    {
+     "from": "2026-12-11",
+     "value": 12
+    }
+   ]
+  },
+  {
+   "id": "us-fed.fmla.employer-min-employees",
+   "label": "Fewest employees a private employer must have for the Family and Medical Leave Act to apply",
+   "unit": "count",
+   "source": {
+    "level": "statute",
+    "cite": "29 CFR 825.104(a)",
+    "url": "https://www.ecfr.gov/current/title-29/subtitle-B/chapter-V/subchapter-C/part-825/subpart-A/section-825.104",
+    "quote": "(a) An employer covered by FMLA is any person engaged in commerce or in any industry or activity affecting commerce, who employs 50 or more employees for each working day during each of 20 or more calendar workweeks in the current or preceding calendar year.",
+    "file": "sources/ecfr-gov-current-title-29-subtitle-b-chapter-v-subchapter-c-part-825-subpart-a-s-723595a9.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: U.S. Office of the Federal Register / National Archives and Records Administration, Electronic Code of Federal Regulations (ecfr.gov) The page gives no day this holds from, so the day it was read stands in."
+   },
+   "values": [
+    {
+     "from": "2026-12-11",
+     "value": 50
+    }
+   ]
+  }
+ ],
+ "principles": [
+  {
+   "id": "unasked.di-earliest-filing-eligibility-rule",
+   "label": "DI earliest filing eligibility rule",
+   "text": "California regulations permit filing a first Disability Insurance claim once a person has been continuously unemployed and disabled for eight consecutive days (which underlies EDD's guidance to file no earlier than 9 days after disability begins).",
+   "source": {
+    "level": "statute",
+    "cite": "22 CCR 2706-1(a)",
+    "url": "https://govt.westlaw.com/calregs/Document/I167DD390DCF111F19E19C2902BF0A740?viewType=FullText&originationContext=documenttoc&transitionType=CategoryPageItem&contextData=(sc.Default)",
+    "quote": "(a) Any person or their authorized representative may file a first claim for disability benefits who has been continuously unemployed and disabled for a period of eight consecutive days, provided that a claimant has been examined by or under the care of a physician or practitioner during some portion of such period.",
+    "file": "sources/govt-westlaw-com-calregs-document-i167dd390dcf111f19e19c2902bf0a740-b2d13e85.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: Barclays Official California Code of Regulations published via Thomson Reuters Westlaw (govt.westlaw.com/calregs) for the California Office of Administrative Law."
+   }
+  },
+  {
+   "id": "unasked.di-first-claim-and-medical-certificate-statutory",
+   "label": "DI first claim and medical certificate statutory deadline",
+   "text": "By statute, a first DI claim accompanied by the medical certificate must be filed no later than the 41st consecutive day following the first compensable day of unemployment and disability (extendable for good cause). Because the first compensable day is day 8 after the 7-day waiting period, this statutory rule produces EDD's 49-day deadline measured from the start of disability.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2706.1(a)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=2.&article=4.",
+    "quote": "(a) A first claim, accompanied by a certificate on a form furnished by the department to the claimant, shall be filed not later than the 41st consecutive day following the first compensable day of unemployment and disability with respect to which the claim is made for benefits, which time shall be extended by the department upon a showing of good cause.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-6fdcda59.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislative Information (leginfo.legislature.ca.gov), the official statutory database published by the California Legislature."
+   },
+   "from": "2025-01-01"
+  },
+  {
+   "id": "unasked.di-future-advance-filing-statute-sb-1090",
+   "label": "DI future advance-filing statute (SB 1090)",
+   "text": "Enacted by SB 1090 (Stats. 2024, Ch. 876), Section 2706.1.5 will allow a DI claimant to initiate the claim process up to 30 days before the anticipated first compensable day (while keeping the 41st-day late deadline), but by subdivision (b) it becomes operative only when incorporated into EDD's integrated claims management system as part of the EDDNext project.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2706.1.5(a)-(b)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=2.&article=4.",
+    "quote": "(a) A claimant may initiate the claim process up to 30 days in advance of the anticipated first compensable day. A first claim, accompanied by a certificate on a form furnished by the department to the claimant, shall be filed not later than the 41st consecutive day following the first compensable day of unemployment and disability with respect to which the claim is made for benefits, which time shall be extended by the department upon a showing of good cause.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-6fdcda59.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislative Information (leginfo.legislature.ca.gov), the official statutory database published by the California Legislature."
+   },
+   "from": "2025-01-01"
+  },
+  {
+   "id": "unasked.sdi-maximum-weekly-benefit-statutory-cap",
+   "label": "SDI maximum weekly benefit statutory cap",
+   "text": "For periods of disability commencing on or after January 1, 2025, the statute caps the SDI weekly benefit amount at the maximum workers' compensation temporary disability indemnity weekly benefit amount established by the Department of Industrial Relations under Labor Code section 4453 (rounded up to the next whole dollar if not a multiple of $1 under subdivision (f)(2)).",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2655(f)(1)(B)-(C), (f)(2)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=2.&article=2.",
+    "quote": "not exceeding the maximum workers’ compensation temporary disability indemnity weekly benefit amount established by the Department of Industrial Relations pursuant to Section 4453 of the Labor Code",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-838dbd1e.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Office of Legislative Counsel, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2025-01-01"
+  },
+  {
+   "id": "unasked.pfl-bonding-leave-window-statutory-one-year-rule",
+   "label": "PFL bonding leave window (statutory one-year rule)",
+   "text": "By statute, California Paid Family Leave (Family Temporary Disability Insurance) provides wage replacement benefits to bond with a minor child within one year of the child's birth or placement in connection with foster care or adoption.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 3301(a)(1)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=7.&article=",
+    "quote": "Family temporary disability insurance shall provide up to eight weeks of wage replacement benefits to workers who take time off work to care for a seriously ill child, spouse, parent, grandparent, grandchild, sibling, or domestic partner, to bond with a minor child within one year of the birth or placement of the child in connection with foster care or adoption, or to participate in a qualifying exigency related to the covered active duty or call to covered active duty of the individual’s spouse, domestic partner, child, or parent in the Armed Forces of the United States.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-f55447da.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Office of Legislative Counsel, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   }
+  },
+  {
+   "id": "unasked.statutory-determination-of-sdi-worker-contributi",
+   "label": "Statutory determination of SDI worker contribution rate",
+   "text": "California statute does not fix a single permanent SDI worker contribution rate; instead, the EDD Director annually calculates and declares the rate on or before October 31 for the following calendar year, subject to statutory bounds of 0.1% to 1.5%.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 984(a)(1) and (3)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?sectionNum=984.&lawCode=UIC",
+    "quote": "(a) (1) Each worker shall pay worker contributions at the rate determined by the director pursuant to this section with respect to wages, as defined by Sections 926, 927, and 985. On or before October 31 of each calendar year, the director shall prepare a statement, which shall be a public record, declaring the rate of worker contributions for the calendar year and shall notify promptly all employers of employees covered for disability insurance of the rate.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-90ec2ff3.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov), publishing the California Unemployment Insurance Code."
+   }
+  },
+  {
+   "id": "unasked.statutory-formula-for-sdi-middle-band-benefit-an",
+   "label": "Statutory formula for SDI middle-band benefit and 70% tier threshold",
+   "text": "For claims beginning on or after January 1, 2025, when highest-quarter wages exceed 70% of the state average quarterly wage, the weekly benefit is the greater of 63% of the state average weekly wage (the flat middle-band floor) or 70% of highest-quarter wages divided by 13 (which exceeds 63% of SAWW when highest-quarter wages exceed 90% of the state average quarterly wage).",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2655(f)(1)(B) and (f)(2)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?sectionNum=2655.&lawCode=UIC",
+    "quote": "(B) When the amount of wages paid to the individual for employment by employers during the quarter of the individual’s disability base period in which these wages were highest is more than 70 percent of the state average quarterly wage, the weekly benefit amount shall be equal to the greater of 70 percent of the wages paid to an individual for employment by employers during the quarter of the individual’s disability base period in which these wages were highest, divided by 13, but not exceeding the maximum workers’ compensation temporary disability indemnity weekly benefit amount established by the Department of Industrial Relations pursuant to Section 4453 of the Labor Code, or 63 percent of the state average weekly wage.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-775c74e8.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov), publishing the California Unemployment Insurance Code."
+   },
+   "from": "2025-01-01"
+  },
+  {
+   "id": "unasked.statutory-definition-of-california-state-average",
+   "label": "Statutory definition of California State Average Weekly Wage for SDI",
+   "text": "For California SDI benefit calculations, the state average weekly wage (SAWW) is the California UI-covered average weekly wage reported by the U.S. Department of Labor for the 12 months ending March 31 of the calendar year preceding the disability, and the state average quarterly wage is 13 times the SAWW.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2655(g)(1)-(2)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?sectionNum=2655.&lawCode=UIC",
+    "quote": "(g) For purposes of this section:\n(1) “State average quarterly wage” means the state average weekly wage multiplied by 13.\n(2) “State average weekly wage” means the average weekly wage paid by employers to employees covered by unemployment insurance as reported by the United States Department of Labor for California for the 12 months ending on March 31 of the calendar year preceding the year in which the disability occurred.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-775c74e8.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov), publishing the California Unemployment Insurance Code."
+   }
+  },
+  {
+   "id": "unasked.di-job-protection",
+   "label": "DI job protection",
+   "text": "California Disability Insurance provides wage replacement only and does not itself protect a worker's job; job protection may instead come from other laws such as the FMLA or CFRA.",
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Disability Insurance Benefits (https://edd.ca.gov/en/disability/disability_insurance/)",
+    "url": "https://edd.ca.gov/en/disability/disability_insurance/",
+    "quote": "Disability benefits do not provide job protection. However, your job may be protected through other federal or state laws such as the Family and Medical Leave Act (FMLA) or the California Family Rights Act (CFRA).",
+    "file": "sources/edd-ca-gov-en-disability-disability-insurance-af2a3ac9-v2.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), official state agency website (edd.ca.gov)"
+   }
+  },
+  {
+   "id": "us-ca.pfl.job-protection",
+   "label": "Whether Paid Family Leave itself protects a person's job.",
+   "text": "Under California's implementing regulations for Paid Family Leave, the right to Paid Family Leave benefits under Unemployment Insurance Code Chapter 7 does not provide any leave rights or any form of job protection.",
+   "source": {
+    "level": "statute",
+    "cite": "22 CCR 3301(a)-1",
+    "url": "https://govt.westlaw.com/calregs/Document/IFE4ED5145B6011EC9451000D3A7C4BC3?viewType=FullText&originationContext=documenttoc&transitionType=CategoryPageItem&contextData=(sc.Default)",
+    "quote": "The right to benefits pursuant to Division 1, Part 2, Chapter 7 (commencing with Section 3300) of the code does not provide leave rights or any form of job protection.",
+    "file": "sources/govt-westlaw-com-calregs-document-ife4ed5145b6011ec9451000d3a7c4bc3-62603bf8.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Office of Administrative Law / Barclays Official California Code of Regulations (govt.westlaw.com/calregs)"
+   },
+   "from": "2004-07-01"
+  },
+  {
+   "id": "unasked.pfl-immigration-status-eligibility",
+   "label": "PFL immigration status eligibility",
+   "text": "A worker's citizenship or immigration status does not affect their eligibility for California Paid Family Leave benefits.",
+   "source": {
+    "level": "agency",
+    "cite": "EDD, Paid Family Leave for Mothers (https://edd.ca.gov/en/disability/paid-family-leave/mothers/)",
+    "url": "https://edd.ca.gov/en/disability/paid-family-leave/mothers/",
+    "quote": "Your citizenship or immigration status does not affect your eligibility.",
+    "file": "sources/edd-ca-gov-en-disability-paid-family-leave-mothers-38c1f1ea.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), official state agency website (edd.ca.gov)"
+   }
+  },
+  {
+   "id": "us-ca.di.what-it-is",
+   "label": "What Disability Insurance is: which law creates it, who runs it, and what it pays for.",
+   "text": "Part 2 of Division 1 of the California Unemployment Insurance Code (commencing with section 2601) establishes Disability Compensation to partially compensate workers for wage loss when unable to work due to their own sickness or injury, a family member's sickness or injury, or the birth, adoption, or foster care placement of a new child.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2601",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=1.&article=",
+    "quote": "The purpose of this part is to compensate in part for the wage loss sustained by any individual who is unable to work due to the employee’s own sickness or injury, the sickness or injury of a family member, or the birth, adoption, or foster care placement of a new child, and to reduce to a minimum the suffering caused by unemployment resulting therefrom. This part shall be construed liberally in aid of its declared purpose to mitigate the evils and burdens that fall on the unemployed worker and his or her family.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-ff6a21d0.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2004-01-01"
+  },
+  {
+   "id": "unasked.employer-notice-of-di-and-pfl-rights",
+   "label": "Employer notice of DI and PFL rights",
+   "text": "California employers must provide EDD's written notice of Disability Insurance and Paid Family Leave rights and benefits to every new employee upon hire and to every employee leaving work due to pregnancy, nonoccupational illness or injury, family care, or bonding with a new child.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2613(c)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=1.&article=",
+    "quote": "The notice shall be given by every employer to each new employee hired on or after January 1, 2004, and to each employee leaving work on or after July 1, 2004, due to pregnancy, nonoccupational sickness or injury, or the need to provide care for any sick or injured family member, or the need to bond with a minor child within the first year of the child’s birth or placement in connection with foster care or adoption.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-ff6a21d0.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2004-01-01"
+  },
+  {
+   "id": "us-ca.di.pregnancy",
+   "label": "How the law treats pregnancy as a disability: what counts, and who certifies it.",
+   "text": "Under California Disability Insurance law, a worker is disabled on any day a physical or mental condition prevents them from performing their regular or customary work, expressly including any physical or mental illness or injury resulting from pregnancy, childbirth, or a related medical condition.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 2626(a)-(b)(1)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=2.&article=1.",
+    "quote": "(a) An individual shall be deemed disabled on any day in which, because of his or her physical or mental condition, he or she is unable to perform his or her regular or customary work.\n(b) For purposes of this section, “disability” or “disabled” includes:\n(1) Illness or injury, whether physical or mental, including any illness or injury resulting from pregnancy, childbirth, or related medical condition.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-d84a4396.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2011-01-01"
+  },
+  {
+   "id": "us-ca.di.who-pays",
+   "label": "Who funds Disability Insurance and Paid Family Leave: where the money comes from.",
+   "text": "California's Paid Family Leave (Family Temporary Disability Insurance) program is a component of the State Disability Insurance program, funded through employee contributions and paid (along with its administrative costs) from the Disability Fund.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 3300(g)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=7.&article=",
+    "quote": "The family temporary disability insurance program shall be a component of the state’s unemployment compensation disability insurance program, shall be funded through employee contributions, and shall be administered in accordance with the policies of the state disability insurance program created pursuant to this part. Initial and ongoing administrative costs associated with the family temporary disability insurance program shall be payable from the Disability Fund.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-f55447da.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2014-01-01"
+  },
+  {
+   "id": "us-ca.pfl.what-it-is",
+   "label": "What Paid Family Leave is: which law creates it, and what a person may take it for.",
+   "text": "Chapter 7 of Part 2 of Division 1 of the California Unemployment Insurance Code (sections 3300–3308) creates Paid Family Leave (statutorily named Family Temporary Disability Insurance under section 3300(b)) within the State Disability Insurance program, providing up to eight weeks of wage replacement benefits to care for a seriously ill child, spouse, parent, grandparent, grandchild, sibling, or domestic partner; to bond with a minor child within one year of birth, adoption, or foster placement; or to participate in a qualifying military exigency.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 3301(a)(1) (as amended by Stats. 2025, Ch. 772, Sec. 1)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=7.&article=",
+    "quote": "(a) (1) The purpose of this chapter is to establish, within the state disability insurance program, a family temporary disability insurance program. Family temporary disability insurance shall provide up to eight weeks of wage replacement benefits to workers who take time off work to care for a seriously ill child, spouse, parent, grandparent, grandchild, sibling, or domestic partner, to bond with a minor child within one year of the birth or placement of the child in connection with foster care or adoption, or to participate in a qualifying exigency related to the covered active duty or call to covered active duty of the individual’s spouse, domestic partner, child, or parent in the Armed Forces of the United States.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-f55447da.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2026-01-01"
+  },
+  {
+   "id": "unasked.upcoming-2028-pfl-expansion-to-designated-person",
+   "label": "Upcoming 2028 PFL expansion to designated person",
+   "text": "Beginning July 1, 2028, enacted legislation (SB 590) expands Paid Family Leave caregiving benefits to cover caring for a seriously ill \"designated person\" (defined in upcoming section 3302(d) as a care recipient related by blood or whose association with the worker is the equivalent of a family relationship).",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 3301(a)(1) (as added by Stats. 2025, Ch. 772, Sec. 2, operative July 1, 2028)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=7.&article=",
+    "quote": "Family temporary disability insurance shall provide up to eight weeks of wage replacement benefits to workers who take time off work to care for a seriously ill child, spouse, parent, grandparent, grandchild, sibling, domestic partner, or designated person, to bond with a minor child within one year of the birth or placement of the child in connection with foster care or adoption, or to participate in a qualifying exigency related to the covered active duty or call to covered active duty of the individual’s spouse, domestic partner, child, or parent in the Armed Forces of the United States.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-f55447da.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2028-07-01"
+  },
+  {
+   "id": "unasked.employer-cannot-require-vacation-use-before-pfl",
+   "label": "Employer cannot require vacation use before PFL",
+   "text": "For Paid Family Leave periods commencing on or after January 1, 2025, California employers may no longer require employees to exhaust up to two weeks of accrued unused vacation leave before receiving Paid Family Leave benefits.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 3303.1(c)(1)-(3)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=7.&article=",
+    "quote": "(c) (1) As a condition of an employee’s initial receipt of family temporary disability insurance benefits during any 12-month period in which an employee is eligible for these benefits, an employer may require an employee to take up to two weeks of earned but unused vacation leave prior to the employee’s initial receipt of these benefits.\n(2) This subdivision may not be construed in a manner that relieves an employer of any duty of collective bargaining the employer may have with respect to the subject matter of this subdivision.\n(3) This subdivision shall not apply to any period of disability commencing on or after January 1, 2025.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-f55447da.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2025-01-01"
+  },
+  {
+   "id": "unasked.pfl-concurrency-with-fmla-and-cfra",
+   "label": "PFL concurrency with FMLA and CFRA",
+   "text": "An employee who is entitled to job-protected leave under the federal FMLA and California's CFRA must take Paid Family Leave (Family Temporary Disability Insurance) concurrently with FMLA and CFRA leave.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 3303.1(b)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displayText.xhtml?lawCode=UIC&division=1.&title=&part=2.&chapter=7.&article=",
+    "quote": "(b) An individual who is entitled to leave under the FMLA and the CFRA shall take Family Temporary Disability Insurance (FTDI) leave concurrent with leave taken under the FMLA and the CFRA.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaytext-xhtml-f55447da.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2025-01-01"
+  },
+  {
+   "id": "unasked.repeal-of-sdi-taxable-wage-ceiling",
+   "label": "Repeal of SDI taxable wage ceiling",
+   "text": "Effective for wages paid on or after January 1, 2024, California repealed the taxable wage ceiling on State Disability Insurance worker contributions, so all covered wages are subject to SDI withholding.",
+   "source": {
+    "level": "statute",
+    "cite": "Unemployment Insurance Code section 985(a)-(b)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=UIC&sectionNum=985.",
+    "quote": "(a) Section 984 shall not apply to that part of the remuneration which, after remuneration with respect to employment equal to four times the maximum weekly benefit for each calendar year specified in Section 2655 multiplied by 13 and divided by 55 percent has been paid to an individual by an employer, is paid to the individual by the employer.\n(b) This section shall not apply with respect to wages paid on or after January 1, 2024.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-6920087c.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2024-01-01"
+  },
+  {
+   "id": "unasked.physical-presence-required-for-pfl-bonding",
+   "label": "Physical presence required for PFL bonding",
+   "text": "To qualify for Paid Family Leave bonding benefits, the parent must be in the physical presence of the new child (bonding in a hospital such as a NICU counts, whereas remote video interaction does not).",
+   "source": {
+    "level": "statute",
+    "cite": "22 CCR 3303-1(c)",
+    "url": "https://govt.westlaw.com/calregs/Document/IFE9B20595B6011EC9451000D3A7C4BC3?viewType=FullText&originationContext=documenttoc&transitionType=CategoryPageItem&contextData=(sc.Default)",
+    "quote": "(c) Eligibility for benefits under this section for the birth or placement of a minor child requires being in the physical presence of the child.",
+    "file": "sources/govt-westlaw-com-calregs-document-ife9b20595b6011ec9451000d3a7c4bc3-f81d0445.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Office of Administrative Law / Barclays Official California Code of Regulations (govt.westlaw.com/calregs)"
+   },
+   "from": "2020-07-01"
+  },
+  {
+   "id": "us-ca.cfra.with-pdl",
+   "label": "How Pregnancy Disability Leave and California Family Rights Act leave fit together for one pregnancy: whether one uses up the other.",
+   "text": "Under California Government Code section 12945.2(n) and (p), CFRA leave is separate and distinct from Pregnancy Disability Leave under section 12945; PDL does not use up CFRA leave, and an eligible employee is entitled to take PDL in addition to CFRA leave (and FMLA leave for pregnancy disability does not count against CFRA's 12 workweeks).",
+   "source": {
+    "level": "statute",
+    "cite": "California Government Code section 12945.2(p)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=12945.2.",
+    "quote": "Leave taken by an employee pursuant to this section shall run concurrently with leave taken pursuant to the FMLA, except for any leave taken under the FMLA for disability on account of pregnancy, childbirth, or related medical conditions. The aggregate amount of leave taken under this section or the FMLA, or both, except for leave taken for disability on account of pregnancy, childbirth, or related medical conditions, shall not exceed 12 workweeks in a 12-month period. An employee is entitled to take, in addition to the leave provided for under this section and the FMLA, the leave provided for in Section 12945, if the employee is otherwise qualified for that leave.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-a63d6a2f.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2023-01-01"
+  },
+  {
+   "id": "unasked.pdl-health-coverage-continuation",
+   "label": "PDL health coverage continuation",
+   "text": "During Pregnancy Disability Leave, an employer must maintain and pay for the employee's group health plan coverage for up to four months over a 12-month period at the same level and under the same conditions as if the employee had continued working.",
+   "source": {
+    "level": "statute",
+    "cite": "California Government Code section 12945(a)(2)(A)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=12945.",
+    "quote": "For an employer to refuse to maintain and pay for coverage for an eligible employee who takes leave pursuant to paragraph (1) under a group health plan, as defined in Section 5000(b)(1) of the Internal Revenue Code of 1986, for the duration of the leave, not to exceed four months over the course of a 12-month period, commencing on the date the leave taken under paragraph (1) begins, at the level and under the conditions that coverage would have been provided if the employee had continued in employment continuously for the duration of the leave.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-430e47fa.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2022-06-30"
+  },
+  {
+   "id": "us-ca.cfra.what-it-protects",
+   "label": "What the California Family Rights Act gives a new parent, and which law creates it.",
+   "text": "Created by California Government Code section 12945.2 (the California Family Rights Act, also titled the Moore-Brown-Roberti Family Rights Act within FEHA), CFRA gives an eligible new parent up to 12 workweeks of unpaid job-protected leave in a 12-month period for the birth, adoption, or foster care placement of a child, with a guarantee of reinstatement to the same or a comparable position and continued group health plan coverage.",
+   "source": {
+    "level": "statute",
+    "cite": "California Government Code section 12945.2(a) and (b)(5)(A)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=12945.2.",
+    "quote": "It shall be an unlawful employment practice for any employer, as defined in paragraph (4) of subdivision (b), to refuse to grant a request by any employee with more than 12 months of service with the employer, and who has at least 1,250 hours of service with the employer during the previous 12-month period or who meets the requirements of subdivision (r), to take up to a total of 12 workweeks in any 12-month period for family care and medical leave. Family care and medical leave requested pursuant to this subdivision shall not be deemed to have been granted unless the employer provides the employee, upon granting the leave request, a guarantee of employment in the same or a comparable position upon the termination of the leave.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-a63d6a2f.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2023-01-01"
+  },
+  {
+   "id": "unasked.cfra-leave-is-unpaid",
+   "label": "CFRA leave is unpaid",
+   "text": "CFRA leave is unpaid job-protected leave; an employer is not required to pay an employee during CFRA leave except where accrued paid time off is substituted under section 12945.2(d).",
+   "source": {
+    "level": "statute",
+    "cite": "California Government Code section 12945.2(c)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=12945.2.",
+    "quote": "An employer shall not be required to pay an employee for any leave taken pursuant to subdivision (a), except as required by subdivision (d).",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-a63d6a2f.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2023-01-01"
+  },
+  {
+   "id": "us-ca.pdl.what-it-protects",
+   "label": "What Pregnancy Disability Leave gives a worker, which law creates it, and which agency enforces it.",
+   "text": "Created by California Government Code section 12945 (part of the California Fair Employment and Housing Act, Part 2.8) and enforced by the California Civil Rights Department (under section 12930), Pregnancy Disability Leave gives an eligible employee disabled by pregnancy, childbirth, or a related medical condition job-protected leave for the period of disability up to 4 months with return-to-work rights, continued group health plan coverage, and rights to reasonable accommodation or temporary transfer.",
+   "source": {
+    "level": "statute",
+    "cite": "California Government Code section 12945(a)(1)–(3) (within FEHA, Part 2.8, Gov. Code § 12900 et seq.)",
+    "url": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=GOV&sectionNum=12945.",
+    "quote": "For an employer to refuse to allow an employee disabled by pregnancy, childbirth, or a related medical condition to take a leave for a reasonable period of time not to exceed four months and thereafter return to work, as set forth in the council’s regulations. The employee shall be entitled to utilize any accrued vacation leave during this period of time. Reasonable period of time means that period during which the employee is disabled on account of pregnancy, childbirth, or a related medical condition.",
+    "file": "sources/leginfo-legislature-ca-gov-faces-codes-displaysection-xhtml-430e47fa.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Legislature, official California Legislative Information website (leginfo.legislature.ca.gov)"
+   },
+   "from": "2022-06-30"
+  },
+  {
+   "id": "unasked.pdl-has-no-tenure-or-hours-eligibility-requireme",
+   "label": "PDL has no tenure or hours eligibility requirement",
+   "text": "Unlike CFRA and FMLA, Pregnancy Disability Leave has no employee length-of-service or minimum-hours-worked eligibility requirement; an employee at a covered employer is eligible immediately upon hire.",
+   "source": {
+    "level": "statute",
+    "cite": "2 CCR 11037",
+    "url": "https://govt.westlaw.com/calregs/Document/I683C07235A0A11EC8227000D3A7C4BC3?viewType=FullText&originationContext=documenttoc&transitionType=CategoryPageItem&contextData=(sc.Default)",
+    "quote": "There is no eligibility requirement, such as minimum hours worked or length of service, before an employee affected or disabled by pregnancy is eligible for reasonable accommodation, transfer, or disability leave.",
+    "file": "sources/govt-westlaw-com-calregs-document-i683c07235a0a11ec8227000d3a7c4bc3-a7ff8b31.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Office of Administrative Law / Barclays Official California Code of Regulations (govt.westlaw.com/calregs)"
+   }
+  },
+  {
+   "id": "unasked.definition-of-four-months-of-pdl-in-weeks",
+   "label": "Definition of four months of PDL in weeks",
+   "text": "Under California regulations (2 CCR 11046(d)), four months of Pregnancy Disability Leave means the working days in 17 1/3 weeks.",
+   "source": {
+    "level": "statute",
+    "cite": "2 CCR 11046(d)",
+    "url": "https://govt.westlaw.com/calregs/Document/I68E5DBB35A0A11EC8227000D3A7C4BC3?viewType=FullText&originationContext=documenttoc&transitionType=CategoryPageItem&contextData=(sc.Default)",
+    "quote": "This assumes that the employee is disabled by pregnancy for four months (the working days in 17 ⅓ weeks) and then requests, and is eligible for, a 12-week CFRA leave for reason of the birth of her child.",
+    "file": "sources/govt-westlaw-com-calregs-document-i68e5dbb35a0a11ec8227000d3a7c4bc3-0042213f.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Office of Administrative Law / Barclays Official California Code of Regulations (govt.westlaw.com/calregs)"
+   },
+   "from": "2016-04-01"
+  },
+  {
+   "id": "unasked.fmla-individual-employee-eligibility-requirement",
+   "label": "FMLA individual employee eligibility requirements",
+   "text": "To be individually eligible for federal FMLA leave, an employee must have worked for a covered employer for at least 12 months, have at least 1,250 hours of service during the 12 months before leave starts, and work at a location where the employer has at least 50 employees within 75 miles.",
+   "source": {
+    "level": "agency",
+    "cite": "DOL WHD Family and Medical Leave Act overview page",
+    "url": "https://www.dol.gov/agencies/whd/fmla",
+    "quote": "Have at least 1,250 hours of service with the employer during the 12 months before their FMLA leave starts, and\nWork at a location where the employer has at least 50 employees within 75 miles.",
+    "file": "sources/dol-gov-agencies-whd-fmla-8bd33406.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: U.S. Department of Labor, Wage and Hour Division (official federal agency website, dol.gov)"
+   }
+  },
+  {
+   "id": "us-ca.leave.pay-and-job-are-separate",
+   "label": "How the pay programs and the job protection laws relate: whether getting one means having the other.",
+   "text": "Wage-replacement benefit programs like California Paid Family Leave (PFL) provide benefit payments only and do not protect a worker's job; job protection must come separately from laws such as the FMLA, CFRA, or PDL.",
+   "source": {
+    "level": "agency",
+    "cite": "EDD Paid Family Leave overview page",
+    "url": "https://edd.ca.gov/en/disability/paid-family-leave/",
+    "quote": "PFL provides benefit payments but not job protection. Other federal laws such as Family and Medical Leave Act (FMLA) or the California Family Rights Act (CFRA) may protect your job.",
+    "file": "sources/edd-ca-gov-en-disability-paid-family-leave-59347b8b-v2.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), official State of California agency website (edd.ca.gov)"
+   }
+  },
+  {
+   "id": "unasked.concurrent-running-of-job-protected-leave-with-d",
+   "label": "Concurrent running of job-protected leave with DI/PFL benefits",
+   "text": "If an employer is covered by FMLA and CFRA, the employer may require an employee's job-protected leave to run concurrently while the employee is receiving Disability Insurance or Paid Family Leave benefits.",
+   "source": {
+    "level": "agency",
+    "cite": "EDD Family and Medical Leave Act and California Family Rights Act FAQs",
+    "url": "https://edd.ca.gov/en/disability/faqs-fmla-cfra/",
+    "quote": "Yes. If your company is covered by the terms of FMLA and CFRA, your employer may require you to take FMLA and CFRA leave while you’re receiving Disability Insurance or Paid Family Leave benefits.",
+    "file": "sources/edd-ca-gov-en-disability-faqs-fmla-cfra-53587e62.md",
+    "checkedOn": "2026-12-11",
+    "note": "Found by rule research; no person has reviewed it. Publisher, in the researcher's words: California Employment Development Department (EDD), official State of California agency website (edd.ca.gov)"
+   }
+  }
+ ]
+}

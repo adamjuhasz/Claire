@@ -1,0 +1,437 @@
+{
+ "date": "2026-12-11",
+ "pack": "us-ca.sdi",
+ "model": "openrouter/google/gemini-4-neon",
+ "assignments": [
+  {
+   "id": "recheck-us-ca.sdi-1",
+   "kind": "recheck",
+   "title": "Figures of California State Disability Insurance (DI and PFL), part 1",
+   "brief": "Find each figure below as the law or the agency states it today. You are not told what value to expect. Find what the source says.",
+   "questions": [
+    {
+     "id": "us-ca.di.waiting-period-days",
+     "kind": "figure",
+     "ask": "Days at the start of a DI claim that are not paid",
+     "unit": "days"
+    },
+    {
+     "id": "us-ca.di.earliest-filing-day",
+     "kind": "figure",
+     "ask": "Days after the disability begins before EDD wants a DI claim filed",
+     "unit": "days"
+    },
+    {
+     "id": "us-ca.di.late-after-days",
+     "kind": "figure",
+     "ask": "Days after the disability begins after which a DI claim is late",
+     "unit": "days"
+    },
+    {
+     "id": "us-ca.di.medical-certificate-due-days",
+     "kind": "figure",
+     "ask": "Days after the disability begins by which the doctor's certificate must reach EDD",
+     "unit": "days"
+    },
+    {
+     "id": "us-ca.sdi.decision-days",
+     "kind": "figure",
+     "ask": "Days EDD says it takes to process a DI or PFL claim",
+     "unit": "days"
+    },
+    {
+     "id": "us-ca.di.max-weeks",
+     "kind": "figure",
+     "ask": "Most weeks a DI claim can pay",
+     "unit": "weeks"
+    }
+   ],
+   "seeds": [
+    "https://edd.ca.gov/en/disability/",
+    "https://edd.ca.gov/en/disability/paid-family-leave/",
+    "https://leginfo.legislature.ca.gov/faces/codes.xhtml",
+    "https://govt.westlaw.com/calregs/"
+   ]
+  },
+  {
+   "id": "recheck-us-ca.sdi-2",
+   "kind": "recheck",
+   "title": "Figures of California State Disability Insurance (DI and PFL), part 2",
+   "brief": "Find each figure below as the law or the agency states it today. You are not told what value to expect. Find what the source says.",
+   "questions": [
+    {
+     "id": "us-ca.di.duplicate-alert-days",
+     "kind": "figure",
+     "ask": "Days after one DI claim in which a second one brings up the past-claim alert",
+     "unit": "days"
+    },
+    {
+     "id": "us-ca.di.pregnancy.prenatal-weeks",
+     "kind": "figure",
+     "ask": "Usual weeks of disability before the due date",
+     "unit": "weeks"
+    },
+    {
+     "id": "us-ca.di.pregnancy.postpartum-weeks-vaginal",
+     "kind": "figure",
+     "ask": "Usual weeks of recovery after a vaginal delivery",
+     "unit": "weeks"
+    },
+    {
+     "id": "us-ca.di.pregnancy.postpartum-weeks-cesarean",
+     "kind": "figure",
+     "ask": "Usual weeks of recovery after a cesarean delivery",
+     "unit": "weeks"
+    },
+    {
+     "id": "us-ca.pfl.late-after-days",
+     "kind": "figure",
+     "ask": "Days after family leave begins after which a PFL claim is late",
+     "unit": "days"
+    },
+    {
+     "id": "us-ca.pfl.max-weeks",
+     "kind": "figure",
+     "ask": "Most weeks PFL pays in any 12 months",
+     "unit": "weeks"
+    }
+   ],
+   "seeds": [
+    "https://edd.ca.gov/en/disability/",
+    "https://edd.ca.gov/en/disability/paid-family-leave/",
+    "https://leginfo.legislature.ca.gov/faces/codes.xhtml",
+    "https://govt.westlaw.com/calregs/"
+   ]
+  },
+  {
+   "id": "recheck-us-ca.sdi-3",
+   "kind": "recheck",
+   "title": "Figures of California State Disability Insurance (DI and PFL), part 3",
+   "brief": "Find each figure below as the law or the agency states it today. You are not told what value to expect. Find what the source says.",
+   "questions": [
+    {
+     "id": "us-ca.pfl.bonding-window-months",
+     "kind": "figure",
+     "ask": "Months after the birth or placement in which bonding leave must be taken",
+     "unit": "months"
+    },
+    {
+     "id": "us-ca.sdi.appeal-days",
+     "kind": "figure",
+     "ask": "Days from a notice to appeal it",
+     "unit": "days"
+    },
+    {
+     "id": "us-ca.sdi.min-weekly-benefit",
+     "kind": "figure",
+     "ask": "Lowest weekly benefit",
+     "unit": "usd"
+    },
+    {
+     "id": "us-ca.sdi.min-benefit-wage-floor",
+     "kind": "figure",
+     "ask": "Highest-quarter wages below which the lowest weekly benefit is paid",
+     "unit": "usd"
+    },
+    {
+     "id": "us-ca.sdi.min-base-period-wages",
+     "kind": "figure",
+     "ask": "Base period wages needed for a valid claim",
+     "unit": "usd"
+    },
+    {
+     "id": "us-ca.sdi.max-weekly-benefit",
+     "kind": "figure",
+     "ask": "Highest weekly benefit, by the year the claim begins",
+     "unit": "usd"
+    }
+   ],
+   "seeds": [
+    "https://edd.ca.gov/en/disability/",
+    "https://edd.ca.gov/en/disability/paid-family-leave/",
+    "https://leginfo.legislature.ca.gov/faces/codes.xhtml",
+    "https://govt.westlaw.com/calregs/"
+   ]
+  },
+  {
+   "id": "recheck-us-ca.sdi-4",
+   "kind": "recheck",
+   "title": "Figures of California State Disability Insurance (DI and PFL), part 4",
+   "brief": "Find each figure below as the law or the agency states it today. You are not told what value to expect. Find what the source says.",
+   "questions": [
+    {
+     "id": "us-ca.sdi.middle-band-weekly-benefit",
+     "kind": "figure",
+     "ask": "Flat weekly benefit between the 90% tier and the 70% tier",
+     "unit": "usd"
+    },
+    {
+     "id": "us-ca.sdi.seventy-percent-tier-above",
+     "kind": "figure",
+     "ask": "Highest-quarter wages above which the 70% tier applies (90% of the state average quarterly wage)",
+     "unit": "usd"
+    },
+    {
+     "id": "us-ca.sdi.state-average-weekly-wage",
+     "kind": "figure",
+     "ask": "State average weekly wage",
+     "unit": "usd"
+    },
+    {
+     "id": "us-ca.sdi.contribution-rate",
+     "kind": "figure",
+     "ask": "Share of wages a worker pays into SDI",
+     "unit": "ratio"
+    }
+   ],
+   "seeds": [
+    "https://edd.ca.gov/en/disability/",
+    "https://edd.ca.gov/en/disability/paid-family-leave/",
+    "https://leginfo.legislature.ca.gov/faces/codes.xhtml",
+    "https://govt.westlaw.com/calregs/"
+   ]
+  },
+  {
+   "id": "discover-us-ca-sdi-basis",
+   "kind": "discover",
+   "title": "The law under Disability Insurance and Paid Family Leave",
+   "brief": "California pays part of a worker's wages during pregnancy disability (Disability Insurance) and while bonding with a new child (Paid Family Leave). Find what the law itself says these programs are.",
+   "questions": [
+    {
+     "id": "us-ca.di.what-it-is",
+     "kind": "principle",
+     "ask": "What Disability Insurance is: which law creates it, who runs it, and what it pays for."
+    },
+    {
+     "id": "us-ca.di.who-pays",
+     "kind": "principle",
+     "ask": "Who funds Disability Insurance and Paid Family Leave: where the money comes from."
+    },
+    {
+     "id": "us-ca.di.pregnancy",
+     "kind": "principle",
+     "ask": "How the law treats pregnancy as a disability: what counts, and who certifies it."
+    },
+    {
+     "id": "us-ca.pfl.what-it-is",
+     "kind": "principle",
+     "ask": "What Paid Family Leave is: which law creates it, and what a person may take it for."
+    },
+    {
+     "id": "us-ca.pfl.job-protection",
+     "kind": "principle",
+     "ask": "Whether Paid Family Leave itself protects a person's job."
+    },
+    {
+     "id": "us-ca.pfl.bonding-window-months",
+     "kind": "figure",
+     "ask": "Months after a child's birth or placement within which Paid Family Leave for bonding must be taken",
+     "unit": "months"
+    }
+   ],
+   "seeds": [
+    "https://edd.ca.gov/en/disability/",
+    "https://edd.ca.gov/en/disability/paid-family-leave/",
+    "https://leginfo.legislature.ca.gov/faces/codes.xhtml",
+    "https://govt.westlaw.com/calregs/"
+   ]
+  },
+  {
+   "id": "discover-us-ca-job-protection",
+   "kind": "discover",
+   "title": "Job protection for a California parent",
+   "brief": "Separate laws from the pay programs decide whether a worker's job is held for them: Pregnancy Disability Leave and the California Family Rights Act in California, and the Family and Medical Leave Act in federal law. Find what each gives and who it covers.",
+   "questions": [
+    {
+     "id": "us-ca.pdl.what-it-protects",
+     "kind": "principle",
+     "ask": "What Pregnancy Disability Leave gives a worker, which law creates it, and which agency enforces it."
+    },
+    {
+     "id": "us-ca.pdl.max-months",
+     "kind": "figure",
+     "ask": "Most months of Pregnancy Disability Leave a worker may take for one pregnancy",
+     "unit": "months"
+    },
+    {
+     "id": "us-ca.pdl.employer-min-employees",
+     "kind": "figure",
+     "ask": "Fewest employees an employer must have for Pregnancy Disability Leave to apply",
+     "unit": "count"
+    },
+    {
+     "id": "us-ca.cfra.what-it-protects",
+     "kind": "principle",
+     "ask": "What the California Family Rights Act gives a new parent, and which law creates it."
+    },
+    {
+     "id": "us-ca.cfra.max-workweeks",
+     "kind": "figure",
+     "ask": "Most workweeks of California Family Rights Act leave in a 12-month period",
+     "unit": "weeks"
+    },
+    {
+     "id": "us-ca.cfra.employer-min-employees",
+     "kind": "figure",
+     "ask": "Fewest employees an employer must have for the California Family Rights Act to apply",
+     "unit": "count"
+    },
+    {
+     "id": "us-ca.cfra.min-hours-worked",
+     "kind": "figure",
+     "ask": "Hours a worker must have worked in the past 12 months to be eligible for California Family Rights Act leave",
+     "unit": "count"
+    },
+    {
+     "id": "us-ca.cfra.with-pdl",
+     "kind": "principle",
+     "ask": "How Pregnancy Disability Leave and California Family Rights Act leave fit together for one pregnancy: whether one uses up the other."
+    },
+    {
+     "id": "us-fed.fmla.max-workweeks",
+     "kind": "figure",
+     "ask": "Most workweeks of Family and Medical Leave Act leave in a 12-month period for the birth of a child",
+     "unit": "weeks"
+    },
+    {
+     "id": "us-fed.fmla.employer-min-employees",
+     "kind": "figure",
+     "ask": "Fewest employees a private employer must have for the Family and Medical Leave Act to apply",
+     "unit": "count"
+    },
+    {
+     "id": "us-ca.leave.pay-and-job-are-separate",
+     "kind": "principle",
+     "ask": "How the pay programs and the job protection laws relate: whether getting one means having the other."
+    }
+   ],
+   "seeds": [
+    "https://calcivilrights.ca.gov/family-medical-pregnancy-leave/",
+    "https://leginfo.legislature.ca.gov/faces/codes.xhtml",
+    "https://govt.westlaw.com/calregs/",
+    "https://www.dol.gov/agencies/whd/fmla",
+    "https://www.ecfr.gov/current/title-29/part-825"
+   ]
+  }
+ ],
+ "sessions": [
+  {
+   "assignment": "recheck-us-ca.sdi-1",
+   "title": "Figures of California State Disability Insurance (DI and PFL), part 1",
+   "kind": "recheck",
+   "outcome": "complete",
+   "questions": 6,
+   "findings": 13,
+   "refused": 0,
+   "sources": 9,
+   "notFound": [],
+   "leads": [
+    "Monitor EDDNext implementation of SB 1090 (Stats. 2024, Ch. 876), specifically UIC sections 2701.5.5, 2706.1.5, and 3304.5, which will allow DI and PFL claimants to initiate claims up to 30 days before the anticipated first compensable day once incorporated into EDD's integrated claims management system.",
+    "Elective coverage (DIEC) under UIC sections 708 and 708.5 has a different maximum benefit duration than standard DI (referenced in UIC section 2653)."
+   ],
+   "summary": "All six California State Disability Insurance (DI/PFL) figures were verified from official California Employment Development Department (edd.ca.gov) guidance, the California Unemployment Insurance Code (leginfo.legislature.ca.gov), and Title 22 of the California Code of Regulations (govt.westlaw.com/calregs): (1) DI waiting period is 7 calendar/consecutive days (EDD DI Claim Process; UIC § 2627(b)(1)); (2) earliest recommended DI filing day is 9 days after disability begins (EDD DI Claim Process and Step 2: Apply, resting on 22 CCR § 2706-1(a) requiring 8 consecutive days of unemployment and disability, with SB 1090 / UIC § 2706.1.5 enacted conditionally for future 30-day advance initiation under EDDNext); (3) DI late filing deadline is 49 days after disability begins (EDD DI Claim Process, resting on UIC § 2706.1(a)'s 41st consecutive day following the first compensable day after the 7-day waiting period); (4) DI medical certification deadline is 49 days from the date disability begins (EDD DI Claim Process; UIC § 2706.1(a)); (5) SDI claim processing time is up to 14 days for both DI and PFL (EDD DI Claim Process and PFL Claim Process; UIC § 2701.5(a), with conditionally operative UIC § 2701.5.5 and § 3304.5 maintaining 14 days); and (6) maximum DI benefit duration is 52 weeks (EDD Disability Insurance Benefits; UIC § 2653, capped at total disability base period wages).",
+   "turns": 48,
+   "browserSteps": 28,
+   "costUsd": 2.2472721
+  },
+  {
+   "assignment": "recheck-us-ca.sdi-2",
+   "title": "Figures of California State Disability Insurance (DI and PFL), part 2",
+   "kind": "recheck",
+   "outcome": "stopped",
+   "questions": 6,
+   "findings": 7,
+   "refused": 0,
+   "sources": 4,
+   "notFound": [
+    {
+     "id": "us-ca.di.duplicate-alert-days",
+     "tried": "The session ended (stopped) before it reported on this."
+    }
+   ],
+   "leads": [],
+   "summary": "",
+   "turns": 120,
+   "browserSteps": 106,
+   "costUsd": 5.4485157,
+   "error": "The run ended without an answer: \"turn_limit\""
+  },
+  {
+   "assignment": "recheck-us-ca.sdi-3",
+   "title": "Figures of California State Disability Insurance (DI and PFL), part 3",
+   "kind": "recheck",
+   "outcome": "complete",
+   "questions": 6,
+   "findings": 15,
+   "refused": 1,
+   "sources": 10,
+   "notFound": [],
+   "leads": [
+    "Check EDD's Contribution Rates and Benefit Amounts page (edd.ca.gov/en/disability/Contribution_Rates_and_Benefit_Amounts/) and DE 2588/DE 2589 tables once EDD publishes its 2027 maximum weekly benefit amount. DIR/DWC Release No. 2026-98 (Dec. 3, 2026) already set the 2027 workers' compensation maximum TTD weekly rate at $1,847.93, which under UIC § 2655(f)(1)-(2) (rounded up to the next whole dollar) yields a 2027 SDI maximum weekly benefit of $1,848."
+   ],
+   "summary": "All six requested California SDI (DI and PFL) figures were verified from official statutory, regulatory, and agency sources (leginfo.legislature.ca.gov, govt.westlaw.com/calregs, edd.ca.gov, and dir.ca.gov). Specifically: (1) PFL bonding leave must be taken within 12 months of birth or placement (22 CCR 3303-1(b); EDD PFL guidance; UIC § 3301(a)(1) states \"within one year\"); (2) claimants have 30 days from service/issuance of a notice to appeal (UIC § 2707.2(a); EDD Appeals page); (3) the minimum weekly benefit is $50 (UIC § 2655(f)(1)(A); EDD benefit table); (4) the highest-quarter wage floor below which the $50 minimum applies is $722.50 (UIC § 2655(f)(1)(A); EDD benefit table); (5) minimum base period wages for a valid claim are $300 (UIC § 2652; EDD PFL page); and (6) the maximum weekly benefit is $1,765 effective January 1, 2026 (up from $1,681 in 2025) per EDD's Contribution Rates and Benefit Amounts page, capped by statute under UIC § 2655(f)(1)-(2) at DIR's maximum workers' compensation TTD rate under Labor Code § 4453 (which DIR set at $1,847.93 effective January 1, 2027, though EDD had not yet published a 2027 SDI maximum WBA page as of 2026-12-11).",
+   "turns": 87,
+   "browserSteps": 61,
+   "costUsd": 4.379601900000002
+  },
+  {
+   "assignment": "recheck-us-ca.sdi-4",
+   "title": "Figures of California State Disability Insurance (DI and PFL), part 4",
+   "kind": "recheck",
+   "outcome": "complete",
+   "questions": 4,
+   "findings": 10,
+   "refused": 0,
+   "sources": 6,
+   "notFound": [],
+   "leads": [
+    "EDD's Disability Insurance and Paid Family Leave benefit payment tables (Calculating_DI_Benefit_Payment_Amounts and Calculating_PFL_Benefit_Payment_Amounts) still display 2026 figures as of 2026-12-11; once EDD publishes its 2027 benefit schedule reflecting the 2027 SAWW of $1,874, the middle-band weekly benefit and 70% tier threshold will increase accordingly.",
+    "EDD's PDF Weekly Benefit Amount chart (DE 2588 at https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de2588.pdf) did not expose extractable text in the browser; it may be worth checking directly when updated for 2027 (and checking the 1-dollar difference between EDD's $1,127 middle-band amount and 63% of $1,789 = $1,127.07 rounded up under UIC 2655(f)(2))."
+   ],
+   "summary": "Found all four California SDI figures in force on 2026-12-11 from official EDD, DIR, and California Legislature pages, along with announced 2027 increases where published: (1) middle-band flat weekly benefit is $1,127 (EDD Disability Insurance Benefit Payment Amounts, corroborated by EDD's 2026 Calculator; statutory formula in UIC 2655(f)(1)(B)); (2) highest-quarter wages above which the 70% tier applies is $20,931.30 (EDD Disability Insurance Benefit Payment Amounts, equal to 90% of 13 × $1,789 under UIC 2655(f)(1)(B) & (g)); (3) California's State Average Weekly Wage for 2026 is $1,789, rising to $1,874 effective 2027-01-01 (DIR Newslines 2025-116 and 2026-98, under the USDOL 12-months-ending-March-31 definition in UIC 2655(g)(2)); and (4) the SDI worker contribution rate is 1.3% (0.013) for 2026, rising to 1.4% (0.014) effective 2027-01-01 (EDD Contribution Rates, Withholding Schedules, and Meals and Lodging Values; statutory authority in UIC 984(a)(1)).",
+   "turns": 64,
+   "browserSteps": 45,
+   "costUsd": 3.1413946499999996
+  },
+  {
+   "assignment": "discover-us-ca-sdi-basis",
+   "title": "The law under Disability Insurance and Paid Family Leave",
+   "kind": "discover",
+   "outcome": "complete",
+   "questions": 6,
+   "findings": 28,
+   "refused": 0,
+   "sources": 18,
+   "notFound": [],
+   "leads": [
+    "Verify operative date of EDDNext conditional provisions (UIC 2706.1.5 and 3304.5, SB 1090) allowing claims to be initiated up to 30 days in advance and requiring initial PFL payment within 14 days once integrated into EDD's new claims system.",
+    "Review Voluntary Plan statutes (UIC 3251-3272) and Elective Coverage for self-employed workers (UIC 708-708.5) for workers outside the standard state plan.",
+    "Review EDD's Physicians/Practitioners role page and religious practitioner exception (UIC 2709) for edge-case medical certification rules."
+   ],
+   "summary": "All six questions were answered from California statutes (Unemployment Insurance Code and Labor Code on leginfo.legislature.ca.gov), California regulations (Title 22 CCR on govt.westlaw.com/calregs), and official Employment Development Department (edd.ca.gov) pages. California Disability Insurance (DI) is established by Part 2 of Division 1 of the Unemployment Insurance Code (UIC 2601 et seq.), administered by EDD (UIC 301), and compensates workers in part for wage loss from nonoccupational illness, injury, or pregnancy. Paid Family Leave (PFL, statutorily Family Temporary Disability Insurance) is created within SDI by UIC Chapter 7 (UIC 3300–3308) and provides up to 8 weeks of wage replacement to care for a seriously ill family member (expanding to include a \"designated person\" on July 1, 2028 under enacted SB 590), bond with a new child, or handle a qualifying military exigency. Both DI and PFL are funded entirely by employee payroll deductions withheld in trust by employers and deposited into the Disability Fund (UIC 984–986, 2901, 3004, 3300(g); 1.3% of all wages in 2026, rising to 1.4% on January 1, 2027, with no taxable wage cap since 2024). Pregnancy, childbirth, and related medical conditions count as a covered disability when they prevent regular or customary work (UIC 2626), and may be certified by a physician (Labor Code 3209.3, excluding acupuncturists) or California-licensed practitioner including a midwife, nurse-midwife, nurse practitioner, or supervised physician assistant (UIC 2708). PFL does not itself provide leave rights or job protection (22 CCR 3301(a)-1; EDD), and bonding benefits must be used within 12 months of the child's birth, adoption, or foster care placement (22 CCR 3303-1(b); UIC 3301(a)(1); EDD).",
+   "turns": 120,
+   "browserSteps": 47,
+   "costUsd": 3.7527613499999997
+  },
+  {
+   "assignment": "discover-us-ca-job-protection",
+   "title": "Job protection for a California parent",
+   "kind": "discover",
+   "outcome": "complete",
+   "questions": 11,
+   "findings": 32,
+   "refused": 6,
+   "sources": 12,
+   "notFound": [],
+   "leads": [
+    "2 CCR § 11042 returned an error page on govt.westlaw.com/calregs on two attempts (though 2 CCR § 11046 loaded and confirmed four months equals the working days in 17 1/3 weeks, and Gov. Code § 12945(a)(1) established the statutory four-month maximum).",
+    "29 U.S.C. §§ 2611 and 2612 (the federal FMLA statute underlying 29 CFR §§ 825.104 and 825.200) could be read directly on uscode.house.gov alongside the eCFR regulations already recorded.",
+    "2 CCR §§ 11043–11044 and 11089–11092 cover detailed reinstatement and pay/accrued-time-off substitution rules for PDL and CFRA."
+   ],
+   "summary": "Answered all 11 job-protection questions from official California and federal statutes, regulations, and agency pages (leginfo.legislature.ca.gov, govt.westlaw.com/calregs, calcivilrights.ca.gov, edd.ca.gov, dol.gov, and ecfr.gov). Pregnancy Disability Leave (PDL, Gov. Code §§ 12945 and 12926(d), enforced by CRD under Gov. Code § 12930) applies to employers with 5+ employees, has no tenure or hours-worked requirement (2 CCR § 11037), and provides up to 4 months (17 1/3 weeks) of job-protected leave with health coverage continuation. The California Family Rights Act (CFRA, Gov. Code § 12945.2, enforced by CRD) applies to employers with 5+ employees and gives workers with more than 12 months of service and at least 1,250 hours worked in the past 12 months up to 12 workweeks of unpaid job-protected bonding leave in a 12-month period; CFRA is separate and distinct from PDL and does not get used up by PDL (combined maximum up to 29 1/3 workweeks under 2 CCR § 11046). Federal FMLA (29 CFR §§ 825.104 and 825.200; DOL WHD) applies to private employers with 50+ employees (for 20+ workweeks) and gives eligible employees up to 12 workweeks of job-protected leave in a 12-month period for the birth of a child, running concurrently with PDL and/or CFRA. Finally, EDD and CRD official guidance confirm that California's wage-replacement pay programs (DI and PFL) and job-protection laws (PDL, CFRA, and FMLA) are completely separate: receiving DI or PFL does not grant job protection, and having job-protected leave does not itself provide pay.",
+   "turns": 72,
+   "browserSteps": 34,
+   "costUsd": 2.9349686999999998
+  }
+ ]
+}

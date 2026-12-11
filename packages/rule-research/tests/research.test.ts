@@ -471,6 +471,14 @@ describe("what was found, held against the pack", () => {
     expect(records(both).rows).toMatchObject([{ param: "t.weekly-max-usd", from: "2027-01-01", value: 1765, held: 1700, verdict: "upcoming" }]);
   });
 
+  it("holds a law older than the pack's first row against that first row", () => {
+    const one = (over: Partial<Finding>) => changeSet({ pack: PACK, date: "2026-12-11", findings: [finding(1, over)] }).figures.find((f) => f.id === "t.max-weeks")!;
+    const same = one({ answers: "t.max-weeks", value: 52, unit: "weeks", level: "statute", effectiveFrom: "1994-01-01" });
+    expect(same.verdict).toBe("confirmed");
+    expect(same.checks[0]).toMatchObject({ on: "2025-01-01", held: 52 });
+    expect(one({ answers: "t.max-weeks", value: 39, unit: "weeks", level: "statute", effectiveFrom: "1994-01-01" }).verdict).toBe("differs");
+  });
+
   it("compares weeks with days, and calls units it cannot compare a difference", () => {
     const one = (over: Partial<Finding>) => changeSet({ pack: PACK, date: "2026-12-11", findings: [finding(1, over)] }).figures;
     expect(one({ answers: "t.waiting-days", value: 1, unit: "weeks" })[0]!.verdict).toBe("confirmed");
