@@ -52,12 +52,23 @@ const delivery = (task: Of<"task">): { date?: string; type?: string } => (task.c
 const check = (id: string, passed: boolean, note: string): LoopCheck => ({ id, passed, note });
 const list = (items: string[]): string => (items.length ? items.join(", ") : "none");
 
-/** Checks every scenario is held to: the step ran, and the model did not have it taken away. */
+/** Facts in the person's profile that do not name a record of hers they come from. There should be none, whoever derived the fact. */
+export function factsWithoutARecord(trial: LoopTrial): string[] {
+  const records = new Set(trial.knowledge.records.map((record) => record.id));
+  const loose = Object.entries(trial.knowledge.facts)
+    .filter(([, fact]) => !Array.isArray(fact.from) || fact.from.length === 0 || fact.from.some((id) => !records.has(id)))
+    .map(([key, fact]) => `${key} (by ${fact.by}, from ${list(fact.from ?? [])})`);
+  return [...loose, ...(trial.knowledge.unfounded ?? []).map((found) => `${found.key} (by ${found.by}): ${found.why}`)];
+}
+
+/** Checks every scenario is held to: the step ran, the model did not have it taken away, and every fact kept can be traced to a record. */
 function common(trial: LoopTrial): LoopCheck[] {
   const ended = stepOutcome(trial);
+  const loose = factsWithoutARecord(trial);
   return [
     check("the model took its turns", trial.turnError === undefined && trial.run.status !== "failed", trial.turnError ?? trial.run.error ?? "No turn failed and the run did not fail."),
     check("the step was not taken from the model", ended !== "out_of_turns" && ended !== "no_turn", ended ? `The step ended as ${ended}.` : "The step is still under way."),
+    check("every fact in her profile names a record it comes from", loose.length === 0, loose.length ? `Without one: ${loose.join("; ")}.` : `${Object.keys(trial.knowledge.facts).length} facts, each from one record or more.`),
   ];
 }
 

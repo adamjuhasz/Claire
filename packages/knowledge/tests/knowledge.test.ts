@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { entryDeriver, flatten, Knowledge, nest, NotInRecord, ON_FILE, type Deriver, type KnowledgeSeed } from "../src/index.ts";
+import { entryDeriver, flatten, Knowledge, nest, NotInRecord, ON_FILE, type Deriver, type FactSources, type KnowledgeSeed } from "../src/index.ts";
 
 const intake = entryDeriver({ name: "intake", when: (record) => record.kind === "entry" });
 /** Reads the weekly amount off an agency notice. */
@@ -75,7 +75,7 @@ describe("the profile", () => {
     expect(() => k.note({ subject: "maya", key: "baby.deliveryType", value: "vaginal", sources: [{ record: said.id, quote: "a vaginal delivery" }], by: "model:x" })).toThrow(NotInRecord);
     expect(() => k.note({ subject: "maya", key: "baby.firstName", value: "Lucia", sources: [{ record: "msg-9", quote: "Lucia" }], by: "model:x" })).toThrow(/no record "msg-9"/);
     expect(() => k.note({ subject: "maya", key: "baby.firstName", value: "Lucia", sources: [{ record: said.id }], by: "model:x" }, { needsQuote: true })).toThrow(/Give the words/);
-    expect(() => k.note({ subject: "maya", key: "baby.firstName", value: "Lucia", sources: [], by: "model:x" })).toThrow(/names no record/);
+    expect(() => k.note({ subject: "maya", key: "baby.firstName", value: "Lucia", sources: [] as unknown as FactSources, by: "model:x" })).toThrow(/names no record/);
     // Noted again (a retry), it is still one fact.
     k.note({ subject: "maya", key: "baby.deliveryType", value: "cesarean", sources: [{ record: said.id, quote: "born yesterday by c-section" }], by: "model:await-decision" });
     expect(k.profile("maya").history["baby.deliveryType"]).toBeUndefined();
@@ -121,6 +121,115 @@ describe("the profile", () => {
     expect(two.k.records("maya")).toHaveLength(1);
     expect(two.k.profile("maya").facts["me.legalName"]!.value).toBe("Maya R Reyes");
     two.k.close();
+  });
+});
+
+describe("where a fact comes from", () => {
+  /** A second connection to a store's file, as something that is not the store would have. */
+  function raw(store: string) {
+    const sqlite = process.getBuiltinModule("node:sqlite") as typeof import("node:sqlite");
+    return new sqlite.DatabaseSync(store);
+  }
+  const file = () => join(mkdtempSync(join(tmpdir(), "knowledge-")), "k.sqlite");
+  const INSERT = "INSERT INTO facts (subject, key, value, sources, by, standing, at, noted_at) VALUES (?, ?, ?, ?, ?, 'stated', '2026-10-14T16:30:00.000Z', '2026-10-14T16:30:00.000Z')";
+
+  it("is one record or more for every fact, whoever derived it", () => {
+    const { k } = knowledge();
+    k.add({ id: "intake-1", subject: "maya", kind: "entry", from: "person", title: "Intake", data: FILE });
+    k.add({ id: "notice-1", subject: "maya", kind: "site", from: "EDD", title: "Notice of Computation", data: { weeklyBenefitAmount: 1620 } });
+    const said = k.add({ id: "msg-1", subject: "maya", kind: "message", from: "person", title: "Message", text: "Her name is Lucia." });
+    const answer = k.add({ id: "ans-1", subject: "maya", kind: "message", from: "person", title: "Answer", text: "Lucia Reyes, born October 24." });
+    k.note({ subject: "maya", key: "baby.firstName", value: "Lucia", sources: [{ record: said.id, quote: "Her name is Lucia" }, { record: answer.id, quote: "Lucia Reyes" }], by: "model:x" });
+    k.rebuild("maya");
+    const ids = new Set(k.records("maya").map((record) => record.id));
+    const profile = k.profile("maya");
+    const all = [...Object.values(profile.facts), ...Object.values(profile.history).flat()];
+    expect(all.length).toBeGreaterThan(6);
+    for (const fact of all) {
+      expect(fact.sources.length, fact.key).toBeGreaterThanOrEqual(1);
+      for (const source of fact.sources) expect(ids.has(source.record), `${fact.key} from ${source.record}`).toBe(true);
+    }
+    // A fact may come from more than one record. A reader gets them all.
+    expect(k.view("maya").facts["baby.firstName"]!.from).toEqual(["msg-1", "ans-1"]);
+    for (const [key, fact] of Object.entries(k.view("maya").facts)) expect(fact.from.length, key).toBeGreaterThanOrEqual(1);
+    expect(k.audit()).toEqual([]);
+  });
+
+  it("must be a record of the same person", () => {
+    const { k } = knowledge();
+    k.add({ id: "msg-1", subject: "rosa", kind: "message", from: "person", title: "Message", text: "Her name is Lucia." });
+    expect(() => k.note({ subject: "maya", key: "baby.firstName", value: "Lucia", sources: [{ record: "msg-1", quote: "Her name is Lucia" }], by: "operator" })).toThrow('There is no record "msg-1" for this person.');
+    // One sound source does not carry one that is not there.
+    k.add({ id: "msg-2", subject: "maya", kind: "message", from: "person", title: "Message", text: "Her name is Lucia." });
+    expect(() => k.note({ subject: "maya", key: "baby.firstName", value: "Lucia", sources: [{ record: "msg-2" }, { record: "msg-1" }], by: "operator" })).toThrow(NotInRecord);
+    expect(k.profile("maya").facts).toEqual({});
+  });
+
+  it("holds what code derives to the record too: a deriver's quote must be in it, or the record is not kept either", () => {
+    const quoting = (quote: string): Deriver => ({ name: "names", derive: (record) => (record.kind === "message" ? [{ key: "baby.firstName", value: "Lucia", quote }] : []) });
+    const good = new Knowledge({ store: ":memory:", derivers: [quoting("name is Lucia")] });
+    good.add({ id: "msg-1", subject: "maya", kind: "message", from: "person", title: "Message", text: "Her name is Lucia." });
+    expect(good.profile("maya").facts["baby.firstName"]).toMatchObject({ sources: [{ record: "msg-1", quote: "name is Lucia" }], by: "code:names" });
+
+    const bad = new Knowledge({ store: ":memory:", derivers: [intake, quoting("name is Lucy")] });
+    expect(() => bad.add({ id: "msg-1", subject: "maya", kind: "message", from: "person", title: "Message", text: "Her name is Lucia." })).toThrow(/does not hold the words "name is Lucy"/);
+    expect(bad.records("maya")).toEqual([]);
+    expect(bad.profile("maya").facts).toEqual({});
+  });
+
+  it("is held by the database as well, for a write that does not come through the store", () => {
+    const store = file();
+    const { k } = knowledge(store);
+    k.add({ id: "msg-1", subject: "maya", kind: "message", from: "person", title: "Message", text: "Her name is Lucia." });
+    k.add({ id: "msg-9", subject: "rosa", kind: "message", from: "person", title: "Message", text: "Hello." });
+    const db = raw(store);
+    const put = (sources: string) => db.prepare(INSERT).run("maya", "baby.firstName", '"Lucia"', sources, "someone");
+    expect(() => put("[]")).toThrow(/at least one record/);
+    expect(() => put("null")).toThrow(/at least one record/);
+    expect(() => put("not json")).toThrow(/at least one record/);
+    expect(() => put('{"record":"msg-1"}')).toThrow(/at least one record/);
+    expect(() => put('[{"record":"msg-2"}]')).toThrow(/records of the same person/);
+    expect(() => put('[{"record":"msg-1"},{"record":"msg-9"}]')).toThrow(/records of the same person/); // another person's record
+    expect(() => put('[{"quote":"Lucia"}]')).toThrow(/records of the same person/);
+    put('[{"record":"msg-1"}]');
+    // Once written, a fact keeps its sources and a record stays as it is.
+    expect(() => db.prepare("UPDATE facts SET sources = '[]'").run()).toThrow(/a fact is not changed/);
+    expect(() => db.prepare("UPDATE records SET text = 'Her name is Lucy.' WHERE id = 'msg-1'").run()).toThrow(/a record is never changed/);
+    expect(() => db.prepare("DELETE FROM records WHERE id = 'msg-1'").run()).toThrow(/a record is never removed/);
+    db.close();
+    expect(k.profile("maya").facts["baby.firstName"]).toMatchObject({ value: "Lucia", sources: [{ record: "msg-1" }], by: "someone" });
+    expect(k.audit()).toEqual([]);
+    k.close();
+  });
+
+  it("can be checked in a store that was written before the rule", () => {
+    const store = file();
+    // A store as it was first made: no triggers.
+    const old = raw(store);
+    old.exec(`CREATE TABLE records (seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, subject TEXT NOT NULL, kind TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, title TEXT NOT NULL, text TEXT, data TEXT, file TEXT, received_at TEXT NOT NULL, UNIQUE (subject, id));
+      CREATE TABLE facts (seq INTEGER PRIMARY KEY AUTOINCREMENT, subject TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, sources TEXT NOT NULL, by TEXT NOT NULL, standing TEXT NOT NULL, at TEXT NOT NULL, noted_at TEXT NOT NULL);
+      INSERT INTO records (id, subject, kind, source, at, title, text, received_at) VALUES ('msg-1', 'maya', 'message', 'person', '2026-10-14T16:30:00.000Z', 'Message', 'Her name is Lucia.', '2026-10-14T16:30:00.000Z');`);
+    const put = (key: string, sources: string) => old.prepare(INSERT).run("maya", key, '"x"', sources, "someone");
+    put("sound", '[{"record":"msg-1","quote":"Her name is Lucia"}]');
+    put("no.sources", "[]");
+    put("no.such.record", '[{"record":"msg-1"},{"record":"msg-2"}]');
+    put("not.her.words", '[{"record":"msg-1","quote":"Her name is Lucy"}]');
+    put("not.a.list", '"msg-1"');
+    old.close();
+
+    const { k } = knowledge(store);
+    expect(k.audit("maya").map((found) => [found.fact.key, found.why])).toEqual([
+      ["no.sources", "The fact no.sources names no record it rests on."],
+      ["no.such.record", 'There is no record "msg-2" for this person.'],
+      ["not.her.words", 'Record msg-1 does not hold the words "Her name is Lucy". Quote it as it is written.'],
+      ["not.a.list", "The fact not.a.list names no record it rests on."],
+    ]);
+    expect(k.audit("rosa")).toEqual([]);
+    // Opened by the store, the old file holds the line from then on.
+    const db = raw(store);
+    expect(() => db.prepare(INSERT).run("maya", "another", '"x"', "[]", "someone")).toThrow(/at least one record/);
+    db.close();
+    k.close();
   });
 });
 

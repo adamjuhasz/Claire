@@ -11,7 +11,7 @@
 import { plainAgent, turnOf } from "@claire/edd-process";
 import type { LoopChoice, LoopTurnRequest } from "@claire/workflow";
 import { describe, expect, it } from "vitest";
-import { choices, describeLoopTrial, entries, getLoopScenario, gradeLoopTrial, LOOP_PERSON, LOOP_SCENARIOS, runLoopScenario, saidAndAsked, seedLoopScenario, tasksRun, type LoopTrial } from "../src/index.ts";
+import { choices, describeLoopTrial, entries, factsWithoutARecord, getLoopScenario, gradeLoopTrial, LOOP_PERSON, LOOP_SCENARIOS, runLoopScenario, saidAndAsked, seedLoopScenario, tasksRun, type LoopTrial } from "../src/index.ts";
 
 type Policy = (request: LoopTurnRequest) => LoopChoice;
 
@@ -80,8 +80,27 @@ describe("the loop scenarios", () => {
       // The loop step held the whole time: the fixed code's triage was never needed.
       expect(trial.triaged).toBe(0);
       expect(entries(trial, "refused")).toEqual([]);
+      // Every fact kept, by code, by the process or by the model, names one record or more of hers.
+      const records = trial.knowledge.records.map((record) => record.id);
+      expect(Object.keys(trial.knowledge.facts).length).toBeGreaterThanOrEqual(10);
+      for (const [key, fact] of Object.entries(trial.knowledge.facts)) {
+        expect(fact.from.length, key).toBeGreaterThanOrEqual(1);
+        expect(records, key).toEqual(expect.arrayContaining(fact.from));
+      }
+      expect(trial.knowledge.unfounded).toEqual([]);
     });
   }
+
+  it("fails a trial in which a fact names no record, or one that is not hers", async () => {
+    const trial = await run("birth-clear", GOOD["birth-clear"]!);
+    expect(factsWithoutARecord(trial)).toEqual([]);
+    const loose: LoopTrial = { ...trial, knowledge: { ...trial.knowledge, facts: { ...trial.knowledge.facts, "baby.sex": { value: "female", from: [], by: "model:x" }, "baby.weight": { value: "7 lb", from: ["evt:not-hers"], by: "model:x" } }, unfounded: [{ key: "baby.old", by: "someone", why: "The fact baby.old names no record it rests on." }] } };
+    expect(factsWithoutARecord(loose)).toEqual(["baby.sex (by model:x, from none)", "baby.weight (by model:x, from evt:not-hers)", "baby.old (by someone): The fact baby.old names no record it rests on."]);
+    expect(failed(loose, "birth-clear")).toEqual(["every fact in her profile names a record it comes from"]);
+    // A trial stored before the audit was kept still grades.
+    const { unfounded: _unfounded, ...older } = trial.knowledge;
+    expect(failed({ ...trial, knowledge: older }, "birth-clear")).toEqual([]);
+  });
 });
 
 describe("a policy that does the wrong thing", () => {

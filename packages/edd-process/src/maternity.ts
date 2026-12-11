@@ -39,6 +39,7 @@
  */
 import type { TaskOutcome } from "@claire/browser-task";
 import { APPEAL_LAST_DAY, BONDING_LAST_DAY, DI_FILING_WINDOW, DI_FIRST_PAYABLE_DAY, figures, USUAL_PREGNANCY_PERIOD } from "@claire/edd-rules";
+import type { FactSources } from "@claire/knowledge";
 import { decide, latest } from "@claire/leave-rules";
 import { datesAndAmounts, defineWorkflow, Refused, runLoopStep } from "@claire/workflow";
 import type { EddActivities, Notice } from "./activities.ts";
@@ -365,37 +366,62 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       await ask(ctx, "operator", "needs_review", `The New Mother bonding form could not be filed (${outcome.status}): ${outcome.notes}`, { outcome }, 7 * DAY_MS);
     }
 
-    async function onBirth(said: string, fields: Record<string, string>, record?: string): Promise<void> {
+    /** The record an answer from the person was kept as when it came in. */
+    async function recordOfAnswer(question: string): Promise<string | undefined> {
+      const known = await ctx.activity("knowledge.view", { subject: ctx.subject });
+      const title = `Answer to: ${question}`.slice(0, 300);
+      return known.records.findLast((kept) => kept.id.startsWith("ans:") && kept.title === title)?.id;
+    }
+
+    async function onBirth(said: string, fields: Record<string, string>, record: string): Promise<void> {
       let date = fields.deliveryDate;
       let type = fields.deliveryType;
+      let name = fields.babyFirstName;
       let words = said;
+      // Every piece of her writing the date and the type were read from: the facts will rest on these.
+      const from: [string, ...string[]] = [record];
+      const question = "Congratulations! To tell EDD about the birth I need two things: the exact date the baby was born, and whether it was a vaginal or a cesarean (C-section) delivery.";
       for (let round = 0; round < 2 && (!isIsoDate(date) || (type !== "vaginal" && type !== "cesarean")); round++) {
         // EDD needs both the date and the type of delivery. Ask for what is missing, and read the answer the same way.
-        const answer = await ask(ctx, "person", "missing_fact", "Congratulations! To tell EDD about the birth I need two things: the exact date the baby was born, and whether it was a vaginal or a cesarean (C-section) delivery.", { needs: ["deliveryDate", "deliveryType"] }, 5 * DAY_MS);
+        const answer = await ask(ctx, "person", "missing_fact", question, { needs: ["deliveryDate", "deliveryType"] }, 5 * DAY_MS);
         if (answer === undefined) break;
         words = `${words}\n${answer}`;
+        const answered = await recordOfAnswer(question);
+        if (answered && !from.includes(answered)) from.push(answered);
         const read = await ctx.activity("triage", { text: words, situation: situation(), branches: [{ id: "birth_reported", when: "Always." }], extract: birthFields(localDate(ctx.now(), zone)) });
         date = read.fields.deliveryDate ?? date;
         type = read.fields.deliveryType ?? type;
+        name = read.fields.babyFirstName ?? name;
       }
       if (!isIsoDate(date) || (type !== "vaginal" && type !== "cesarean")) {
         await say("passed_on", messages.passedOn());
         await ask(ctx, "operator", "needs_review", `The person reported the birth but the date or delivery type is not clear: "${words}"`, { fields }, 3 * DAY_MS);
         return;
       }
-      await reportBirth({ date, type }, said, fields.babyFirstName, record ? [record] : []);
+      await reportBirth({ date, type }, said, name, from);
     }
 
-    /** Tell EDD of the birth, tell the person how it went, and ask for what the bonding form will want. */
-    async function reportBirth(delivery: Delivery, said: string, babyFirstName?: string, from: string[] = []): Promise<TaskOutcome> {
+    /**
+     * Tell EDD of the birth, tell the person how it went, and ask for what the
+     * bonding form will want. `from` is the records of her words the birth was
+     * read from: at least one. What she said goes into her profile tied to them.
+     */
+    async function reportBirth(delivery: Delivery, said: string, babyFirstName: string | undefined, from: [string, ...string[]]): Promise<TaskOutcome> {
       notedOnBirth = [];
-      if (from.length) {
-        // What she said about the birth goes into her profile, tied to the message it was read from.
-        const noted: Array<[key: string, value: string | undefined]> = [["baby.dateOfBirth", delivery.date], ["baby.deliveryType", delivery.type], ["baby.firstName", babyFirstName]];
-        for (const [key, value] of noted) {
-          if (value) notedOnBirth.push(key);
-          if (value) await ctx.activity("knowledge.note", { fact: { subject: ctx.subject, key, value, sources: from.map((record) => ({ record })), by: "process:report-delivery" } });
+      const sources = from.map((record) => ({ record })) as FactSources;
+      const noted: Array<[key: string, value: string | undefined]> = [["baby.dateOfBirth", delivery.date], ["baby.deliveryType", delivery.type], ["baby.firstName", babyFirstName]];
+      const known = (await ctx.activity("knowledge.view", { subject: ctx.subject })).facts;
+      for (const [key, value] of noted) {
+        if (!value) continue;
+        if (known[key]?.value === value) {
+          // Already in her profile with this value and its own sources, often the very words it was read from. That fact stands: this one would say no more about where it comes from.
+          notedOnBirth.push(key);
+          continue;
         }
+        const kept = await ctx.activity("knowledge.note", { fact: { subject: ctx.subject, key, value, sources, by: "process:report-delivery" } });
+        if (kept.ok) notedOnBirth.push(key);
+        // The store took no fact it could not tie to a record. Say so where a person will see it.
+        else ctx.log(`not noted: ${key}`, { reason: kept.reason, from });
       }
       facts.baby = { ...(facts.baby as Facts | undefined), dateOfBirth: usDate(delivery.date), delivery: delivery.type, ...(babyFirstName ? { firstName: babyFirstName } : {}), whatThePersonWrote: said };
       const outcome = await doTask(ctx, "report-delivery", () => reportDelivery({ ...base(), claimId: di.claimId, delivery, inThePersonsWords: said }));
@@ -416,7 +442,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       return outcome;
     }
 
-    async function onUserMessage(said: string, record?: string): Promise<void> {
+    async function onUserMessage(said: string, record: string): Promise<void> {
       const sorted = await ctx.activity("triage", { text: said, situation: situation(), branches: USER_BRANCHES, extract: birthFields(localDate(ctx.now(), zone)) });
       ctx.log(`user message: ${sorted.branch}${sorted.sure ? "" : " (not sure)"}`, sorted);
       if (sorted.sure && sorted.branch === "birth_reported") {
@@ -462,7 +488,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       /** The records her latest message, and her answers since, were kept as. */
       let lastSaidRecords: string[] = [];
       /** Everything she wrote in this step, with when: the only place a date of birth may come from. */
-      const sheWrote: Array<{ text: string; at: Date }> = [];
+      const sheWrote: Array<{ text: string; at: Date; record?: string }> = [];
       const readValues = datesAndAmounts(zone);
       /**
        * The dates her words give, for the model to see. The loop does not let a model work a date out, and it reads
@@ -581,7 +607,11 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
                 if (!date || (type !== "vaginal" && type !== "cesarean")) throw new Refused('report_delivery takes deliveryDate as YYYY-MM-DD and deliveryType as "vaginal" or "cesarean". Ask the person for what is missing.');
                 // A date in a piece of mail or a notice is not hers. EDD is told only a date she wrote herself.
                 if (!sheWrote.some((piece) => readValues(piece.text, piece.at, "evidence").includes(`date:${date}`))) throw new Refused(`The person did not write ${date} as the date of birth. Report only a date she gave herself; ask her for the exact date when it is not clear.`);
-                const outcome = await reportBirth({ date, type }, lastSaid, text(args.babyFirstName), lastSaidRecords);
+                // The facts rest on her last message with its answers, and on every piece of her writing that gives the date.
+                const stating = sheWrote.filter((piece) => readValues(piece.text, piece.at, "evidence").includes(`date:${date}`)).map((piece) => piece.record);
+                const from = [...new Set([...lastSaidRecords, ...stating])].filter((record): record is string => !!record);
+                if (!from[0]) throw new Refused("There is no record of the person's words to rest the date of birth on. Pass this on to an operator.");
+                const outcome = await reportBirth({ date, type }, lastSaid, text(args.babyFirstName), [from[0], ...from.slice(1)]);
                 return { status: outcome.status, notes: outcome.notes, ...(notedOnBirth.length ? { alreadyNotedInHerProfile: notedOnBirth } : {}) };
               }),
           },
@@ -607,14 +637,12 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
             const answer = await (audience === "person" ? ask(ctx, "person", "missing_fact", question, { step: "await-disability-decision" }, 5 * DAY_MS) : ask(ctx, "operator", "needs_review", question, { step: "await-disability-decision" }, 3 * DAY_MS));
             if (answer === undefined) return undefined;
             // The answer was kept as a record when it came in. Find it, so the model can cite it.
-            const known = await ctx.activity("knowledge.view", { subject: ctx.subject });
-            const title = `Answer to: ${question}`.slice(0, 300);
-            const record = known.records.findLast((kept) => kept.id.startsWith("ans:") && kept.title === title)?.id;
+            const record = await recordOfAnswer(question);
             if (audience === "person" && record) {
               lastSaid = `${lastSaid}\n${answer}`.trim();
               lastSaidRecords.push(record);
             }
-            if (audience === "person") sheWrote.push({ text: answer, at: ctx.now() });
+            if (audience === "person") sheWrote.push({ text: answer, at: ctx.now(), record });
             return { answer, record };
           },
         },
@@ -626,7 +654,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
           if (name === "user_message") {
             lastSaid = (event.payload as UserMessagePayload).text;
             lastSaidRecords = [record];
-            sheWrote.push({ text: lastSaid, at: ctx.now() });
+            sheWrote.push({ text: lastSaid, at: ctx.now(), record });
             return { record, from: "the person", text: lastSaid, ...datesIn(lastSaid, ctx.now()) };
           }
           const mail = event.payload as MailPayload;
@@ -691,9 +719,10 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
         continue;
       }
 
-      const event = next.payload as { eventId?: string; at: string; payload: unknown };
+      // What arrived was kept as a record when it was ingested, under the event's id.
+      const event = next.payload as { eventId: string; at: string; payload: unknown };
       if (next.name === "user_message") {
-        await onUserMessage((event.payload as UserMessagePayload).text, event.eventId ? recordOfEvent(event.eventId) : undefined);
+        await onUserMessage((event.payload as UserMessagePayload).text, recordOfEvent(event.eventId));
         continue;
       }
 

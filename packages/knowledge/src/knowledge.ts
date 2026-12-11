@@ -4,12 +4,18 @@
  * Records go in through `add` and are never changed. Facts come from two
  * places: derivers, which are code and run on every record as it is added,
  * and `note`, for a fact someone read out of a record (a model, an operator).
- * A noted fact is checked against its records before it is kept: each record
- * must be there, and a quote must be words the record holds.
+ *
+ * No fact is kept without the records it comes from. Every fact, whoever
+ * derived it, passes one gate (`keep`): it must name at least one record,
+ * each a record of the same person, and a quote must be words that record
+ * holds. The database holds the same line with triggers, for a write that
+ * does not come through this class: a fact row needs one source or more that
+ * is a record there, and neither a fact row nor a record row can be changed
+ * afterwards. `audit` checks a store that is already written.
  */
 import { createHash } from "node:crypto";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
-import { NotInRecord, ON_FILE, type Deriver, type Fact, type FactSource, type FactView, type KnowledgeSeed, type NewFact, type NewRecord, type Profile, type ProfileView, type RecordKind, type SourceRecord } from "./types.ts";
+import { NotInRecord, ON_FILE, type Deriver, type Fact, type FactSource, type FactSources, type FactView, type KnowledgeSeed, type NewFact, type NewRecord, type Profile, type ProfileView, type RecordKind, type SourceRecord, type Unfounded } from "./types.ts";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS records (
@@ -23,6 +29,25 @@ CREATE TABLE IF NOT EXISTS facts (
   by TEXT NOT NULL, standing TEXT NOT NULL, at TEXT NOT NULL, noted_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS facts_subject ON facts (subject, key, at);
+CREATE TRIGGER IF NOT EXISTS facts_rest_on_records BEFORE INSERT ON facts
+BEGIN
+  SELECT RAISE(ABORT, 'a fact must name at least one record it comes from')
+    WHERE NOT json_valid(NEW.sources) OR json_type(NEW.sources) IS NOT 'array' OR json_array_length(NEW.sources) < 1;
+  SELECT RAISE(ABORT, 'a fact must come from records of the same person')
+    WHERE EXISTS (SELECT 1 FROM json_each(NEW.sources) AS source WHERE NOT EXISTS (SELECT 1 FROM records WHERE records.subject = NEW.subject AND records.id = json_extract(source.value, '$.record')));
+END;
+CREATE TRIGGER IF NOT EXISTS facts_are_not_changed BEFORE UPDATE ON facts
+BEGIN
+  SELECT RAISE(ABORT, 'a fact is not changed: note a new one');
+END;
+CREATE TRIGGER IF NOT EXISTS records_are_not_changed BEFORE UPDATE ON records
+BEGIN
+  SELECT RAISE(ABORT, 'a record is never changed: a correction is a new record');
+END;
+CREATE TRIGGER IF NOT EXISTS records_are_not_removed BEFORE DELETE ON records
+BEGIN
+  SELECT RAISE(ABORT, 'a record is never removed: facts rest on it');
+END;
 `;
 
 type Row = Record<string, unknown>;
@@ -101,6 +126,24 @@ export class Knowledge {
     this.db.prepare(sql).run(...args);
   }
 
+  private depth = 0;
+
+  /** Do all of it or none of it. May be used inside itself. */
+  private whole<T>(work: () => T): T {
+    const name = `whole_${this.depth++}`;
+    this.db.exec(`SAVEPOINT ${name}`);
+    try {
+      const done = work();
+      this.db.exec(`RELEASE ${name}`);
+      return done;
+    } catch (error) {
+      this.db.exec(`ROLLBACK TO ${name}; RELEASE ${name}`);
+      throw error;
+    } finally {
+      this.depth--;
+    }
+  }
+
   /* ---------------- layer 1: records ---------------- */
 
   private toRecord(row: Row): SourceRecord {
@@ -118,13 +161,22 @@ export class Knowledge {
     };
   }
 
-  /** Keep a piece of primary material. Added again under the same id, it is kept once and the first copy stands. */
+  /**
+   * Keep a piece of primary material. Added again under the same id, it is
+   * kept once and the first copy stands. The record and the facts code derives
+   * from it go in together: if a deriver gives a fact the record does not
+   * carry, neither is kept.
+   */
   add(input: NewRecord): SourceRecord {
     const receivedAt = this.now().toISOString();
     const at = input.at ?? receivedAt;
     const id = input.id ?? `rec_${createHash("sha256").update(json([input.subject, input.kind, input.from, at, input.title, input.text, input.data, input.file?.sha256 ?? input.file?.path])).digest("hex").slice(0, 16)}`;
     const known = this.record(input.subject, id);
     if (known) return known;
+    return this.whole(() => this.insert(input, id, at, receivedAt));
+  }
+
+  private insert(input: NewRecord, id: string, at: string, receivedAt: string): SourceRecord {
     this.run(
       "INSERT INTO records (id, subject, kind, source, at, title, text, data, file, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       id,
@@ -160,12 +212,35 @@ export class Knowledge {
   private derive(record: SourceRecord): void {
     for (const deriver of this.derivers) {
       for (const found of deriver.derive(record)) {
-        this.keep({ subject: record.subject, key: found.key, value: found.value, sources: [{ record: record.id, ...(found.quote ? { quote: found.quote } : {}) }], by: `code:${deriver.name}`, standing: found.standing ?? "stated" }, record.at);
+        // What code derives from a record rests on that record.
+        this.keep({ subject: record.subject, key: found.key, value: found.value, sources: [{ record: record.id, ...(found.quote ? { quote: found.quote } : {}) }], by: `code:${deriver.name}`, standing: found.standing ?? "stated" });
       }
     }
   }
 
-  private keep(fact: NewFact, at: string): Fact {
+  /**
+   * What is wrong with a fact's sources, or nothing. A fact must name at
+   * least one record, each a record of the same person, and a quote must be
+   * words that record holds. Also gives the time of the newest record named.
+   */
+  private founded(fact: Pick<NewFact, "subject" | "key"> & { sources: readonly FactSource[] }, needsQuote = false): { why?: string; newest: string } {
+    let newest = "";
+    if (!Array.isArray(fact.sources) || fact.sources.length === 0) return { why: `The fact ${fact.key} names no record it rests on.`, newest };
+    for (const source of fact.sources) {
+      const record = typeof source?.record === "string" ? this.record(fact.subject, source.record) : undefined;
+      if (!record) return { why: `There is no record "${String(source?.record)}" for this person.`, newest };
+      if (needsQuote && !source.quote?.trim()) return { why: `Give the words in record ${source.record} that the fact ${fact.key} was read from.`, newest };
+      if (source.quote?.trim() && !flat(wordsOf(record)).includes(flat(source.quote))) return { why: `Record ${source.record} does not hold the words "${source.quote}". Quote it as it is written.`, newest };
+      if (record.at > newest) newest = record.at;
+    }
+    return { newest };
+  }
+
+  /** The one way a fact gets into the store, whoever derived it. A fact without sound sources does not pass. */
+  private keep(fact: NewFact, options: { needsQuote?: boolean } = {}): Fact {
+    if (!fact.key.trim()) throw new NotInRecord("The fact has no key.");
+    const { why, newest: at } = this.founded(fact, options.needsQuote);
+    if (why) throw new NotInRecord(why);
     const row = { value: json(fact.value), sources: json(fact.sources) };
     // Noted twice (an activity tried again), it is one fact.
     const same = this.all("SELECT * FROM facts WHERE subject = ? AND key = ? AND value = ? AND sources = ? AND by = ?", fact.subject, fact.key, row.value, row.sources, fact.by)[0];
@@ -176,27 +251,43 @@ export class Knowledge {
   }
 
   private toFact(row: Row): Fact {
-    return { subject: String(row.subject), key: String(row.key), value: parse(row.value), sources: parse(row.sources) as FactSource[], by: String(row.by), standing: row.standing as Fact["standing"], at: String(row.at), notedAt: String(row.noted_at) };
+    return { subject: String(row.subject), key: String(row.key), value: parse(row.value), sources: parse(row.sources) as FactSources, by: String(row.by), standing: row.standing as Fact["standing"], at: String(row.at), notedAt: String(row.noted_at) };
   }
 
   /**
    * Add a fact someone read out of the records. It is kept only if the records
-   * carry it: each source must be a record of this person, and a quote must be
-   * words that record holds. With `needsQuote`, every source needs one: use it
-   * for a reader that can be wrong about what a text says.
+   * carry it: it must name at least one record, each source must be a record
+   * of this person, and a quote must be words that record holds. With
+   * `needsQuote`, every source needs one: use it for a reader that can be
+   * wrong about what a text says.
    */
   note(fact: NewFact, options: { needsQuote?: boolean } = {}): Fact {
-    if (!fact.key.trim()) throw new NotInRecord("The fact has no key.");
-    if (fact.sources.length === 0) throw new NotInRecord(`The fact ${fact.key} names no record it rests on.`);
-    let newest = "";
-    for (const source of fact.sources) {
-      const record = this.record(fact.subject, source.record);
-      if (!record) throw new NotInRecord(`There is no record "${source.record}" for this person.`);
-      if (options.needsQuote && !source.quote?.trim()) throw new NotInRecord(`Give the words in record ${source.record} that the fact ${fact.key} was read from.`);
-      if (source.quote?.trim() && !flat(wordsOf(record)).includes(flat(source.quote))) throw new NotInRecord(`Record ${source.record} does not hold the words "${source.quote}". Quote it as it is written.`);
-      if (record.at > newest) newest = record.at;
+    return this.keep(fact, options);
+  }
+
+  /**
+   * Every fact in the store whose sources do not hold up, with the reason:
+   * it names no record, a record it names is not there, or a quote is not in
+   * its record. Facts that were replaced are checked too. An empty list means
+   * each fact can be traced to the records it comes from. For one person, or
+   * all. A store written through this class has none; this is for one that
+   * was written before the rule, or by something else.
+   */
+  audit(subject?: string): Unfounded[] {
+    const rows = subject === undefined ? this.all("SELECT * FROM facts ORDER BY seq") : this.all("SELECT * FROM facts WHERE subject = ? ORDER BY seq", subject);
+    const out: Unfounded[] = [];
+    for (const row of rows) {
+      let fact: Fact;
+      try {
+        fact = this.toFact(row);
+      } catch {
+        out.push({ fact: { subject: String(row.subject), key: String(row.key), value: undefined, sources: [] as unknown as FactSources, by: String(row.by), standing: "stated", at: String(row.at), notedAt: String(row.noted_at) }, why: `The fact ${String(row.key)} cannot be read.` });
+        continue;
+      }
+      const { why } = this.founded(fact);
+      if (why) out.push({ fact, why });
     }
-    return this.keep(fact, newest);
+    return out;
   }
 
   profile(subject: string): Profile {
@@ -213,8 +304,10 @@ export class Knowledge {
 
   /** Throw away what code derived and derive it again from the records. Facts that were noted stay: they were checked against the records when they came in. */
   rebuild(subject: string): Profile {
-    this.run("DELETE FROM facts WHERE subject = ? AND by LIKE 'code:%'", subject);
-    for (const record of this.records(subject)) this.derive(record);
+    this.whole(() => {
+      this.run("DELETE FROM facts WHERE subject = ? AND by LIKE 'code:%'", subject);
+      for (const record of this.records(subject)) this.derive(record);
+    });
     return this.profile(subject);
   }
 
@@ -228,15 +321,10 @@ export class Knowledge {
    * A seed goes in whole or not at all.
    */
   seed(seed: KnowledgeSeed): { records: number; facts: number } {
-    this.db.exec("BEGIN IMMEDIATE");
-    try {
+    this.whole(() => {
       for (const record of seed.records) this.add(record);
       for (const fact of seed.facts ?? []) this.note(fact);
-      this.db.exec("COMMIT");
-    } catch (error) {
-      this.db.exec("ROLLBACK");
-      throw error;
-    }
+    });
     return { records: seed.records.length, facts: seed.facts?.length ?? 0 };
   }
 
@@ -261,7 +349,7 @@ export class Knowledge {
     for (const [key, fact] of Object.entries(profile.facts)) {
       const hidden = this.secret(key);
       const was = profile.history[key]?.map((old) => (hidden ? ON_FILE : old.value));
-      facts[key] = { value: hidden ? ON_FILE : fact.value, from: fact.sources.map((source) => source.record), standing: fact.standing, by: fact.by, ...(was?.length ? { was } : {}) };
+      facts[key] = { value: hidden ? ON_FILE : fact.value, from: fact.sources.map((source) => source.record) as FactView["from"], standing: fact.standing, by: fact.by, ...(was?.length ? { was } : {}) };
     }
     const records = this.records(subject).map(({ id, kind, from, at, title }) => ({ id, kind, from, at, title }));
     return { subject, facts, records: records.slice(-(options.records ?? 40)) };

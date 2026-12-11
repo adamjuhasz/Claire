@@ -92,7 +92,10 @@ export interface LoopTrial {
   /** What was known about the person at the end: the records there were, and the profile derived from them (secrets left out). */
   knowledge: {
     records: Array<{ id: string; kind: string; from: string; at: string; title: string }>;
+    /** Each fact with the ids of the records it comes from: one or more. */
     facts: Record<string, { value: unknown; from: string[]; by: string }>;
+    /** Facts the store's own audit found without sound sources, current or replaced. Empty in a sound store. */
+    unfounded?: Array<{ key: string; by: string; why: string }>;
   };
 }
 

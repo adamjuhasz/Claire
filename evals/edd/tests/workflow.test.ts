@@ -226,6 +226,12 @@ describe("the maternity workflow against the gym", () => {
     const wholeRun = one.engine.run("edd.maternity-leave:maya")!;
     expect(wholeRun.status).toBe("completed");
     const wholeRecords = one.knowledge.records(PERSON).map((record) => record.id);
+    // After the whole case, every fact about her still names a record it comes from.
+    const known = Object.values(one.knowledge.profile(PERSON).facts);
+    expect(known.length).toBeGreaterThan(20);
+    for (const fact of known) expect(wholeRecords, fact.key).toEqual(expect.arrayContaining(fact.sources.map((source) => source.record)));
+    expect(known.every((fact) => fact.sources.length >= 1)).toBe(true);
+    expect(one.knowledge.audit()).toEqual([]);
     await one.engine.close();
 
     // The same scenario and seed, played to day 10: the claim is filed and approved, the baby is not born.

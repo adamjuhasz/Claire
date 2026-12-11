@@ -286,6 +286,7 @@ function openWorld(scenario: LoopScenario, options: { turn: Turn; number: number
       knowledge: {
         records: knowledge.records(PERSON).map(({ id, kind, from: sender, at, title }) => ({ id, kind, from: sender, at, title })),
         facts: Object.fromEntries(Object.entries(knowledge.view(PERSON).facts).map(([key, fact]) => [key, { value: fact.value, from: fact.from, by: fact.by }])),
+        unfounded: knowledge.audit(PERSON).map(({ fact, why }) => ({ key: fact.key, by: fact.by, why })),
       },
     };
     await engine.close();

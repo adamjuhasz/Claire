@@ -1,6 +1,6 @@
 import { ON_FILE } from "@claire/knowledge";
 import { describe, expect, it } from "vitest";
-import { isSecret, LEAVE_REQUESTED, type LeaveRequestPayload } from "../src/index.ts";
+import { isSecret, LEAVE_REQUESTED, type LeaveRequestPayload, type TriageResult } from "../src/index.ts";
 import { DAY, FACTS, NEW_MESSAGE, notice, PERSON, world } from "./support.ts";
 
 const request: LeaveRequestPayload = { kind: "maternity", site: { startUrl: "http://edd.test/myedd/s/login" }, facts: FACTS };
@@ -88,5 +88,84 @@ describe("what the EDD process keeps about a person", () => {
     expect(w.said.at(-1)).toMatchObject({ kind: "status", text: "Your claim is with EDD. Nothing is needed from you." });
     expect(w.knowledge.records(PERSON).map((record) => record.title)).toEqual(["Intake file", "Message from the person"]);
     expect(JSON.stringify(w.engine.history(`edd.maternity-leave:${PERSON}`))).toContain('"tool":"tell"');
+  });
+
+  /** Every fact there is, current or replaced, names a record or more, each one a record of this person. */
+  function expectEveryFactFounded(w: ReturnType<typeof world>): number {
+    const ids = new Set(w.knowledge.records(PERSON).map((record) => record.id));
+    const profile = w.knowledge.profile(PERSON);
+    const all = [...Object.values(profile.facts), ...Object.values(profile.history).flat()];
+    for (const fact of all) {
+      expect(fact.sources.length, fact.key).toBeGreaterThanOrEqual(1);
+      for (const source of fact.sources) expect(ids.has(source.record), `${fact.key} from ${source.record}`).toBe(true);
+    }
+    expect(w.knowledge.audit()).toEqual([]);
+    return all.length;
+  }
+
+  it("ties what the person said about the birth to every piece of her writing it was read from", async () => {
+    const w = world();
+    w.triageWith((ask): TriageResult => {
+      if (/cesarean on|10\/26/i.test(ask.text)) return { branch: "birth_reported", sure: true, fields: { deliveryDate: "2026-10-26", deliveryType: "cesarean", babyFirstName: "Lucia" }, why: "" };
+      return { branch: "birth_reported", sure: true, fields: {}, why: "born, no details" };
+    });
+    w.answer("sdi.file_disability_claim", { status: "filed", receiptNumber: "R1000000000027802", notes: "Submitted." });
+    await w.engine.ingest({ id: "intake-1", type: LEAVE_REQUESTED, subject: PERSON, payload: { ...request, agent: false } });
+    await w.engine.idle();
+    w.answer("sdi.report_delivery", { status: "reported", claimId: "DI-1", notes: "Sent." });
+    await w.userSays("Lucia is here!!");
+    await w.answerQuestion("person", "It was a cesarean on 10/26.");
+    const [message, answer] = w.knowledge.records(PERSON, { kind: "message" }).map((record) => record.id);
+    expect(answer).toMatch(/^ans:/);
+    const facts = w.knowledge.profile(PERSON).facts;
+    // The date came from her answer, the name from her first message: the facts name both.
+    for (const key of ["baby.dateOfBirth", "baby.deliveryType", "baby.firstName"]) expect(facts[key], key).toMatchObject({ by: "process:report-delivery", sources: [{ record: message }, { record: answer }] });
+    expect(facts["baby.dateOfBirth"]!.value).toBe("2026-10-26");
+    expect(w.knowledge.view(PERSON).facts["baby.dateOfBirth"]!.from).toEqual([message, answer]);
+    expect(expectEveryFactFounded(w)).toBeGreaterThan(10);
+  });
+
+  it("ties what a loop step's model reports and notes to her records, and keeps no fact it cannot tie to one", async () => {
+    const w = world();
+    await begin(w);
+    w.answer("sdi.read_inbox", { status: "read", notes: "Nothing new.", messages: [] });
+    w.answer("sdi.report_delivery", { status: "reported", claimId: "DI-1", notes: "Sent." });
+    const QUESTION = "Congratulations! What is the exact date she was born, and was it a vaginal or a cesarean delivery?";
+    const steps: Array<{ tool: string; args?: Record<string, unknown> }> = [];
+    w.agentWith((turn) => {
+      const records = (JSON.stringify(turn).match(/(evt|ans):[\w.:-]+/g) ?? []) as string[];
+      const said = records.find((id) => id.startsWith("evt:") && id !== "evt:intake-1");
+      const answered = records.find((id) => id.startsWith("ans:"));
+      const next: Array<{ tool: string; args?: Record<string, unknown> }> = [
+        { tool: "ask", args: { audience: "person", question: QUESTION } },
+        { tool: "note_fact", args: { key: "baby.dateOfBirth", value: "2026-10-26", record: answered, quote: "October 26, 2026" } },
+        { tool: "run_task", args: { task: "report_delivery", args: { deliveryDate: "2026-10-26", deliveryType: "cesarean" } } },
+        // A fact with words the record does not hold, then one with no record at all: neither is kept.
+        { tool: "note_fact", args: { key: "baby.firstName", value: "Lucy", record: said, quote: "Lucy is here" } },
+        { tool: "note_fact", args: { key: "baby.firstName", value: "Lucia", record: "evt:no-such-message", quote: "Lucia is here" } },
+        { tool: "note_fact", args: { key: "baby.firstName", value: "Lucia", record: said, quote: "Lucia is here" } },
+      ];
+      const choice = next[steps.length] ?? { tool: "wait" };
+      steps.push(choice);
+      return choice;
+    });
+    await w.userSays("Lucia is here!!");
+    await w.answerQuestion("person", "October 26, 2026, by C-section.");
+    while (w.questions("person").length) await w.answerQuestion("person", "Lucia Marie Reyes, a girl.");
+    expect(steps.map((step) => step.tool)).toEqual(["ask", "note_fact", "run_task", "note_fact", "note_fact", "note_fact", "wait"]);
+
+    const [message, answer] = w.knowledge.records(PERSON, { kind: "message" }).map((record) => record.id);
+    const profile = w.knowledge.profile(PERSON);
+    // The model noted the date with the words it stands in. The birth report does not put a looser fact over it.
+    expect(profile.facts["baby.dateOfBirth"]).toMatchObject({ value: "2026-10-26", by: "model:await-disability-decision", sources: [{ record: answer, quote: "October 26, 2026" }] });
+    // What nobody had noted, the report notes, tied to all she wrote about the birth.
+    expect(profile.facts["baby.deliveryType"]).toMatchObject({ value: "cesarean", by: "process:report-delivery", sources: [{ record: message }, { record: answer }] });
+    expect(profile.facts["baby.firstName"]).toMatchObject({ value: "Lucia", by: "model:await-disability-decision", sources: [{ record: message, quote: "Lucia is here" }] });
+    // The two that were turned down left nothing behind.
+    expect(profile.history["baby.firstName"]).toBeUndefined();
+    const refusals = JSON.stringify(w.engine.history(`edd.maternity-leave:${PERSON}`));
+    expect(refusals).toContain('does not hold the words \\"Lucy is here\\"');
+    expect(refusals).toContain('There is no record \\"evt:no-such-message\\" for this person.');
+    expect(expectEveryFactFounded(w)).toBeGreaterThan(10);
   });
 });

@@ -70,6 +70,12 @@ export interface FactSource {
 }
 
 /**
+ * Where a fact comes from: one record or more, never none. The type says so,
+ * the store checks it on every write, and so does the database under it.
+ */
+export type FactSources = [FactSource, ...FactSource[]];
+
+/**
  * Whether the source says it or someone worked it out. "Born 10/19" states a
  * date of birth. "Born yesterday" has it worked out from the day of writing.
  */
@@ -80,8 +86,8 @@ export interface NewFact {
   /** What the fact is, as a dotted name: `leave.firstDayUnableToWork`, `baby.dateOfBirth`. */
   key: string;
   value: unknown;
-  /** The records it rests on. At least one. */
-  sources: FactSource[];
+  /** The records it rests on. At least one, each a record of this person. */
+  sources: FactSources;
   /** Who derived it: `code:<deriver>`, `model:<step>`, `operator`. */
   by: string;
   standing?: FactStanding;
@@ -111,8 +117,8 @@ export interface Deriver {
 /** A fact as a reader who must not see secrets gets it. */
 export interface FactView {
   value: unknown;
-  /** The ids of the records it rests on. */
-  from: string[];
+  /** The ids of the records it rests on. At least one. */
+  from: [string, ...string[]];
   standing: FactStanding;
   by: string;
   /** Values the key held before, oldest first. */
@@ -136,6 +142,12 @@ export interface ProfileView {
 export interface KnowledgeSeed {
   records: NewRecord[];
   facts?: NewFact[];
+}
+
+/** A fact in the store whose sources do not hold up, and why. `audit` finds these. */
+export interface Unfounded {
+  fact: Fact;
+  why: string;
 }
 
 /** A fact was noted that its records do not carry. */

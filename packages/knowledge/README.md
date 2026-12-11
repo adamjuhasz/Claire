@@ -32,7 +32,13 @@ knowledge.note({ subject: "maya", key: "baby.firstName", value: "Lucia", by: "mo
 
 ## The rules it keeps
 
-- **A fact needs a record.** `note` throws `NotInRecord` when a source names a record that does not exist, or a quote that is not in that record's words. With `needsQuote`, a fact with no quote is turned down too. This is the check on a model: it can add to the profile only what a record says.
+- **A fact needs a record.** Every fact names the records it comes from: one or more, each a record of the same person. This holds for all of them, whoever derived the fact:
+  - What a deriver finds in a record is kept with that record as its source. If a deriver gives a quote the record does not hold, `add` throws and keeps neither the record nor the facts.
+  - `note` throws `NotInRecord` for a fact with no source, a source that is not a record of this person, or a quote that is not in that record's words. With `needsQuote`, a source with no quote is turned down too. This is the check on a model: it can add to the profile only what a record says. A fact may name several records, as when a date came in one message and a name in another.
+  - A seed's facts go through `note`.
+  - The type says it too: `sources` is `[FactSource, ...FactSource[]]`, so code that might pass an empty list does not compile.
+- **The database holds the same line.** Triggers turn down a fact row whose sources are not a list of one or more records of that person, for a write that does not come through this class. They also turn down any change to a fact row, and any change to or removal of a record row. So a fact cannot lose its source after it was written.
+- **A store can be checked.** `audit(subject?)` lists every fact whose sources do not hold up, with the reason: no source, a record that is not there, or a quote not in its record. It is empty for a store written through this class. Use it on a file made before these rules, or as an invariant in a test.
 - **Who derived it is kept**: `code:<deriver>`, `model:<step>`, `process:<step>` or `operator`, with a standing of `stated` (the record says it) or `inferred`.
 - **Derivers** are plain functions from a record to facts. They run as a record is added. `rebuild(subject)` drops every fact code derived and derives them again, for when a deriver changes.
 - **Secrets stay out of a reader's view.** `view(subject)` gives the profile with each secret key's value replaced by a marker, and a list of the records. `shown(subject, id)` gives one record the same way. The store itself keeps everything: `records` and `profile` are for code that needs the real values, such as a task that signs in.
