@@ -25,7 +25,7 @@ import { createRegistry, defineExtension, GenerationTask, Harness, hook, section
 import { markTransient } from "./transient.ts";
 import { leaveThinkingToProvider } from "./thinking.ts";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
-import { BrowserDriver, createBrowserExtension, PAGE_VIEW_MARK, type BrowserOptions, type BrowserStep, type PageView } from "@claire/browser";
+import { BrowserDriver, createBrowserExtension, PAGE_VIEW_MARK, type BrowserEngine, type BrowserOptions, type BrowserStep, type PageView } from "@claire/browser";
 import { checkOutcome, type BrowserTask, type TaskOutcome } from "@claire/browser-task";
 import type { Profile } from "./profile.ts";
 import { viewNote } from "./prompt.ts";
@@ -78,7 +78,7 @@ export interface SessionOptions {
 }
 
 export type SessionEvent =
-  | { type: "session.start"; sessionId: string; at: string; model: AgentModel; view: PageView; input: string }
+  | { type: "session.start"; sessionId: string; at: string; model: AgentModel; view: PageView; /** Where the session's browser runs. */ engine: BrowserEngine; input: string }
   | ({ type: "browser.step"; sessionId: string; at: string; n: number; shot?: string } & BrowserStep)
   /** A line a profile's own tool wrote for the record. */
   | { type: "note"; sessionId: string; at: string; name: string; data?: unknown }
@@ -312,7 +312,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     }),
   );
 
-  emit({ type: "session.start", sessionId: options.sessionId, at: stamp(), model: options.model, view: options.view, input: options.input });
+  emit({ type: "session.start", sessionId: options.sessionId, at: stamp(), model: options.model, view: options.view, engine: driver.engine, input: options.input });
 
   const empty: UsageTotals = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 };
   let result: SessionResult = { outcome: "failed", message: "", turns: 0, browserSteps: 0, usage: empty, totalUsage: empty, durationMs: 0 };

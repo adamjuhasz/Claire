@@ -119,7 +119,7 @@ export function createResearchExtension(options: { dir: string; assignment: Assi
           return say(`This page has almost no text (${page.text.trim().length} characters), so it was not saved. It may be an error page, or the site may have refused the browser. Do not try to get past a refusal. Look for the same thing on another official page.`, true);
         }
         const cut = page.text.length > MAX_PAGE_CHARS;
-        const source = writeSource(dir, { ...page, text: cut ? page.text.slice(0, MAX_PAGE_CHARS) : page.text }, (await host.now()).toISOString());
+        const source = writeSource(dir, { ...page, text: cut ? page.text.slice(0, MAX_PAGE_CHARS) : page.text }, (await host.now()).toISOString(), `${host.driver.engine} browser`);
         saved.set(source.id, source);
         host.note("source.saved", source);
         return say(

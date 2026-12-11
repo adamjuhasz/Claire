@@ -5,7 +5,8 @@
   "type": "module",
   "description": "One browser for a model to work in: the driver, the page views a model can be shown, and the browser tools as a Pi extension. Knows nothing of tasks, people or any one site.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

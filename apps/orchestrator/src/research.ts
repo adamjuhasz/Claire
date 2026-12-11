@@ -10,7 +10,7 @@
  */
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { modelName, runSession, type AgentModel, type PageView, type SessionEvent, type SessionOptions } from "@claire/agent";
+import { modelName, runSession, type AgentModel, type BrowserOptions, type PageView, type SessionEvent, type SessionOptions } from "@claire/agent";
 import type { RulePack } from "@claire/leave-rules";
 import {
   assignmentMessage,
@@ -52,6 +52,8 @@ export interface ResearchOptions {
   into?: (cycle: string) => string;
   /** Hosts the research browser does not open. Default: where a person signs in to EDD. */
   blockHosts?: string[];
+  /** The Firecrawl key and address, when they are not in the environment (`FIRECRAWL_API_KEY`). Which browser research uses is not a setting: see `RESEARCH_ENGINE`. */
+  firecrawl?: BrowserOptions["firecrawl"];
   /** Figures asked for in one recheck session. Default 6. */
   perSession?: number;
   /** Sessions run at once. Default 2. */
@@ -64,6 +66,15 @@ export interface ResearchOptions {
   onEvent?: (event: EngineEvent) => void;
   onSessionEvent?: (event: SessionEvent, where: { cycle: string; assignment: string }) => void;
 }
+
+/**
+ * The browser every research session runs in. It is fixed here and is not an
+ * option: the legislature's code site and the regulations site refuse a
+ * headless browser on this kind of machine, so a research session in the
+ * local browser reaches agency pages and never the law itself. Research holds
+ * no person's data, so nothing private passes through the service.
+ */
+export const RESEARCH_ENGINE = "firecrawl" as const;
 
 const safe = (text: string): string => text.replace(/[^a-zA-Z0-9._-]+/g, "_");
 
@@ -85,7 +96,7 @@ export function researchSessionActivity(options: ResearchOptions): (input: Sessi
       profile: researchProfile({ dir, assignment }),
       model: options.model,
       view: options.view ?? "dom",
-      browser: { reading: true, blockHosts: options.blockHosts ?? EDD_SIGN_IN_HOSTS },
+      browser: { engine: RESEARCH_ENGINE, firecrawl: options.firecrawl, reading: true, blockHosts: options.blockHosts ?? EDD_SIGN_IN_HOSTS },
       now: () => actx.now(),
       maxTurns: options.maxTurns ?? 120,
       timeoutMs: options.timeoutMs ?? 25 * 60_000,

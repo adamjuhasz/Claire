@@ -56,7 +56,7 @@ export function mergeWork(workDirs: string[], out: string): Finding[] {
     for (const id of listSources(dir)) {
       const copy = readSource(dir, id);
       if (!copy) continue;
-      renamed.set(id, writeSource(out, { url: copy.meta.url, title: copy.meta.title, text: copy.text }, copy.meta.fetchedAt).id);
+      renamed.set(id, writeSource(out, { url: copy.meta.url, title: copy.meta.title, text: copy.text }, copy.meta.fetchedAt, copy.meta.via).id);
     }
     for (const finding of readFindings(dir)) merged.push({ ...finding, n: merged.length + 1, source: renamed.get(finding.source) ?? finding.source });
   }

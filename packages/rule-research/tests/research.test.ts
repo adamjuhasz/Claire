@@ -163,7 +163,7 @@ describe("the gate a finding must pass", () => {
 /** A fake of the one thing the research tools ask of a browser. */
 function fakeHost(page: () => { url: string; title: string; text: string } | undefined) {
   const notes: Array<{ name: string; data?: unknown }> = [];
-  return { notes, host: { driver: { pageText: async () => page() } as unknown as BrowserDriver, now: () => new Date("2026-12-11T18:00:00.000Z"), note: (name: string, data?: unknown) => void notes.push({ name, data }) } };
+  return { notes, host: { driver: { engine: "local", pageText: async () => page() } as unknown as BrowserDriver, now: () => new Date("2026-12-11T18:00:00.000Z"), note: (name: string, data?: unknown) => void notes.push({ name, data }) } };
 }
 
 type Out = { output: Array<{ text?: string }>; isError?: boolean; control?: { terminate?: boolean } };
@@ -196,6 +196,9 @@ describe("the research tools", () => {
     const { dir, call, text, notes } = setup();
     const saved = text(await call("save_source", {}));
     const id = /Saved as "([^"]+)"/.exec(saved)![1]!;
+    // The copy says which browser read the page.
+    expect(readSource(dir, id)!.meta.via).toBe("local browser");
+    expect(readFileSync(join(dir, "sources", `${id}.md`), "utf8")).toContain("\nvia: local browser\n");
     expect(text(await call("search_source", { source: id, words: "waiting period" }))).toContain("The first seven days of your claim are a non-payable waiting period.");
 
     const refused = await call("record_finding", handIn({ source: id, answers: "t.waiting-days", quote: "Seven days are not paid." }));

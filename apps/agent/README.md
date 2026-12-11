@@ -33,6 +33,10 @@ const result = await runSession({
 
 The points above are about the task profile. `src/profile.ts` says what a profile is.
 
+## Where the browser runs
+
+`browser.engine` in a session's options is `local` (the default) or `firecrawl`. See the [browser package](../../packages/browser#where-the-browser-runs). A task session for a person stays on `local`.
+
 ## Page views
 
 The browser tools are the same in every run. `view` sets what the model is shown of a page after each action.

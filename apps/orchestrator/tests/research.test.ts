@@ -4,6 +4,9 @@
  * reach the session's browser, and what the session found is proposed on a
  * branch.
  *
+ * Research always runs in the Firecrawl browser. Here a stand-in for that
+ * service on this machine takes its place, so the test uses no network.
+ *
  * This shows the parts are joined right. It says nothing about whether a
  * model reads the real law right: the page and the model's lines are made up.
  */
@@ -12,15 +15,17 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fakeFirecrawl, type FakeFirecrawl } from "@claire/browser/testing";
 import type { Param, RulePack } from "@claire/leave-rules";
 import { localBranchProposer, RESEARCH_REQUESTED, type CycleResult } from "@claire/rule-research";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from "@earendil-works/pi-ai";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createResearchEngine } from "../src/research.ts";
+import { createResearchEngine, RESEARCH_ENGINE } from "../src/research.ts";
 
 let server: Server;
 let origin = "";
+let firecrawl: FakeFirecrawl;
 
 beforeAll(async () => {
   server = createServer((_req, res) => {
@@ -32,9 +37,11 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   origin = typeof address === "object" && address ? `http://127.0.0.1:${address.port}` : "";
+  firecrawl = await fakeFirecrawl();
 });
 
 afterAll(async () => {
+  await firecrawl.close();
   await new Promise((resolve) => server.close(resolve));
 });
 
@@ -103,12 +110,18 @@ describe("the research engine", () => {
       workRoot: mkdtempSync(join(tmpdir(), "claire-research-work-")),
       proposer: localBranchProposer({ repo }),
       blockHosts: ["sign-in.test"],
+      firecrawl: firecrawl.options,
     });
     const taken = await engine.ingest({ type: RESEARCH_REQUESTED, subject: PACK.id });
     await engine.idle();
     const run = engine.run(taken.started[0]!)!;
     expect(run.error).toBeUndefined();
     expect(run.status).toBe("completed");
+
+    // The session ran in the Firecrawl browser, and ended it when it was done.
+    expect(RESEARCH_ENGINE).toBe("firecrawl");
+    expect(firecrawl.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["POST /v2/interact", "DELETE /v2/interact/fake-session-1"]);
+    expect(firecrawl.open.size).toBe(0);
 
     // The research role and tools, with a browser that only reads.
     expect(seen[0]!.system).toContain("You are Claire's rule researcher");
@@ -133,6 +146,8 @@ describe("the research engine", () => {
     expect(report).toContain("Pages not at a .gov address: 1");
     expect(JSON.parse(show("records.json")).confirmed).toMatchObject([{ param: "t.waiting-days", value: 7, source: { level: "agency", quote: "Before you receive benefits, you must serve an unpaid seven-day waiting period." } }]);
     expect(git("ls-tree", "-r", "--name-only", "rules/research-2026-12-11").split("\n").filter((name) => name.includes("/sources/"))).toHaveLength(1);
+    const copy = git("ls-tree", "-r", "--name-only", "rules/research-2026-12-11").split("\n").find((name) => name.includes("/sources/"))!;
+    expect(git("show", `rules/research-2026-12-11:${copy}`)).toContain("\nvia: firecrawl browser\n");
     expect(git("rev-parse", "--abbrev-ref", "HEAD")).toBe("main");
     await engine.close();
   });

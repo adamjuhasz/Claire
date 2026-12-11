@@ -25,6 +25,7 @@
     "@earendil-works/pi-ai": "1.9.0"
   },
   "devDependencies": {
+    "@claire/browser": "workspace:*",
     "@types/node": "^22.20.7",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",

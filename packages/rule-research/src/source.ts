@@ -21,6 +21,8 @@ export interface SavedSource {
   title: string;
   /** When the page was read, ISO 8601. */
   fetchedAt: string;
+  /** What read it: `local browser`, `firecrawl browser`. Left out in copies made before this was kept. */
+  via?: string;
   /** SHA-256 of the text below the header. */
   sha256: string;
   /** Where the copy is, from the folder that holds `sources/`. */
@@ -63,7 +65,7 @@ const oneLine = (text: string): string => text.replace(/\s+/g, " ").trim();
  * time) is kept beside it as `<id>-v2`. So a quote checked against a copy
  * stays checkable.
  */
-export function writeSource(dir: string, page: { url: string; title: string; text: string }, fetchedAt: string): SavedSource {
+export function writeSource(dir: string, page: { url: string; title: string; text: string }, fetchedAt: string, via?: string): SavedSource {
   const text = tidy(page.text);
   const sha256 = hash(text);
   const base = sourceId(page.url);
@@ -75,9 +77,9 @@ export function writeSource(dir: string, page: { url: string; title: string; tex
     id = `${base}-v${n}`;
   }
   const file = `${SOURCES_DIR}/${id}.md`;
-  const meta: SavedSource = { id, url: page.url, host: new URL(page.url).hostname.toLowerCase(), title: oneLine(page.title), fetchedAt, sha256, file, chars: text.length };
+  const meta: SavedSource = { id, url: page.url, host: new URL(page.url).hostname.toLowerCase(), title: oneLine(page.title), fetchedAt, ...(via ? { via: oneLine(via) } : {}), sha256, file, chars: text.length };
   mkdirSync(join(dir, SOURCES_DIR), { recursive: true });
-  writeFileSync(join(dir, file), `---\nurl: ${meta.url}\ntitle: ${meta.title}\nfetched: ${meta.fetchedAt}\nsha256: ${meta.sha256}\n---\n${text}`);
+  writeFileSync(join(dir, file), `---\nurl: ${meta.url}\ntitle: ${meta.title}\nfetched: ${meta.fetchedAt}\n${meta.via ? `via: ${meta.via}\n` : ""}sha256: ${meta.sha256}\n---\n${text}`);
   return meta;
 }
 
@@ -109,7 +111,8 @@ export function readSource(dir: string, id: string): { meta: SavedSource; text: 
     return undefined;
   }
   const sha256 = header.get("sha256") ?? "";
-  return { meta: { id, url, host, title: header.get("title") ?? "", fetchedAt: header.get("fetched") ?? "", sha256, file, chars: text.length }, text, intact: hash(text) === sha256 };
+  const via = header.get("via");
+  return { meta: { id, url, host, title: header.get("title") ?? "", fetchedAt: header.get("fetched") ?? "", ...(via ? { via } : {}), sha256, file, chars: text.length }, text, intact: hash(text) === sha256 };
 }
 
 /**

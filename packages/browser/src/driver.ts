@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, join, resolve, sep } from "node:path";
 import { chromium, type Browser, type BrowserContext, type CDPSession, type FileChooser, type Page } from "playwright";
+import { FirecrawlError, openFirecrawlSession, type FirecrawlOptions, type FirecrawlSession } from "./firecrawl.ts";
 import { buildAccessibilityView, type AxNode } from "./accessibility.ts";
 import { buildOutline, FILE_ATTRIBUTE, inViewport, SNAPSHOT_STYLES, type Actionable, type DomSnapshot, type Outline } from "./outline.ts";
 
@@ -24,7 +25,23 @@ export const PAGE_VIEWS = ["dom", "accessibility", "screenshot", "dom+screenshot
  */
 export type PageView = (typeof PAGE_VIEWS)[number];
 
+/**
+ * Where the browser runs.
+ *
+ * - `local`: a Chromium on this machine. The default.
+ * - `firecrawl`: a Chromium in Firecrawl's cloud (see `firecrawl.ts`). Every
+ *   page and every keystroke goes through that service, so it is for work
+ *   that holds no person's data.
+ */
+export type BrowserEngine = "local" | "firecrawl";
+
+export const BROWSER_ENGINES: readonly BrowserEngine[] = ["local", "firecrawl"];
+
 export interface BrowserOptions {
+  /** Where the browser runs. Default `local`. */
+  engine?: BrowserEngine;
+  /** With `engine: "firecrawl"`: the key and the service's address, when they are not in the environment. */
+  firecrawl?: FirecrawlOptions;
   viewport?: { width: number; height: number };
   headless?: boolean;
   /** Folder that holds the user's own files, for uploads. */
@@ -103,7 +120,11 @@ export function viewTakesCoordinates(view: PageView): boolean {
 
 export class BrowserDriver {
   readonly viewport: { width: number; height: number };
+  /** Where this driver's browser runs. */
+  readonly engine: BrowserEngine;
   private browser?: Browser;
+  /** With the Firecrawl engine: the cloud session the browser lives in. */
+  private remote?: FirecrawlSession;
   private context?: BrowserContext;
   private pages: Page[] = [];
   private active = 0;
@@ -118,6 +139,8 @@ export class BrowserDriver {
 
   constructor(private readonly options: BrowserOptions = {}) {
     this.viewport = options.viewport ?? DEFAULT_VIEWPORT;
+    this.engine = options.engine ?? "local";
+    if (!BROWSER_ENGINES.includes(this.engine)) throw new Error(`"${String(this.engine)}" is not a browser engine. Use one of: ${BROWSER_ENGINES.join(", ")}.`);
   }
 
   /** How many times a browser was started. More than one means the process was restarted mid-work. */
@@ -131,8 +154,22 @@ export class BrowserDriver {
 
   private async ensure(): Promise<Page> {
     if (!this.browser) {
-      this.browser = await chromium.launch({ headless: this.options.headless ?? true, executablePath: this.options.executablePath });
-      this.context = await this.browser.newContext({ viewport: this.viewport, deviceScaleFactor: 1, acceptDownloads: true });
+      if (this.engine === "firecrawl") {
+        // The cloud browser comes with one context, set up by the service. The driver works in that one.
+        await this.remote?.close();
+        this.remote = await openFirecrawlSession(this.options.firecrawl);
+        try {
+          this.browser = await chromium.connectOverCDP(this.remote.cdpUrl, { timeout: 60_000 });
+        } catch (error) {
+          await this.remote.close();
+          this.remote = undefined;
+          throw new FirecrawlError(`The Firecrawl browser started but could not be connected to: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+        }
+        this.context = this.browser.contexts()[0] ?? (await this.browser.newContext());
+      } else {
+        this.browser = await chromium.launch({ headless: this.options.headless ?? true, executablePath: this.options.executablePath });
+        this.context = await this.browser.newContext({ viewport: this.viewport, deviceScaleFactor: 1, acceptDownloads: true });
+      }
       if (this.options.cookies?.length) await this.context.addCookies(this.options.cookies);
       if (this.options.blockHosts?.length) await this.context.route((url) => this.blocked(url.hostname), (route) => route.abort("blockedbyclient"));
       if (this.options.hide?.length) {
@@ -147,7 +184,10 @@ export class BrowserDriver {
       this.pages = [];
       this.starts += 1;
       if (this.starts > 1) this.notices.push("The browser was restarted. Earlier tabs, logins and unsaved form entries are gone.");
-      this.adopt(await this.ownTab(), false);
+      // A cloud browser starts with a tab open. The driver takes that one in place of opening a second.
+      const first = this.engine === "local" ? undefined : this.context.pages()[0];
+      if (first) await first.setViewportSize(this.viewport).catch(() => undefined);
+      this.adopt(first ?? (await this.ownTab()), false);
     }
     const page = this.pages[this.active] ?? this.pages[this.pages.length - 1];
     if (!page) {
@@ -168,7 +208,10 @@ export class BrowserDriver {
   private async ownTab(): Promise<Page> {
     this.openingOwnTab = true;
     try {
-      return await this.context!.newPage();
+      const page = await this.context!.newPage();
+      // A local context was made with the viewport. A cloud one was not, so each tab is sized here.
+      if (this.engine !== "local") await page.setViewportSize(this.viewport).catch(() => undefined);
+      return page;
     } finally {
       this.openingOwnTab = false;
     }
@@ -848,5 +891,9 @@ export class BrowserDriver {
     this.pages = [];
     this.pendingChooser = undefined;
     await browser?.close().catch(() => undefined);
+    // A cloud session is billed by the minute: end it now, not at its idle limit.
+    const remote = this.remote;
+    this.remote = undefined;
+    await remote?.close();
   }
 }

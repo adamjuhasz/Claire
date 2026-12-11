@@ -6,6 +6,24 @@ One browser for a model to work in. It knows nothing of tasks, people or any one
 - **Page views** (`src/outline.ts`, `src/accessibility.ts`): what the model is shown of a page after each action. The [agent's README](../../apps/agent#page-views) lists them.
 - **The tools** (`src/tools.ts`): open, look, click, type, select, press, scroll, back, upload, wait, tabs, as a Pi extension.
 
+## Where the browser runs
+
+`engine` in the driver's options says where the Chromium is. Everything above it is the same either way: the views, the tools, the text read off a page.
+
+| Engine | Where | Use it for |
+| --- | --- | --- |
+| `local` (default) | A Chromium on this machine. | Anything, and always a session that signs in for a person. |
+| `firecrawl` | A Chromium in [Firecrawl's](https://docs.firecrawl.dev/features/interact) cloud, reached over the DevTools protocol (`src/firecrawl.ts`). | Reading public sites that refuse a headless browser in a data center. |
+
+Every page and every keystroke of a `firecrawl` session passes through that service, so it is for work that holds no person's data. The key comes from `FIRECRAWL_API_KEY`, or from `firecrawl.apiKey`. A session is started when the browser is first used, billed by the minute, and ended when the driver closes.
+
+```ts
+new BrowserDriver();                                  // local
+new BrowserDriver({ engine: "firecrawl", reading: true });
+```
+
+`@claire/browser/testing` has `fakeFirecrawl()`: a stand-in for the service on this machine, so a test can run the `firecrawl` engine with no network and no key.
+
 ## A browser that only reads
 
 Research on the open web gets a narrower browser, set by three options:
@@ -24,4 +42,4 @@ Research on the open web gets a narrower browser, set by three options:
 pnpm --filter @claire/browser test
 ```
 
-They run every page view against a small page in a real Chromium.
+They run every page view against a small page in a real Chromium, and the `firecrawl` engine against the stand-in.

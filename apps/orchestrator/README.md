@@ -36,7 +36,7 @@ The HTTP API behind these commands (`src/http.ts`) listens on `127.0.0.1` only a
 
 | Activity | Does |
 | --- | --- |
-| `research.session` | Runs one [agent](../agent) session with the research profile on one assignment. Its browser only reads, and does not open the hosts where a person signs in to EDD. |
+| `research.session` | Runs one [agent](../agent) session with the research profile on one assignment. Its browser only reads, does not open the hosts where a person signs in to EDD, and always runs on the [`firecrawl` engine](../../packages/browser#where-the-browser-runs) (`RESEARCH_ENGINE` in `src/research.ts`). That is fixed in code, not a flag: the law's own sites refuse the local browser. |
 | `research.propose` | Brings the sessions' work together, writes the records and the report, checks the folder, and hands it to the proposer. |
 
 It has no knowledge store, no mail, no message to a person and no browser task, so a research session cannot reach a person's data even by mistake.
@@ -47,7 +47,9 @@ pnpm orchestrator research --model openrouter/deepseek/deepseek-v4-pro-0813
 pnpm orchestrator research --model ... --every 30                 # stay running; go again every 30 days
 ```
 
-The proposal is a commit on a local branch `rules/research-<day>`. Nothing is pushed. Session work is kept under `runs/research/`, outside git.
+Research needs `FIRECRAWL_API_KEY` in the environment. The proposal is a commit on a local branch `rules/research-<day>`. Nothing is pushed. Session work is kept under `runs/research/`, outside git.
+
+Browser task sessions for people are not touched by this: they run on the local browser, as before.
 
 ## Against a gym
 

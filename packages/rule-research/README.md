@@ -28,11 +28,11 @@ No site is on an allow list. The researcher is told what makes a source official
 
 ## The tools of a research session
 
-Besides the [reading browser](../browser#a-browser-that-only-reads):
+Besides the [reading browser](../browser#a-browser-that-only-reads), which for research always runs on the `firecrawl` engine:
 
 | Tool | Does |
 | --- | --- |
-| `save_source` | Keeps the text of the page the model is on, with its address, the time and a hash. A copy is never written over. |
+| `save_source` | Keeps the text of the page the model is on, with its address, the time, which browser read it, and a hash. A copy is never written over. |
 | `search_source` | Finds words in a saved copy and gives the passages back exactly, so a quote can be copied from a long page. |
 | `record_finding` | Hands in one finding. `checkFinding` holds it against the saved copy and refuses it with the reason, while the model still has the page. |
 | `finish_research` | Ends the session. Refused until every question has a finding or is listed as not found, with what was tried. |
@@ -72,7 +72,7 @@ What these do not measure: whether something the law says was missed altogether.
 ## Limits
 
 - **No PDF reading.** The browser reads pages. Forms and many regulations are published as PDF.
-- **Sites that refuse automated browsers.** The researcher is told never to get past a refusal. It looks for another official page and reports the lead.
+- **Sites that refuse a browser.** The legislature's code site and the regulations site refuse a headless browser on a cloud machine, so research sessions run in the [Firecrawl browser](../browser#where-the-browser-runs), where they open. The researcher is still told never to get past a refusal: when a page will not open, it looks for another official page and reports the lead.
 - **A page's own date.** A finding carries a day it holds from only when the page states one.
 - **Present law only.** Pending bills are left out on purpose.
 
