@@ -120,7 +120,7 @@ describe("a task session", () => {
     // The task role, and the task's tools: no user to ask, no session to come back to.
     expect(seen[0]!.system).toContain("You do one task on a website");
     // The report is not a retelling: the notes are for what the run's own record cannot show.
-    expect(seen[0]!.system).toContain("do not retell the work");
+    expect(seen[0]!.system).toContain("do not retell the work or list what you entered");
     expect(seen[0]!.tools).toEqual(expect.arrayContaining(["browser_open", "get_verification", "report_outcome", "current_time"]));
     expect(seen[0]!.tools).not.toContain("ask_user");
     expect(seen[0]!.tools).not.toContain("end_session");

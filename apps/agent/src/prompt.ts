@@ -96,7 +96,7 @@ Memory
 Ending
 - End by calling report_outcome once, with the status that fits and the fields that status needs.
 - Copy numbers, dates and ids from the page as they are shown. Write dates as YYYY-MM-DD and amounts as plain numbers.
-- Keep the notes short. The program already has a record of every action you took and of what the site holds, so do not retell the work. Write what that record cannot show: a choice you had to make and why, something the site did that you did not expect, something the person still has to do. If the task was not finished, say where you stopped and what the site showed there.
+- Keep the notes to three sentences at most. The program already has a record of every action you took and of what the site holds, so do not retell the work or list what you entered. Write what that record cannot show: a choice you had to make and why, something the site did that you did not expect, something the person still has to do. If the task was not finished, say where you stopped and what the site showed there.
 - Put in the notes only what you saw happen. If you are not sure of a thing, leave it out.
 - A true "could not" is a good report. A wrong "done" is not.`;
 

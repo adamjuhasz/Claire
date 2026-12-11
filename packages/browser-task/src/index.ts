@@ -97,7 +97,7 @@ export function outcomes(statuses: Record<string, OutcomeStatus>, fields: Record
  * recalls of them is not reliable. The run keeps an exact record of its actions.
  */
 const NOTES =
-  "Short. Do not retell the work: a record of your actions is kept. Write what that record cannot show: a choice you had to make and why, something the site did that you did not expect, something the person still has to do. If the task was not finished: where you stopped and what the site showed. Only what you saw happen.";
+  "Three sentences at most. Do not retell the work or list what you entered: a record of your actions is kept. Write what that record cannot show: a choice you had to make and why, something the site did that you did not expect, something the person still has to do. If the task was not finished: where you stopped and what the site showed. Only what you saw happen.";
 
 /** The JSON Schema of a report, for a tool the model calls. Fields are optional there; `checkOutcome` enforces what each status needs. */
 export function reportSchema(spec: OutcomeSpec): Record<string, unknown> {
