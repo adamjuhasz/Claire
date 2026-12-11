@@ -55,7 +55,7 @@ What code holds, whatever the model does:
 | Limit | Where |
 | --- | --- |
 | At most 3 helpers at work and 6 in a session (`HELPER_LIMITS`). Each holds a cloud browser that is paid by the minute. | `pi-background-agents` |
-| A helper cannot end the session, start helpers of its own, or take more than 40 tool rounds on one piece of work. | its type, in `researchProfile` |
+| A helper cannot end the session, start helpers of its own, or take more than 500 tool rounds on one piece of work. | its type, in `researchProfile` |
 | `finish_research` is refused while a helper is at work or its answer is on its way. | `src/tools.ts` |
 | A helper's browser is closed when its work ends, and every browser when the session ends. A helper still at work when the session ends is stopped. | [`runSession`](../../apps/agent) |
 

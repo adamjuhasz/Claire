@@ -67,8 +67,8 @@ export interface HelperPlan extends HelperLimits {
 
 /** Helpers working at once, and in one session. Each holds a cloud browser that is paid by the minute. */
 export const HELPER_LIMITS: HelperLimits = { maxWorking: 3, maxAgents: 6 };
-/** Tool rounds one piece of a helper's work may take. A question that needs more is too wide for a helper. */
-const HELPER_TURNS = 40;
+/** Tool rounds one piece of a helper's work may take: the same as a session's. A stop for a helper that loops. The session's time limit ends a long one sooner. */
+const HELPER_TURNS = 500;
 
 export interface ResearchProfile {
   name: string;

@@ -73,7 +73,7 @@ export interface ResearchOptions {
   perSession?: number;
   /** Sessions run at once. Default 2. */
   atOnce?: number;
-  /** Most rounds of tool calls in one session. Default 120. */
+  /** Most rounds of tool calls in one session. Default 500. The time limit below is the one a long session meets first. */
   maxTurns?: number;
   /** Real time one session may take. Default 25 minutes. */
   timeoutMs?: number;
@@ -117,7 +117,7 @@ export function researchSessionActivity(options: ResearchOptions): (input: Sessi
       view: options.view ?? "dom",
       browser: { engine: RESEARCH_ENGINE, firecrawl: options.firecrawl, reading: true, blockHosts },
       now: () => actx.now(),
-      maxTurns: options.maxTurns ?? 120,
+      maxTurns: options.maxTurns ?? 500,
       timeoutMs: options.timeoutMs ?? 25 * 60_000,
       recordShots: false,
       models: options.models,

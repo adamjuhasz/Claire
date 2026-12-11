@@ -71,7 +71,7 @@ export interface SessionOptions {
   now?: () => Date | Promise<Date>;
   /** The user's time zone. Default America/Los_Angeles. */
   timeZone?: string;
-  /** Most rounds of tool calls in one session. Default 150. */
+  /** Most rounds of tool calls in one run of the session. Default 500: a stop for a model that loops, set well past what real work takes. `timeoutMs` is the limit a long session meets first. */
   maxTurns?: number;
   /** Stop the session after this much real time. Default 30 minutes. */
   timeoutMs?: number;
@@ -400,7 +400,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     harness = await Harness.open(storage, { models: options.models ?? defaultModels(), registry, settings: { toolExecution: "sequential", retry: { maxRetries: 4 } } }, context);
     const before = totals((await harness.usage(context)) as never);
     // With helpers, the session's agent gets the six tools that start and reach them, and not the two a helper answers with.
-    const agent = { model: { provider: options.model.provider, modelId: options.model.modelId }, thinkingLevel: options.model.thinkingLevel ?? null, maxTurns: options.maxTurns ?? 150, ...(helpers ? { tools: helpers.spawnerTools } : {}) };
+    const agent = { model: { provider: options.model.provider, modelId: options.model.modelId }, thinkingLevel: options.model.thinkingLevel ?? null, maxTurns: options.maxTurns ?? 500, ...(helpers ? { tools: helpers.spawnerTools } : {}) };
     const root = await harness.root(context, { agent } as never);
     await root.configure(agent as never, context);
     rootId = String(root.id);
