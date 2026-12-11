@@ -35,7 +35,7 @@ packages/          Shared code
   gym-protocol/    The contract for driving a gym: types and a client for its control API
   browser/         One browser for a model to work in: the driver, the page views, the tools
   rule-research/   Keeps the rules true to the law: reads official pages, checks each finding against a saved copy, proposes a branch
-  subagents/       Background subagents for a Pi Durable agent: several at once, with messages both ways mid-work
+  background-agents/  Background agents for Pi (`pi-background-agents`): several at once, messages both ways mid-work, more work later on the same history
 gyms/edd/          The simulated EDD site
 evals/edd/         Scenarios, answer keys and checks for the gym
 apps/

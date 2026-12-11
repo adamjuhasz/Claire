@@ -1,9 +1,8 @@
 {
-  "name": "@claire/subagents",
+  "name": "pi-background-agents",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
-  "description": "Background subagents for a Pi Durable agent: one agent starts several others, they work at the same time, and both sides can message the other while the work is going on.",
+  "description": "Background agents for Pi: start several agents that work while you go on, redirect and question them mid-work, and send them more work later on the history they have.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -12,14 +11,22 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@earendil-works/chord": "1.9.0",
     "@earendil-works/pi-durable": "1.9.0",
     "@earendil-works/pi-schema": "1.9.0"
   },
   "devDependencies": {
-    "@earendil-works/chord": "1.9.0",
     "@earendil-works/pi-ai": "1.9.0",
     "@types/node": "^22.20.7",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"
-  }
+  },
+  "private": true,
+  "license": "MIT",
+  "keywords": [
+    "pi-package",
+    "pi",
+    "agents",
+    "background-agents"
+  ]
 }
