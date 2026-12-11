@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (not published)
+## 1.0.0
 
 First version.
 

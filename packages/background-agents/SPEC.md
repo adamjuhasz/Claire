@@ -133,4 +133,4 @@ Agents that start agents. Messages between sibling agents. Worktrees and sandbox
 
 1. The core on `pi-durable`, with tests on a real in-memory harness. Claire can use it at once. Done.
 2. The terminal bridge. Done.
-3. Ready to publish: README, changelog, license, a package that installs. Done. Publishing waits for a yes.
+3. Ready to publish: README, changelog, license, a package that installs, and what Pi's package gallery asks for. Done. Publishing waits for a yes.

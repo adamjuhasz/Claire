@@ -2,7 +2,7 @@
   "name": "pi-background-agents",
   "version": "1.0.0",
   "type": "module",
-  "description": "Background agents for Pi: start several agents that work while you go on, redirect and question them mid-work, and send them more work later on the history they have.",
+  "description": "Background agents for Pi: start several that work while you go on, message them mid-work, and send more work later on the history they keep.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -14,8 +14,12 @@
   "keywords": [
     "pi-package",
     "pi",
+    "pi-extension",
+    "pi-coding-agent",
+    "extension",
     "agents",
-    "background-agents"
+    "background-agents",
+    "subagents"
   ],
   "exports": {
     ".": "./src/index.ts",
