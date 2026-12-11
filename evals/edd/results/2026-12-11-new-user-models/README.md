@@ -4,7 +4,7 @@ The `di-new-user-registration` scenario, the longest single task in the eval, ru
 
 | | |
 | --- | --- |
-| Models under test | the `wide` set, `dom` page view, thinking off for every model |
+| Models under test | the `wide` set, `dom` page view, no thinking level set (see "Thinking was not level" below) |
 | Teacher | `openrouter/google/gemini-4-neon` |
 | Trials | 200, ten at a time |
 | Code | commits `d78eb9a` to `1865b1f`. The prompts and the teacher are the ones from before `2a891c4` |
@@ -31,10 +31,23 @@ Cost: $211.19 for the models under test and $28.97 for the teacher.
 - **No model reported a success that had not happened.** Every failed trial ended with the agent saying it could not go on.
 - **Sol failed three times the same way.** It sent the claim, then stopped at the survey the site shows after the declaration, because the task let it answer "optional surveys" and the site marks this one required. It reported that no receipt was issued. One had been.
 - **Terra failed once.** It stopped on the first claim page and called two answers missing that the facts settle: whether the claim should start on another date, and whether a workers' compensation claim is intended.
-- **Luna failed every time, and the cause is the thinking setting.** With thinking off it gives up after a few answers on the long Eligibility page, with no failed action. A later test on a shorter task: 0 of 3 with thinking off, 0 of 3 at low, 3 of 3 at medium, each rated 5. So this row says Luna cannot do the task with thinking off, not that Luna cannot do it.
+- **Luna failed every time, and the cause is the thinking setting.** It ran with reasoning switched off, and gave up after a few answers on the long Eligibility page with no failed action. On this same task afterwards it passed 5 of 5 at medium thinking and 3 of 3 on its provider's default, each rated 5, at about $0.10 a trial. So this row says Luna cannot do the task with reasoning off, not that Luna cannot do it.
 - **The untrue employer note again.** The teacher marked the notes of four DeepSeek V4.1 Flash reports: they said the employer was added by hand because the search did not list it, when the agent had picked it from the search. Those trials were rated 4 and passed.
 
 The faults of Sol and Terra and the untrue note led to changes in what the models are told (commit `2a891c4` and the ones after it). This run was done before them.
+
+## Thinking was not level
+
+No thinking level was set for any model. At the time, the harness turned that into an explicit "no reasoning" wherever the model's catalog entry allowed it, and sent nothing where it did not. So the ten models did not run alike:
+
+| | Models | What they did |
+| --- | --- | --- |
+| Ran on the provider's default | Sol, GLM 5.3 Flash, Neon, Hydrogen, Muse Spark | Neon, Hydrogen and GLM reasoned on most or all turns, Muse Spark on a third, Sol on almost none |
+| Ran with reasoning switched off | Terra, Luna, both DeepSeek models, Kimi | No reasoning. All but Luna wrote themselves plain notes between actions. Luna wrote nothing |
+
+Commit `40ad2aa` changes this: a model named without a level now runs on its provider's default, and `@off` turns reasoning off. A check after that change, three runs of each of the five models in the second row on this task, with the new prompts: all 15 passed, each rated 5. Cost a trial barely moved for Terra and the two DeepSeek models. It rose for Kimi (from $1.99 to about $2.47) and for Luna (from $0.03 to $0.10, since it now does the whole task).
+
+The table above is a fair reading of each model as it was run. It is not a fair comparison of the models at their best.
 
 ## The first five runs
 
