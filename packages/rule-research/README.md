@@ -86,7 +86,7 @@ rules/us-ca/research/2026-12-11/
 
 ## The proposal
 
-`Proposer` (`src/propose.ts`) is the port. `localBranchProposer` commits the cycle's folder to a new branch of a local repository, in a work tree of its own, and pushes nothing. The one to come runs in a sandbox with git access, pushes the branch and opens a pull request. The workflow does not change.
+`Proposer` (`src/propose.ts`) is the port. `localBranchProposer` commits the cycle's folder to a new branch of a local repository, in a work tree of its own, and pushes nothing. It refuses a branch that is checked out somewhere, since a commit would move the branch under that checkout's files. The one to come runs in a sandbox with git access, pushes the branch and opens a pull request. The workflow does not change.
 
 ## How we know it is accurate
 

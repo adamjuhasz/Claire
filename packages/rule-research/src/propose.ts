@@ -77,7 +77,12 @@ export function localBranchProposer(options: LocalBranchOptions): Proposer {
       if (!PATH.test(proposal.into) || proposal.into.includes("..")) throw new Error(`"${proposal.into}" is not a path inside the repository.`);
       const tree = mkdtempSync(join(tmpdir(), "claire-proposal-"));
       const exists = has(options.repo, ["rev-parse", "--verify", "--quiet", `refs/heads/${proposal.branch}`]);
-      git(options.repo, exists ? ["worktree", "add", "--force", tree, proposal.branch] : ["worktree", "add", "-b", proposal.branch, tree, options.base ?? "HEAD"]);
+      // A work tree whose folder is gone, left by a run that was cut off, no longer holds its branch.
+      git(options.repo, ["worktree", "prune"]);
+      // A commit here would move a checked-out branch under the files of whoever has it open, so that is refused.
+      const open = git(options.repo, ["worktree", "list", "--porcelain"]).split("\n\n").find((entry) => entry.split("\n").includes(`branch refs/heads/${proposal.branch}`));
+      if (open) throw new Error(`The branch ${proposal.branch} is checked out at ${open.split("\n")[0]!.replace(/^worktree /, "")}. Check out another branch there, then propose again.`);
+      git(options.repo, exists ? ["worktree", "add", tree, proposal.branch] : ["worktree", "add", "-b", proposal.branch, tree, options.base ?? "HEAD"]);
       try {
         rmSync(join(tree, proposal.into), { recursive: true, force: true });
         cpSync(proposal.from, join(tree, proposal.into), { recursive: true });

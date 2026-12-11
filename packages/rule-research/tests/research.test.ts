@@ -706,6 +706,16 @@ describe("the proposal", () => {
     expect(git("rev-list", "--count", proposal.branch)).toBe("3");
 
     await expect(proposer.propose({ ...proposal, into: "../outside" })).rejects.toThrow("not a path inside");
+
+    // A reviewer has the branch checked out. A commit would move it under their files, so the proposal is refused and the branch stays where it is.
+    const head = git("rev-parse", proposal.branch);
+    git("checkout", "--quiet", proposal.branch);
+    writeFileSync(join(from, "report.md"), "# Rule research, read a third time\n");
+    await expect(proposer.propose(proposal)).rejects.toThrow(`The branch ${proposal.branch} is checked out at`);
+    expect(git("rev-parse", proposal.branch)).toBe(head);
+    expect(git("status", "--porcelain")).toBe("");
+    git("checkout", "--quiet", "main");
+    expect((await proposer.propose(proposal)).commit).not.toBe("");
   });
 });
 

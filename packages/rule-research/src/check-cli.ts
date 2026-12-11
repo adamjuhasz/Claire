@@ -25,7 +25,9 @@ function cycles(dir: string): string[] {
     .flatMap((name) => cycles(join(dir, name)));
 }
 
-const start = resolve(process.argv[2] ?? join(root, "rules"));
+// pnpm runs this in the package's folder. A folder named on the command line is meant from where the command was typed, which pnpm keeps in INIT_CWD.
+const named = process.argv[2];
+const start = named === undefined ? join(root, "rules") : resolve(process.env.INIT_CWD ?? process.cwd(), named);
 const found = cycles(start);
 let bad = 0;
 for (const dir of found) {
@@ -34,6 +36,9 @@ for (const dir of found) {
   console.log(`${problems.length === 0 ? "ok  " : "FAIL"} ${relative(root, dir) || dir}`);
   for (const problem of problems) console.log(`       ${problem}`);
 }
-if (found.length === 0) console.log(`No research cycle under ${relative(root, start) || start}.`);
-else console.log(bad === 0 ? `Sources hold: ${found.length} cycle${found.length === 1 ? "" : "s"}, every quote is in its saved page.` : `${bad} problem${bad === 1 ? "" : "s"}.`);
+if (found.length === 0) {
+  console.log(`No research cycle under ${relative(root, start) || start}.`);
+  // A folder that was asked for and holds nothing to check is a mistake, not a pass.
+  if (named !== undefined) process.exit(1);
+} else console.log(bad === 0 ? `Sources hold: ${found.length} cycle${found.length === 1 ? "" : "s"}, every quote is in its saved page.` : `${bad} problem${bad === 1 ? "" : "s"}.`);
 process.exit(bad === 0 ? 0 : 1);
