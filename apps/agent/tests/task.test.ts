@@ -156,6 +156,29 @@ describe("a task session", () => {
     expect(result.message).toBe("I could not get in.");
   });
 
+  it("goes on from the same turn when the provider's stream breaks, without starting the session over", async () => {
+    const { models, model } = scripted([
+      fauxAssistantMessage("", { stopReason: "error", errorMessage: "JSON error injected into SSE stream" }),
+      fauxAssistantMessage("I could not get in."),
+      fauxAssistantMessage("I could not get in."),
+      fauxAssistantMessage("I could not get in."),
+    ]);
+    const theTask = task();
+    const result = await runSession({
+      stateDir: mkdtempSync(join(tmpdir(), "claire-task-")),
+      sessionId: "t3",
+      input: taskMessage({ task: theTask, now: new Date(), timeZone: TZ }),
+      task: theTask,
+      model,
+      view: "dom",
+      models,
+      recordShots: false,
+    });
+    expect(result.outcome).toBe("stopped");
+    expect(result.error).toBeUndefined();
+    expect(result.message).toBe("I could not get in.");
+  }, 30_000);
+
   it("counts a session as broken when the provider's error ended it, whatever the model said before", async () => {
     const { models, model } = scripted([
       fauxAssistantMessage("I will create the account and file the form."),
