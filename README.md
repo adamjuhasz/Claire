@@ -24,48 +24,46 @@ All three passed the eval's checks and the teacher rated each 5 of 5. Every pers
 flowchart TB
   world["The person, or an operator<br/>intake, mail, messages, answers"]
 
-  subgraph line[" "]
+  subgraph test["Test"]
     direction LR
-    subgraph engines["Engines"]
-      direction LR
-      runner(["Trial runner<br/>scores models"])
-      orch(["Orchestrator<br/>runs workflows"])
-      agent(["Browser agent<br/>one task each"])
-      runner -.-> orch
-      orch <-->|"task, report"| agent
-    end
-    subgraph modules["Modules"]
+    runner(["Trial runner<br/>scores models"])
+    evals["EDD eval<br/>scenarios, checks"]
+    gym[/"EDD gym<br/>simulated site"/]
+    runner <-->|"scenario, grade"| evals
+    evals <-->|"seeds, reads"| gym
+  end
+
+  subgraph product["Product"]
+    direction LR
+    agent(["Browser agent<br/>one task each"])
+    orch(["Orchestrator<br/>runs workflows"])
+    subgraph mods[" "]
       direction TB
       proc["EDD process<br/>the workflows"]
       know["Knowledge store<br/>records, profile"]
       rules["Rule records<br/>dated, sourced"]
-      evals["EDD eval<br/>scenarios"]
     end
-    engines -->|use| modules
+    agent <-->|"task, report"| orch
+    orch -->|uses| mods
   end
 
-  subgraph sites["Sites"]
-    direction LR
-    gym[/"EDD gym<br/>simulated site"/]
-    site[/"EDD website"/]
-    gym -.->|"stands in for"| site
-  end
+  site[/"EDD website"/]
 
-  world <-->|"events in, messages and questions out"| line
-  line -->|browser| sites
+  world <-->|"events in, messages and questions out"| product
+  test -.->|"in a test, runs tasks and processes through"| product
+  product -->|browser| site
+  test -.->|"its gym stands in for"| site
 
   classDef engine fill:#1f3a5f,stroke:#0b1f38,stroke-width:2px,color:#ffffff
   classDef module fill:#e8f0fe,stroke:#4a6fa5,stroke-width:1px,color:#111111
   classDef outside fill:#f3f3f3,stroke:#888888,stroke-width:1px,color:#111111
-  classDef testonly stroke-dasharray: 6 4
   class runner,orch,agent engine
   class evals,proc,know,rules module
   class world,gym,site outside
-  class runner,evals,gym testonly
-  style line fill:none,stroke:none
+  style mods fill:none,stroke:none
 ```
 
-Dark, rounded boxes are engines: they run. Light boxes are modules: what the engines run and read. A dashed border marks what exists only in a test.
+Dark, rounded boxes are engines: they run. Light boxes are modules: what the engines run and read. Slanted boxes are sites.
 
 ## Layout
 
