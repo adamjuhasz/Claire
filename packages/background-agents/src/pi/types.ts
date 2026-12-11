@@ -28,11 +28,17 @@ export type FileType = Omit<AgentType, "model"> & { model?: string; path: string
 const NAME = /^[a-z][a-z0-9-]{0,30}$/;
 const THINKING = ["off", "minimal", "low", "medium", "high", "xhigh"] as const;
 
-const list = (value: unknown): string[] | undefined => {
+/**
+ * A list of names, from a YAML list or a line with commas. Undefined only when
+ * the field is not there. A field that is there and empty is an empty list:
+ * "no tools" must never read as "every tool".
+ */
+const list = (value: unknown): string[] | "not a list" | undefined => {
+  if (value === undefined) return undefined;
+  if (value === null) return [];
   const parts = typeof value === "string" ? value.split(",") : Array.isArray(value) ? value : undefined;
-  if (!parts) return undefined;
-  const names = parts.flatMap((part) => (typeof part === "string" && part.trim() ? [part.trim()] : []));
-  return names.length > 0 ? names : undefined;
+  if (!parts) return "not a list";
+  return parts.flatMap((part) => (typeof part === "string" && part.trim() ? [part.trim()] : []));
 };
 
 /** Reads one file. A string is the reason the file is not a type. */
@@ -52,6 +58,7 @@ export function readAgentType(path: string, content: string): FileType | string 
   if (front.thinking !== undefined && !thinking) return `${path}: thinking is one of ${THINKING.join(", ")}.`;
   if (front.context !== undefined && front.context !== "fresh" && front.context !== "fork") return `${path}: context is fresh or fork.`;
   const tools = list(front.tools);
+  if (tools === "not a list") return `${path}: tools is a list of tool names.`;
   return {
     name,
     description: front.description.trim().replace(/\s+/g, " "),

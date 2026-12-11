@@ -437,7 +437,7 @@ describe("background agents", () => {
     expect(w.reports()).toEqual(["[background agent first done] first is done.", "[background agent second done] second is done."]);
   });
 
-  it("drops the message of an agent that is stopped, or paused, while it waits its turn", async () => {
+  it("drops the message of an agent that is stopped, interrupted or paused while it waits its turn", async () => {
     const w = await world(
       async ({ who, hold }) => {
         if (who === "spawner") return undefined;
@@ -453,22 +453,31 @@ describe("background agents", () => {
     // Stopped in line, the second never gets its task, also once a place to work is free.
     expect(await w.tell(T.stop, { name: "second" })).toBe("RESULT Stopped second.");
     expect(await w.state("second")).toBe("idle");
-    // The session ends with the third still in line. It is paused, and its task is dropped with it.
-    expect(await drain(w.harness, w.root.id, context, { minutes: 0 })).toEqual({ finished: [], paused: ["first", "third"] });
+    // Interrupted in line, the third gets the new message in place of its task.
+    await w.tell(T.send, { name: "third", message: "Do this instead.", mode: "interrupt" });
+
+    w.held("first").open();
+    await w.until(() => w.working("third"), "the third got its turn");
+    expect(w.shown.second).toBeUndefined();
+    expect(w.shown.third).toEqual(["Do this instead."]);
+
+    await w.tell(T.spawn, { name: "fourth", task: "Go." });
+    expect(await w.state("fourth")).toBe("queued");
+    // The session ends with the fourth still in line. It is paused, and its task is dropped with it.
+    expect(await drain(w.harness, w.root.id, context, { minutes: 0 })).toEqual({ finished: [], paused: ["third", "fourth"] });
     await w.settle();
     await new Promise((resolve) => setTimeout(resolve, 600));
-    expect(await w.working("second")).toBe(false);
-    expect(await w.working("third")).toBe(false);
+    expect(await w.working("fourth")).toBe(false);
     expect(w.shown.second).toBeUndefined();
-    expect(w.shown.third).toBeUndefined();
-    expect(w.reports()).toEqual([]);
+    expect(w.shown.fourth).toBeUndefined();
+    expect(w.reports()).toEqual(["[background agent first done] first is done."]);
 
     // Each can still be given work.
     w.held("second").open();
     await w.tell(T.send, { name: "second", message: "Go after all." });
     await w.settle();
     expect(w.shown.second).toEqual(["Go after all."]);
-    expect(w.reports()).toEqual(["[background agent second done] second is done."]);
+    expect(w.reports().at(-1)).toBe("[background agent second done] second is done.");
   });
 
   it("cuts a long report and lets the rest be read in pages", async () => {

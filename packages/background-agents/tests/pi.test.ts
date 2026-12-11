@@ -153,6 +153,10 @@ describe("agent type files", () => {
   it("reads a type, and says why a file is not one", () => {
     const type = readAgentType("/x/scout.md", "---\ndescription: Finds code.\ntools: read, bash\nmodel: fast/small\nthinking: low\ncontext: fork\ncolor: blue\n---\nYou find code.\n");
     expect(type).toEqual({ name: "scout", description: "Finds code.", instructions: "You find code.", tools: ["read", "bash"], model: "fast/small", thinking: "low", context: "fork", path: "/x/scout.md" });
+    // An empty list of tools is no tools. Left out, the type gets what its spawner has.
+    for (const none of ["tools: []", "tools:", 'tools: ""']) expect(readAgentType("/x/thinker.md", `---\ndescription: Thinks.\n${none}\n---\nYou think.\n`)).toMatchObject({ name: "thinker", tools: [] });
+    expect(readAgentType("/x/thinker.md", "---\ndescription: Thinks.\n---\nYou think.\n")).not.toHaveProperty("tools");
+    expect(readAgentType("/x/thinker.md", "---\ndescription: Thinks.\ntools: 3\n---\nYou think.\n")).toBe("/x/thinker.md: tools is a list of tool names.");
     expect(readAgentType("/x/a.md", "---\nname: a\n---\nBody")).toMatch(/needs a description/);
     expect(readAgentType("/x/a.md", "---\ndescription: d\n---\n")).toMatch(/needs instructions/);
     expect(readAgentType("/x/Bad Name.md", "---\ndescription: d\n---\nBody")).toMatch(/cannot be a type's name/);

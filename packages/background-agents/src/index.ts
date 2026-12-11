@@ -364,7 +364,11 @@ export function backgroundAgents(options: BackgroundAgentOptions = {}): { extens
       const record = own(before.agents, name);
       if (!record) return { text: `There is no background agent named ${name}.`, isError: true };
       const details = { name, conversationId: record.conversationId };
-      if (mode === "interrupt") await (await reach.conversation(record.conversationId, context))?.abort(context);
+      if (mode === "interrupt") {
+        // What still waits in line for the agent is given up with the work it stops: this message takes its place.
+        await reach.commit(async (tx) => dropCarriers(await tx.doc(Agents, spawner), name), context);
+        await (await reach.conversation(record.conversationId, context))?.abort(context);
+      }
 
       const result = await reach.commit(async (tx) => {
         const state = await tx.doc(Agents, spawner);

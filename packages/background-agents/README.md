@@ -54,7 +54,7 @@ You find code. Answer with paths and line numbers.
 | --- | --- |
 | `description` | Required. What the model reads when it chooses a type. |
 | `name` | Left out: the file's name. |
-| `tools` | The only tools it gets. Left out: the session's. |
+| `tools` | The only tools it gets. Left out: the session's. Empty (`tools: []`): none. |
 | `model` | `provider/model`, or a model id only one provider has. Left out: the session's. |
 | `thinking` | `off`, `minimal`, `low`, `medium`, `high` or `xhigh`. Left out: the session's. |
 | `context` | `fresh` (default): it sees only its task. `fork`: it starts with a copy of the conversation so far. |
@@ -93,7 +93,7 @@ The spawner gets six:
 | `background_agent_read` | `name`, `offset?`, `limit?` | The agent's latest answer in pages, for a report that was cut. |
 | `background_agent_stop` | `name` | Ends the agent's current work, and drops a message that still waits for a place to work. It keeps what it knows and can be sent to again. |
 
-`mode` is named as Pi names it: `steer` (default) lands after the tool round the agent is in, `follow_up` after its current answer, and `interrupt` now, stopping the current work first.
+`mode` is named as Pi names it: `steer` (default) lands after the tool round the agent is in, `follow_up` after its current answer, and `interrupt` now, stopping the current work first and dropping any message that still waits for a place to work.
 
 A background agent gets two:
 
@@ -151,7 +151,7 @@ An agent type:
 | --- | --- |
 | `name`, `description` | Required. The description is what the spawner reads when it chooses. |
 | `instructions` | Added to what every agent is told. |
-| `tools` | The only tools it gets. Left out: the spawner's. |
+| `tools` | The only tools it gets. Left out: the spawner's. Empty: none. |
 | `model`, `thinking` | Left out: the spawner's. |
 | `context` | `fresh` (default): it sees only its task. `fork`: it starts with a copy of the spawner's conversation. Only a type can ask for a fork. |
 | `maxTurns` | The most tool rounds one loop of it takes. Left out: the spawner's limit. A loop that reaches it reports `failed: turn_limit` and keeps its history. |
