@@ -172,6 +172,8 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
     /** When to send the New Mother form. Set once the form is in the Inbox. */
     let bondingDueAt: number | undefined;
     let bondingTries = 0;
+    /** The facts the last birth report put into her profile. */
+    let notedOnBirth: string[] = [];
     let formArrived = false;
     /** Mail sent up to this time is covered by an Inbox read that already ran. */
     let inboxReadFrom = 0;
@@ -386,10 +388,12 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
 
     /** Tell EDD of the birth, tell the person how it went, and ask for what the bonding form will want. */
     async function reportBirth(delivery: Delivery, said: string, babyFirstName?: string, from: string[] = []): Promise<TaskOutcome> {
+      notedOnBirth = [];
       if (from.length) {
         // What she said about the birth goes into her profile, tied to the message it was read from.
         const noted: Array<[key: string, value: string | undefined]> = [["baby.dateOfBirth", delivery.date], ["baby.deliveryType", delivery.type], ["baby.firstName", babyFirstName]];
         for (const [key, value] of noted) {
+          if (value) notedOnBirth.push(key);
           if (value) await ctx.activity("knowledge.note", { fact: { subject: ctx.subject, key, value, sources: from.map((record) => ({ record })), by: "process:report-delivery" } });
         }
       }
@@ -569,7 +573,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
                 // A date in a piece of mail or a notice is not hers. EDD is told only a date she wrote herself.
                 if (!sheWrote.some((piece) => readValues(piece.text, piece.at, "evidence").includes(`date:${date}`))) throw new Refused(`The person did not write ${date} as the date of birth. Report only a date she gave herself; ask her for the exact date when it is not clear.`);
                 const outcome = await reportBirth({ date, type }, lastSaid, text(args.babyFirstName), lastSaidRecords);
-                return { status: outcome.status, notes: outcome.notes };
+                return { status: outcome.status, notes: outcome.notes, ...(notedOnBirth.length ? { alreadyNotedInHerProfile: notedOnBirth } : {}) };
               }),
           },
           answer_information_request: {
@@ -628,7 +632,8 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
             : []),
           { name: "quiet", at: quietAt, note: `No mail for ${Math.round(quiet / DAY_MS)} days. The Inbox may hold something all the same.`, fired: () => void (quietAt = at() + quiet) },
         ],
-        budget: { turns: 60, turnsPerWake: 8, until: horizon },
+        // A birth alone can take a dozen turns: a question, the report, then a fact noted for each thing she said.
+        budget: { turns: 150, turnsPerWake: 14, until: horizon },
         values: datesAndAmounts(zone),
       });
       byAgent = false;

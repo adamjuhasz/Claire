@@ -269,7 +269,7 @@ export function loopTools(step: LoopStep): LoopToolSpec[] {
   if (step.knowledge) {
     tools.push({
       name: "look_up",
-      description: "Read what is known about the person. Give `record` to read one record in full (a message, a piece of mail, a document, a notice), by its id from the list of records. Give `fact` to read one fact with the records it rests on and what it held before.",
+      description: "Read what is known about the person. Give `record` to read one record in full (a message, a piece of mail, a document, a notice), by its id from the list of records. Give `fact` to read one fact with the records it rests on and what it held before. What woke you is already shown in full: look up only what you have not been shown.",
       parameters: object({ record: { type: "string", description: "A record's id." }, fact: { type: "string", description: "A fact's key." } }, []),
     });
     if (step.knowledge.note && Object.keys(step.knowledge.note.keys).length) {
