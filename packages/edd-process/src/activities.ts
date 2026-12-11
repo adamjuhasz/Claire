@@ -2,11 +2,13 @@
  * What the EDD workflows need done for them. A workflow only decides; these
  * activities act. Whoever runs the workflows supplies them: a browser agent
  * behind `browser.task`, a way to reach the person behind `user.notify`, a
- * model call behind `triage`, and a model's turn in a loop step behind
- * `agent.turn`.
+ * model call behind `triage`, a model's turn in a loop step behind
+ * `agent.turn`, and the knowledge store behind `knowledge.*`
+ * (`knowledgeActivities` in `knowledge.ts`).
  */
 import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
 import type { LoopChoice, LoopTurnRequest } from "@claire/workflow";
+import type { KnowledgeActivities } from "./knowledge.ts";
 
 export interface TaskRequest {
   task: BrowserTask;
@@ -56,4 +58,4 @@ export type EddActivities = {
   triage: (input: TriageRequest) => TriageResult;
   /** One turn of a loop step: the model sees the step and its record, and picks a tool. */
   "agent.turn": (input: LoopTurnRequest) => LoopChoice;
-};
+} & KnowledgeActivities;

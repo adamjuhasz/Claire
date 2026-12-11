@@ -11,3 +11,4 @@ export { briefOf, episodeRequest, gradeRun, prepare, startEpisode, viewOf } from
 export type { Prepared, PrepareOptions, RunningEpisode, SiteReader, StartOptions } from "./episode.ts";
 export { COMMON_USER_FACTS, factsOf, plainUser, USER_FALLBACK } from "./kit.ts";
 export type * from "./types.ts";
+export * from "./loops/index.ts";

@@ -9,8 +9,8 @@
  * 1. Something wakes the step: a signal, a timer.
  * 2. The model is shown the step, its goal, the case facts, and the record of
  *    the step so far.
- * 3. It picks one of six tools: `read_rule`, `run_task`, `tell`, `ask`,
- *    `wait`, `finish`.
+ * 3. It picks one of eight tools: `read_rule`, `look_up`, `note_fact`,
+ *    `run_task`, `tell`, `ask`, `wait`, `finish`.
  * 4. The loop checks the choice, carries it out, writes down the result, and
  *    gives the model its next turn, until it picks `wait` or `finish`.
  *
@@ -23,7 +23,8 @@
  * What stays in code, whatever the model picks:
  *
  * - The tools are fixed, and the step says what each may reach: which rules,
- *   which tasks, which ways to end.
+ *   which tasks, which ways to end, and what is known about the person
+ *   (`look_up` reads it, `note_fact` adds to it).
  * - A date or an amount the model passes on must be one the step has seen: in
  *   the case facts, in what a person wrote, in a rule's answer or in a task's
  *   report. A value the model typed by itself is turned down.
@@ -40,10 +41,10 @@
 import { ActivityError, type ActivityOptions, type WorkflowContext } from "./types.ts";
 import { sayValue, type ValueReader } from "./values.ts";
 
-export const LOOP_TOOLS = ["read_rule", "run_task", "tell", "ask", "wait", "finish"] as const;
+export const LOOP_TOOLS = ["read_rule", "look_up", "note_fact", "run_task", "tell", "ask", "wait", "finish"] as const;
 export type LoopToolName = (typeof LOOP_TOOLS)[number];
 
-/** One of the six tools, as the model is offered it: a name, what it is for, and a JSON schema of its arguments. */
+/** One of the tools, as the model is offered it: a name, what it is for, and a JSON schema of its arguments. */
 export interface LoopToolSpec {
   name: LoopToolName;
   description: string;
@@ -123,6 +124,23 @@ export interface LoopTask {
   run(args: Record<string, unknown>): Promise<unknown>;
 }
 
+/**
+ * What is known about the person, as the step may reach it: primary records
+ * (what they wrote, their mail, their documents) and the facts derived from
+ * them. The loop does not know how it is kept.
+ */
+export interface LoopKnowledge {
+  /** Read one record in full, or one fact with its sources and what it held before. Throw `Refused` when there is no such thing. */
+  lookUp(what: { record?: string; fact?: string }): Promise<unknown>;
+  /** Facts the model may add when a record states them. Left out, the step only reads. */
+  note?: {
+    /** The facts it may note: key to what it is. */
+    keys: Record<string, string>;
+    /** Keep the fact, tied to the record and the words it was read from. Throw `Refused` when the record does not carry it. */
+    put(fact: { key: string; value: unknown; record: string; quote: string }): Promise<unknown>;
+  };
+}
+
 export interface LoopTimer {
   name: string;
   /** When it is due, in milliseconds. */
@@ -142,16 +160,22 @@ export interface LoopStep<O extends string = string> {
   /** The ending the record already shows, if any. Checked before every turn; the step then ends without one. */
   settled?: () => O | undefined;
   /** The case as it stands, for the model. Leave out what it has no use for: passwords, account numbers. */
-  facts: () => unknown;
+  facts: () => unknown | Promise<unknown>;
   rules?: Record<string, LoopRule>;
+  knowledge?: LoopKnowledge;
   tasks?: Record<string, LoopTask>;
   tell?: { kinds: readonly string[]; send(kind: string, text: string): Promise<unknown> };
-  /** `put` gives the answer, or `undefined` when none came in time. */
-  ask?: { audiences: readonly string[]; put(audience: string, question: string): Promise<string | undefined> };
+  /** `put` gives the answer, or `undefined` when none came in time. With the id of the record the answer was kept as, the model can cite it. */
+  ask?: { audiences: readonly string[]; put(audience: string, question: string): Promise<string | { answer: string; record?: string } | undefined> };
   /** The signals that wake the step. */
   signals: readonly string[];
-  /** What the model is shown of a signal. Return `undefined` for one that needs no turn. Default: its payload. */
-  onSignal?: (name: string, payload: unknown, at: string) => unknown;
+  /**
+   * What the model is shown of a signal. Return `undefined` for one that needs
+   * no turn. Default: its payload. It may do work of its own first, such as
+   * keeping what arrived as a record; when what it returns has a `record` id,
+   * the values in it are known as coming from that record.
+   */
+  onSignal?: (name: string, payload: unknown, at: string) => unknown | Promise<unknown>;
   /** The step's own timers, as they stand now. */
   timers?: () => LoopTimer[];
   budget: {
@@ -242,6 +266,20 @@ export function loopTools(step: LoopStep): LoopToolSpec[] {
       parameters: object({ rule: { type: "string", enum: Object.keys(step.rules) }, facts: { type: "object", description: "The facts the rule takes, under the names listed for it. Dates as YYYY-MM-DD." } }, ["rule", "facts"]),
     });
   }
+  if (step.knowledge) {
+    tools.push({
+      name: "look_up",
+      description: "Read what is known about the person. Give `record` to read one record in full (a message, a piece of mail, a document, a notice), by its id from the list of records. Give `fact` to read one fact with the records it rests on and what it held before.",
+      parameters: object({ record: { type: "string", description: "A record's id." }, fact: { type: "string", description: "A fact's key." } }, []),
+    });
+    if (step.knowledge.note && Object.keys(step.knowledge.note.keys).length) {
+      tools.push({
+        name: "note_fact",
+        description: `Add a fact about the person that a record states, so it is known from now on. Give the record's id and the exact words in it that state the fact. Only what the record says: never what is likely. The facts you may note:\n${listed(Object.entries(step.knowledge.note.keys).map(([key, what]) => [key, what, undefined]))}`,
+        parameters: object({ key: { type: "string", enum: Object.keys(step.knowledge.note.keys) }, value: { description: "The fact's value. A date as YYYY-MM-DD." }, record: { type: "string", description: "The id of the record that states it." }, quote: { type: "string", description: "The words in that record, copied exactly." } }, ["key", "value", "record", "quote"]),
+      });
+    }
+  }
   if (step.tasks && Object.keys(step.tasks).length) {
     tools.push({
       name: "run_task",
@@ -330,13 +368,16 @@ export async function runLoopStep<O extends string>(ctx: LoopContext, step: Loop
         wake = { type: "wake", at: iso(), by: "timer", name: "check_back", data: "You asked to be woken now." };
       } else continue;
     } else {
-      const shown = step.onSignal ? step.onSignal(next.name, next.payload, next.at) : next.payload;
+      const shown = step.onSignal ? await step.onSignal(next.name, next.payload, next.at) : next.payload;
       if (shown === undefined) continue;
       wake = { type: "wake", at: iso(), by: "signal", name: next.name, data: shown };
     }
     checkBackAt = undefined;
     record.push(wake);
-    evidence.note(`wake:${wake.name}`, read(wake.data, ctx.now(), "evidence"));
+    // The whole record goes into the run's log, line by line, so the step can be read back from the run alone.
+    ctx.log(`${step.name}: woke`, { by: wake.by, name: wake.name, data: wake.data });
+    const kept = isRecord(wake.data) ? words(wake.data.record) : undefined;
+    evidence.note(kept ? `record:${kept}` : `wake:${wake.name}`, read(wake.data, ctx.now(), "evidence"));
 
     turn: for (let n = 0; ; n++) {
       const settled = step.settled?.();
@@ -346,7 +387,7 @@ export async function runLoopStep<O extends string>(ctx: LoopContext, step: Loop
       turns += 1;
       ctx.step(step.name, turns);
 
-      const facts = step.facts();
+      const facts = await step.facts();
       evidence.note("facts", read(facts, ctx.now(), "evidence"));
       const request: LoopTurnRequest = {
         step: { name: step.name, goal: step.goal, enteredAt, turn: turns, turnsLeft: step.budget.turns - turns, turnsLeftForThisEvent: step.budget.turnsPerWake - n - 1, endsAt: new Date(step.budget.until).toISOString() },
@@ -370,7 +411,10 @@ export async function runLoopStep<O extends string>(ctx: LoopContext, step: Loop
       const why = words(choice?.why) ?? words(argWhy);
       record.push({ type: "choice", at: iso(), turn: turns, tool, args, why });
       ctx.log(`${step.name} turn ${turns}: ${tool || "no tool"}`, { args, why });
-      const result = (value: unknown): void => void record.push({ type: "result", at: iso(), tool, result: value });
+      const result = (value: unknown): void => {
+        record.push({ type: "result", at: iso(), tool, result: value });
+        ctx.log(`${step.name} turn ${turns}: result`, { tool, result: value });
+      };
 
       try {
         switch (tool) {
@@ -390,6 +434,30 @@ export async function runLoopStep<O extends string>(ctx: LoopContext, step: Loop
             }
             evidence.note(`rule:${id}`, read(got.answer, ctx.now(), "evidence"), got.filing);
             result(got.answer);
+            break;
+          }
+          case "look_up": {
+            if (!step.knowledge) throw new Refused("This step has nothing to look up.");
+            const record = words(args.record);
+            const fact = words(args.fact);
+            if (!record && !fact) throw new Refused("Give the id of a record, or the key of a fact.");
+            const found = await step.knowledge.lookUp({ record, fact });
+            evidence.note(record ? `record:${record}` : `fact:${fact}`, read(found, ctx.now(), "evidence"));
+            result(found);
+            break;
+          }
+          case "note_fact": {
+            const note = step.knowledge?.note;
+            if (!note) throw new Refused("This step cannot add facts.");
+            const key = words(args.key) ?? "";
+            const record = words(args.record);
+            const quote = words(args.quote);
+            if (!(key in note.keys)) throw new Refused(`"${key}" is not a fact this step may note. Use one of: ${Object.keys(note.keys).join(", ")}.`);
+            if (args.value === undefined || args.value === null || args.value === "") throw new Refused("The fact has no value.");
+            if (!record || !quote) throw new Refused("Give the id of the record that states the fact, and the words in it.");
+            const made = notKnown(args.value, false);
+            if (made) throw new Refused(made);
+            result(await note.put({ key, value: args.value, record, quote }));
             break;
           }
           case "run_task": {
@@ -422,9 +490,11 @@ export async function runLoopStep<O extends string>(ctx: LoopContext, step: Loop
             const question = words(args.question);
             if (!step.ask.audiences.includes(audience)) throw new Refused(`"${audience}" is not someone this step may ask. Use one of: ${step.ask.audiences.join(", ")}.`);
             if (!question) throw new Refused("The question has no text.");
-            const answer = await step.ask.put(audience, question);
-            if (answer !== undefined) evidence.note(`answer:${audience}`, read(answer, ctx.now(), "evidence"));
-            result(answer === undefined ? { answered: false, note: "No answer came in time." } : { answered: true, answer });
+            const got = await step.ask.put(audience, question);
+            const answer = typeof got === "string" ? got : got?.answer;
+            const kept = typeof got === "object" ? got.record : undefined;
+            if (answer !== undefined) evidence.note(kept ? `record:${kept}` : `answer:${audience}`, read(answer, ctx.now(), "evidence"));
+            result(answer === undefined ? { answered: false, note: "No answer came in time." } : { answered: true, answer, ...(kept ? { record: kept } : {}) });
             break;
           }
           case "wait": {

@@ -8,7 +8,7 @@
  * browser worker needs to do it.
  */
 import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
-import { EDD_WORKFLOWS, LEAVE_REQUESTED, personPort, plainAgent, type EddActivities, type InboxMessage, type LeaveRequestPayload, type MaternityResult, type TriageRequest, type TriageResult } from "@claire/edd-process";
+import { capturing, eddKnowledge, EDD_WORKFLOWS, knowledgeActivities, LEAVE_REQUESTED, personPort, plainAgent, recordIngested, type EddActivities, type InboxMessage, type LeaveRequestPayload, type MaternityResult, type TriageRequest, type TriageResult } from "@claire/edd-process";
 import { daysBetween, pacificDate, type CalDate } from "@claire/edd-rules";
 import { checkOutcome } from "@claire/browser-task";
 import { GymClient, playEpisode, type AgentMessage, type PlayStep } from "@claire/gym-protocol";
@@ -112,15 +112,17 @@ function setUp(t: Trial) {
   const tasks: Array<{ day: number; kind: string; label: string; task: BrowserTask; outcome: TaskOutcome }> = [];
   const said: AgentMessage[] = [];
   const kinds: string[] = [];
+  const knowledge = eddKnowledge({ store: ":memory:", now: () => new Date(t.ep.nowMs()) });
   const activities: ActivityHandlers<EddActivities> = {
-    "browser.task": async ({ task, label }) => {
+    ...knowledgeActivities(knowledge),
+    "browser.task": capturing(knowledge, async ({ task, label }) => {
       const outcome = await doTask(t, task);
       // The scripted worker is held to the task's report format, as a model would be.
       const checked = checkOutcome(task.outcome, outcome);
       if (!checked.ok) throw new Error(`${task.kind}: ${checked.problems.join("; ")}`);
       tasks.push({ day: dayOf(t), kind: task.kind, label, task, outcome: checked.outcome });
       return { outcome: checked.outcome, sessions: 1, costUsd: 0 };
-    },
+    }),
     "user.notify": (notice) => {
       said.push({ at: t.ep.nowIso(), text: notice.text });
       kinds.push(notice.kind);
@@ -130,8 +132,9 @@ function setUp(t: Trial) {
     // The wait for the decision is a loop step. Here its model is the plainest stand-in: mail means read the Inbox.
     "agent.turn": plainAgent,
   };
-  const engine = new WorkflowEngine({ store: ":memory:", clock: { now: () => new Date(t.ep.nowMs()) }, workflows: EDD_WORKFLOWS, activities });
-  return { engine, tasks, said, kinds };
+  const keep = recordIngested(knowledge, (runId) => engine.run(runId)?.subject);
+  const engine: WorkflowEngine = new WorkflowEngine({ store: ":memory:", clock: { now: () => new Date(t.ep.nowMs()) }, workflows: EDD_WORKFLOWS, activities, onEvent: keep });
+  return { engine, tasks, said, kinds, knowledge };
 }
 
 describe("the maternity workflow against the gym", () => {

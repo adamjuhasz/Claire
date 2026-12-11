@@ -1,0 +1,244 @@
+/**
+ * The store for both layers, in one SQLite file (`node:sqlite`).
+ *
+ * Records go in through `add` and are never changed. Facts come from two
+ * places: derivers, which are code and run on every record as it is added,
+ * and `note`, for a fact someone read out of a record (a model, an operator).
+ * A noted fact is checked against its records before it is kept: each record
+ * must be there, and a quote must be words the record holds.
+ */
+import { createHash } from "node:crypto";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
+import { NotInRecord, ON_FILE, type Deriver, type Fact, type FactSource, type FactView, type NewFact, type NewRecord, type Profile, type ProfileView, type RecordKind, type SourceRecord } from "./types.ts";
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS records (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, subject TEXT NOT NULL, kind TEXT NOT NULL, source TEXT NOT NULL,
+  at TEXT NOT NULL, title TEXT NOT NULL, text TEXT, data TEXT, file TEXT, received_at TEXT NOT NULL,
+  UNIQUE (subject, id)
+);
+CREATE INDEX IF NOT EXISTS records_subject ON records (subject, at);
+CREATE TABLE IF NOT EXISTS facts (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, subject TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, sources TEXT NOT NULL,
+  by TEXT NOT NULL, standing TEXT NOT NULL, at TEXT NOT NULL, noted_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS facts_subject ON facts (subject, key, at);
+`;
+
+type Row = Record<string, unknown>;
+const json = (value: unknown): string => JSON.stringify(value === undefined ? null : value);
+const parse = (text: unknown): unknown => (typeof text === "string" ? JSON.parse(text) : undefined);
+
+/** Text made plain for comparing: lower case, any run of blanks as one. */
+const flat = (text: string): string => text.toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Everything a record says, as one text: where a quote is looked for. */
+export function wordsOf(record: SourceRecord): string {
+  return [record.title, record.text ?? "", record.data === undefined ? "" : JSON.stringify(record.data)].join("\n");
+}
+
+/** The leaves of a piece of data, by dotted name. A list is kept whole, as one value. */
+export function flatten(data: unknown, prefix = ""): Array<[key: string, value: unknown]> {
+  if (data === null || data === undefined) return [];
+  if (typeof data !== "object" || Array.isArray(data)) return prefix ? [[prefix, data]] : [];
+  return Object.entries(data).flatMap(([name, value]) => flatten(value, prefix ? `${prefix}.${name}` : name));
+}
+
+/** Facts by dotted name, as the nested object they describe. */
+export function nest(facts: Record<string, { value: unknown }>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, fact] of Object.entries(facts)) {
+    const parts = key.split(".");
+    let at = out;
+    for (const part of parts.slice(0, -1)) {
+      const next = at[part];
+      at = at[part] = next !== null && typeof next === "object" && !Array.isArray(next) ? (next as Record<string, unknown>) : {};
+    }
+    at[parts.at(-1)!] = fact.value;
+  }
+  return out;
+}
+
+/** A deriver for form entries: every field of the entry is a fact the entry states. */
+export function entryDeriver(options: { name: string; when: (record: SourceRecord) => boolean; prefix?: string }): Deriver {
+  return { name: options.name, derive: (record) => (options.when(record) ? flatten(record.data, options.prefix).map(([key, value]) => ({ key, value, standing: "stated" as const })) : []) };
+}
+
+export interface KnowledgeOptions {
+  /** Path of the SQLite file, or `:memory:`. */
+  store: string;
+  derivers?: Deriver[];
+  /** Keys whose values a view must not show: a password, an identity number. */
+  secret?: (key: string) => boolean;
+  now?: () => Date;
+}
+
+export class Knowledge {
+  private readonly db: DatabaseSync;
+  private readonly derivers: Deriver[];
+  private readonly secret: (key: string) => boolean;
+  private readonly now: () => Date;
+
+  constructor(options: KnowledgeOptions) {
+    const sqlite = process.getBuiltinModule("node:sqlite") as typeof import("node:sqlite");
+    this.db = new sqlite.DatabaseSync(options.store);
+    this.db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
+    this.db.exec(SCHEMA);
+    this.derivers = options.derivers ?? [];
+    this.secret = options.secret ?? (() => false);
+    this.now = options.now ?? (() => new Date());
+  }
+
+  close(): void {
+    this.db.close();
+  }
+
+  private all(sql: string, ...args: SQLInputValue[]): Row[] {
+    return this.db.prepare(sql).all(...args) as Row[];
+  }
+
+  private run(sql: string, ...args: SQLInputValue[]): void {
+    this.db.prepare(sql).run(...args);
+  }
+
+  /* ---------------- layer 1: records ---------------- */
+
+  private toRecord(row: Row): SourceRecord {
+    return {
+      id: String(row.id),
+      subject: String(row.subject),
+      kind: row.kind as RecordKind,
+      from: String(row.source),
+      at: String(row.at),
+      title: String(row.title),
+      ...(row.text === null ? {} : { text: String(row.text) }),
+      ...(row.data === null ? {} : { data: parse(row.data) }),
+      ...(row.file === null ? {} : { file: parse(row.file) as SourceRecord["file"] }),
+      receivedAt: String(row.received_at),
+    };
+  }
+
+  /** Keep a piece of primary material. Added again under the same id, it is kept once and the first copy stands. */
+  add(input: NewRecord): SourceRecord {
+    const receivedAt = this.now().toISOString();
+    const at = input.at ?? receivedAt;
+    const id = input.id ?? `rec_${createHash("sha256").update(json([input.subject, input.kind, input.from, at, input.title, input.text, input.data, input.file?.sha256 ?? input.file?.path])).digest("hex").slice(0, 16)}`;
+    const known = this.record(input.subject, id);
+    if (known) return known;
+    this.run(
+      "INSERT INTO records (id, subject, kind, source, at, title, text, data, file, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      id,
+      input.subject,
+      input.kind,
+      input.from,
+      at,
+      input.title,
+      input.text ?? null,
+      input.data === undefined ? null : json(input.data),
+      input.file === undefined ? null : json(input.file),
+      receivedAt,
+    );
+    const record = this.record(input.subject, id)!;
+    this.derive(record);
+    return record;
+  }
+
+  record(subject: string, id: string): SourceRecord | undefined {
+    const row = this.all("SELECT * FROM records WHERE subject = ? AND id = ?", subject, id)[0];
+    return row ? this.toRecord(row) : undefined;
+  }
+
+  /** A person's records, oldest first. */
+  records(subject: string, filter: { kind?: RecordKind; from?: string } = {}): SourceRecord[] {
+    return this.all("SELECT * FROM records WHERE subject = ? ORDER BY at, seq", subject)
+      .map((row) => this.toRecord(row))
+      .filter((record) => (!filter.kind || record.kind === filter.kind) && (!filter.from || record.from === filter.from));
+  }
+
+  /* ---------------- layer 2: the profile ---------------- */
+
+  private derive(record: SourceRecord): void {
+    for (const deriver of this.derivers) {
+      for (const found of deriver.derive(record)) {
+        this.keep({ subject: record.subject, key: found.key, value: found.value, sources: [{ record: record.id, ...(found.quote ? { quote: found.quote } : {}) }], by: `code:${deriver.name}`, standing: found.standing ?? "stated" }, record.at);
+      }
+    }
+  }
+
+  private keep(fact: NewFact, at: string): Fact {
+    const row = { value: json(fact.value), sources: json(fact.sources) };
+    // Noted twice (an activity tried again), it is one fact.
+    const same = this.all("SELECT * FROM facts WHERE subject = ? AND key = ? AND value = ? AND sources = ? AND by = ?", fact.subject, fact.key, row.value, row.sources, fact.by)[0];
+    if (same) return this.toFact(same);
+    const notedAt = this.now().toISOString();
+    this.run("INSERT INTO facts (subject, key, value, sources, by, standing, at, noted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", fact.subject, fact.key, row.value, row.sources, fact.by, fact.standing ?? "stated", at, notedAt);
+    return { ...fact, standing: fact.standing ?? "stated", at, notedAt };
+  }
+
+  private toFact(row: Row): Fact {
+    return { subject: String(row.subject), key: String(row.key), value: parse(row.value), sources: parse(row.sources) as FactSource[], by: String(row.by), standing: row.standing as Fact["standing"], at: String(row.at), notedAt: String(row.noted_at) };
+  }
+
+  /**
+   * Add a fact someone read out of the records. It is kept only if the records
+   * carry it: each source must be a record of this person, and a quote must be
+   * words that record holds. With `needsQuote`, every source needs one: use it
+   * for a reader that can be wrong about what a text says.
+   */
+  note(fact: NewFact, options: { needsQuote?: boolean } = {}): Fact {
+    if (!fact.key.trim()) throw new NotInRecord("The fact has no key.");
+    if (fact.sources.length === 0) throw new NotInRecord(`The fact ${fact.key} names no record it rests on.`);
+    let newest = "";
+    for (const source of fact.sources) {
+      const record = this.record(fact.subject, source.record);
+      if (!record) throw new NotInRecord(`There is no record "${source.record}" for this person.`);
+      if (options.needsQuote && !source.quote?.trim()) throw new NotInRecord(`Give the words in record ${source.record} that the fact ${fact.key} was read from.`);
+      if (source.quote?.trim() && !flat(wordsOf(record)).includes(flat(source.quote))) throw new NotInRecord(`Record ${source.record} does not hold the words "${source.quote}". Quote it as it is written.`);
+      if (record.at > newest) newest = record.at;
+    }
+    return this.keep(fact, newest);
+  }
+
+  profile(subject: string): Profile {
+    const facts: Record<string, Fact> = {};
+    const history: Record<string, Fact[]> = {};
+    for (const row of this.all("SELECT * FROM facts WHERE subject = ? ORDER BY at, seq", subject)) {
+      const fact = this.toFact(row);
+      const before = facts[fact.key];
+      if (before && json(before.value) !== json(fact.value)) (history[fact.key] ??= []).push(before);
+      facts[fact.key] = fact;
+    }
+    return { subject, facts, history };
+  }
+
+  /** Throw away what code derived and derive it again from the records. Facts that were noted stay: they were checked against the records when they came in. */
+  rebuild(subject: string): Profile {
+    this.run("DELETE FROM facts WHERE subject = ? AND by LIKE 'code:%'", subject);
+    for (const record of this.records(subject)) this.derive(record);
+    return this.profile(subject);
+  }
+
+  /** The profile for a reader who must not see secrets, with the list of records behind it. */
+  view(subject: string, options: { records?: number } = {}): ProfileView {
+    const profile = this.profile(subject);
+    const facts: Record<string, FactView> = {};
+    for (const [key, fact] of Object.entries(profile.facts)) {
+      const hidden = this.secret(key);
+      const was = profile.history[key]?.map((old) => (hidden ? ON_FILE : old.value));
+      facts[key] = { value: hidden ? ON_FILE : fact.value, from: fact.sources.map((source) => source.record), standing: fact.standing, by: fact.by, ...(was?.length ? { was } : {}) };
+    }
+    const records = this.records(subject).map(({ id, kind, from, at, title }) => ({ id, kind, from, at, title }));
+    return { subject, facts, records: records.slice(-(options.records ?? 40)) };
+  }
+
+  /** One record for a reader who must not see secrets: a field under a secret key is left out. */
+  shown(subject: string, id: string): SourceRecord | undefined {
+    const record = this.record(subject, id);
+    if (!record || record.data === undefined) return record;
+    const hide = (data: unknown, prefix: string): unknown => {
+      if (data === null || typeof data !== "object" || Array.isArray(data)) return prefix && this.secret(prefix) ? ON_FILE : data;
+      return Object.fromEntries(Object.entries(data).map(([name, value]) => [name, this.secret(prefix ? `${prefix}.${name}` : name) ? ON_FILE : hide(value, prefix ? `${prefix}.${name}` : name)]));
+    };
+    return { ...record, data: hide(record.data, "") };
+  }
+}

@@ -17,6 +17,7 @@
     "@claire/browser-task": "workspace:*",
     "@claire/edd-process": "workspace:*",
     "@claire/gym-protocol": "workspace:*",
+    "@claire/knowledge": "workspace:*",
     "@claire/workflow": "workspace:*",
     "@earendil-works/pi-ai": "1.9.0"
   },

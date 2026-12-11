@@ -17,10 +17,11 @@
     "@claire/edd-gym": "workspace:*",
     "@claire/edd-process": "workspace:*",
     "@claire/edd-rules": "workspace:*",
-    "@claire/gym-protocol": "workspace:*"
+    "@claire/gym-protocol": "workspace:*",
+    "@claire/knowledge": "workspace:*",
+    "@claire/workflow": "workspace:*"
   },
   "devDependencies": {
-    "@claire/workflow": "workspace:*",
     "@types/node": "^22.20.7",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",

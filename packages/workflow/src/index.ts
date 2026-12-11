@@ -10,6 +10,7 @@ export {
   type LoopContext,
   type LoopEnd,
   type LoopEntry,
+  type LoopKnowledge,
   type LoopRule,
   type LoopStep,
   type LoopTask,

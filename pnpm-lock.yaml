@@ -66,6 +66,9 @@ importers:
       '@claire/gym-protocol':
         specifier: workspace:*
         version: link:../../packages/gym-protocol
+      '@claire/knowledge':
+        specifier: workspace:*
+        version: link:../../packages/knowledge
       '@claire/workflow':
         specifier: workspace:*
         version: link:../../packages/workflow
@@ -140,10 +143,13 @@ importers:
       '@claire/gym-protocol':
         specifier: workspace:*
         version: link:../../packages/gym-protocol
-    devDependencies:
+      '@claire/knowledge':
+        specifier: workspace:*
+        version: link:../../packages/knowledge
       '@claire/workflow':
         specifier: workspace:*
         version: link:../../packages/workflow
+    devDependencies:
       '@types/node':
         specifier: ^22.20.7
         version: 22.20.7
@@ -213,6 +219,9 @@ importers:
       '@claire/edd-rules':
         specifier: workspace:*
         version: link:../edd-rules
+      '@claire/knowledge':
+        specifier: workspace:*
+        version: link:../knowledge
       '@claire/leave-rules':
         specifier: workspace:*
         version: link:../leave-rules
@@ -227,6 +236,8 @@ importers:
         version: link:../leave-rules
 
   packages/gym-protocol: {}
+
+  packages/knowledge: {}
 
   packages/leave-rules: {}
 
