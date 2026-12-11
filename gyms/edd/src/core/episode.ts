@@ -68,8 +68,10 @@ export class EpisodeRuntime {
     readonly startedAt: Date = clock.now(),
     /** Site path a browser is sent to when it enters the episode. */
     readonly startPath: string = DEFAULT_START_PATH,
+    /** Where the seed's number stream stands, for an episode that goes on from another's state. */
+    random?: number,
   ) {
-    this.rng = new Rng(seed);
+    this.rng = new Rng(seed, random);
     this.faults = { ...DEFAULT_FAULTS, ...faults };
   }
 

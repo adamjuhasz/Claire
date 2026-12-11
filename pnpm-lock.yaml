@@ -66,6 +66,9 @@ importers:
       '@claire/gym-protocol':
         specifier: workspace:*
         version: link:../../packages/gym-protocol
+      '@claire/knowledge':
+        specifier: workspace:*
+        version: link:../../packages/knowledge
       '@claire/workflow':
         specifier: workspace:*
         version: link:../../packages/workflow
@@ -140,10 +143,13 @@ importers:
       '@claire/gym-protocol':
         specifier: workspace:*
         version: link:../../packages/gym-protocol
-    devDependencies:
+      '@claire/knowledge':
+        specifier: workspace:*
+        version: link:../../packages/knowledge
       '@claire/workflow':
         specifier: workspace:*
         version: link:../../packages/workflow
+    devDependencies:
       '@types/node':
         specifier: ^22.20.7
         version: 22.20.7
@@ -205,20 +211,50 @@ importers:
 
   packages/browser-task: {}
 
+  packages/dates: {}
+
   packages/edd-process:
     dependencies:
       '@claire/browser-task':
         specifier: workspace:*
         version: link:../browser-task
+      '@claire/dates':
+        specifier: workspace:*
+        version: link:../dates
+      '@claire/edd-rules':
+        specifier: workspace:*
+        version: link:../edd-rules
+      '@claire/knowledge':
+        specifier: workspace:*
+        version: link:../knowledge
+      '@claire/leave-rules':
+        specifier: workspace:*
+        version: link:../leave-rules
       '@claire/workflow':
         specifier: workspace:*
         version: link:../workflow
 
-  packages/edd-rules: {}
+  packages/edd-rules:
+    dependencies:
+      '@claire/leave-rules':
+        specifier: workspace:*
+        version: link:../leave-rules
 
   packages/gym-protocol: {}
 
-  packages/workflow: {}
+  packages/knowledge:
+    dependencies:
+      '@claire/dates':
+        specifier: workspace:*
+        version: link:../dates
+
+  packages/leave-rules: {}
+
+  packages/workflow:
+    dependencies:
+      '@claire/dates':
+        specifier: workspace:*
+        version: link:../dates
 
 packages:
 

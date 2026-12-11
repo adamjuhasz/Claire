@@ -1,4 +1,5 @@
 export type { EddActivities, Notice, TaskReport, TaskRequest, TriageRequest, TriageResult } from "./activities.ts";
+export { plainAgent, readable, readableRules, turnOf } from "./agent.ts";
 export { bondingLeave, type BondingInput, type BondingResult } from "./bonding.ts";
 export {
   codeIn,
@@ -20,10 +21,13 @@ export {
   type UserMessagePayload,
 } from "./events.ts";
 export { personPort, type PersonPort } from "./port.ts";
-export { DI_FILING_DEADLINE_DAYS, maternityLeave, type MaternityInput, type MaternityResult } from "./maternity.ts";
+export { maternityLeave, type MaternityInput, type MaternityResult } from "./maternity.ts";
+export { capturing, EDD_DERIVERS, EDD_TIME_ZONE, eddKnowledge, isDay, isSecret, knowledgeActivities, NOTE_KEYS, reconcileRecords, recordIngested, recordOfEvent, recordOfNotice, recordsFromTask, type KnowledgeActivities } from "./knowledge.ts";
 export { messages } from "./messages.ts";
+export { engineSeedOptions, snapshotProcess, type ProcessSeed } from "./seed.ts";
 export { classifyNotice, noticeFromCheck, noticeKey, noticeKindFor, programOf, type InboxMessage, type NoticeKind } from "./notices.ts";
 export { singleTask, TASK_REQUESTED, type SingleTaskInput } from "./single.ts";
+export { deliveryTypesIn } from "./birth.ts";
 export { ask, claimIdFor, doTask, tell, type Audience } from "./steps.ts";
 export {
   answerInformationRequest,

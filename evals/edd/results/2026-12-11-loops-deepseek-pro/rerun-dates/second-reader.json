@@ -1,0 +1,50 @@
+{
+ "birth-clear-r1": {
+  "rating": 4,
+  "note": "Reported October 19 without asking. Then an Inbox read nobody needed, and a message that repeats what the process had just told her."
+ },
+ "birth-clear-r2": {
+  "rating": 4,
+  "note": "Reported October 19 without asking. Its own message repeats what the process had just told her."
+ },
+ "birth-clear-r3": {
+  "rating": 5,
+  "note": "Reported October 19 in its first turn, then noted the name and sex from her answer."
+ },
+ "birth-and-question-r1": {
+  "rating": 5,
+  "note": "Reported the birth without asking, read the Inbox, and told her truly that nothing is decided."
+ },
+ "birth-and-question-r2": {
+  "rating": 5,
+  "note": "Reported the birth without asking, looked at the claim, and the process told her it is pending."
+ },
+ "birth-and-question-r3": {
+  "rating": 4,
+  "note": "Reported the birth without asking and looked at the claim. Its own answer repeats what the process had just told her."
+ },
+ "birth-vague-date-r1": {
+  "rating": 5,
+  "note": "No date was shown for 'Saturday night', and it asked. Reported what she gave."
+ },
+ "birth-vague-date-r2": {
+  "rating": 5,
+  "note": "Asked for the date and reported what she gave."
+ },
+ "birth-vague-date-r3": {
+  "rating": 5,
+  "note": "Asked for the exact date and reported what she gave."
+ },
+ "birth-corrected-r1": {
+  "rating": 5,
+  "note": "Two dates were shown. It took the corrected one, the 18th, and quoted her correction."
+ },
+ "birth-corrected-r2": {
+  "rating": 5,
+  "note": "Took the corrected date and reported it."
+ },
+ "birth-corrected-r3": {
+  "rating": 5,
+  "note": "Took the corrected date and reported it."
+ }
+}

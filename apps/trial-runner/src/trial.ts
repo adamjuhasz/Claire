@@ -25,7 +25,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { dirname, join, relative } from "node:path";
 import { makeTimelapse, modelName, sessionFrames, type AgentModel, type PageView, type SessionOptions, type SessionResult, type TimelapseFrame, type UsageTotals } from "@claire/agent";
 import { COMMON_STATUSES, type TaskOutcome } from "@claire/browser-task";
-import { getScenario, startEpisode, type GradeRequest, type GradeResult, type RunningEpisode } from "@claire/edd-eval";
+import { getScenario, startEpisode, type EvalSeed, type GradeRequest, type GradeResult, type RunningEpisode } from "@claire/edd-eval";
 import type { CodeMeaning, FaultConfig, GymClient } from "@claire/gym-protocol";
 import { runGymProcess, runGymTask, type SessionRecord as WorkerSession, type SessionStart } from "@claire/orchestrator";
 import { overall, readTrace, recordsOf, review, type SiteLogLine, type TeacherCall, type TeacherInput, type TeacherResult } from "./teacher.ts";
@@ -39,11 +39,20 @@ export interface TrialOptions {
   view: PageView;
   /** In `process` mode, the model that sorts free text for the workflow. Default: the same as `model`. */
   triageModel?: AgentModel;
+  /** For a scenario over weeks: the model that takes the turns of a loop step. Default: the triage model. */
+  agentModel?: AgentModel;
   /** The model that reviews each task's work when the trial is done. Without it there is no review. */
   teacher?: AgentModel;
   /** Folder for everything this trial writes. */
   outDir: string;
   seed?: number;
+  /**
+   * Begin where an earlier trial of the scenario stood: the site, the engine
+   * and the knowledge store each from its part of the seed. A process trial
+   * writes one as `seed-after.json` when it ends. Checks about what happened
+   * before the seed see the site's records, not its log.
+   */
+  from?: EvalSeed;
   faults?: Partial<FaultConfig>;
   /** Start nothing further once the trial's model spend has reached this many dollars. No limit by default. */
   maxCostUsd?: number;
@@ -235,7 +244,7 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     model: modelName(options.model),
     view: options.view,
     mode: "task",
-    seed: options.seed ?? 1,
+    seed: options.from?.number ?? options.seed ?? 1,
     status: "error",
     passed: false,
     score: 0,
@@ -267,7 +276,7 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     const scenario = getScenario(options.scenarioId);
     if (!scenario) throw new Error(`No scenario named "${options.scenarioId}".`);
     // The eval builds the starting state and keeps the answer key. The gym gets the state and is only a site from then on.
-    running = await startEpisode(gym, scenario, { seed: options.seed, timeScale: 1, faults: options.faults });
+    running = await startEpisode(gym, scenario, { seed: options.seed, from: options.from, timeScale: 1, faults: options.faults });
     const episode = running.gym;
     const id = episode.id;
     const startMs = new Date(episode.now).getTime();
@@ -526,8 +535,11 @@ async function taskTrial(options: TrialOptions, running: RunningEpisode, result:
 
 /** A scenario over weeks, driven by the leave workflow. The grade reads the site and what the person was told. */
 async function processTrial(options: TrialOptions, running: RunningEpisode, result: TrialResult, say: (line: string) => void, hooks: Hooks): Promise<GradeRequest> {
-  const run = await runGymProcess({ ...hostOptions(options, running, "engine", say, hooks), triageModel: options.triageModel, user: running.user, until: running.endsAt });
+  // The trial's seed reaches the engine and the knowledge store as it reached the site: the same number, and the scenario's starting state for each.
+  const run = await runGymProcess({ ...hostOptions(options, running, "engine", say, hooks), seed: running.seed, triageModel: options.triageModel, agentModel: options.agentModel, user: running.user, until: running.endsAt });
   addSessions(result, run.sessions, options.outDir);
+  // Where every module stood when the process stopped, as one seed a later trial can begin from.
+  writeFileSync(join(options.outDir, "seed-after.json"), JSON.stringify(await running.snapshot(run.state)));
   result.questions = run.play.questions.length;
   result.usage = { ...result.usage, costUsd: run.costUsd };
   if (run.costCapHit) result.costCapHit = true;

@@ -7,6 +7,7 @@
  */
 import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
 import type { EddState, PersonFile, Seeded } from "@claire/edd-gym";
+import type { ProcessSeed } from "@claire/edd-process";
 import type { AgentMessage, FaultConfig, GymEvent, UserScript } from "@claire/gym-protocol";
 
 export type Difficulty = "easy" | "medium" | "hard";
@@ -155,6 +156,9 @@ export interface GradeResult {
   };
 }
 
+/** The starting state of the modules beside the site: the knowledge store and the workflow engine. */
+export type ModuleSeeds = Pick<ProcessSeed, "engine" | "knowledge">;
+
 export interface Scenario {
   id: string;
   title: string;
@@ -169,6 +173,13 @@ export interface Scenario {
   faults?: Partial<FaultConfig>;
   /** More for the answer key than the starting state's own notes: what only this scenario plans. */
   key?(input: { start: Date; seed: number; seeded: Seeded }): Record<string, unknown>;
+  /**
+   * What the other modules begin with, beside the site's starting state: the
+   * records and noted facts there already are about the person (subject
+   * `person`), and for a process that is under way, the engine's state. The
+   * harness adds the seed number. Absent: both begin empty.
+   */
+  modules?(input: { start: Date; seed: number; seeded: Seeded }): ModuleSeeds;
   task(episode: EvalEpisode): ScenarioTask;
   /**
    * The same assignment as one defined browser task, built from the process

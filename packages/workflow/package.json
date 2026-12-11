@@ -5,5 +5,6 @@
   "type": "module",
   "description": "A small durable workflow engine: workflows are code that is replayed from a stored history, with activities, timers, signals from ingested events, and pauses for a person.",
   "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" }
+  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" },
+  "dependencies": { "@claire/dates": "workspace:*" }
 }

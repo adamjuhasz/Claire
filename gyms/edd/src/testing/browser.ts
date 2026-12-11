@@ -510,6 +510,8 @@ export interface TrialOptions {
   faults?: Partial<FaultConfig>;
   now?: string;
   seed?: number;
+  /** For a trial that goes on from another's state: where that one's number stream stood (`ep.rng.position`). */
+  random?: number;
 }
 
 /** Build a fresh gym with one episode in a named starting state and a browser bound to it. Time stands still unless the test moves it. */
@@ -524,7 +526,7 @@ export async function startTrial(situationId: string, options: TrialOptions = {}
 export async function startTrialFrom(seeded: Seeded, options: TrialOptions & { now: string }): Promise<Trial> {
   const store = new EpisodeStore();
   const app = createApp(store);
-  const ep = store.create({ state: seeded.state, timeScale: 0, faults: options.faults, now: options.now, seed: options.seed });
+  const ep = store.create({ state: seeded.state, timeScale: 0, faults: options.faults, now: options.now, seed: options.seed, random: options.random });
   const browser = new TestBrowser(app);
   await browser.goto(`/__gym/enter/${ep.id}`);
   return { store, ep, browser, app, notes: seeded.notes, files: seeded.files ?? [] };

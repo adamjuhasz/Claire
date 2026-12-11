@@ -5,12 +5,13 @@
  * be started again on the same file and carry on.
  */
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
-import type { ActivityOptions, HistoryEvent, HistoryType, HumanRequest, RunInfo, RunStatus, StoredEvent, Waiting } from "./types.ts";
+import type { ActivityOptions, HistoryEvent, HistoryType, HumanRequest, RunInfo, RunStatus, RunStep, StoredEvent, Waiting } from "./types.ts";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS runs (
   id TEXT PRIMARY KEY, workflow TEXT NOT NULL, version INTEGER NOT NULL, subject TEXT NOT NULL, status TEXT NOT NULL,
   execution INTEGER NOT NULL, input TEXT NOT NULL, result TEXT, error TEXT, waiting TEXT NOT NULL DEFAULT '[]',
+  step TEXT,
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS runs_subject ON runs (subject, status);
@@ -38,6 +39,10 @@ CREATE TABLE IF NOT EXISTS human_requests (
 `;
 
 type Row = Record<string, unknown>;
+
+const TABLES = ["events", "runs", "history", "timers", "activities", "human_requests"] as const;
+/** A store's whole content: each table's rows, as they are stored. */
+export type StoreDump = Record<(typeof TABLES)[number], Array<Record<string, unknown>>>;
 
 const json = (value: unknown): string => JSON.stringify(value === undefined ? null : value);
 const parse = (text: unknown): unknown => (typeof text === "string" ? JSON.parse(text) : undefined);
@@ -78,10 +83,33 @@ export class Store {
     this.db = new sqlite.DatabaseSync(path);
     this.db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
     this.db.exec(SCHEMA);
+    // A file written before runs had a step gets the column now.
+    if (!this.all("PRAGMA table_info(runs)").some((column) => column.name === "step")) this.db.exec("ALTER TABLE runs ADD COLUMN step TEXT");
   }
 
   close(): void {
     this.db.close();
+  }
+
+  /** Every row of every table, as stored. */
+  dump(): StoreDump {
+    return Object.fromEntries(TABLES.map((table) => [table, this.all(`SELECT * FROM ${table} ORDER BY rowid`)])) as StoreDump;
+  }
+
+  /** Fill an empty store from a dump. A store that holds anything is left alone, and this throws. */
+  load(dump: StoreDump): void {
+    for (const table of TABLES) if (this.get(`SELECT 1 AS found FROM ${table} LIMIT 1`)) throw new Error(`The store already holds ${table}. A seed goes into an empty store only.`);
+    this.transaction(() => {
+      for (const table of TABLES) {
+        const known = new Set(this.all(`PRAGMA table_info(${table})`).map((column) => String(column.name)));
+        for (const row of dump[table] ?? []) {
+          const columns = Object.keys(row);
+          const unknown = columns.filter((column) => !known.has(column));
+          if (unknown.length) throw new Error(`The seed's ${table} has a column this store does not: ${unknown.join(", ")}.`);
+          this.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, ...columns.map((column) => row[column] as SQLInputValue));
+        }
+      }
+    });
   }
 
   /** Do several writes as one: all of them, or none. */
@@ -123,6 +151,7 @@ export class Store {
       result: row.result === null ? undefined : parse(row.result),
       error: row.error === null ? undefined : String(row.error),
       waiting: (parse(row.waiting) as Waiting[]) ?? [],
+      step: row.step === null || row.step === undefined ? undefined : (parse(row.step) as RunStep),
       createdAt: String(row.created_at),
       updatedAt: String(row.updated_at),
     };
@@ -143,7 +172,7 @@ export class Store {
     this.run("INSERT INTO runs (id, workflow, version, subject, status, execution, input, created_at, updated_at) VALUES (?, ?, ?, ?, 'running', 1, ?, ?, ?)", run.id, run.workflow, run.version, run.subject, json(run.input), run.at, run.at);
   }
 
-  updateRun(id: string, change: { status?: RunStatus; execution?: number; input?: unknown; version?: number; result?: unknown; error?: string | null; waiting?: Waiting[]; at: string }): void {
+  updateRun(id: string, change: { status?: RunStatus; execution?: number; input?: unknown; version?: number; result?: unknown; error?: string | null; waiting?: Waiting[]; step?: RunStep | null; at: string }): void {
     const sets: string[] = ["updated_at = ?"];
     const args: SQLInputValue[] = [change.at];
     if (change.status !== undefined) (sets.push("status = ?"), args.push(change.status));
@@ -153,6 +182,7 @@ export class Store {
     if ("result" in change) (sets.push("result = ?"), args.push(json(change.result)));
     if ("error" in change) (sets.push("error = ?"), args.push(change.error ?? null));
     if (change.waiting !== undefined) (sets.push("waiting = ?"), args.push(json(change.waiting)));
+    if (change.step !== undefined) (sets.push("step = ?"), args.push(change.step === null ? null : json(change.step)));
     this.run(`UPDATE runs SET ${sets.join(", ")} WHERE id = ?`, ...args, id);
   }
 

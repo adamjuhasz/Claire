@@ -1,12 +1,16 @@
 # orchestrator
 
-Runs the workflows as a service. It hosts the [engine](../../packages/workflow) with the [EDD process](../../packages/edd-process) and does the three things the workflows need done:
+Runs the workflows as a service. It hosts the [engine](../../packages/workflow) with the [EDD process](../../packages/edd-process) and does the things the workflows need done:
 
 | Activity | Does |
 | --- | --- |
 | `browser.task` | Runs one fresh [agent](../agent) session for one task and returns its report. Sign-in codes come from the person's ingested mail; only if none arrives is the person asked. |
 | `triage` | One model call that sorts free text (a message, an unknown notice) into the branches the workflow offers. An unsure answer goes to a person. |
+| `agent.turn` | One model call that takes one turn of a loop step: it is shown the step, the case and the record so far, and picks one tool. The loop checks and carries out the choice. `--agent-model` names the model; it is the strong one of the two tiers. |
 | `user.notify` | Sends the person a message. |
+| `knowledge.*` | Reads the [knowledge store](../../packages/knowledge) for a workflow, and notes a fact when its record carries it. |
+
+It also feeds the knowledge store, at the edge: what the engine ingests (the intake file, messages, answers, mail) is kept as a record as it comes in, and what a browser session read off the site is kept when it ends. The store is a file beside the workflow store (`<store>.knowledge.sqlite`).
 
 The workflow holds the knowledge of the process. A browser session gets one task and reports one outcome. It never decides what comes next, and it never sees another session's conversation: what a later task needs from an earlier one, the workflow puts in the task.
 
@@ -29,3 +33,5 @@ The HTTP API behind these commands (`src/http.ts`) listens on `127.0.0.1` only a
 ## Against a gym
 
 `src/gym.ts` runs the same machinery against a gym episode, where the gym's clock is the clock and its mailbox is the person's mail. `runGymProcess` drives a whole leave through the engine. `runGymTask` hands one task straight to the worker with no engine, so it measures the agent alone. The [trial runner](../trial-runner) uses both.
+
+For a test or an eval, `createOrchestrator` and `runGymProcess` take a `seed`: a number that makes the engine's event ids repeat, an engine state to go on from, and records to put in the knowledge store. `runGymProcess` gives back where both stood at the end (`state`, also written to `process-seed.json`), in the same shape.

@@ -134,4 +134,29 @@ describe("control API", () => {
     const strip = (s: unknown) => JSON.stringify(s);
     expect(strip((await client.snapshot(a.id)).state)).toBe(strip((await client.snapshot(b.id)).state));
   });
+
+  it("lets an episode go on from another's snapshot: its records, its clock and its place in the number stream", async () => {
+    const { client, store } = gym();
+    const a = await client.createEpisode({ situation: "claim-with-notices", timeScale: 0, seed: 3 });
+    const first = store.get(a.id)!;
+    // The site makes some numbers up, as it does for a receipt or a sign-in.
+    const before = [first.rng.digits(8), first.rng.digits(8)];
+    const snapshot = await client.snapshot(a.id);
+    expect(snapshot.random).toBe(first.rng.position);
+    const next = [first.rng.digits(8), first.rng.digits(8)];
+
+    const b = await client.createEpisode({ state: snapshot.state, now: snapshot.episode.now, timeScale: 0, seed: 3, random: snapshot.random });
+    const second = store.get(b.id)!;
+    expect(JSON.stringify(second.state)).toBe(JSON.stringify(snapshot.state));
+    expect(second.nowIso()).toBe(snapshot.episode.now);
+    // It makes up what the first would have made up next, and not the first one's numbers again.
+    expect([second.rng.digits(8), second.rng.digits(8)]).toEqual(next);
+    expect(next).not.toEqual(before);
+    // Without the place in the stream, an episode of the same seed starts the stream over.
+    const c = store.get((await client.createEpisode({ state: snapshot.state, now: snapshot.episode.now, timeScale: 0, seed: 3 })).id)!;
+    expect([c.rng.digits(8), c.rng.digits(8)]).toEqual(before);
+
+    await expect(client.createEpisode({ situation: "claimant", random: 5 })).rejects.toMatchObject({ status: 400 });
+    await expect(client.createEpisode({ state: snapshot.state, random: -1 })).rejects.toMatchObject({ status: 400 });
+  });
 });

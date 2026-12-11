@@ -27,6 +27,7 @@ import {
   longDate,
   MAIL_RECEIVED,
   mailEvent,
+  messages,
   programOf,
   readInbox,
   reportDelivery,
@@ -101,6 +102,29 @@ describe("the task catalog", () => {
       expect(checkOutcome(outcome, filed).ok).toBe(true);
       expect(checkOutcome(outcome, { ...filed, accountCreated: false }).ok).toBe(true);
     }
+  });
+});
+
+describe("what the person is told", () => {
+  const notice = { subject: "DE 429D", receivedOn: "2026-10-21", summary: "Approved.", asksForSomething: false, claimStartDate: "2026-10-05" };
+
+  it("takes every figure from the rule records, for the day of the person's own claim", () => {
+    expect(messages.diFiled({ filedLate: true, disabilityStart: "2026-08-01" })).toContain("after EDD's 49-day filing deadline");
+    expect(messages.diApproved(notice, "2026-10-21")).toContain("The first seven days are an unpaid waiting period");
+    expect(messages.denied(notice, "Disability Insurance", "2026-10-21")).toContain("You have the right to appeal within 30 days of the notice.");
+    expect(messages.waitingOnDoctor({ disabilityStart: "2026-10-05" })).toContain("EDD needs it within 49 days of the day your disability began.");
+    expect(messages.deliveryReported({ date: "2026-10-26", type: "cesarean" })).toContain("a cesarean delivery normally runs eight weeks from the birth");
+    expect(messages.deliveryReported({ date: "2026-10-26", type: "vaginal" })).toContain("a vaginal delivery normally runs six weeks from the birth");
+  });
+
+  it("says a sentence without its number when the records hold none for that day, and never guesses one", () => {
+    // The records start in 2025.
+    expect(messages.diFiled({ filedLate: true, disabilityStart: "2019-03-01" })).toContain("after EDD's filing deadline, so EDD may not pay the late days");
+    expect(messages.diFiled({ filedLate: true })).toContain("after EDD's filing deadline");
+    expect(messages.diApproved({ ...notice, claimStartDate: "2019-03-01" }, "2019-03-20")).toContain("The claim starts with an unpaid waiting period");
+    expect(messages.denied({ ...notice, receivedOn: "2019-03-20" }, "Disability Insurance", "2019-03-20")).toContain("You have the right to appeal. Someone from our team");
+    expect(messages.waitingOnDoctor({})).toContain("EDD cannot decide the claim without it.");
+    expect(messages.deliveryReported({ date: "2019-03-01", type: "vaginal" })).not.toMatch(/weeks/);
   });
 });
 

@@ -1,0 +1,9 @@
+{
+  "name": "@claire/dates",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reads the days a piece of text names into one form, with the time zone they are days in, and tells an absolute date from a relative one.",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" }
+}

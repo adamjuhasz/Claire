@@ -4,8 +4,8 @@
  * sorts text by a rule the test gives, and a record of everything said.
  */
 import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
-import { WorkflowEngine, type ActivityHandlers, type EngineEvent } from "@claire/workflow";
-import { EDD_WORKFLOWS, mailEvent, userMessageEvent, type EddActivities, type MailPayload, type TriageRequest, type TriageResult } from "../src/index.ts";
+import { WorkflowEngine, type ActivityHandlers, type EngineEvent, type LoopChoice, type LoopTurnRequest } from "@claire/workflow";
+import { capturing, eddKnowledge, EDD_WORKFLOWS, knowledgeActivities, plainAgent, recordIngested, mailEvent, userMessageEvent, type EddActivities, type MailPayload, type TriageRequest, type TriageResult } from "../src/index.ts";
 
 export const START = Date.parse("2026-10-14T16:30:00.000Z"); // 9:30 in California
 export const DAY = 86_400_000;
@@ -32,9 +32,14 @@ export function world() {
   const seen: EngineEvent[] = [];
   const script = new Map<string, Answer[]>();
   let triage: (request: TriageRequest) => TriageResult = () => ({ branch: "other", sure: false, fields: {}, why: "no rule" });
+  const turns: LoopTurnRequest[] = [];
+  let agent: (request: LoopTurnRequest) => LoopChoice = plainAgent;
 
+  /** What is known about the person: records written as things arrive, and the profile derived from them. */
+  const knowledge = eddKnowledge({ store: ":memory:", now: () => new Date(now) });
   const activities: ActivityHandlers<EddActivities> = {
-    "browser.task": ({ task, label }) => {
+    ...knowledgeActivities(knowledge),
+    "browser.task": capturing(knowledge, ({ task, label }) => {
       tasks.push({ label, kind: task.kind, at: new Date(now).toISOString(), task });
       const queue = script.get(task.kind) ?? [];
       const next = queue.length > 1 ? queue.shift()! : queue[0];
@@ -42,7 +47,7 @@ export function world() {
       const answer = typeof next === "function" ? next(task) : next;
       if (answer instanceof Error) throw answer;
       return { outcome: answer, sessions: 1, costUsd: 0 };
-    },
+    }),
     "user.notify": (notice) => {
       said.push({ ...notice, at: new Date(now).toISOString() });
       return { delivered: true };
@@ -51,9 +56,23 @@ export function world() {
       sorted.push(request);
       return triage(request);
     },
+    "agent.turn": (request) => {
+      turns.push(request);
+      return agent(request);
+    },
   };
 
-  const engine = new WorkflowEngine({ store: ":memory:", clock: { now: () => new Date(now) }, workflows: EDD_WORKFLOWS, activities, onEvent: (event) => seen.push(event) });
+  const keep = recordIngested(knowledge, (runId) => engine.run(runId)?.subject);
+  const engine: WorkflowEngine = new WorkflowEngine({
+    store: ":memory:",
+    clock: { now: () => new Date(now) },
+    workflows: EDD_WORKFLOWS,
+    activities,
+    onEvent: (event) => {
+      keep(event);
+      seen.push(event);
+    },
+  });
 
   /** Move the clock to `until`, stopping at each of the engine's own wake-ups on the way. */
   async function advanceTo(until: number): Promise<void> {
@@ -71,6 +90,7 @@ export function world() {
 
   return {
     engine,
+    knowledge,
     tasks,
     said,
     sorted,
@@ -84,6 +104,12 @@ export function world() {
     answer: (kind: string, ...answers: Answer[]) => script.set(kind, answers),
     triageWith: (rule: (request: TriageRequest) => TriageResult) => {
       triage = rule;
+    },
+    /** Every turn a loop step gave the model. */
+    turns,
+    /** What the model picks in a loop step. Without this it is `plainAgent`. */
+    agentWith: (policy: (request: LoopTurnRequest) => LoopChoice) => {
+      agent = policy;
     },
     async mail(mail: Partial<MailPayload> & { subject: string }): Promise<void> {
       await engine.ingest(mailEvent(PERSON, { id: `m${++mailSeq}`, channel: "email", from: "noreply-sdio@edd.ca.gov", body: "", ...mail, sentAt: new Date(now).toISOString() }));

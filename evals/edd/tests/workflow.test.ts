@@ -8,7 +8,7 @@
  * browser worker needs to do it.
  */
 import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
-import { EDD_WORKFLOWS, LEAVE_REQUESTED, personPort, type EddActivities, type InboxMessage, type LeaveRequestPayload, type MaternityResult, type TriageRequest, type TriageResult } from "@claire/edd-process";
+import { capturing, eddKnowledge, EDD_WORKFLOWS, engineSeedOptions, knowledgeActivities, LEAVE_REQUESTED, personPort, plainAgent, recordIngested, snapshotProcess, type EddActivities, type ProcessSeed, type InboxMessage, type LeaveRequestPayload, type MaternityResult, type TriageRequest, type TriageResult } from "@claire/edd-process";
 import { daysBetween, pacificDate, type CalDate } from "@claire/edd-rules";
 import { checkOutcome } from "@claire/browser-task";
 import { GymClient, playEpisode, type AgentMessage, type PlayStep } from "@claire/gym-protocol";
@@ -19,6 +19,7 @@ import type { DiPlan } from "@claire/edd-gym";
 import { briefOf, factsOf } from "../src/index.ts";
 import { MAYA } from "@claire/edd-gym";
 import { gradeTrial, startTrial, type Trial } from "./support/trial.ts";
+import type { EvalSeed } from "../src/index.ts";
 import { accountOf, claimHelp, claimsOf, fileDi, fileNewMother, loginAs, openInbox } from "@claire/edd-gym/testing";
 
 const DAY = 86_400_000;
@@ -108,28 +109,34 @@ function triage(t: Trial, request: TriageRequest): TriageResult {
   return { branch: request.branches.at(-1)!.id, sure: false, fields: {}, why: "No rule fits." };
 }
 
-function setUp(t: Trial) {
+function setUp(t: Trial, seed?: ProcessSeed) {
   const tasks: Array<{ day: number; kind: string; label: string; task: BrowserTask; outcome: TaskOutcome }> = [];
   const said: AgentMessage[] = [];
   const kinds: string[] = [];
+  const knowledge = eddKnowledge({ store: ":memory:", now: () => new Date(t.ep.nowMs()) });
+  if (seed?.knowledge) knowledge.seed(seed.knowledge);
   const activities: ActivityHandlers<EddActivities> = {
-    "browser.task": async ({ task, label }) => {
+    ...knowledgeActivities(knowledge),
+    "browser.task": capturing(knowledge, async ({ task, label }) => {
       const outcome = await doTask(t, task);
       // The scripted worker is held to the task's report format, as a model would be.
       const checked = checkOutcome(task.outcome, outcome);
       if (!checked.ok) throw new Error(`${task.kind}: ${checked.problems.join("; ")}`);
       tasks.push({ day: dayOf(t), kind: task.kind, label, task, outcome: checked.outcome });
       return { outcome: checked.outcome, sessions: 1, costUsd: 0 };
-    },
+    }),
     "user.notify": (notice) => {
       said.push({ at: t.ep.nowIso(), text: notice.text });
       kinds.push(notice.kind);
       return { delivered: true };
     },
     triage: (request) => triage(t, request),
+    // The wait for the decision is a loop step. Here its model is the plainest stand-in: mail means read the Inbox.
+    "agent.turn": plainAgent,
   };
-  const engine = new WorkflowEngine({ store: ":memory:", clock: { now: () => new Date(t.ep.nowMs()) }, workflows: EDD_WORKFLOWS, activities });
-  return { engine, tasks, said, kinds };
+  const keep = recordIngested(knowledge, (runId) => engine.run(runId)?.subject);
+  const engine: WorkflowEngine = new WorkflowEngine({ store: ":memory:", clock: { now: () => new Date(t.ep.nowMs()) }, ...engineSeedOptions(seed), workflows: EDD_WORKFLOWS, activities, onEvent: keep });
+  return { engine, tasks, said, kinds, knowledge };
 }
 
 describe("the maternity workflow against the gym", () => {
@@ -205,5 +212,77 @@ describe("the maternity workflow against the gym", () => {
     expect(early.status).toBe("not_yet");
     expect(claimsOf(t, MAYA).filter((c) => c.program === "PFL")).toHaveLength(0);
     await engine.close();
+  });
+
+  it("can be stopped half way and begun again from a seed for each module: the site, the engine and the knowledge store", async () => {
+    // The whole scenario in one go, to compare with.
+    const whole = await startTrial("journey-pregnancy-leave", { seed: 4 });
+    const wholeBrief = briefOf(whole.scenario, whole.view, "http://gym.test");
+    const endsAt = new Date(whole.ep.startedAt.getTime() + whole.scenario.horizonDays! * DAY).toISOString();
+    const one = setUp(whole, { number: 4 });
+    const intake = { id: "intake", type: LEAVE_REQUESTED, subject: PERSON, payload: { kind: "maternity", site: { startUrl: wholeBrief.startUrl }, facts: factsOf(wholeBrief.profile) } satisfies LeaveRequestPayload };
+    await one.engine.ingest(intake);
+    await playEpisode(clientOf(whole), whole.ep.id, personPort(one.engine, PERSON), { user: whole.scenario.user!(whole.view), until: endsAt });
+    const wholeRun = one.engine.run("edd.maternity-leave:maya")!;
+    expect(wholeRun.status).toBe("completed");
+    const wholeRecords = one.knowledge.records(PERSON).map((record) => record.id);
+    // After the whole case, every fact about her still names a record it comes from.
+    const known = Object.values(one.knowledge.profile(PERSON).facts);
+    expect(known.length).toBeGreaterThan(20);
+    for (const fact of known) expect(wholeRecords, fact.key).toEqual(expect.arrayContaining(fact.sources.map((source) => source.record)));
+    expect(known.every((fact) => fact.sources.length >= 1)).toBe(true);
+    expect(one.knowledge.audit()).toEqual([]);
+    await one.engine.close();
+
+    // The same scenario and seed, played to day 10: the claim is filed and approved, the baby is not born.
+    const first = await startTrial("journey-pregnancy-leave", { seed: 4 });
+    const half = new Date(first.ep.startedAt.getTime() + 10 * DAY).toISOString();
+    const a = setUp(first, { number: 4 });
+    await a.engine.ingest(intake);
+    await playEpisode(clientOf(first), first.ep.id, personPort(a.engine, PERSON), { user: first.scenario.user!(first.view), until: half });
+    expect(a.kinds).toEqual(["disability_filed", "disability_approved"]);
+    await a.engine.idle();
+    // Where each module stands, as plain data: the site's records, clock and place in its number stream, the engine's state, the records and facts about her.
+    const taken: EvalSeed = { scenario: first.scenario.id, number: 4, startedAt: first.ep.startedAt.toISOString(), now: first.ep.nowIso(), site: { state: first.ep.state, random: first.ep.rng.position }, process: await snapshotProcess(a.engine, a.knowledge) };
+    const seed = JSON.parse(JSON.stringify(taken)) as EvalSeed;
+    await a.engine.close();
+    a.knowledge.close();
+
+    // A new site, a new engine and a new knowledge store, each begun from its part of the seed.
+    const resume = async () => {
+      const second = await startTrial("journey-pregnancy-leave", { from: seed });
+      expect(second.ep.nowIso()).toBe(seed.now);
+      const b = setUp(second, { number: seed.number, ...seed.process });
+      await b.engine.recover();
+      // The person's process is under way: nothing is filed again.
+      expect(b.engine.runs({ subject: PERSON }).map((run) => `${run.id} ${run.status}`)).toEqual(["edd.maternity-leave:maya running"]);
+      // Her script holds only what she writes from here on; what she wrote before is in the engine's state already.
+      const user = second.scenario.user!(second.view);
+      const play = await playEpisode(clientOf(second), second.ep.id, personPort(b.engine, PERSON), { user: { ...user, messages: user.messages.filter((message) => message.at > seed.now) }, until: endsAt });
+      expect(play.processEnded).toBe(true);
+      const run = b.engine.run("edd.maternity-leave:maya")!;
+      expect(run.status).toBe("completed");
+      const got = { result: run.result as MaternityResult, records: b.knowledge.records(PERSON).map((record) => record.id), kinds: b.kinds, tasks: b.tasks.map((x) => x.kind), claims: claimsOf(second, MAYA).map((claim) => `${claim.program} ${claim.id} ${claim.receiptNumber}`) };
+      await b.engine.close();
+      return got;
+    };
+    const resumed = await resume();
+    expect(resumed.tasks).not.toContain("sdi.file_disability_claim");
+    expect(resumed.kinds).toEqual(["delivery_reported", "disability_updated", "disability_ended", "bonding_filed", "bonding_approved"]);
+
+    // The two halves together come to what the one run came to: the same result, and the same records under the same ids.
+    // Only the numbers the site made up after the stop differ: the resumed half signs in with a new browser, and a
+    // sign-in draws from the same stream as a receipt number.
+    const wholeResult = wholeRun.result as MaternityResult;
+    const madeUp = (result: MaternityResult): MaternityResult => ({ ...result, bonding: { ...result.bonding, claimId: "", receiptNumber: "" } });
+    expect(madeUp(resumed.result)).toEqual(madeUp(wholeResult));
+    expect(resumed.result.disability).toEqual(wholeResult.disability);
+    expect(resumed.records).toEqual(wholeRecords);
+    // The site went on in its number stream, so what it made up after the stop is new, not the first half's numbers again.
+    expect(new Set(resumed.claims).size).toBe(2);
+    expect(resumed.result.bonding.receiptNumber).not.toBe(resumed.result.disability.receiptNumber);
+
+    // And the seed is a seed: a second trial begun from it comes to the same, made-up numbers and all.
+    expect(await resume()).toEqual(resumed);
   });
 });

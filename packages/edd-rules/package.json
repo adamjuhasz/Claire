@@ -3,7 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Pure rules for California SDI: base periods, weekly benefit amounts, filing windows. No I/O.",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" }
+  "description": "California SDI rules: every figure with its source and dates, and the rules built on them (base periods, weekly benefit amounts, filing windows). No I/O.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "ledger": "tsx scripts/ledger.ts"
+  },
+  "dependencies": {
+    "@claire/leave-rules": "workspace:*"
+  }
 }

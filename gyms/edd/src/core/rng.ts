@@ -5,8 +5,14 @@
 export class Rng {
   private state: number;
 
-  constructor(seed: number) {
-    this.state = seed >>> 0 || 0x9e3779b9;
+  /** `position`: where another stream of this seed stood, to go on from there. */
+  constructor(seed: number, position?: number) {
+    this.state = position === undefined ? seed >>> 0 || 0x9e3779b9 : position >>> 0;
+  }
+
+  /** Where the stream stands. A new `Rng(seed, position)` gives the numbers this one would give next. */
+  get position(): number {
+    return this.state;
   }
 
   /** mulberry32: float in [0, 1). */

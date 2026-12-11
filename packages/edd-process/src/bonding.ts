@@ -16,6 +16,8 @@
  * done on the website is one browser task.
  */
 import type { TaskFile } from "@claire/browser-task";
+import { figures } from "@claire/edd-rules";
+import { latest } from "@claire/leave-rules";
 import { defineWorkflow } from "@claire/workflow";
 import type { EddActivities } from "./activities.ts";
 import { isFromEdd, isReceiptMail, isSecurityMail, LEAVE_REQUESTED, MAIL_RECEIVED, RETRY_REQUESTED, USER_MESSAGE, type LeaveRequestPayload, type MailPayload, type UserMessagePayload } from "./events.ts";
@@ -75,7 +77,7 @@ export const bondingLeave = defineWorkflow<BondingInput, BondingResult, EddActiv
 
   async run(ctx, input) {
     const zone = input.timeZone ?? "America/Los_Angeles";
-    const decisionDue = (input.decisionDueDays ?? 14) * DAY_MS;
+    const decisionDue = (input.decisionDueDays ?? latest(figures.DECISION)) * DAY_MS;
     const quiet = (input.quietCheckDays ?? 21) * DAY_MS;
     const horizon = ctx.now().getTime() + (input.horizonDays ?? 150) * DAY_MS;
     const result: BondingResult = { status: "not_filed" };
@@ -125,7 +127,7 @@ export const bondingLeave = defineWorkflow<BondingInput, BondingResult, EddActiv
           return true;
         case "denied":
           result.status = "denied";
-          await tell(ctx, "denied", messages.denied(message, "Paid Family Leave"));
+          await tell(ctx, "denied", messages.denied(message, "Paid Family Leave", localDate(ctx.now(), zone)));
           await ask(ctx, "operator", "needs_review", `EDD denied the bonding claim. ${message.summary}`, { message }, 3 * DAY_MS);
           return true;
         case "document_rejected":
