@@ -91,7 +91,8 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
       note = typeof said === "string" ? said : "";
       // Say what the action landed on. A ref or a point means nothing once its page view is gone, and these
       // lines stay in the model's context: they are its own true record of what it did.
-      const verb = HIT_VERBS[tool];
+      // A click that comes back with a note was not made as asked (a drop-down, something on top): the note says what happened instead.
+      const verb = tool === "browser_click" && note ? undefined : HIT_VERBS[tool];
       const hit = verb && target ? `${verb}: ${target}.` : "";
       result = { output: content([hit, note].filter(Boolean).join(" ") || undefined, look ? await driver.observe(view) : undefined) };
       staleShown = false;

@@ -53,6 +53,13 @@ const NOTICE = `<!doctype html><html><head><title>Bank details</title></head><bo
   <label for="why">Explain your request</label> <textarea id="why" name="why" maxlength="255"></textarea>
 </form></body></html>`;
 
+/** A button under a "please wait" layer that covers the whole window, and a second button with nothing on it. */
+const COVERED = `<!doctype html><html><head><title>Saving</title></head><body>
+<button id="save" onclick="document.getElementById('out').textContent='saved'">Save and continue</button>
+<p id="out"></p>
+<div id="wait" role="status" aria-label="Please wait" onclick="this.remove()" style="position:fixed;inset:0;background:rgba(0,0,0,.4)"></div>
+</body></html>`;
+
 let server: Server;
 let origin = "";
 const seen: string[] = [];
@@ -64,6 +71,7 @@ beforeAll(async () => {
     if (request.url?.startsWith("/done")) response.end(`<title>Done</title><h1>Received</h1><p id="q">${decodeURIComponent(request.url.split("?")[1] ?? "")}</p>`);
     else if (request.url?.startsWith("/notice")) response.end(NOTICE);
     else if (request.url?.startsWith("/groups")) response.end(GROUPS);
+    else if (request.url?.startsWith("/covered")) response.end(COVERED);
     else response.end(FORM);
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -398,5 +406,23 @@ describe("browser tools", () => {
     await run("browser_click", { ref: refOn(groups, 'id="dd"') });
     await run("browser_click", { ref: refOn(groups, 'id="next"') });
     expect(steps.slice(1).map((s) => s.target)).toEqual(['radio [*Are you self employed?] "No"', 'checkbox [How should we pay you?] "Direct deposit"', 'submit "Next"']);
+
+    // A click that was not made as asked does not claim the control. A drop-down is not clicked at all.
+    const form = await run("browser_open", { url: `${origin}/form` });
+    const list = (await run("browser_click", { ref: refOn(form, 'id="state"') })).split(PAGE_VIEW_MARK)[0]!;
+    expect(list).toContain("was not clicked");
+    expect(list).not.toContain("Clicked:");
+
+    // Something on top of the control takes the click, and the result names that instead.
+    const covered = await run("browser_open", { url: `${origin}/covered` });
+    const save = refOn(covered, 'id="save"');
+    const missed = await run("browser_click", { ref: save });
+    expect(missed.split(PAGE_VIEW_MARK)[0]).toContain('The click did not reach it. Something else lies on top of it, and the click landed there: div "Please wait".');
+    expect(missed.split(PAGE_VIEW_MARK)[0]).not.toContain("Clicked:");
+    expect(missed.split(PAGE_VIEW_MARK)[1]).not.toContain("saved");
+    // That click removed the layer. The same click now reaches the button and says so.
+    const reached = await run("browser_click", { ref: refOn(missed, 'id="save"') });
+    expect(reached.split(PAGE_VIEW_MARK)[0]).toContain('Clicked: button "Save and continue".');
+    expect(reached.split(PAGE_VIEW_MARK)[1]).toContain("saved");
   });
 });

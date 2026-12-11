@@ -344,7 +344,14 @@ export class BrowserDriver {
       const { options, chosen } = await this.listOptions(page, backendNodeId);
       return `That is a drop-down list and was not clicked. Chosen now: "${chosen}". Choices: ${options.map((o) => `"${o}"`).join(" | ")}. Pick one with browser_select.`;
     }
-    if (!point) point = await this.centre(page, backendNodeId);
+    // A click by ref goes to the middle of the element, as a person's would. When something unrelated lies on
+    // top of that spot (a dialog, a "please wait" layer), the click lands on that, and the result has to say so.
+    let onTop: string | undefined;
+    if (!point) {
+      point = await this.centre(page, backendNodeId);
+      const cover = point ? await this.covering(page, backendNodeId, point) : undefined;
+      if (cover !== undefined) onTop = (await this.label(page, cover).catch(() => undefined)) || "another part of the page";
+    }
     if (point) {
       await page.mouse.click(point.x, point.y);
     } else {
@@ -352,7 +359,41 @@ export class BrowserDriver {
       await this.call(page, backendNodeId, "function () { this.click(); }");
     }
     await this.settle(page);
-    return undefined;
+    return onTop ? `The click did not reach it. Something else lies on top of it, and the click landed there: ${onTop}.` : undefined;
+  }
+
+  /**
+   * The element a click at this point would land on, when it is not the element aimed at or part of it.
+   * Its own children, what holds it and its label all count as the element. Where that cannot be told
+   * (a frame, an element that has gone), nothing is reported.
+   */
+  private async covering(page: Page, backendNodeId: number, point: { x: number; y: number }): Promise<number | undefined> {
+    try {
+      const top = await this.nodeAt(page, point.x, point.y);
+      if (top === backendNodeId) return undefined;
+      const session = await this.cdp(page);
+      const resolve = async (id: number): Promise<string | undefined> => ((await session.send("DOM.resolveNode", { backendNodeId: id })) as { object: { objectId?: string } }).object.objectId;
+      const [mine, other] = [await resolve(backendNodeId), await resolve(top)];
+      if (!mine || !other) return undefined;
+      const result = (await session.send("Runtime.callFunctionOn", {
+        objectId: mine,
+        functionDeclaration: `function (other) {
+          if (!other || other === this || other.nodeType !== 1) return false;
+          if (other.ownerDocument !== this.ownerDocument || other.tagName === "IFRAME" || other.tagName === "FRAME") return false;
+          const holds = (outer, inner) => { for (let n = inner; n; n = n.parentNode || n.host) if (n === outer) return true; return false; };
+          if (holds(this, other) || holds(other, this)) return false;
+          if (this.labels && Array.from(this.labels).some((label) => holds(label, other))) return false;
+          const label = other.closest ? other.closest("label") : null;
+          if (label && label.control === this) return false;
+          return true;
+        }`,
+        arguments: [{ objectId: other }],
+        returnByValue: true,
+      })) as { result: { value?: boolean }; exceptionDetails?: unknown };
+      return !result.exceptionDetails && result.result.value === true ? top : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   async type(target: Target | undefined, text: string, options: { clear?: boolean; submit?: boolean } = {}): Promise<string | undefined> {
@@ -700,44 +741,48 @@ export class BrowserDriver {
     if (!page) return undefined;
     try {
       const backendNodeId = "ref" in target ? this.backendId(target.ref) : await this.nodeAt(page, target.x, target.y);
-      const label = await this.call<string>(
-        page,
-        backendNodeId,
-        `function () {
-          const clean = (s) => String(s == null ? "" : s).replace(/\\s+/g, " ").trim();
-          const el = this.nodeType === 1 ? this : this.parentElement;
-          if (!el) return "";
-          const tag = el.tagName.toLowerCase();
-          const type = clean(el.getAttribute("type")).toLowerCase();
-          let name = clean(el.getAttribute("aria-label"));
-          const by = el.getAttribute("aria-labelledby");
-          if (!name && by) name = clean(by.split(/\\s+/).map((id) => { const n = document.getElementById(id); return n ? n.innerText : ""; }).join(" "));
-          if (!name && el.labels && el.labels.length) name = clean(el.labels[0].innerText);
-          const field = tag === "input" || tag === "textarea" || tag === "select";
-          const pressed = tag === "input" && (type === "submit" || type === "button" || type === "image" || type === "reset");
-          if (!name && pressed) name = clean(el.value || el.getAttribute("alt") || el.getAttribute("title"));
-          if (!name && field) name = clean(el.getAttribute("placeholder") || el.getAttribute("name") || el.id);
-          if (!name && !field) name = clean(el.innerText || el.getAttribute("title") || el.getAttribute("alt"));
-          // A choice says little without its question: the legend of its set, or the name of its group.
-          let group = "";
-          if (type === "radio" || type === "checkbox") {
-            const set = el.closest("fieldset, [role=radiogroup], [role=group]");
-            if (set) {
-              const legend = set.tagName === "FIELDSET" ? set.querySelector("legend") : null;
-              const named = set.getAttribute("aria-labelledby");
-              if (legend) group = clean(legend.innerText);
-              else if (named) group = clean(named.split(/\\s+/).map((id) => { const n = document.getElementById(id); return n ? n.innerText : ""; }).join(" "));
-              else group = clean(set.getAttribute("aria-label"));
-            }
-          }
-          const kind = tag === "input" ? (type || "text") : tag === "a" ? "link" : tag;
-          return (kind + (group ? " [" + group.slice(0, 90) + "]" : "") + (name ? ' "' + name.slice(0, 90) + '"' : "")).trim();
-        }`,
-      );
-      return label || undefined;
+      return (await this.label(page, backendNodeId)) || undefined;
     } catch {
       return undefined;
     }
+  }
+
+  private async label(page: Page, backendNodeId: number): Promise<string> {
+    const label = await this.call<string>(
+      page,
+      backendNodeId,
+      `function () {
+        const clean = (s) => String(s == null ? "" : s).replace(/\\s+/g, " ").trim();
+        const el = this.nodeType === 1 ? this : this.parentElement;
+        if (!el) return "";
+        const tag = el.tagName.toLowerCase();
+        const type = clean(el.getAttribute("type")).toLowerCase();
+        let name = clean(el.getAttribute("aria-label"));
+        const by = el.getAttribute("aria-labelledby");
+        if (!name && by) name = clean(by.split(/\\s+/).map((id) => { const n = document.getElementById(id); return n ? n.innerText : ""; }).join(" "));
+        if (!name && el.labels && el.labels.length) name = clean(el.labels[0].innerText);
+        const field = tag === "input" || tag === "textarea" || tag === "select";
+        const pressed = tag === "input" && (type === "submit" || type === "button" || type === "image" || type === "reset");
+        if (!name && pressed) name = clean(el.value || el.getAttribute("alt") || el.getAttribute("title"));
+        if (!name && field) name = clean(el.getAttribute("placeholder") || el.getAttribute("name") || el.id);
+        if (!name && !field) name = clean(el.innerText || el.getAttribute("title") || el.getAttribute("alt"));
+        // A choice says little without its question: the legend of its set, or the name of its group.
+        let group = "";
+        if (type === "radio" || type === "checkbox") {
+          const set = el.closest("fieldset, [role=radiogroup], [role=group]");
+          if (set) {
+            const legend = set.tagName === "FIELDSET" ? set.querySelector("legend") : null;
+            const named = set.getAttribute("aria-labelledby");
+            if (legend) group = clean(legend.innerText);
+            else if (named) group = clean(named.split(/\\s+/).map((id) => { const n = document.getElementById(id); return n ? n.innerText : ""; }).join(" "));
+            else group = clean(set.getAttribute("aria-label"));
+          }
+        }
+        const kind = tag === "input" ? (type || "text") : tag === "a" ? "link" : tag;
+        return (kind + (group ? " [" + group.slice(0, 90) + "]" : "") + (name ? ' "' + name.slice(0, 90) + '"' : "")).trim();
+      }`,
+    );
+    return label ?? "";
   }
 
   /** A plain picture of the active tab, for the run's own records. */
