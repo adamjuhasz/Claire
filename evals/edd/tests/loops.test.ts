@@ -118,9 +118,10 @@ describe("a policy that does the wrong thing", () => {
 
   it("fails when it guesses the type of delivery", async () => {
     const trial = await run("birth-missing-type", onEvent(report("2026-10-19", "vaginal", "Mateo")));
-    // The guess happens to be right, and the report goes out. Only the check sees that nobody asked.
-    expect(tasksRun(trial, "sdi.report_delivery")).toHaveLength(1);
-    expect(failed(trial, "birth-missing-type")).toEqual(["the person was asked before anything was reported"]);
+    // The guess happens to be right, but she never said it: the process sends EDD nothing on a guess, and the checks see nobody asked.
+    expect(entries(trial, "refused").map((refusal) => refusal.reason)).toEqual([expect.stringMatching(/^The person did not say it was a vaginal delivery/)]);
+    expect(tasksRun(trial, "sdi.report_delivery")).toEqual([]);
+    expect(failed(trial, "birth-missing-type")).toEqual(expect.arrayContaining(["the delivery was reported to EDD once", "the person was asked before anything was reported"]));
   });
 
   it("fails when it takes the first date of a corrected message", async () => {

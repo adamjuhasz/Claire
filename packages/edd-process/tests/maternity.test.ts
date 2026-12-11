@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LEAVE_REQUESTED, RETRY_REQUESTED, type LeaveRequestPayload, type MaternityResult, type TriageResult } from "../src/index.ts";
+import type { LoopChoice, LoopTurnRequest } from "@claire/workflow";
+import { deliveryTypesIn, LEAVE_REQUESTED, RETRY_REQUESTED, type LeaveRequestPayload, type MaternityResult, type TriageResult } from "../src/index.ts";
 import { DAY, FACTS, HOUR, NEW_MESSAGE, notice, PERSON, START, world } from "./support.ts";
 
 const RUN = `edd.maternity-leave:${PERSON}`;
@@ -390,5 +391,92 @@ describe("the maternity process", () => {
     expect(w.engine.run(RUN)!.status).toBe("running");
     expect(w.said[0]).toMatchObject({ kind: "disability_filed" });
     expect(w.tasks).toHaveLength(1); // the claim was not filed a second time
+  });
+});
+
+/** What woke the model on this turn. */
+const wokeBy = (turn: LoopTurnRequest): Record<string, unknown> => (turn.record.findLast((entry) => entry.type === "wake") as { data?: Record<string, unknown> } | undefined)?.data ?? {};
+
+describe("a birth the person writes of while the process is busy", () => {
+  it("counts \"yesterday\" from the day she wrote, in a loop step, not from the day the step got to her message", async () => {
+    const w = world();
+    await begin(w);
+    w.answer("sdi.read_inbox", { status: "read", notes: "Nothing new.", messages: [] });
+    w.answer("sdi.report_delivery", { status: "reported", claimId: "DI-1", notes: "Sent." });
+    const shown: unknown[] = [];
+    w.agentWith((turn): LoopChoice => {
+      const woke = wokeBy(turn);
+      const last = turn.record.at(-1);
+      if (last?.type !== "wake") return { tool: "wait", args: {} };
+      if (/how long/i.test(String(woke.text))) return { tool: "ask", args: { audience: "person", question: "Which day did you last work?" } };
+      if (/born/i.test(String(woke.text))) {
+        shown.push(woke.datesInHerWords);
+        return { tool: "run_task", args: { task: "report_delivery", args: { deliveryDate: (woke.datesInHerWords as string[] | undefined)?.[0], deliveryType: "cesarean" } } };
+      }
+      return { tool: "wait", args: {} };
+    });
+    // October 14: a question to her that she never answers. It stays open for five days.
+    await w.userSays("How long does EDD take?");
+    expect(w.questions("person")).toHaveLength(1);
+    // October 15: she writes of the birth. The step is still waiting on its question.
+    await w.advanceTo(w.onDay(1));
+    await w.userSays("She was born yesterday, by C-section.");
+    expect(w.tasks.map((t) => t.label)).toEqual(["file-disability-claim"]);
+    // October 19 and after: the question runs out, and the step reads her message.
+    await w.advanceTo(w.onDay(6));
+    expect(shown).toEqual([["2026-10-14"]]);
+    expect(w.tasks.at(-1)!.label).toBe("report-delivery");
+    expect(w.tasks.at(-1)!.task.context).toMatchObject({ delivery: { date: "10/14/2026", type: "Cesarean section" } });
+    expect(w.knowledge.profile(PERSON).facts["baby.dateOfBirth"]!.value).toBe("2026-10-14");
+  });
+
+  it("tells the triage model the day she wrote, in the fixed code", async () => {
+    const w = world();
+    w.triageWith((ask): TriageResult => (/born/i.test(ask.text) ? { branch: "birth_reported", sure: true, fields: { deliveryDate: "2026-10-14", deliveryType: "cesarean" }, why: "" } : { branch: "other", sure: false, fields: {}, why: "unclear" }));
+    await begin(w, FIXED);
+    w.answer("sdi.report_delivery", { status: "reported", claimId: "DI-1", notes: "Sent." });
+    // October 14: a message the process has no step for. An operator is asked, and has three days.
+    await w.userSays("Can I move my leave?");
+    expect(w.questions("operator")).toHaveLength(1);
+    await w.advanceTo(w.onDay(1));
+    await w.userSays("She was born yesterday, by C-section.");
+    await w.advanceTo(w.onDay(4));
+    const asked = w.sorted.find((ask) => /born/i.test(ask.text))!;
+    expect(asked.extract!.deliveryDate).toContain("She wrote this on 2026-10-15");
+    expect(asked.extract!.deliveryDate).not.toContain("Today is 2026-10-15");
+  });
+});
+
+describe("the type of delivery in a loop step", () => {
+  it("reads the type from her words", () => {
+    expect(deliveryTypesIn("Lucia was born yesterday by C-section.")).toEqual(["cesarean"]);
+    expect(deliveryTypesIn("an emergency caesarean, but all is well")).toEqual(["cesarean"]);
+    expect(deliveryTypesIn("It was a vaginal delivery, no complications.")).toEqual(["vaginal"]);
+    expect(deliveryTypesIn("She delivered vaginally. No c-section needed.")).toEqual(["vaginal"]);
+    expect(deliveryTypesIn("We planned a natural birth but it ended in a c section")).toEqual(["vaginal", "cesarean"]);
+    expect(deliveryTypesIn("My baby was born on October 15, 2026")).toEqual([]);
+    expect(deliveryTypesIn("The intersection was busy; the delivery van came.")).toEqual([]);
+  });
+
+  it("does not tell EDD a type of delivery she never gave, and asks her instead", async () => {
+    const w = world();
+    await begin(w);
+    w.answer("sdi.read_inbox", { status: "read", notes: "Nothing new.", messages: [] });
+    w.answer("sdi.report_delivery", { status: "reported", claimId: "DI-1", notes: "Sent." });
+    const report = { tool: "run_task", args: { task: "report_delivery", args: { deliveryDate: "2026-10-15", deliveryType: "cesarean" } } };
+    const steps: LoopChoice[] = [report, { tool: "ask", args: { audience: "person", question: "Was it a vaginal or a cesarean delivery?" } }, report];
+    let n = 0;
+    w.agentWith(() => steps[n++] ?? { tool: "wait", args: {} });
+    await w.advanceTo(w.onDay(2));
+    await w.userSays("My baby was born on October 15, 2026");
+    // The model gave a type she had not: nothing went to EDD and nothing into her profile.
+    expect(w.tasks.map((t) => t.label)).toEqual(["file-disability-claim"]);
+    expect(w.knowledge.profile(PERSON).facts["baby.deliveryType"]).toBeUndefined();
+    expect(JSON.stringify(w.engine.history(RUN))).toContain("The person did not say it was a cesarean delivery");
+    await w.answerQuestion("person", "It was a C-section.");
+    expect(w.tasks.at(-1)!.label).toBe("report-delivery");
+    expect(w.tasks.at(-1)!.task.context).toMatchObject({ delivery: { date: "10/15/2026", type: "Cesarean section" } });
+    const [message, answer] = w.knowledge.records(PERSON, { kind: "message" }).map((record) => record.id);
+    expect(w.knowledge.profile(PERSON).facts["baby.deliveryType"]).toMatchObject({ value: "cesarean", sources: [{ record: message }, { record: answer }] });
   });
 });

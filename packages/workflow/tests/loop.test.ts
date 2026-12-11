@@ -300,6 +300,26 @@ describe("a loop step", () => {
     await h.engine.close();
   });
 
+  it("reads what a signal says as of when it came, when the step got to it days later", async () => {
+    const h = harness({
+      script: inOrder(
+        { tool: "ask", args: { audience: "person", question: "Which day did you last work?" } }, // never answered: open for five days
+        { tool: "wait" },
+        { tool: "run_task", args: { task: "report_delivery", args: { deliveryDate: "2026-10-31" } } }, // the day before the step read it
+        { tool: "run_task", args: { task: "report_delivery", args: { deliveryDate: "2026-10-28" } } }, // the day before she wrote
+      ),
+    });
+    await h.start();
+    await h.signal("person.wrote", { text: "How long does it take?" });
+    await h.advanceTo(START + 2 * DAY);
+    await h.signal("person.wrote", { text: "She's here! Born yesterday." }); // October 29; the step is on its question
+    expect(h.tasks).toEqual([]);
+    await h.advanceTo(START + 6 * DAY);
+    expect(h.tasks).toEqual([{ kind: "report_delivery", args: { deliveryDate: "2026-10-28" } }]);
+    expect(h.refusals().filter((reason) => reason.includes("the date 2026-10-31"))).toHaveLength(1);
+    await h.engine.close();
+  });
+
   it("keeps a value that rests only on a weak rule answer out of a filing", async () => {
     const h = harness({
       script: inOrder(

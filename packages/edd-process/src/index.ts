@@ -27,6 +27,7 @@ export { messages } from "./messages.ts";
 export { engineSeedOptions, snapshotProcess, type ProcessSeed } from "./seed.ts";
 export { classifyNotice, noticeFromCheck, noticeKey, noticeKindFor, programOf, type InboxMessage, type NoticeKind } from "./notices.ts";
 export { singleTask, TASK_REQUESTED, type SingleTaskInput } from "./single.ts";
+export { deliveryTypesIn } from "./birth.ts";
 export { ask, claimIdFor, doTask, tell, type Audience } from "./steps.ts";
 export {
   answerInformationRequest,

@@ -44,6 +44,7 @@ import { decide, latest } from "@claire/leave-rules";
 import { datesAndAmounts, defineWorkflow, Refused, runLoopStep } from "@claire/workflow";
 import type { EddActivities, Notice } from "./activities.ts";
 import { readableRules } from "./agent.ts";
+import { deliveryTypesIn } from "./birth.ts";
 import { NOTE_KEYS, recordOfEvent, recordOfNotice } from "./knowledge.ts";
 import { isFromEdd, isReceiptMail, isSecurityMail, LEAVE_REQUESTED, MAIL_RECEIVED, RETRY_REQUESTED, USER_MESSAGE, type LeaveRequestPayload, type MailPayload, type UserMessagePayload } from "./events.ts";
 import { messages } from "./messages.ts";
@@ -96,8 +97,18 @@ const NOTICE_BRANCHES = [
   { id: "nothing", when: "A routine confirmation that needs no action and no word to the person." },
 ];
 
-const birthFields = (today: string): Record<string, string> => ({
-  deliveryDate: `The date the baby was born, written YYYY-MM-DD. Today is ${today}; work out words like "yesterday" from that.`,
+/**
+ * What to read from her words about the birth. `wrote` is the day she wrote them, which is not always the day they are
+ * read: a message can wait while the process is busy. `answered` is the day of her last answer, when the text holds one.
+ */
+const birthFields = (wrote: string, today: string, answered?: string): Record<string, string> => ({
+  deliveryDate: `The date the baby was born, written YYYY-MM-DD. ${
+    answered !== undefined && answered !== wrote
+      ? `Her first message was written on ${wrote} and her last answer on ${answered}; work out words like "yesterday" from the day of the piece they stand in.`
+      : wrote === today
+        ? `Today is ${today}; work out words like "yesterday" from that.`
+        : `She wrote this on ${wrote}; work out words like "yesterday" from that day.`
+  }`,
   deliveryType: 'How the baby was delivered: "vaginal" or "cesarean". A C-section is cesarean. Leave out when the text does not say.',
   babyFirstName: "The baby's first name, when given.",
 });
@@ -373,7 +384,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       return known.records.findLast((kept) => kept.id.startsWith("ans:") && kept.title === title)?.id;
     }
 
-    async function onBirth(said: string, fields: Record<string, string>, record: string): Promise<void> {
+    async function onBirth(said: string, fields: Record<string, string>, record: string, wrote: string): Promise<void> {
       let date = fields.deliveryDate;
       let type = fields.deliveryType;
       let name = fields.babyFirstName;
@@ -388,7 +399,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
         words = `${words}\n${answer}`;
         const answered = await recordOfAnswer(question);
         if (answered && !from.includes(answered)) from.push(answered);
-        const read = await ctx.activity("triage", { text: words, situation: situation(), branches: [{ id: "birth_reported", when: "Always." }], extract: birthFields(localDate(ctx.now(), zone)) });
+        const read = await ctx.activity("triage", { text: words, situation: situation(), branches: [{ id: "birth_reported", when: "Always." }], extract: birthFields(wrote, localDate(ctx.now(), zone), localDate(ctx.now(), zone)) });
         date = read.fields.deliveryDate ?? date;
         type = read.fields.deliveryType ?? type;
         name = read.fields.babyFirstName ?? name;
@@ -442,12 +453,14 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       return outcome;
     }
 
-    async function onUserMessage(said: string, record: string): Promise<void> {
-      const sorted = await ctx.activity("triage", { text: said, situation: situation(), branches: USER_BRANCHES, extract: birthFields(localDate(ctx.now(), zone)) });
+    /** `wroteAt` is when she wrote it. The process may get to a message days later, and "yesterday" counts from the day she wrote. */
+    async function onUserMessage(said: string, record: string, wroteAt: Date): Promise<void> {
+      const wrote = localDate(wroteAt, zone);
+      const sorted = await ctx.activity("triage", { text: said, situation: situation(), branches: USER_BRANCHES, extract: birthFields(wrote, localDate(ctx.now(), zone)) });
       ctx.log(`user message: ${sorted.branch}${sorted.sure ? "" : " (not sure)"}`, sorted);
       if (sorted.sure && sorted.branch === "birth_reported") {
         if (result.delivery) await say("status", messages.status(statusLines()));
-        else await onBirth(said, sorted.fields, record);
+        else await onBirth(said, sorted.fields, record, wrote);
       } else if (sorted.sure && sorted.branch === "question") {
         await say("status", messages.status(statusLines()));
       } else {
@@ -487,7 +500,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       let lastSaid = "";
       /** The records her latest message, and her answers since, were kept as. */
       let lastSaidRecords: string[] = [];
-      /** Everything she wrote in this step, with when: the only place a date of birth may come from. */
+      /** Everything she wrote in this step, with when she wrote it: the only place a date of birth or a type of delivery may come from. */
       const sheWrote: Array<{ text: string; at: Date; record?: string }> = [];
       const readValues = datesAndAmounts(zone);
       /**
@@ -609,7 +622,10 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
                 if (!sheWrote.some((piece) => readValues(piece.text, piece.at, "evidence").includes(`date:${date}`))) throw new Refused(`The person did not write ${date} as the date of birth. Report only a date she gave herself; ask her for the exact date when it is not clear.`);
                 // The facts rest on her last message with its answers, and on every piece of her writing that gives the date.
                 const stating = sheWrote.filter((piece) => readValues(piece.text, piece.at, "evidence").includes(`date:${date}`)).map((piece) => piece.record);
-                const from = [...new Set([...lastSaidRecords, ...stating])].filter((record): record is string => !!record);
+                // The same holds for the type of delivery: the loop checks dates and amounts, and nothing else stands between a model's guess and EDD.
+                const typed = sheWrote.filter((piece) => deliveryTypesIn(piece.text).includes(type)).map((piece) => piece.record);
+                if (!typed.length) throw new Refused(`The person did not say it was a ${type} delivery. Report only the type she gave herself; ask her when she has not said.`);
+                const from = [...new Set([...lastSaidRecords, ...stating, ...typed])].filter((record): record is string => !!record);
                 if (!from[0]) throw new Refused("There is no record of the person's words to rest the date of birth on. Pass this on to an operator.");
                 const outcome = await reportBirth({ date, type }, lastSaid, text(args.babyFirstName), [from[0], ...from.slice(1)]);
                 return { status: outcome.status, notes: outcome.notes, ...(notedOnBirth.length ? { alreadyNotedInHerProfile: notedOnBirth } : {}) };
@@ -654,8 +670,10 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
           if (name === "user_message") {
             lastSaid = (event.payload as UserMessagePayload).text;
             lastSaidRecords = [record];
-            sheWrote.push({ text: lastSaid, at: ctx.now(), record });
-            return { record, from: "the person", text: lastSaid, ...datesIn(lastSaid, ctx.now()) };
+            // When she wrote it, not when the step got to it: a message can wait behind a question or a task, and "yesterday" counts from her day.
+            const wrote = new Date(event.at);
+            sheWrote.push({ text: lastSaid, at: wrote, record });
+            return { record, from: "the person", text: lastSaid, ...datesIn(lastSaid, wrote) };
           }
           const mail = event.payload as MailPayload;
           if (isReceiptMail(mail)) return undefined; // confirms what a task just did
@@ -722,7 +740,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       // What arrived was kept as a record when it was ingested, under the event's id.
       const event = next.payload as { eventId: string; at: string; payload: unknown };
       if (next.name === "user_message") {
-        await onUserMessage((event.payload as UserMessagePayload).text, recordOfEvent(event.eventId));
+        await onUserMessage((event.payload as UserMessagePayload).text, recordOfEvent(event.eventId), new Date(event.at));
         continue;
       }
 

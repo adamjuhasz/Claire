@@ -358,6 +358,9 @@ export async function runLoopStep<O extends string>(ctx: LoopContext, step: Loop
     const next = await ctx.waitFor(step.signals, { until: new Date(wakeAt) });
     const now = ctx.now().getTime();
     let wake: Extract<LoopEntry, { type: "wake" }>;
+    // A signal can wait while the step is on a question or a task. What it says is read as of when it came, so that
+    // "yesterday" in it is the day before it came and not the day before the step got to it.
+    const cameAt = next.kind === "timeout" ? ctx.now() : new Date(next.at);
     if (next.kind === "timeout") {
       if (now >= step.budget.until) return end("out_of_time", "The step's time is up.");
       const due = timers.filter((timer) => timer.at <= now).sort((a, b) => a.at - b.at)[0];
@@ -377,7 +380,7 @@ export async function runLoopStep<O extends string>(ctx: LoopContext, step: Loop
     // The whole record goes into the run's log, line by line, so the step can be read back from the run alone.
     ctx.log(`${step.name}: woke`, { by: wake.by, name: wake.name, data: wake.data });
     const kept = isRecord(wake.data) ? words(wake.data.record) : undefined;
-    evidence.note(kept ? `record:${kept}` : `wake:${wake.name}`, read(wake.data, ctx.now(), "evidence"));
+    evidence.note(kept ? `record:${kept}` : `wake:${wake.name}`, read(wake.data, cameAt, "evidence"));
 
     turn: for (let n = 0; ; n++) {
       const settled = step.settled?.();
