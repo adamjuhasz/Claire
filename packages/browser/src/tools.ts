@@ -24,7 +24,14 @@ export interface BrowserToolsOptions {
   view: PageView;
   /** Called after every browser tool call, for the run's records. */
   onStep?: (step: BrowserStep) => void | Promise<void>;
+  /** The tools the model gets. Default: all of them. `READING_TOOLS` is the set for a browser that only reads. */
+  tools?: readonly BrowserToolName[];
 }
+
+export const BROWSER_TOOLS = ["browser_open", "browser_look", "browser_click", "browser_type", "browser_select", "browser_press", "browser_scroll", "browser_back", "browser_upload", "browser_wait", "browser_tabs", "list_user_files"] as const;
+export type BrowserToolName = (typeof BROWSER_TOOLS)[number];
+/** Every tool but the two that handle the user's files. Typing stays, for a site's search box. */
+export const READING_TOOLS: readonly BrowserToolName[] = BROWSER_TOOLS.filter((name) => name !== "browser_upload" && name !== "list_user_files");
 
 type TargetArgs = { ref?: string; x?: number; y?: number };
 
@@ -250,5 +257,6 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
     }),
   ];
 
-  return defineExtension({ name: "claire.browser", tools });
+  const offered = new Set<string>(options.tools ?? BROWSER_TOOLS);
+  return defineExtension({ name: "claire.browser", tools: tools.filter((tool) => offered.has(tool.name)) });
 }

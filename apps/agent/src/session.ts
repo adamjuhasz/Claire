@@ -1,14 +1,13 @@
 /**
  * One execution session of the agent, on Pi Durable.
  *
- * A session is one run of the model: it gets an input (the task, or the reason
- * it was started again), works in the browser, and ends by calling
- * `end_session`. Everything it says and does is stored in `stateDir`, so:
- *
- * - a later session for the same `stateDir` goes on in the same conversation
- *   and remembers what came before;
- * - a session that was cut off (the process died) can be run again with the
- *   same `sessionId` and picks up where it stopped, with a fresh browser.
+ * A session is one run of the model: it gets an input, works in the browser,
+ * and ends by calling its profile's closing tool. What kind of work it does
+ * is the profile's business (`profile.ts`): one task for one person, or
+ * research on public pages. Everything it says and does is stored in
+ * `stateDir`, so a session that was cut off (the process died) can be run
+ * again with the same `sessionId` and picks up where it stopped, with a
+ * fresh browser.
  *
  * Deciding *when* to start or restart a session is not done here. That is the
  * job of whatever calls `runSession`: a workflow engine in the product, the
@@ -26,11 +25,11 @@ import { createRegistry, defineExtension, GenerationTask, Harness, hook, section
 import { markTransient } from "./transient.ts";
 import { leaveThinkingToProvider } from "./thinking.ts";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
-import { BrowserDriver, type BrowserOptions, type PageView } from "./browser/driver.ts";
-import { createBrowserExtension, PAGE_VIEW_MARK, type BrowserStep } from "./browser/tools.ts";
+import { BrowserDriver, createBrowserExtension, PAGE_VIEW_MARK, type BrowserOptions, type BrowserStep, type PageView } from "@claire/browser";
 import { checkOutcome, type BrowserTask, type TaskOutcome } from "@claire/browser-task";
-import { ROLE, TASK_ROLE, viewNote } from "./prompt.ts";
-import { createControlExtension, createTaskExtension, END_SESSION_TOOL, parseCheckBack, REPORT_TOOL, type SessionEnd, type VerificationAnswer, type VerificationRequest } from "./tools/control.ts";
+import type { Profile } from "./profile.ts";
+import { viewNote } from "./prompt.ts";
+import { taskProfile, type VerificationAnswer, type VerificationRequest } from "./tools/control.ts";
 
 export interface AgentModel {
   /** A pi-ai provider name: `openrouter`, `anthropic`, `openai` or `google`. */
@@ -45,22 +44,22 @@ export interface SessionOptions {
   stateDir: string;
   /** Names this session. Running the same id again goes on with that session instead of starting a second one. */
   sessionId: string;
-  /** What the session starts with: `firstMessage(...)`, `wakeMessage(...)` or, with `task`, `taskMessage(...)`. */
+  /** What the session starts with. With `task`, `taskMessage(...)`. */
   input: string;
   /**
-   * Run the session for this one task. The agent then has no user to ask and
-   * no session to come back to: it ends with a report, one of the task's
-   * outcomes, which comes back as `taskOutcome`.
+   * Run the session for this one task. The agent has no user to ask and no
+   * session to come back to: it ends with a report, one of the task's
+   * outcomes, which comes back as `taskOutcome`. Give this or `profile`.
    */
   task?: BrowserTask;
+  /** Run the session with this profile, in place of the task profile. What its closing tool was called with comes back as `closing`. */
+  profile?: Profile;
   /** With `task`: fetches the sign-in code or link a site sent to the person. */
   verification?: (request: VerificationRequest) => Promise<VerificationAnswer>;
   model: AgentModel;
   /** What the model is shown of a page. */
   view: PageView;
   browser?: BrowserOptions;
-  /** Answers questions for the user. Without it, the agent is told the user cannot be reached. */
-  askUser?: (question: string) => Promise<string>;
   /** The clock the agent goes by. Defaults to the real one. */
   now?: () => Date | Promise<Date>;
   /** The user's time zone. Default America/Los_Angeles. */
@@ -81,7 +80,8 @@ export interface SessionOptions {
 export type SessionEvent =
   | { type: "session.start"; sessionId: string; at: string; model: AgentModel; view: PageView; input: string }
   | ({ type: "browser.step"; sessionId: string; at: string; n: number; shot?: string } & BrowserStep)
-  | { type: "user.asked"; sessionId: string; at: string; question: string; answer: string }
+  /** A line a profile's own tool wrote for the record. */
+  | { type: "note"; sessionId: string; at: string; name: string; data?: unknown }
   | { type: "verification.asked"; sessionId: string; at: string; kind: "code" | "link"; found: boolean }
   | { type: "session.end"; sessionId: string; at: string; result: SessionResult };
 
@@ -95,24 +95,21 @@ export interface UsageTotals {
 
 export interface SessionResult {
   /**
-   * - `complete`: the agent says the whole request is done.
-   * - `waiting`: the agent expects to be started again.
-   * - `stopped`: the run ended without `end_session` (it answered in plain words, or ran out of turns or time).
+   * - `complete`: the session ended itself with its closing tool.
+   * - `stopped`: the run ended without it (it answered in plain words, or ran out of turns or time).
    * - `failed`: the run broke (the model could not be reached, or an error in the host).
    */
-  outcome: "complete" | "waiting" | "stopped" | "failed";
-  /** What the agent left for the user. In a task session, the notes of its report. */
+  outcome: "complete" | "stopped" | "failed";
+  /** In a task session, the notes of its report. Otherwise the model's last words. */
   message: string;
   /** In a task session that ended with a report: the report. */
   taskOutcome?: TaskOutcome;
-  /** When the agent asked to be started again, as an ISO 8601 time. */
-  checkBackAt?: string;
+  /** What the closing tool was called with, in a session that ended itself. */
+  closing?: Record<string, unknown>;
   /** Model responses in this session. */
   turns: number;
   /** Browser tool calls in this session. */
   browserSteps: number;
-  /** Questions put to the user in this session. */
-  questions: number;
   /** Spend of this session. */
   usage: UsageTotals;
   /** Spend of every session stored in `stateDir`, this one included. */
@@ -255,15 +252,22 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
   const stamp = (): string => new Date().toISOString();
 
   let browserSteps = 0;
-  let questions = 0;
   let nudges = 0;
   const driver = new BrowserDriver(options.browser);
+  if (!options.task && !options.profile) throw new Error("A session needs a task or a profile.");
+  const profile: Profile =
+    options.profile ??
+    taskProfile({
+      task: options.task!,
+      verification: options.verification,
+      onVerification: (request, answer) => emit({ type: "verification.asked", sessionId: options.sessionId, at: stamp(), kind: request.kind, found: Boolean(answer.value) }),
+    });
 
   const registry = createRegistry();
   registry.install(
     defineExtension({
       name: "claire.prompt",
-      sections: [section("role", () => (options.task ? TASK_ROLE : ROLE), { tag: false }), section("page_view", () => viewNote(options.view))],
+      sections: [section("role", () => profile.role, { tag: false }), section("page_view", () => viewNote(options.view))],
       hooks: [
         hook(GenerationTask, {
           beforeRequest: (request) => ({ messages: trimOldViews(request.messages as never, keepViews) as never }),
@@ -275,8 +279,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
           onYield: () => {
             if (nudges >= 2) return undefined;
             nudges += 1;
-            if (options.task) return { kind: "continue", continue: `You stopped without calling ${REPORT_TOOL}. If more of the task can be done now, go on. If not, call ${REPORT_TOOL} with the status that fits.` };
-            return { kind: "continue", continue: "You stopped without calling end_session. If more can be done now, go on. If not, call end_session with your message for the user." };
+            return { kind: "continue", continue: profile.nudge };
           },
         }),
       ],
@@ -286,6 +289,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     createBrowserExtension({
       driver,
       view: options.view,
+      tools: profile.browserTools,
       onStep: async (step) => {
         browserSteps += 1;
         let shot: string | undefined;
@@ -298,29 +302,20 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     }),
   );
   registry.install(
-    options.task
-      ? createTaskExtension({
-          task: options.task,
-          verification: options.verification,
-          now,
-          timeZone,
-          onVerification: (request, answer) => emit({ type: "verification.asked", sessionId: options.sessionId, at: stamp(), kind: request.kind, found: Boolean(answer.value) }),
-        })
-      : createControlExtension({
-          askUser: options.askUser,
-          now,
-          timeZone,
-          onAsk: (question, answer) => {
-            questions += 1;
-            emit({ type: "user.asked", sessionId: options.sessionId, at: stamp(), question, answer });
-          },
-        }),
+    profile.tools({
+      driver,
+      stateDir: options.stateDir,
+      sessionId: options.sessionId,
+      now,
+      timeZone,
+      note: (name, data) => emit({ type: "note", sessionId: options.sessionId, at: stamp(), name, data }),
+    }),
   );
 
   emit({ type: "session.start", sessionId: options.sessionId, at: stamp(), model: options.model, view: options.view, input: options.input });
 
   const empty: UsageTotals = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 };
-  let result: SessionResult = { outcome: "failed", message: "", turns: 0, browserSteps: 0, questions: 0, usage: empty, totalUsage: empty, durationMs: 0 };
+  let result: SessionResult = { outcome: "failed", message: "", turns: 0, browserSteps: 0, usage: empty, totalUsage: empty, durationMs: 0 };
   let harness: Harness | undefined;
   try {
     const storage = await openNodeSqliteStorage(join(options.stateDir, "session.sqlite"));
@@ -352,7 +347,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
 
     // Read the outcome from what was stored, so a session that was cut off and resumed reports the same way.
     const entries = await entriesAfter(root, userEntry);
-    let end: SessionEnd | undefined;
+    let closing: Record<string, unknown> | undefined;
     let report: TaskOutcome | undefined;
     let lastWords = "";
     let turns = 0;
@@ -373,32 +368,28 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
           .trim();
         if (words) lastWords = words;
         for (const part of parts) {
-          if (options.task && part.type === "toolCall" && part.name === REPORT_TOOL) {
-            const check = checkOutcome(options.task.outcome, part.arguments ?? {});
+          if (part.type !== "toolCall" || part.name !== profile.closingTool) continue;
+          closing = part.arguments ?? {};
+          if (options.task && !options.profile) {
+            const check = checkOutcome(options.task.outcome, closing);
             if (check.ok) report = check.outcome;
           }
-          if (part.type !== "toolCall" || part.name !== END_SESSION_TOOL) continue;
-          const args = part.arguments ?? {};
-          const status = args.status === "waiting" ? "waiting" : "complete";
-          const at = typeof args.check_back_at === "string" ? parseCheckBack(args.check_back_at, timeZone) : undefined;
-          end = { status, message: typeof args.message === "string" ? args.message : "", checkBackAt: at?.toISOString() };
         }
       }
     }
-    // An end_session call the tool refused (a bad date) did not end the session.
-    const closing = options.task ? REPORT_TOOL : END_SESSION_TOOL;
-    const ended = entries.some((entry) => (entry.model ?? []).some((m) => m.role === "toolResult" && m.toolName === closing && m.isError !== true));
+    // A closing call the tool refused (a report that does not fit) did not end the session.
+    const ended = entries.some((entry) => (entry.model ?? []).some((m) => m.role === "toolResult" && m.toolName === profile.closingTool && m.isError !== true));
     const total = totals((await harness.usage(context)) as never);
-    const base = { turns, browserSteps, questions, usage: minus(total, before), totalUsage: total, durationMs: Date.now() - started };
-    if (options.task && report && ended) result = { outcome: "complete", message: report.notes, taskOutcome: report, ...base };
-    else if (end && ended) result = { outcome: end.status, message: end.message, checkBackAt: end.status === "waiting" ? end.checkBackAt : undefined, ...base };
+    const base = { turns, browserSteps, usage: minus(total, before), totalUsage: total, durationMs: Date.now() - started };
+    if (options.task && !options.profile && report && ended) result = { outcome: "complete", message: report.notes, taskOutcome: report, closing, ...base };
+    else if (options.profile && closing && ended) result = { outcome: "complete", message: lastWords, closing, ...base };
     else if (error && turns === 0) result = { outcome: "failed", message: "", error: modelError ?? error, ...base };
     else if (modelError && (endedOnError || !lastWords)) result = { outcome: "failed", message: "", error: modelError, ...base };
     else result = { outcome: "stopped", message: lastWords, error, ...base };
 
     writeFileSync(join(options.stateDir, "transcript.json"), JSON.stringify(slim(await entriesAfter(root, 0)), null, 1));
   } catch (error) {
-    result = { ...result, outcome: "failed", error: error instanceof Error ? error.message : String(error), browserSteps, questions, durationMs: Date.now() - started };
+    result = { ...result, outcome: "failed", error: error instanceof Error ? error.message : String(error), browserSteps, durationMs: Date.now() - started };
   } finally {
     await driver.close();
     await harness?.close(context).catch(() => undefined);

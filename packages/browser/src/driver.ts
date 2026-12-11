@@ -39,6 +39,25 @@ export interface BrowserOptions {
    * the site still serves the notice, this browser leaves it out of every view.
    */
   hide?: string[];
+  /**
+   * Hosts this browser never talks to: `example.com` also covers every name
+   * under it. An address there does not open, and a page elsewhere cannot
+   * load anything from it. For a browser that reads the open web and must
+   * stay away from named sites, such as a sign-in host.
+   */
+  blockHosts?: string[];
+  /**
+   * A browser for reading only: it types into no password field and uploads
+   * nothing. It can still follow links and use a site's search box.
+   */
+  reading?: boolean;
+}
+
+/** The text of a page, as a reader would copy it. */
+export interface PageText {
+  url: string;
+  title: string;
+  text: string;
 }
 
 export type Target = { ref: string } | { x: number; y: number };
@@ -115,6 +134,7 @@ export class BrowserDriver {
       this.browser = await chromium.launch({ headless: this.options.headless ?? true, executablePath: this.options.executablePath });
       this.context = await this.browser.newContext({ viewport: this.viewport, deviceScaleFactor: 1, acceptDownloads: true });
       if (this.options.cookies?.length) await this.context.addCookies(this.options.cookies);
+      if (this.options.blockHosts?.length) await this.context.route((url) => this.blocked(url.hostname), (route) => route.abort("blockedbyclient"));
       if (this.options.hide?.length) {
         // A constructed style sheet: it is there before the page's first paint and adds no node to the page.
         await this.context.addInitScript((css: string) => {
@@ -136,6 +156,12 @@ export class BrowserDriver {
       return fresh;
     }
     return page;
+  }
+
+  /** Whether `host` is one this browser never talks to. */
+  private blocked(host: string): boolean {
+    const name = host.toLowerCase();
+    return (this.options.blockHosts ?? []).some((blocked) => name === blocked.toLowerCase() || name.endsWith(`.${blocked.toLowerCase()}`));
   }
 
   /** A tab the driver opens itself. Only tabs the page opens are announced to the model. */
@@ -307,6 +333,7 @@ export class BrowserDriver {
       throw new BrowserActionError(`"${url}" is not a full web address.`);
     }
     if (target.protocol !== "http:" && target.protocol !== "https:") throw new BrowserActionError("Only http and https addresses can be opened.");
+    if (this.blocked(target.hostname)) throw new BrowserActionError(`This browser does not open ${target.hostname}. Do not look for another way in.`);
     if (options.newTab) {
       page = await this.ownTab();
       this.adopt(page, false);
@@ -410,6 +437,7 @@ export class BrowserDriver {
       const backendNodeId = this.backendId(target.ref);
       const what = await this.describe(page, backendNodeId);
       if (what.tag === "SELECT") throw new BrowserActionError("That is a drop-down list. Pick a choice with browser_select.");
+      if (this.options.reading && what.type === "password") throw new BrowserActionError("This browser only reads. It does not sign in anywhere.");
       if (what.tag === "INPUT" && what.type === "file") throw new BrowserActionError("That is a file field. Use browser_upload.");
       const point = await this.centre(page, backendNodeId);
       if (point) await page.mouse.click(point.x, point.y);
@@ -533,6 +561,7 @@ export class BrowserDriver {
   }
 
   async upload(target: Target | undefined, fileName: string): Promise<void> {
+    if (this.options.reading) throw new BrowserActionError("This browser only reads. It uploads nothing.");
     const page = await this.ensure();
     const dir = this.options.filesDir;
     if (!dir) throw new BrowserActionError("The user gave no files.");
@@ -722,6 +751,22 @@ export class BrowserDriver {
     if (scroll) header.push(scroll);
     const legend = marks.map((m) => `${m.n}: ${m.item.tag}${m.item.label ? ` "${m.item.label}"` : ""}`).join("\n");
     return { text: `${header.join("\n")}\n\nNumbered controls in the picture:\n${legend || "(none)"}`, image };
+  }
+
+  /**
+   * The active tab's text as a reader would copy it: what the page shows, in
+   * reading order, with no markup. For keeping a copy of a page that was read.
+   */
+  async pageText(): Promise<PageText | undefined> {
+    if (!this.browser) return undefined;
+    const page = this.pages[this.active];
+    if (!page) return undefined;
+    try {
+      const text = await page.evaluate(() => (document.body ? document.body.innerText : ""));
+      return { url: page.url(), title: await page.title(), text };
+    } catch {
+      return undefined;
+    }
   }
 
   /** The address of the active tab, for the run's own records. */

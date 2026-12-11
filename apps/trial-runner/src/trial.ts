@@ -471,7 +471,8 @@ function sessionRow(n: number, session: WorkerSession, outDir: string): SessionR
     message: r.message,
     turns: r.turns,
     browserSteps: r.browserSteps,
-    questions: r.questions,
+    // A task session has nobody to ask. Questions to the person come from the process, and are counted on the trial.
+    questions: 0,
     usage: r.usage,
     durationMs: r.durationMs,
     error: r.error,

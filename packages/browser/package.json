@@ -1,0 +1,24 @@
+{
+  "name": "@claire/browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One browser for a model to work in: the driver, the page views a model can be shown, and the browser tools as a Pi extension. Knows nothing of tasks, people or any one site.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@earendil-works/pi-durable": "1.9.0",
+    "@earendil-works/pi-schema": "1.9.0",
+    "playwright": "1.63.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
