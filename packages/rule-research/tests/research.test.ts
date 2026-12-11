@@ -24,16 +24,21 @@ import {
   checkFinding,
   counts,
   createResearchExtension,
+  downloadPdf,
+  firecrawlPdfReader,
   holdsQuote,
   localBranchProposer,
   mergeWork,
   numbersIn,
+  openRouterPdfReader,
   passages,
   readFindings,
   readSource,
   recheckAssignments,
   records,
+  reflow,
   RESEARCH_REQUESTED,
+  researchProfile,
   researchWorkflow,
   statesValue,
   writeCycle,
@@ -41,6 +46,8 @@ import {
   type Assignment,
   type CycleResult,
   type Finding,
+  type PdfByAddress,
+  type PdfReader,
   type SessionSummary,
 } from "../src/index.ts";
 
@@ -228,6 +235,201 @@ describe("the research tools", () => {
   it("gives back passages as the copy has them", () => {
     expect(passages("One.\n\nThe waiting period is seven days.\n\nThree.\n\nFour.", "seven waiting", { around: 0 })).toEqual(["The waiting period is seven days."]);
     expect(passages("One.\nTwo.", "nine")).toEqual([]);
+  });
+});
+
+describe("reading a PDF", () => {
+  const PDF_URL = "https://edd.example.gov/files/tutorial.pdf";
+  const pdfBytes = new TextEncoder().encode("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n");
+  const pdfResponse = (): Response => new Response(pdfBytes, { status: 200, headers: { "content-type": "application/pdf" } });
+  /** A site as a function: what each address answers. Every address asked is kept. */
+  function site(pages: Record<string, () => Response>) {
+    const asked: string[] = [];
+    const get = (async (input: URL | RequestInfo) => {
+      const url = String(input);
+      asked.push(url);
+      return (pages[url] ?? (() => new Response("gone", { status: 404 })))();
+    }) as typeof fetch;
+    return { get, asked };
+  }
+
+  it("joins the lines a column broke, and leaves headings and list items on their own", () => {
+    expect(reflow("# FILE A CLAIM\nIf you already filed a disability\nclaim in the last 60 days you\nwill see this alert\n\n\n- Select Continue\nto go on\n- Select Cancel\u0000\r\n\n![logo]()\n")).toBe(
+      "# FILE A CLAIM\nIf you already filed a disability claim in the last 60 days you will see this alert\n\n- Select Continue to go on\n- Select Cancel",
+    );
+  });
+
+  it("downloads only from a public https address that is not blocked, also after a redirect", async () => {
+    const { get, asked } = site({
+      [PDF_URL]: pdfResponse,
+      "https://edd.example.gov/moved.pdf": () => new Response(null, { status: 302, headers: { location: "/files/tutorial.pdf" } }),
+      "https://edd.example.gov/to-sign-in.pdf": () => new Response(null, { status: 302, headers: { location: "https://portal.sign-in.example.gov/file.pdf" } }),
+      "https://edd.example.gov/page.pdf": () => new Response("<html>Not found</html>", { status: 200, headers: { "content-type": "text/html" } }),
+    });
+    const options = { fetch: get, blockHosts: ["sign-in.example.gov"] };
+    expect((await downloadPdf("https://edd.example.gov/moved.pdf", options)).url).toBe(PDF_URL);
+
+    await expect(downloadPdf("http://edd.example.gov/files/tutorial.pdf", options)).rejects.toThrow("Only https addresses are read");
+    await expect(downloadPdf("https://127.0.0.1/a.pdf", options)).rejects.toThrow("is not a public site");
+    await expect(downloadPdf("https://localhost/a.pdf", options)).rejects.toThrow("is not a public site");
+    await expect(downloadPdf("https://sign-in.example.gov/a.pdf", options)).rejects.toThrow("Research does not read sign-in.example.gov");
+    await expect(downloadPdf("https://edd.example.gov/to-sign-in.pdf", options)).rejects.toThrow("Research does not read portal.sign-in.example.gov");
+    await expect(downloadPdf("https://edd.example.gov/page.pdf", options)).rejects.toThrow("did not give a PDF (it gave text/html)");
+    await expect(downloadPdf("https://edd.example.gov/none.pdf", options)).rejects.toThrow("answered HTTP 404");
+    // A blocked host is never asked for anything.
+    expect(asked.some((url) => url.includes("sign-in.example.gov"))).toBe(false);
+    expect(asked.some((url) => url.includes("127.0.0.1") || url.includes("localhost") || url.startsWith("http:"))).toBe(false);
+  });
+
+  /** A stand-in for OpenRouter: it answers each parser by name, and keeps what it was asked. */
+  function parser(answers: Record<string, string[] | { status: number; message: string }>) {
+    const asked: Array<{ engine: string; authorization: string | null; model: string; file: string }> = [];
+    const post = (async (_input: URL | RequestInfo, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { model: string; plugins: Array<{ pdf: { engine: string } }>; messages: Array<{ content: Array<{ type: string; file?: { file_data: string } }> }> };
+      const engine = body.plugins[0]!.pdf.engine;
+      asked.push({ engine, authorization: new Headers(init?.headers).get("authorization"), model: body.model, file: body.messages[0]!.content.find((part) => part.type === "file")!.file!.file_data.slice(0, 28) });
+      const answer = answers[engine]!;
+      if (!Array.isArray(answer)) return Response.json({ error: { message: answer.message } }, { status: answer.status });
+      return Response.json({ choices: [{ message: { content: "read", annotations: [{ type: "file", file: { hash: "h", name: "document.pdf", content: answer.map((text) => ({ type: "text", text })) } }] } }], usage: { cost: 0, cost_details: { upstream_inference_cost: 0.001 } } });
+    }) as typeof fetch;
+    return { post, asked };
+  }
+  const FREE_PARSE = ['<file name="document.pdf">', "# document.pdf\n## Metadata\n- PDFFormatVersion=1.6\n- Title=SDI Online Tutorial\n- Producer=A PDF library\n\n\n## Contents\n### Page 1\n# FILE A CLAIM\nIf you already filed a disability\nclaim in the last 60 days you\nwill see this alert\n\n\n### Page 2\nSelect Continue to file a new claim. The Employment Development Department reviews each claim it receives and tells you by mail what it decided, most often within fourteen days of the day the claim was complete.\n", "</file>"];
+
+  it("asks the free parser, and keeps the document's own text without the parser's wrapping", async () => {
+    const { post, asked } = parser({ "cloudflare-ai": FREE_PARSE });
+    const read = await openRouterPdfReader({ apiKey: "or-test-key", fetch: post })({ url: PDF_URL, bytes: pdfBytes });
+    expect(asked).toMatchObject([{ engine: "cloudflare-ai", authorization: "Bearer or-test-key", file: "data:application/pdf;base64," }]);
+    expect(read).toMatchObject({ title: "SDI Online Tutorial", pages: 2, by: "OpenRouter cloudflare-ai", costUsd: 0.001 });
+    expect(read.text.startsWith("### Page 1\n# FILE A CLAIM\nIf you already filed a disability claim in the last 60 days you will see this alert")).toBe(true);
+    expect(read.text).not.toContain("PDFFormatVersion");
+    expect(read.text).not.toContain("<file");
+  });
+
+  it("reads a scan again with the paid parser, unless told not to", async () => {
+    const scan = ['<file name="document.pdf">', "# document.pdf\n## Metadata\n- PDFFormatVersion=1.4\n\n\n## Contents\n### Page 1\n", "</file>"];
+    const ocr = ["The first seven days of your claim are a non-payable waiting period. ".repeat(4)];
+    const both = parser({ "cloudflare-ai": scan, "mistral-ocr": ocr });
+    const read = await openRouterPdfReader({ apiKey: "k", fetch: both.post })({ url: PDF_URL, bytes: pdfBytes });
+    expect(both.asked.map((a) => a.engine)).toEqual(["cloudflare-ai", "mistral-ocr"]);
+    expect(read).toMatchObject({ by: "OpenRouter mistral-ocr", costUsd: 0.002 });
+    expect(read.text).toContain("non-payable waiting period");
+
+    const free = parser({ "cloudflare-ai": scan, "mistral-ocr": ocr });
+    expect((await openRouterPdfReader({ apiKey: "k", fetch: free.post, ocr: false })({ url: PDF_URL, bytes: pdfBytes })).by).toBe("OpenRouter cloudflare-ai");
+    expect(free.asked.map((a) => a.engine)).toEqual(["cloudflare-ai"]);
+  });
+
+  it("says why when the parser refuses, without the key in the words", async () => {
+    const { post } = parser({ "cloudflare-ai": { status: 402, message: "Insufficient credits" } });
+    const failed = openRouterPdfReader({ apiKey: "or-secret-key", fetch: post })({ url: PDF_URL, bytes: pdfBytes });
+    await expect(failed).rejects.toThrow("The PDF parser refused the file (HTTP 402): Insufficient credits");
+    await expect(failed).rejects.not.toThrow("or-secret-key");
+  });
+
+  const assignment: Assignment = { id: "a1", kind: "recheck", title: "One figure", brief: "Find it.", seeds: [], questions: [{ id: "t.alert-days", kind: "figure", ask: "Days in which an earlier claim raises an alert", unit: "days" }] };
+  const reader: PdfReader = async () => ({ text: reflow(FREE_PARSE[1]!.split("## Contents")[1]!), title: "SDI Online Tutorial", pages: 2, by: "a test reader", costUsd: 0 });
+
+  function setup(pdf: Parameters<typeof createResearchExtension>[0]["pdf"], page?: typeof PAGE) {
+    const dir = temp();
+    const { host, notes } = fakeHost(() => page);
+    const extension = createResearchExtension({ dir, assignment, host, pdf });
+    const call = async (name: string, args: unknown): Promise<Out> => (extension.tools?.find((t) => t.name === name) as unknown as { execute(args: unknown, api: unknown): Promise<Out> }).execute(args, {});
+    const text = (out: Out): string => out.output.map((part) => part.text ?? "").join("\n");
+    return { dir, call, text, notes, names: (extension.tools ?? []).map((t) => t.name) };
+  }
+
+  it("saves a PDF's text as a source, so a quote from it is checked like any other", async () => {
+    const { get } = site({ [PDF_URL]: pdfResponse });
+    const { dir, call, text, notes } = setup({ reader, fetch: get });
+    const out = await call("read_pdf", { url: PDF_URL });
+    expect(out.isError).toBeUndefined();
+    const id = /Saved as "([^"]+)"/.exec(text(out))![1]!;
+    expect(text(out)).toContain("SDI Online Tutorial, 2 pages");
+    expect(readSource(dir, id)!.meta).toMatchObject({ url: PDF_URL, title: "SDI Online Tutorial", via: "PDF text by a test reader" });
+
+    // The PDF broke this sentence over three lines. The copy holds it as one.
+    const quote = "If you already filed a disability claim in the last 60 days you will see this alert";
+    expect(text(await call("search_source", { source: id, words: "last 60 days alert" }))).toContain(quote);
+    const taken = await call("record_finding", handIn({ source: id, answers: "t.alert-days", topic: "Alert for an earlier claim", statement: "A person who filed a claim in the last 60 days is shown an alert.", value: 60, quote }));
+    expect(taken.isError).toBeUndefined();
+    expect(readFindings(dir)).toMatchObject([{ answers: "t.alert-days", value: 60, source: id, url: PDF_URL }]);
+    expect(notes.map((n) => n.name)).toEqual(["source.saved", "finding.recorded"]);
+  });
+
+  it("tells the model why a PDF was not read, and goes on", async () => {
+    const { get } = site({ "https://edd.example.gov/page.pdf": () => new Response("<html></html>", { status: 200, headers: { "content-type": "text/html" } }) });
+    const { call, text, notes } = setup({ reader, fetch: get, blockHosts: ["sign-in.example.gov"] });
+    for (const [url, why] of [["https://edd.example.gov/page.pdf", "did not give a PDF"], ["https://sign-in.example.gov/a.pdf", "Research does not read sign-in.example.gov"]] as const) {
+      const out = await call("read_pdf", { url });
+      expect(out.isError).toBe(true);
+      expect(text(out)).toContain(why);
+    }
+    expect(notes.map((n) => n.name)).toEqual(["pdf.refused", "pdf.refused"]);
+
+    const blank = setup({ reader: async () => ({ text: "Page 1", by: "a test reader" }), fetch: site({ [PDF_URL]: pdfResponse }).get });
+    expect(blank.text(await blank.call("read_pdf", { url: PDF_URL }))).toContain("This PDF gave almost no text");
+  });
+
+  it("has a refused PDF read where it is, and holds where that ended to the same limits", async () => {
+    const refusing = site({ [PDF_URL]: () => new Response("Request blocked", { status: 403 }), "https://edd.example.gov/gone.pdf": () => new Response("gone", { status: 404 }) });
+    const asked: string[] = [];
+    const whenRefused: PdfByAddress = async (url) => {
+      asked.push(url);
+      return { text: reflow(FREE_PARSE[1]!.split("## Contents")[1]!), title: "SDI Online Tutorial", pages: 2, by: "a far reader", credits: 2, url: url.includes("moved") ? "https://portal.sign-in.example.gov/file.pdf" : url };
+    };
+    const { dir, call, text, notes } = setup({ reader, whenRefused, fetch: refusing.get, blockHosts: ["sign-in.example.gov"] });
+    const out = await call("read_pdf", { url: PDF_URL });
+    expect(out.isError).toBeUndefined();
+    expect(readSource(dir, /Saved as "([^"]+)"/.exec(text(out))![1]!)!.meta).toMatchObject({ url: PDF_URL, via: "PDF text by a far reader" });
+    expect(notes.at(-1)).toMatchObject({ name: "source.saved", data: { credits: 2 } });
+
+    // Only a 403 goes the other road. A missing file is a missing file, and a blocked host is never handed on.
+    expect(text(await call("read_pdf", { url: "https://edd.example.gov/gone.pdf" }))).toContain("answered HTTP 404");
+    expect(text(await call("read_pdf", { url: "https://sign-in.example.gov/a.pdf" }))).toContain("Research does not read sign-in.example.gov");
+    expect(asked).toEqual([PDF_URL]);
+
+    // The far reader followed a redirect to a blocked host: what it read is not kept.
+    const moved = setup({ reader, whenRefused, fetch: site({ "https://edd.example.gov/moved.pdf": () => new Response("no", { status: 403 }) }).get, blockHosts: ["sign-in.example.gov"] });
+    const kept = await moved.call("read_pdf", { url: "https://edd.example.gov/moved.pdf" });
+    expect(kept.isError).toBe(true);
+    expect(moved.text(kept)).toContain("Research does not read portal.sign-in.example.gov");
+
+    // With no other road, the refusal is what the model is told.
+    const alone = setup({ reader, fetch: refusing.get });
+    expect(alone.text(await alone.call("read_pdf", { url: PDF_URL }))).toContain("The PDF was not read: edd.example.gov answered HTTP 403");
+  });
+
+  it("reads a PDF through Firecrawl's scrape, and takes only a PDF", async () => {
+    const calls: Array<{ url: string; authorization: string | null; body: unknown }> = [];
+    const answers: Record<string, unknown> = {
+      [PDF_URL]: { success: true, data: { markdown: "## File Your Claim\n\nIf you already filed a disability\nclaim in the last 60 days you\nwill see this alert", metadata: { statusCode: 200, contentType: "application/pdf", title: "SDI Online Tutorial", numPages: 26, url: PDF_URL, creditsUsed: 26 } } },
+      "https://edd.example.gov/page": { success: true, data: { markdown: "A web page", metadata: { statusCode: 200, contentType: "text/html" } } },
+      "https://edd.example.gov/refused.pdf": { success: true, data: { markdown: "", metadata: { statusCode: 403, contentType: "text/html" } } },
+    };
+    const post = (async (input: URL | RequestInfo, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { url: string };
+      calls.push({ url: String(input), authorization: new Headers(init?.headers).get("authorization"), body });
+      return answers[body.url] ? Response.json(answers[body.url]) : Response.json({ success: false, error: "Payment required" }, { status: 402 });
+    }) as typeof fetch;
+    const read = firecrawlPdfReader({ apiKey: "fc-test-key", apiUrl: "https://firecrawl.test/", fetch: post });
+
+    expect(await read(PDF_URL)).toEqual({ text: "## File Your Claim\n\nIf you already filed a disability claim in the last 60 days you will see this alert", title: "SDI Online Tutorial", pages: 26, credits: 26, url: PDF_URL, by: "Firecrawl scrape" });
+    expect(calls[0]).toEqual({ url: "https://firecrawl.test/v2/scrape", authorization: "Bearer fc-test-key", body: { url: PDF_URL, formats: ["markdown"] } });
+    await expect(read("https://edd.example.gov/page")).rejects.toThrow("did not give a PDF (it gave text/html)");
+    await expect(read("https://edd.example.gov/refused.pdf")).rejects.toThrow("The site answered HTTP 403 to Firecrawl too");
+    await expect(read("https://edd.example.gov/other.pdf")).rejects.toThrow("Firecrawl did not read the PDF (HTTP 402): Payment required");
+  });
+
+  it("is a tool only for a session that was given a reader", async () => {
+    expect(setup(undefined).names).toEqual(["save_source", "search_source", "record_finding", "finish_research"]);
+    expect(setup({ reader }).names).toEqual(["save_source", "read_pdf", "search_source", "record_finding", "finish_research"]);
+    expect(researchProfile({ dir: temp(), assignment }).role).not.toContain("read_pdf");
+    expect(researchProfile({ dir: temp(), assignment, pdf: { reader } }).role).toContain("call read_pdf with the PDF's address");
+
+    // A model that opened the PDF in the browser is pointed to the tool.
+    const onPdf = setup({ reader }, { url: PDF_URL, title: "", text: "" });
+    expect(onPdf.text(await onPdf.call("save_source", {}))).toContain(`Call read_pdf with "${PDF_URL}"`);
   });
 });
 

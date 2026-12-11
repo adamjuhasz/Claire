@@ -16,8 +16,10 @@ import {
   assignmentMessage,
   checkCycle,
   EDD_SIGN_IN_HOSTS,
+  firecrawlPdfReader,
   listSources,
   mergeWork,
+  openRouterPdfReader,
   readClosing,
   readFindings,
   researchProfile,
@@ -25,6 +27,7 @@ import {
   writeCycle,
   type Assignment,
   type CycleResult,
+  type PdfReader,
   type Proposer,
   type ProposeRequest,
   type ResearchActivities,
@@ -52,6 +55,12 @@ export interface ResearchOptions {
   into?: (cycle: string) => string;
   /** Hosts the research browser does not open. Default: where a person signs in to EDD. */
   blockHosts?: string[];
+  /**
+   * What turns a PDF into text. Default: OpenRouter's parser, free for a PDF
+   * that holds text and paid by the page for a scan. `false` leaves research
+   * with no way to read a PDF.
+   */
+  pdf?: PdfReader | false;
   /** The Firecrawl key and address, when they are not in the environment (`FIRECRAWL_API_KEY`). Which browser research uses is not a setting: see `RESEARCH_ENGINE`. */
   firecrawl?: BrowserOptions["firecrawl"];
   /** Figures asked for in one recheck session. Default 6. */
@@ -85,6 +94,10 @@ const workDir = (options: ResearchOptions, cycle: string, assignment: string): s
 
 /** The `research.session` activity: one browser session on one assignment. It gives back how the session went; the findings are in its work folder. */
 export function researchSessionActivity(options: ResearchOptions): (input: SessionRequest, actx: ActivityContext) => Promise<SessionSummary> {
+  const blockHosts = options.blockHosts ?? EDD_SIGN_IN_HOSTS;
+  // A PDF is fetched under the same limits as a page: the hosts the browser is kept from are kept from this too.
+  // A site that refuses this machine the file is read the way its pages are: through Firecrawl.
+  const pdf = options.pdf === false ? undefined : { reader: options.pdf ?? openRouterPdfReader(), whenRefused: firecrawlPdfReader(options.firecrawl), blockHosts };
   return async ({ cycle, today, assignment }, actx) => {
     const dir = workDir(options, cycle, assignment.id);
     let refused = 0;
@@ -93,10 +106,10 @@ export function researchSessionActivity(options: ResearchOptions): (input: Sessi
       stateDir: join(options.workRoot, safe(cycle), safe(assignment.id), "session"),
       sessionId: "research",
       input: assignmentMessage(assignment, today),
-      profile: researchProfile({ dir, assignment }),
+      profile: researchProfile({ dir, assignment, pdf }),
       model: options.model,
       view: options.view ?? "dom",
-      browser: { engine: RESEARCH_ENGINE, firecrawl: options.firecrawl, reading: true, blockHosts: options.blockHosts ?? EDD_SIGN_IN_HOSTS },
+      browser: { engine: RESEARCH_ENGINE, firecrawl: options.firecrawl, reading: true, blockHosts },
       now: () => actx.now(),
       maxTurns: options.maxTurns ?? 120,
       timeoutMs: options.timeoutMs ?? 25 * 60_000,

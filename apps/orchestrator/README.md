@@ -36,7 +36,7 @@ The HTTP API behind these commands (`src/http.ts`) listens on `127.0.0.1` only a
 
 | Activity | Does |
 | --- | --- |
-| `research.session` | Runs one [agent](../agent) session with the research profile on one assignment. Its browser only reads, does not open the hosts where a person signs in to EDD, and always runs on the [`firecrawl` engine](../../packages/browser#where-the-browser-runs) (`RESEARCH_ENGINE` in `src/research.ts`). That is fixed in code, not a flag: the law's own sites refuse the local browser. |
+| `research.session` | Runs one [agent](../agent) session with the research profile on one assignment. Its browser only reads, does not open the hosts where a person signs in to EDD, and always runs on the [`firecrawl` engine](../../packages/browser#where-the-browser-runs) (`RESEARCH_ENGINE` in `src/research.ts`). That is fixed in code, not a flag: the law's own sites refuse the local browser. It can also [read PDFs](../../packages/rule-research#pdfs): OpenRouter parses them (`OPENROUTER_API_KEY`), and a PDF whose site refuses the download is read through Firecrawl. `pdf: false` in the options leaves that out. |
 | `research.propose` | Brings the sessions' work together, writes the records and the report, checks the folder, and hands it to the proposer. |
 
 It has no knowledge store, no mail, no message to a person and no browser task, so a research session cannot reach a person's data even by mistake.

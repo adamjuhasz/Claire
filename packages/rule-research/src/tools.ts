@@ -3,6 +3,9 @@
  * browser.
  *
  * - `save_source` keeps a copy of the page the model is on.
+ * - `read_pdf`, when the session is given a PDF reader, does for a PDF what
+ *   `save_source` does for a page: the browser cannot show one, so it is
+ *   downloaded, read into text, and saved as a source.
  * - `search_source` finds words in a saved copy and gives the passages back
  *   as the copy has them, so a quote can be copied exactly from a long page.
  * - `record_finding` hands in one finding. Code holds it against the saved
@@ -22,7 +25,8 @@ import { defineExtension, defineTool, type Extension } from "@earendil-works/pi-
 import { arr, num, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import type { Assignment } from "./assignment.ts";
 import { checkFinding, UNITS, type Finding } from "./finding.ts";
-import { FINISH_TOOL, RECORD_TOOL, RESEARCH_NUDGE, RESEARCH_ROLE, SAVE_TOOL } from "./prompt.ts";
+import { downloadPdf, PdfError, publicAddress, type PdfByAddress, type PdfReader, type PdfText } from "./pdf.ts";
+import { FINISH_TOOL, PDF_TOOL, RECORD_TOOL, RESEARCH_NUDGE, RESEARCH_ROLE, RESEARCH_ROLE_WITH_PDF, SAVE_TOOL } from "./prompt.ts";
 import { plain, readSource, writeSource, type SavedSource } from "./source.ts";
 
 export const FINDINGS_FILE = "findings.jsonl";
@@ -47,6 +51,25 @@ export interface ResearchProfile {
   closingTool: string;
   nudge: string;
   browserTools: readonly BrowserToolName[];
+}
+
+/** What a session needs to read PDFs. Without it the session has no `read_pdf` tool. */
+export interface PdfAccess {
+  reader: PdfReader;
+  /**
+   * Reads a PDF where it is, for a site that answers this machine's download
+   * with 403. Used only then. Without it, such a PDF is reported as refused.
+   */
+  whenRefused?: PdfByAddress;
+  /** Hosts no PDF is fetched from. Give the list the research browser is held to. */
+  blockHosts?: readonly string[];
+  fetch?: typeof fetch;
+}
+
+export interface ResearchProfileOptions {
+  dir: string;
+  assignment: Assignment;
+  pdf?: PdfAccess;
 }
 
 export interface NotFound {
@@ -97,12 +120,12 @@ export function passages(text: string, words: string, options: { most?: number; 
 const say = (text: string, isError = false) => ({ output: [{ type: "text" as const, text }], ...(isError ? { isError: true } : {}) });
 
 /** The profile of a session that researches one assignment and writes what it finds under `dir`. */
-export function researchProfile(options: { dir: string; assignment: Assignment }): ResearchProfile {
-  return { name: "research", role: RESEARCH_ROLE, tools: (host) => createResearchExtension({ ...options, host }), closingTool: FINISH_TOOL, nudge: RESEARCH_NUDGE, browserTools: READING_TOOLS };
+export function researchProfile(options: ResearchProfileOptions): ResearchProfile {
+  return { name: "research", role: options.pdf ? RESEARCH_ROLE_WITH_PDF : RESEARCH_ROLE, tools: (host) => createResearchExtension({ ...options, host }), closingTool: FINISH_TOOL, nudge: RESEARCH_NUDGE, browserTools: READING_TOOLS };
 }
 
-export function createResearchExtension(options: { dir: string; assignment: Assignment; host: ResearchHost }): Extension {
-  const { dir, assignment, host } = options;
+export function createResearchExtension(options: ResearchProfileOptions & { host: ResearchHost }): Extension {
+  const { dir, assignment, host, pdf } = options;
   mkdirSync(dir, { recursive: true });
   const saved = new Map<string, SavedSource>();
   const asked = new Set(assignment.questions.map((q) => q.id));
@@ -115,6 +138,7 @@ export function createResearchExtension(options: { dir: string; assignment: Assi
       execute: async () => {
         const page = await host.driver.pageText();
         if (!page || !/^https?:/.test(page.url)) return say("There is no page to save. Open one first.", true);
+        if (pdf && /\.pdf($|[?#])/i.test(page.url)) return say(`This address is a PDF, and the browser cannot show its text. Call ${PDF_TOOL} with "${page.url}".`, true);
         if (page.text.trim().length < MIN_PAGE_CHARS) {
           return say(`This page has almost no text (${page.text.trim().length} characters), so it was not saved. It may be an error page, or the site may have refused the browser. Do not try to get past a refusal. Look for the same thing on another official page.`, true);
         }
@@ -127,11 +151,53 @@ export function createResearchExtension(options: { dir: string; assignment: Assi
         );
       },
     }),
+    ...(pdf
+      ? [
+          defineTool({
+            name: PDF_TOOL,
+            description: `Read a PDF at a public address. The browser cannot show a PDF. This downloads it, saves its text as a source, and gives you its id, the same as ${SAVE_TOOL} does for a page.`,
+            parameters: obj({ url: str({ description: "The PDF's full address, starting with https://." }) }),
+            execute: async (args: { url: string }) => {
+              try {
+                let file: { url: string };
+                let read: PdfText;
+                try {
+                  const got = await downloadPdf(args.url, { blockHosts: pdf.blockHosts, fetch: pdf.fetch });
+                  file = got;
+                  read = await pdf.reader(got);
+                } catch (error) {
+                  // The site would not give this machine the file. The other road has it read where it is.
+                  if (!(error instanceof PdfError) || error.status !== 403 || !pdf.whenRefused) throw error;
+                  read = await pdf.whenRefused(args.url);
+                  // It followed its own redirects, so where it ended is held to the block list here.
+                  file = { url: publicAddress(read.url ?? args.url, pdf.blockHosts).href };
+                }
+                if (read.text.trim().length < MIN_PAGE_CHARS) {
+                  return say(`This PDF gave almost no text (${read.text.trim().length} characters), so it was not saved. It may be a scan that could not be read. Look for the same thing on another official page.`, true);
+                }
+                const cut = read.text.length > MAX_PAGE_CHARS;
+                const title = read.title || decodeURIComponent(new URL(file.url).pathname.split("/").pop() ?? "");
+                const source = writeSource(dir, { url: file.url, title, text: cut ? read.text.slice(0, MAX_PAGE_CHARS) : read.text }, (await host.now()).toISOString(), `PDF text by ${read.by}`);
+                saved.set(source.id, source);
+                host.note("source.saved", { ...source, pages: read.pages, costUsd: read.costUsd, credits: read.credits });
+                const start = plain(read.text).slice(0, 500);
+                return say(
+                  `Saved as "${source.id}": ${source.title || "(no title)"}, ${read.pages ? `${read.pages} pages, ` : ""}${source.chars} characters, from ${source.host}.${cut ? " The PDF was longer than what is kept. A quote from past the cut will not be found." : ""}\nIt begins: ${start}\nThis is the PDF's text as a program read it. Find what you need with ${SEARCH_TOOL}, then record it with source "${source.id}".`,
+                );
+              } catch (error) {
+                if (!(error instanceof PdfError)) throw error;
+                host.note("pdf.refused", { url: args.url, reason: error.message });
+                return say(`The PDF was not read: ${error.message}`, true);
+              }
+            },
+          }),
+        ]
+      : []),
     defineTool({
       name: SEARCH_TOOL,
       description: "Find words in a saved page and get the passages that hold them, exactly as the copy has them. Use it to find the sentence on a long page, and to copy a quote without changing it.",
       parameters: obj({
-        source: str({ description: "The id save_source gave." }),
+        source: str({ description: "The id save_source or read_pdf gave." }),
         words: str({ description: 'A phrase, or a few words that stand in the same paragraph: "waiting period", or "seven days waiting".' }),
       }),
       execute: async (args) => {
@@ -156,7 +222,7 @@ export function createResearchExtension(options: { dir: string; assignment: Assi
         cite: str({ description: 'What to look up: "Unemployment Insurance Code section 2627(b)", "2 CCR 11042", or the agency page or form by name.' }),
         level: oneOf(["statute", "agency"], { description: "statute: the page is the law or regulation itself. agency: the page is published by the agency that runs the program." }),
         authority: str({ description: "Who publishes the page, and how you know it is official." }),
-        source: str({ description: "The id save_source gave for the page." }),
+        source: str({ description: "The id save_source gave for the page, or read_pdf for a PDF." }),
         quote: str({ description: "The page's own words that establish this, copied exactly from one passage." }),
       }),
       execute: async (args) => {

@@ -33,6 +33,7 @@ Besides the [reading browser](../browser#a-browser-that-only-reads), which for r
 | Tool | Does |
 | --- | --- |
 | `save_source` | Keeps the text of the page the model is on, with its address, the time, which browser read it, and a hash. A copy is never written over. |
+| `read_pdf` | Does for a PDF what `save_source` does for a page. The browser cannot show a PDF's text, so the PDF is downloaded, read into text, and saved as a source. See [PDFs](#pdfs). |
 | `search_source` | Finds words in a saved copy and gives the passages back exactly, so a quote can be copied from a long page. |
 | `record_finding` | Hands in one finding. `checkFinding` holds it against the saved copy and refuses it with the reason, while the model still has the page. |
 | `finish_research` | Ends the session. Refused until every question has a finding or is listed as not found, with what was tried. |
@@ -69,9 +70,23 @@ Three measures, each of something real. None uses made-up pages.
 
 What these do not measure: whether something the law says was missed altogether. Coverage is only as good as the questions asked.
 
+## PDFs
+
+Agencies put forms, instructions, fact sheets and tutorials in PDFs, and some figures are only there. EDD's 60-day alert for an earlier claim is one: it is in the SDI Online tutorial and on no web page.
+
+`read_pdf` takes a PDF's address and ends where `save_source` ends, with a saved copy the gate can check a quote against. The copy's header says how the text was read (`via: PDF text by ...`).
+
+| Step | What does it | Cost |
+| --- | --- | --- |
+| Download | `downloadPdf`: public `https` addresses only, never a host on the research browser's block list, also not by way of a redirect. The file must start as a PDF does. | none |
+| Read into text | `openRouterPdfReader`: OpenRouter's `cloudflare-ai` parser, through the same account the model calls use. A PDF that comes back with almost no text is a scan, and is read again with `mistral-ocr`. | The first is free apart from one small model request. OCR is paid by the page. |
+| When the site refuses the download (HTTP 403) | `firecrawlPdfReader`: Firecrawl fetches the PDF and gives back its text. Some agency sites refuse a cloud machine's address, the same reason research browses in Firecrawl's browser. Used only after a 403. | about one credit a page |
+
+A PDF's text is what a program read out of it. Lines broken by a column are joined into paragraphs (`reflow`) so a sentence can be searched for and quoted. Tables and side-by-side columns can still come out of order, so a quote from a table may be refused and need another passage.
+
 ## Limits
 
-- **No PDF reading.** The browser reads pages. Forms and many regulations are published as PDF.
+- **PDF text is as good as the parser.** See [PDFs](#pdfs). A figure that is only in a picture inside a PDF is not read unless the OCR pass runs.
 - **Sites that refuse a browser.** The legislature's code site and the regulations site refuse a headless browser on a cloud machine, so research sessions run in the [Firecrawl browser](../browser#where-the-browser-runs), where they open. The researcher is still told never to get past a refusal: when a page will not open, it looks for another official page and reports the lead.
 - **A page's own date.** A finding carries a day it holds from only when the page states one.
 - **Present law only.** Pending bills are left out on purpose.
@@ -95,4 +110,4 @@ The [orchestrator](../../apps/orchestrator#rule-research) hosts it on an engine 
 pnpm --filter @claire/rule-research test
 ```
 
-They cover the code: the saved copy, the gate, the comparison with a pack, the cycle folder and its check, the branch proposer on a scratch repository, and the workflow with a clock moved by hand. They use no model and no network. A test with made-up pages cannot show that a model reads the real law right, so there is none.
+They cover the code: the saved copy, the gate, the comparison with a pack, the cycle folder and its check, the PDF road against a made-up site and made-up parsers, the branch proposer on a scratch repository, and the workflow with a clock moved by hand. They use no model and no network. A test with made-up pages cannot show that a model reads the real law right, so there is none.
