@@ -38,6 +38,29 @@ Besides the [reading browser](../browser#a-browser-that-only-reads), which for r
 | `record_finding` | Hands in one finding. `checkFinding` holds it against the saved copy and refuses it with the reason, while the model still has the page. |
 | `finish_research` | Ends the session. Refused until every question has a finding or is listed as not found, with what was tried. |
 
+## Helpers
+
+A session can be allowed helpers (`researchProfile({ helpers: true })`, `--helpers` on the command line). It is off by default. A helper is a [background agent](../background-agents): a second researcher in the same session, with a conversation and a browser of its own.
+
+Which assignments a cycle has is decided in code, before any model runs. Helpers are for what only shows up while reading: a section of law a page cites, a long PDF, two official pages that disagree, next year's value of a figure, a lead that would otherwise be left for later. The session's agent decides when to start one.
+
+Three rules keep a helper's work as checkable as the session's own:
+
+1. **Whoever read the page records the finding.** A helper has `save_source`, `read_pdf`, `search_source` and `record_finding`, and its findings go into the same work folder, through the same gate. Each carries the helper's name (`by`). The session's agent is told never to record a figure on a helper's word, and it could not pass the gate that way: it has no saved copy of the helper's page under its own reading.
+2. **A helper starts fresh and is not told the value.** It gets the question's id, what to find and where to start. It does not see the session's conversation. So its finding is a second reading, not an echo.
+3. **One helper for one body of law.** The agent names a helper after what it reads (`ca-ui-code`, `ca-regs`, `federal`) and sends later questions on that law to the same helper, which keeps its history.
+
+What code holds, whatever the model does:
+
+| Limit | Where |
+| --- | --- |
+| At most 3 helpers at work and 6 in a session (`HELPER_LIMITS`). Each holds a cloud browser that is paid by the minute. | `pi-background-agents` |
+| A helper cannot end the session, start helpers of its own, or take more than 40 tool rounds on one piece of work. | its type, in `researchProfile` |
+| `finish_research` is refused while a helper is at work or its answer is on its way. | `src/tools.ts` |
+| A helper's browser is closed when its work ends, and every browser when the session ends. A helper still at work when the session ends is stopped. | [`runSession`](../../apps/agent) |
+
+The report lists each helper with its answers, findings, steps and cost.
+
 A finding is a `figure` (a number, with its unit and the day it holds from when the page gives one) or a `principle` (what the law does, in plain words). Principles are part of the rules: [`Principle`](../leave-rules/src/principle.ts) is a record beside `Param` and `Rule`.
 
 ## What a cycle leaves
@@ -98,6 +121,7 @@ cd apps/orchestrator
 pnpm orchestrator research list
 pnpm orchestrator research --model openrouter/deepseek/deepseek-v4-pro-0813
 pnpm orchestrator research --model ... --only recheck-us-ca.sdi-1      # one assignment
+pnpm orchestrator research --model ... --helpers                       # let a session start helpers
 pnpm orchestrator research --model ... --every 30                      # stay running, go again every 30 days
 pnpm orchestrator research report rules/us-ca/research/2026-12-11      # after adding second-reader.json
 ```

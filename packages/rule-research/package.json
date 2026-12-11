@@ -17,7 +17,8 @@
     "@claire/leave-rules": "workspace:*",
     "@claire/workflow": "workspace:*",
     "@earendil-works/pi-durable": "1.9.0",
-    "@earendil-works/pi-schema": "1.9.0"
+    "@earendil-works/pi-schema": "1.9.0",
+    "pi-background-agents": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

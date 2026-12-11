@@ -20,10 +20,15 @@ export interface BrowserStep {
 }
 
 export interface BrowserToolsOptions {
-  driver: BrowserDriver;
+  /**
+   * The browser. One driver serves every conversation that has the tools. A
+   * function gives each conversation a browser of its own: it is called with
+   * the id of the conversation a tool call came from.
+   */
+  driver: BrowserDriver | ((conversationId: string) => BrowserDriver);
   view: PageView;
-  /** Called after every browser tool call, for the run's records. */
-  onStep?: (step: BrowserStep) => void | Promise<void>;
+  /** Called after every browser tool call, for the run's records, with the browser it ran in and the conversation that called. */
+  onStep?: (step: BrowserStep, from: { driver: BrowserDriver; conversationId: string }) => void | Promise<void>;
   /** The tools the model gets. Default: all of them. `READING_TOOLS` is the set for a browser that only reads. */
   tools?: readonly BrowserToolName[];
 }
@@ -73,19 +78,23 @@ function content(note: string | undefined, observation: Observation | undefined)
 }
 
 export function createBrowserExtension(options: BrowserToolsOptions): Extension {
-  const { driver, view } = options;
+  const { view } = options;
+  type Caller = { conversationId?: unknown } | undefined;
+  const callerId = (api: Caller): string => String(api?.conversationId ?? "");
+  const driverOf = (api: Caller): BrowserDriver => (typeof options.driver === "function" ? options.driver(callerId(api)) : options.driver);
 
   /**
    * True after an action failed because its target came from an older page
    * view, until an action works again. A model often sends several actions in
    * one turn; when the first one reloads the page, the rest name things that
    * are gone. The first such failure shows the page as it is now, the ones
-   * right after it point back to that view.
+   * right after it point back to that view. Kept per browser.
    */
-  let staleShown = false;
+  const staleShown = new WeakSet<BrowserDriver>();
 
   /** Run one action, then show the page as the view has it. */
-  const act = async (tool: string, args: unknown, action: () => Promise<string | undefined | void>, look = true): Promise<ToolExecutionResult> => {
+  const act = async (tool: string, args: unknown, api: Caller, action: (driver: BrowserDriver) => Promise<string | undefined | void>, look = true): Promise<ToolExecutionResult> => {
+    const driver = driverOf(api);
     const started = Date.now();
     let note = "";
     let ok = true;
@@ -94,7 +103,7 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
     const aim = readTarget((args ?? {}) as TargetArgs);
     const target = aim ? await driver.labelOf(aim) : undefined;
     try {
-      const said = await action();
+      const said = await action(driver);
       note = typeof said === "string" ? said : "";
       // Say what the action landed on. A ref or a point means nothing once its page view is gone, and these
       // lines stay in the model's context: they are its own true record of what it did.
@@ -102,12 +111,12 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
       const verb = tool === "browser_click" && note ? undefined : HIT_VERBS[tool];
       const hit = verb && target ? `${verb}: ${target}.` : "";
       result = { output: content([hit, note].filter(Boolean).join(" ") || undefined, look ? await driver.observe(view) : undefined) };
-      staleShown = false;
+      staleShown.delete(driver);
     } catch (error) {
       ok = false;
       if (error instanceof StaleRefError) {
         const named = view === "marks" ? "number" : "ref";
-        if (staleShown) {
+        if (staleShown.has(driver)) {
           note = `Nothing was done. This ${named} is from an older view of the page too. Use the page view you got with the last failed action.`;
           result = { output: [{ type: "text", text: note }], isError: true };
         } else {
@@ -119,14 +128,14 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
             now = undefined;
           }
           result = { output: content(now ? note : `${note}\nCall browser_look to see the page.`, now), isError: true };
-          staleShown = now !== undefined;
+          if (now !== undefined) staleShown.add(driver);
         }
       } else {
         note = error instanceof BrowserActionError ? error.message : `The browser failed: ${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)}`;
         result = { output: [{ type: "text", text: `${note}\nCall browser_look to see the page as it is now.` }], isError: true };
       }
     }
-    await options.onStep?.({ tool, args, ms: Date.now() - started, ok, note, address: driver.address(), target });
+    await options.onStep?.({ tool, args, ms: Date.now() - started, ok, note, address: driver.address(), target }, { driver, conversationId: callerId(api) });
     return result;
   };
 
@@ -143,21 +152,21 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
         new_tab: opt(bool({ description: "Open in a new tab. Default false." })),
       }),
       executionMode: "sequential",
-      execute: (args) => act("browser_open", args, () => driver.open(args.url, { newTab: args.new_tab === true })),
+      execute: (args, api) => act("browser_open", args, api, (driver) => driver.open(args.url, { newTab: args.new_tab === true })),
     }),
     defineTool({
       name: "browser_look",
       description: "Look at the page in the active tab as it is now. Use it when the page may have changed without an action of yours.",
       parameters: obj({}),
       executionMode: "sequential",
-      execute: (args) => act("browser_look", args, async () => undefined),
+      execute: (args, api) => act("browser_look", args, api, async () => undefined),
     }),
     defineTool({
       name: "browser_click",
       description: `Click something on the page, named by ${where}. Use it for links, buttons, radio buttons and tick boxes. Returns the page after the click.`,
       parameters: obj(targetFields(view, "the thing to click")),
       executionMode: "sequential",
-      execute: (args) => act("browser_click", args, () => driver.click(needTarget(args as TargetArgs, view))),
+      execute: (args, api) => act("browser_click", args, api, (driver) => driver.click(needTarget(args as TargetArgs, view))),
     }),
     defineTool({
       name: "browser_type",
@@ -169,9 +178,9 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
         submit: opt(bool({ description: "Press Enter after typing. Default false." })),
       }),
       executionMode: "sequential",
-      execute: (args) => {
+      execute: (args, api) => {
         const a = args as TargetArgs & { text: string; clear?: boolean; submit?: boolean };
-        return act("browser_type", { ...a, text: a.text }, () => driver.type(needTarget(a, view), a.text, { clear: a.clear, submit: a.submit }));
+        return act("browser_type", { ...a, text: a.text }, api, (driver) => driver.type(needTarget(a, view), a.text, { clear: a.clear, submit: a.submit }));
       },
     }),
     defineTool({
@@ -179,9 +188,9 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
       description: `Pick a choice from a drop-down list, named by ${where}. Returns the page afterwards.`,
       parameters: obj({ ...targetFields(view, "the drop-down list"), option: str({ description: "The text of the choice, as the list shows it." }) }),
       executionMode: "sequential",
-      execute: (args) => {
+      execute: (args, api) => {
         const a = args as TargetArgs & { option: string };
-        return act("browser_select", a, async () => `Chose "${await driver.select(needTarget(a, view), a.option)}".`);
+        return act("browser_select", a, api, async (driver) => `Chose "${await driver.select(needTarget(a, view), a.option)}".`);
       },
     }),
     defineTool({
@@ -189,21 +198,21 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
       description: "Press a key, or keys together, in the active tab. Examples: Enter, Tab, Escape, ArrowDown, Control+A. Returns the page afterwards.",
       parameters: obj({ key: str() }),
       executionMode: "sequential",
-      execute: (args) => act("browser_press", args, () => driver.press(args.key)),
+      execute: (args, api) => act("browser_press", args, api, (driver) => driver.press(args.key)),
     }),
     defineTool({
       name: "browser_scroll",
       description: "Scroll the page up or down. Returns the page afterwards.",
       parameters: obj({ direction: oneOf(["down", "up"]), pixels: opt(int({ minimum: 1, description: "How far. Default: most of one screen." })) }),
       executionMode: "sequential",
-      execute: (args) => act("browser_scroll", args, () => driver.scroll(args.direction, args.pixels)),
+      execute: (args, api) => act("browser_scroll", args, api, (driver) => driver.scroll(args.direction, args.pixels)),
     }),
     defineTool({
       name: "browser_back",
       description: "Go back one page in the active tab, as the browser's Back button does. Returns the page.",
       parameters: obj({}),
       executionMode: "sequential",
-      execute: (args) => act("browser_back", args, () => driver.back()),
+      execute: (args, api) => act("browser_back", args, api, (driver) => driver.back()),
     }),
     defineTool({
       name: "browser_upload",
@@ -213,9 +222,9 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
         ...targetFields(view, "the file field", true),
       }),
       executionMode: "sequential",
-      execute: (args) => {
+      execute: (args, api) => {
         const a = args as TargetArgs & { file: string };
-        return act("browser_upload", a, () => driver.upload(readTarget(a), a.file));
+        return act("browser_upload", a, api, (driver) => driver.upload(readTarget(a), a.file));
       },
     }),
     defineTool({
@@ -223,7 +232,7 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
       description: "Wait a few seconds for the page to finish something, then return the page.",
       parameters: obj({ seconds: num({ minimum: 0, maximum: 15 }) }),
       executionMode: "sequential",
-      execute: (args) => act("browser_wait", args, () => driver.wait(args.seconds)),
+      execute: (args, api) => act("browser_wait", args, api, (driver) => driver.wait(args.seconds)),
     }),
     defineTool({
       name: "browser_tabs",
@@ -233,11 +242,12 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
         close: opt(int({ minimum: 0, description: "The number of a tab to close." })),
       }),
       executionMode: "sequential",
-      execute: (args) =>
+      execute: (args, api) =>
         act(
           "browser_tabs",
           args,
-          async () => {
+          api,
+          async (driver) => {
             if (args.close !== undefined) await driver.closeTab(args.close);
             if (args.switch_to !== undefined) await driver.switchTab(args.switch_to);
             const tabs = await driver.tabs();
@@ -250,8 +260,8 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
       name: "list_user_files",
       description: "List the files the user gave you. They can be uploaded with browser_upload.",
       parameters: obj({}),
-      execute: async () => {
-        const files = driver.listFiles();
+      execute: async (_args, api) => {
+        const files = driverOf(api).listFiles();
         return { output: [{ type: "text", text: files.length ? files.join("\n") : "The user gave no files." }] };
       },
     }),

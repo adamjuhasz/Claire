@@ -232,6 +232,68 @@ describe("the research tools", () => {
     expect(text(out)).toContain("Do not try to get past a refusal");
   });
 
+  it("a helper reads its own browser, its findings carry its name, and the session waits for it", async () => {
+    const dir = temp();
+    const { host, notes } = fakeHost(() => ({ url: "https://edd.example.gov/other", title: "Another page", text: `${"Nothing about a claim is said on this page. ".repeat(6)}` }));
+    // Conversation 7 is the helper "ca-ui-code". It is on the claim page. The session's own agent is on another page.
+    const working = ["ca-ui-code"];
+    const extension = createResearchExtension({
+      dir,
+      assignment,
+      host: {
+        ...host,
+        driverOf: (id) => (id === "7" ? ({ engine: "firecrawl", pageText: async () => PAGE } as unknown as BrowserDriver) : host.driver),
+        helperOf: async (id) => (id === "7" ? "ca-ui-code" : undefined),
+        working: async () => working,
+      },
+    });
+    const call = async (name: string, args: unknown, conversationId: number): Promise<Out> => (extension.tools?.find((t) => t.name === name) as unknown as { execute(args: unknown, api: unknown): Promise<Out> }).execute(args, { conversationId });
+    const text = (out: Out): string => out.output.map((part) => part.text ?? "").join("\n");
+
+    const id = /Saved as "([^"]+)"/.exec(text(await call("save_source", {}, 7)))![1]!;
+    expect(readSource(dir, id)!.meta).toMatchObject({ url: PAGE.url, via: "firecrawl browser" });
+    expect((await call("record_finding", handIn({ source: id, answers: "t.waiting-days" }), 7)).isError).toBeUndefined();
+    expect(readFindings(dir)).toMatchObject([{ n: 1, answers: "t.waiting-days", by: "ca-ui-code" }]);
+    expect(notes.filter((n) => n.name === "finding.recorded")[0]!.data).toMatchObject({ by: "ca-ui-code" });
+
+    // The session's own agent saves the page it is on, and its finding carries no name.
+    const mine = /Saved as "([^"]+)"/.exec(text(await call("save_source", {}, 1)))![1]!;
+    expect(readSource(dir, mine)!.meta.url).toBe("https://edd.example.gov/other");
+    await call("record_finding", handIn({ source: id, kind: "principle", value: undefined, unit: undefined, topic: "Waiting", quote: "The first seven days of your claim are a non-payable waiting period." }), 1);
+    expect(readFindings(dir)[1]).not.toHaveProperty("by");
+
+    // While the helper works, the session cannot end. Once it has answered, it can.
+    const closing = { summary: "Found one.", notFound: [{ id: "t.late-after-days", tried: "Not on the page." }] };
+    const early = await call("finish_research", closing, 1);
+    expect(early.isError).toBe(true);
+    expect(text(early)).toContain("Still at work: ca-ui-code. Call background_agent_wait");
+    working.length = 0;
+    expect((await call("finish_research", closing, 1)).control?.terminate).toBe(true);
+  });
+
+  it("tells a session with helpers when to start one, and a helper how to end", () => {
+    const alone = researchProfile({ dir: temp(), assignment });
+    expect(alone.helpers).toBeUndefined();
+    expect(alone.role).not.toContain("background_agent_spawn");
+
+    const helped = researchProfile({ dir: temp(), assignment, helpers: true });
+    expect(helped.role).toContain('Start one with background_agent_spawn, type "law-reader"');
+    expect(helped.role).toContain("You can have 3 working at once and 6 in all.");
+    expect(helped.role).toContain("Never record a figure because a helper told you.");
+    expect(helped.helpers).toMatchObject({ maxWorking: 3, maxAgents: 6, types: [{ name: "law-reader", context: "fresh" }] });
+    // A helper has the reading and recording tools, and not the one that ends the session.
+    const [type] = helped.helpers!.types;
+    expect(type!.tools).toEqual(expect.arrayContaining(["browser_open", "save_source", "search_source", "record_finding"]));
+    expect(type!.tools).not.toContain("finish_research");
+    expect(type!.tools).not.toContain("read_pdf");
+    expect(researchProfile({ dir: temp(), assignment, helpers: { maxWorking: 2 }, pdf: { reader: async () => ({ text: "", by: "test" }) } }).helpers).toMatchObject({ maxWorking: 2, maxAgents: 6, types: [{ tools: expect.arrayContaining(["read_pdf"]) }] });
+    // It is told the same rules on sources, and to answer in words.
+    expect(helped.helpers!.role).toContain("You read the law for Claire's rule researcher");
+    expect(helped.helpers!.role).toContain("Rely only on an official source.");
+    expect(helped.helpers!.role).toContain("Put no figure in your answer that you did not record.");
+    expect(helped.helpers!.role).not.toContain("finish_research");
+  });
+
   it("gives back passages as the copy has them", () => {
     expect(passages("One.\n\nThe waiting period is seven days.\n\nThree.\n\nFour.", "seven waiting", { around: 0 })).toEqual(["The waiting period is seven days."]);
     expect(passages("One.\nTwo.", "nine")).toEqual([]);

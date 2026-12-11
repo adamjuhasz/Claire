@@ -9,6 +9,8 @@ One session of the browser agent, on [Pi Durable](https://www.npmjs.com/package/
 
 The model loop, the trimming of old page views, the retries, the trace and the pictures are the same for every profile. [Rule research](../../packages/rule-research) brings the second profile: it reads public pages and ends with what it found.
 
+A profile may let its agent start helpers (`helpers` in `src/profile.ts`): [background agents](../../packages/background-agents) that work beside it. Each is a conversation of its own in the session's store, with a browser of its own, opened when the helper first acts and closed when its work ends. A helper is told the profile's `helpers.role` in place of the profile's role, and has the tools its type names. The profile's tools learn who called through the host: `driverOf(conversationId)` gives the caller's browser and `helperOf(conversationId)` its name. The session is over when its own agent's run ends. Helpers still at work then are stopped, and `result.helpers` says what each did. The task profile has no helpers.
+
 ```ts
 import { runSession, taskMessage } from "@claire/agent";
 

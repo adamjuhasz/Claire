@@ -14,6 +14,12 @@
  * - `finish_research` ends the session. It is refused until every question of
  *   the assignment has a finding or is listed as not found.
  *
+ * With `helpers`, the session's agent can start helpers: researchers with a
+ * browser of their own (see `prompt.ts`). A helper has every tool here but
+ * `finish_research`. It saves its own sources and records its own findings
+ * into the same work folder, and each of its findings carries its name.
+ * `finish_research` is refused while a helper still works.
+ *
  * Everything is written to one work folder: `sources/` and `findings.jsonl`.
  * The profile is plain data and a function, and fits the agent's `Profile`
  * by shape. This package does not know the agent.
@@ -26,7 +32,9 @@ import { arr, num, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import type { Assignment } from "./assignment.ts";
 import { checkFinding, UNITS, type Finding } from "./finding.ts";
 import { downloadPdf, PdfError, publicAddress, type PdfByAddress, type PdfReader, type PdfText } from "./pdf.ts";
-import { FINISH_TOOL, PDF_TOOL, RECORD_TOOL, RESEARCH_NUDGE, RESEARCH_ROLE, RESEARCH_ROLE_WITH_PDF, SAVE_TOOL } from "./prompt.ts";
+import type { AgentType } from "pi-background-agents";
+import { TOOLS as AGENT_TOOLS } from "pi-background-agents";
+import { FINISH_TOOL, HELPER_INSTRUCTIONS, HELPER_TYPE, helperRole, PDF_TOOL, RECORD_TOOL, RESEARCH_NUDGE, researchRole, SAVE_TOOL, type HelperLimits } from "./prompt.ts";
 import { plain, readSource, writeSource, type SavedSource } from "./source.ts";
 
 export const FINDINGS_FILE = "findings.jsonl";
@@ -42,7 +50,25 @@ export interface ResearchHost {
   driver: BrowserDriver;
   now: () => Date | Promise<Date>;
   note: (name: string, data?: unknown) => void;
+  /** The browser of the conversation a tool call came from. Without it every call reads `driver`. */
+  driverOf?: (conversationId: string) => BrowserDriver;
+  /** The name of the helper a conversation is. Undefined for the session's own agent. */
+  helperOf?: (conversationId: string) => Promise<string | undefined>;
+  /** The helpers that have not finished their work. */
+  working?: () => Promise<string[]>;
 }
+
+/** The helpers a session may start. The agent's `Helpers` fits by shape. */
+export interface HelperPlan extends HelperLimits {
+  /** What a helper is told in place of the session's role. */
+  role: string;
+  types: AgentType[];
+}
+
+/** Helpers working at once, and in one session. Each holds a cloud browser that is paid by the minute. */
+export const HELPER_LIMITS: HelperLimits = { maxWorking: 3, maxAgents: 6 };
+/** Tool rounds one piece of a helper's work may take. A question that needs more is too wide for a helper. */
+const HELPER_TURNS = 40;
 
 export interface ResearchProfile {
   name: string;
@@ -51,6 +77,7 @@ export interface ResearchProfile {
   closingTool: string;
   nudge: string;
   browserTools: readonly BrowserToolName[];
+  helpers?: HelperPlan;
 }
 
 /** What a session needs to read PDFs. Without it the session has no `read_pdf` tool. */
@@ -70,6 +97,8 @@ export interface ResearchProfileOptions {
   dir: string;
   assignment: Assignment;
   pdf?: PdfAccess;
+  /** Let the session start helpers. `true` takes `HELPER_LIMITS`. Default: none. */
+  helpers?: boolean | Partial<HelperLimits>;
 }
 
 export interface NotFound {
@@ -121,7 +150,32 @@ const say = (text: string, isError = false) => ({ output: [{ type: "text" as con
 
 /** The profile of a session that researches one assignment and writes what it finds under `dir`. */
 export function researchProfile(options: ResearchProfileOptions): ResearchProfile {
-  return { name: "research", role: options.pdf ? RESEARCH_ROLE_WITH_PDF : RESEARCH_ROLE, tools: (host) => createResearchExtension({ ...options, host }), closingTool: FINISH_TOOL, nudge: RESEARCH_NUDGE, browserTools: READING_TOOLS };
+  const pdf = options.pdf !== undefined;
+  const limits: HelperLimits | undefined = options.helpers ? { ...HELPER_LIMITS, ...(options.helpers === true ? {} : options.helpers) } : undefined;
+  const helpers: HelperPlan | undefined = limits && {
+    ...limits,
+    role: helperRole({ pdf }),
+    types: [
+      {
+        name: HELPER_TYPE,
+        description: "Reads one body of law or one long document in a browser of its own, and records what it finds.",
+        instructions: HELPER_INSTRUCTIONS,
+        // Everything the session has but the tool that ends it.
+        tools: [...READING_TOOLS, SAVE_TOOL, ...(pdf ? [PDF_TOOL] : []), SEARCH_TOOL, RECORD_TOOL],
+        context: "fresh",
+        maxTurns: HELPER_TURNS,
+      },
+    ],
+  };
+  return {
+    name: "research",
+    role: researchRole({ pdf, helpers: limits }),
+    tools: (host) => createResearchExtension({ ...options, host }),
+    closingTool: FINISH_TOOL,
+    nudge: RESEARCH_NUDGE,
+    browserTools: READING_TOOLS,
+    ...(helpers ? { helpers } : {}),
+  };
 }
 
 export function createResearchExtension(options: ResearchProfileOptions & { host: ResearchHost }): Extension {
@@ -129,23 +183,31 @@ export function createResearchExtension(options: ResearchProfileOptions & { host
   mkdirSync(dir, { recursive: true });
   const saved = new Map<string, SavedSource>();
   const asked = new Set(assignment.questions.map((q) => q.id));
+  type Caller = { conversationId?: unknown };
+  const browser = (api: Caller): BrowserDriver => host.driverOf?.(String(api.conversationId ?? "")) ?? host.driver;
+  /** `{ by: name }` when a helper made the call. */
+  const reader = async (api: Caller): Promise<{ by?: string }> => {
+    const by = await host.helperOf?.(String(api.conversationId ?? ""));
+    return by ? { by } : {};
+  };
 
   const tools = [
     defineTool({
       name: SAVE_TOOL,
       description: "Keep a copy of the page you are on, as it reads now, and get its id. Call it on every page you will quote from, before you record a finding from it.",
       parameters: obj({}),
-      execute: async () => {
-        const page = await host.driver.pageText();
+      execute: async (_args, api) => {
+        const driver = browser(api);
+        const page = await driver.pageText();
         if (!page || !/^https?:/.test(page.url)) return say("There is no page to save. Open one first.", true);
         if (pdf && /\.pdf($|[?#])/i.test(page.url)) return say(`This address is a PDF, and the browser cannot show its text. Call ${PDF_TOOL} with "${page.url}".`, true);
         if (page.text.trim().length < MIN_PAGE_CHARS) {
           return say(`This page has almost no text (${page.text.trim().length} characters), so it was not saved. It may be an error page, or the site may have refused the browser. Do not try to get past a refusal. Look for the same thing on another official page.`, true);
         }
         const cut = page.text.length > MAX_PAGE_CHARS;
-        const source = writeSource(dir, { ...page, text: cut ? page.text.slice(0, MAX_PAGE_CHARS) : page.text }, (await host.now()).toISOString(), `${host.driver.engine} browser`);
+        const source = writeSource(dir, { ...page, text: cut ? page.text.slice(0, MAX_PAGE_CHARS) : page.text }, (await host.now()).toISOString(), `${driver.engine} browser`);
         saved.set(source.id, source);
-        host.note("source.saved", source);
+        host.note("source.saved", { ...source, ...(await reader(api)) });
         return say(
           `Saved as "${source.id}": ${source.title || "(no title)"}, ${source.chars} characters, from ${source.host}.${cut ? " The page was longer than what is kept. A quote from past the cut will not be found." : ""}\nRecord what this page establishes now, with source "${source.id}". To copy a passage exactly, ${SEARCH_TOOL} gives it back as the copy has it.`,
         );
@@ -157,7 +219,7 @@ export function createResearchExtension(options: ResearchProfileOptions & { host
             name: PDF_TOOL,
             description: `Read a PDF at a public address. The browser cannot show a PDF. This downloads it, saves its text as a source, and gives you its id, the same as ${SAVE_TOOL} does for a page.`,
             parameters: obj({ url: str({ description: "The PDF's full address, starting with https://." }) }),
-            execute: async (args: { url: string }) => {
+            execute: async (args: { url: string }, api: Caller) => {
               try {
                 let file: { url: string };
                 let read: PdfText;
@@ -179,14 +241,14 @@ export function createResearchExtension(options: ResearchProfileOptions & { host
                 const title = read.title || decodeURIComponent(new URL(file.url).pathname.split("/").pop() ?? "");
                 const source = writeSource(dir, { url: file.url, title, text: cut ? read.text.slice(0, MAX_PAGE_CHARS) : read.text }, (await host.now()).toISOString(), `PDF text by ${read.by}`);
                 saved.set(source.id, source);
-                host.note("source.saved", { ...source, pages: read.pages, costUsd: read.costUsd, credits: read.credits });
+                host.note("source.saved", { ...source, pages: read.pages, costUsd: read.costUsd, credits: read.credits, ...(await reader(api)) });
                 const start = plain(read.text).slice(0, 500);
                 return say(
                   `Saved as "${source.id}": ${source.title || "(no title)"}, ${read.pages ? `${read.pages} pages, ` : ""}${source.chars} characters, from ${source.host}.${cut ? " The PDF was longer than what is kept. A quote from past the cut will not be found." : ""}\nIt begins: ${start}\nThis is the PDF's text as a program read it. Find what you need with ${SEARCH_TOOL}, then record it with source "${source.id}".`,
                 );
               } catch (error) {
                 if (!(error instanceof PdfError)) throw error;
-                host.note("pdf.refused", { url: args.url, reason: error.message });
+                host.note("pdf.refused", { url: args.url, reason: error.message, ...(await reader(api)) });
                 return say(`The PDF was not read: ${error.message}`, true);
               }
             },
@@ -225,18 +287,20 @@ export function createResearchExtension(options: ResearchProfileOptions & { host
         source: str({ description: "The id save_source gave for the page, or read_pdf for a PDF." }),
         quote: str({ description: "The page's own words that establish this, copied exactly from one passage." }),
       }),
-      execute: async (args) => {
+      execute: async (args, api) => {
+        const who = await reader(api);
         const check = checkFinding(args as Record<string, unknown>, (id) => {
           const copy = readSource(dir, id);
           return copy?.intact ? copy : undefined;
         });
         if (!check.ok) {
-          host.note("finding.refused", { topic: args.topic, answers: args.answers, problems: check.problems });
+          host.note("finding.refused", { topic: args.topic, answers: args.answers, problems: check.problems, ...who });
           return say(`The finding was not taken:\n${check.problems.map((p) => `- ${p}`).join("\n")}\nLook at the page again. Fix it and call ${RECORD_TOOL} again, or drop it if the page does not say it.`, true);
         }
-        const finding: Finding = { n: readFindings(dir).length + 1, ...check.finding };
+        // No wait between the count and the write: two helpers that record at once still get two numbers.
+        const finding: Finding = { n: readFindings(dir).length + 1, ...check.finding, ...who };
         appendFileSync(join(dir, FINDINGS_FILE), `${JSON.stringify(finding)}\n`);
-        host.note("finding.recorded", { n: finding.n, answers: finding.answers, topic: finding.topic, host: finding.host });
+        host.note("finding.recorded", { n: finding.n, answers: finding.answers, topic: finding.topic, host: finding.host, ...who });
         const unknown = finding.answers && !asked.has(finding.answers) ? ` Note: "${finding.answers}" is not an id in this assignment. It is kept as something that was not asked.` : "";
         const where = finding.governmentHost ? "" : ` Note: ${finding.host} is not a .gov address. A reviewer will look at whether it is official.`;
         return say(`Finding ${finding.n} was taken.${unknown}${where}`);
@@ -251,6 +315,11 @@ export function createResearchExtension(options: ResearchProfileOptions & { host
         leads: opt(arr(str(), { description: "Things worth a later look that you did not get to: a page that refused you, a law a page pointed to." })),
       }),
       execute: async (args) => {
+        // A helper that still reads may yet record a finding, or come back with one that was refused.
+        const working = (await host.working?.()) ?? [];
+        if (working.length > 0) {
+          return say(`Still at work: ${working.join(", ")}. Call ${AGENT_TOOLS.wait} until each has answered, or stop one you no longer need with ${AGENT_TOOLS.stop}. Then call ${FINISH_TOOL} again.`, true);
+        }
         const answered = new Set(readFindings(dir).map((f) => f.answers).filter(Boolean));
         const listed = new Set(args.notFound.map((item) => item.id));
         const open = assignment.questions.filter((q) => !answered.has(q.id) && !listed.has(q.id));

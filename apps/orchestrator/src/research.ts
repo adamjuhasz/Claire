@@ -63,6 +63,12 @@ export interface ResearchOptions {
   pdf?: PdfReader | false;
   /** The Firecrawl key and address, when they are not in the environment (`FIRECRAWL_API_KEY`). Which browser research uses is not a setting: see `RESEARCH_ENGINE`. */
   firecrawl?: BrowserOptions["firecrawl"];
+  /**
+   * Let a session start helpers: researchers with a browser of their own, for
+   * reading that leads away from its page. `true` takes the usual limits
+   * (3 at work, 6 in a session). Default: a session works alone.
+   */
+  helpers?: boolean | { maxWorking?: number; maxAgents?: number };
   /** Figures asked for in one recheck session. Default 6. */
   perSession?: number;
   /** Sessions run at once. Default 2. */
@@ -106,7 +112,7 @@ export function researchSessionActivity(options: ResearchOptions): (input: Sessi
       stateDir: join(options.workRoot, safe(cycle), safe(assignment.id), "session"),
       sessionId: "research",
       input: assignmentMessage(assignment, today),
-      profile: researchProfile({ dir, assignment, pdf }),
+      profile: researchProfile({ dir, assignment, pdf, helpers: options.helpers }),
       model: options.model,
       view: options.view ?? "dom",
       browser: { engine: RESEARCH_ENGINE, firecrawl: options.firecrawl, reading: true, blockHosts },
@@ -143,6 +149,9 @@ export function researchSessionActivity(options: ResearchOptions): (input: Sessi
       browserSteps: result.browserSteps,
       costUsd: result.totalUsage.costUsd,
       error: result.error,
+      ...(result.helpers && result.helpers.length > 0
+        ? { helpers: result.helpers.map((h) => ({ name: h.name, answers: h.answers, findings: findings.filter((f) => f.by === h.name).length, browserSteps: h.browserSteps, costUsd: h.usage.costUsd })) }
+        : {}),
     };
   };
 }

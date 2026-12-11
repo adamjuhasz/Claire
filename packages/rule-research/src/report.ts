@@ -27,8 +27,22 @@ export interface SessionSummary {
   summary: string;
   turns: number;
   browserSteps: number;
+  /** The session's whole spend, its helpers' included. */
   costUsd: number;
   error?: string;
+  /** The helpers the session started, when it was allowed any. */
+  helpers?: HelperWork[];
+}
+
+/** What one helper of a session did. */
+export interface HelperWork {
+  name: string;
+  /** Answers it gave the session's agent. */
+  answers: number;
+  /** Findings it recorded that passed the check. */
+  findings: number;
+  browserSteps: number;
+  costUsd: number;
 }
 
 /** A second reading of one finding: does its statement follow from its quote? */
@@ -142,6 +156,19 @@ export function reportMarkdown(input: ReportInput): string {
   lines.push("## Sessions", "", "| Assignment | Ended | Questions | Findings | Refused | Pages kept | Steps | Cost |", "| --- | --- | --- | --- | --- | --- | --- | --- |");
   for (const s of sessions) lines.push(`| ${cell(s.title)} | ${s.outcome}${s.error ? `: ${cell(s.error)}` : ""} | ${s.questions} | ${s.findings} | ${s.refused} | ${s.sources} | ${s.browserSteps} | $${s.costUsd.toFixed(2)} |`);
   lines.push("");
+  const helped = sessions.filter((s) => (s.helpers ?? []).length > 0);
+  if (helped.length > 0) {
+    lines.push(
+      "## Helpers",
+      "",
+      "A session may start helpers: researchers with a browser of their own, for reading that leads away from its page. A helper records its own findings, held to the same check. The session's agent may not record on a helper's word.",
+      "",
+      "| Assignment | Helper | Answers | Findings | Steps | Cost |",
+      "| --- | --- | --- | --- | --- | --- |",
+    );
+    for (const s of helped) for (const h of s.helpers ?? []) lines.push(`| ${cell(s.title)} | \`${h.name}\` | ${h.answers} | ${h.findings} | ${h.browserSteps} | $${h.costUsd.toFixed(2)} |`);
+    lines.push("");
+  }
   const leads = sessions.flatMap((s) => s.leads);
   if (leads.length > 0) lines.push("## Leads not followed", "", ...leads.map((lead) => `- ${lead}`), "");
   return lines.join("\n");

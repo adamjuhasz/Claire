@@ -63,6 +63,8 @@ export interface AgentType {
   thinking?: NonNullable<AgentChange["thinkingLevel"]>;
   /** `fork` starts the agent with a copy of the spawner's conversation so far. Default `fresh`: it sees only its task. */
   context?: "fresh" | "fork";
+  /** The most tool rounds one loop of it takes. Left out: the spawner's limit. A loop that reaches it reports "failed: turn_limit" and keeps its history. */
+  maxTurns?: number;
 }
 
 export interface BackgroundAgentOptions {
@@ -327,6 +329,7 @@ export function backgroundAgents(options: BackgroundAgentOptions = {}): { extens
           instructions: type ? `${instructions(name)}\n\n${type.instructions}` : instructions(name),
           ...(model ? { model } : {}),
           ...(thinking ? { thinkingLevel: thinking } : {}),
+          ...(type?.maxTurns ? { maxTurns: type.maxTurns } : {}),
           ...(args.cwd ? { cwd: args.cwd } : {}),
         });
         const origin = await tx.doc(Origin, child.id);

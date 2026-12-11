@@ -4,8 +4,8 @@ export { checkCycle, CYCLE_FILE, mergeWork, RECORDS_FILE, REPORT_FILE, rewriteCy
 export { checkFinding, numbersIn, statesValue, UNITS, type Finding, type FindingCheck as FindingGate } from "./finding.ts";
 export { cycleAssignments, dayIn, RESEARCH_REQUESTED, RESEARCH_WORKFLOW, researchWorkflow, type CycleResult, type ProposeRequest, type ResearchActivities, type ResearchInput, type ResearchWorkflowOptions, type SessionRequest } from "./process.ts";
 export { downloadPdf, firecrawlPdfReader, openRouterPdfReader, PDF_PARSE_MODEL, PdfError, publicAddress, reflow, type DownloadOptions, type FirecrawlPdfOptions, type OpenRouterPdfOptions, type PdfByAddress, type PdfReader, type PdfText } from "./pdf.ts";
-export { FINISH_TOOL, PDF_TOOL, RECORD_TOOL, RESEARCH_NUDGE, RESEARCH_ROLE, RESEARCH_ROLE_WITH_PDF, SAVE_TOOL } from "./prompt.ts";
+export { FINISH_TOOL, HELPER_INSTRUCTIONS, HELPER_TYPE, helperRole, PDF_TOOL, RECORD_TOOL, RESEARCH_NUDGE, RESEARCH_ROLE, RESEARCH_ROLE_WITH_PDF, researchRole, SAVE_TOOL, type HelperLimits } from "./prompt.ts";
 export { localBranchProposer, type LocalBranchOptions, type Proposal, type ProposalResult, type Proposer } from "./propose.ts";
-export { reportMarkdown, type ReportInput, type SecondReader, type SecondReading, type SessionSummary } from "./report.ts";
+export { reportMarkdown, type ReportInput, type SecondReader, type HelperWork, type SecondReading, type SessionSummary } from "./report.ts";
 export { holdsQuote, isGovernmentHost, listSources, plain, readSource, sourceId, SOURCES_DIR, writeSource, type SavedSource } from "./source.ts";
-export { createResearchExtension, FINDINGS_FILE, passages, readClosing, readFindings, researchProfile, SEARCH_TOOL, type NotFound, type PdfAccess, type ResearchProfileOptions, type ResearchClosing, type ResearchHost, type ResearchProfile } from "./tools.ts";
+export { createResearchExtension, FINDINGS_FILE, HELPER_LIMITS, passages, readClosing, readFindings, researchProfile, SEARCH_TOOL, type HelperPlan, type NotFound, type PdfAccess, type ResearchProfileOptions, type ResearchClosing, type ResearchHost, type ResearchProfile } from "./tools.ts";

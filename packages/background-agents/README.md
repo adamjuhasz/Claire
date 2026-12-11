@@ -154,6 +154,7 @@ An agent type:
 | `tools` | The only tools it gets. Left out: the spawner's. |
 | `model`, `thinking` | Left out: the spawner's. |
 | `context` | `fresh` (default): it sees only its task. `fork`: it starts with a copy of the spawner's conversation. Only a type can ask for a fork. |
+| `maxTurns` | The most tool rounds one loop of it takes. Left out: the spawner's limit. A loop that reaches it reports `failed: turn_limit` and keeps its history. |
 
 For a host: `statusOf` gives each agent's state as data, `usageOf` what each has spent, and `drain` ends a session.
 

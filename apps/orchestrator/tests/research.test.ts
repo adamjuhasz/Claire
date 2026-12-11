@@ -151,4 +151,103 @@ describe("the research engine", () => {
     expect(git("rev-parse", "--abbrev-ref", "HEAD")).toBe("main");
     await engine.close();
   });
+
+  it("lets a session start a helper that reads in a browser of its own and records its own finding", async () => {
+    const repo = mkdtempSync(join(tmpdir(), "claire-research-repo-"));
+    const git = (...args: string[]): string => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
+    git("init", "--quiet", "--initial-branch=main");
+    writeFileSync(join(repo, "README.md"), "a repository\n");
+    git("add", ".");
+    git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "first");
+    const before = firecrawl.calls.length;
+
+    type Seen = { tools: string[]; system: string; all: string; last: string };
+    const mine: Seen[] = [];
+    const helpers: Seen[] = [];
+    // One model serves both conversations. Which one is asking shows in what it was told it is.
+    const step: FauxResponseStep = (context) => {
+      const c = context as unknown as { messages: Array<{ role: string; content: unknown; sections?: Record<string, string | null>; toolsAdded?: Array<{ name: string }> }>; tools?: Array<{ name: string }>; systemPrompt?: string };
+      const lead = c.messages.find((m) => m.role === "system");
+      const system = [c.systemPrompt ?? "", lead ? textOf(lead) : "", ...Object.values(lead?.sections ?? {})].join("\n");
+      const all = c.messages.filter((m) => m.role !== "system").map(textOf).join("\n");
+      const seen: Seen = { tools: (c.tools ?? lead?.toolsAdded ?? []).map((t) => t.name), system, all, last: textOf(c.messages.at(-1)!) };
+      if (system.includes("You read the law for Claire's rule researcher")) {
+        helpers.push(seen);
+        const source = /Saved as "([^"]+)"/.exec(all)?.[1];
+        if (!all.includes("--- page ---") && !source) return call("browser_open", { url: `${origin}/claim-process` });
+        if (!source) return call("save_source", {});
+        if (!all.includes("Finding 1 was taken")) {
+          return call("record_finding", { kind: "figure", answers: "t.waiting-days", topic: "Waiting period", statement: "The first seven days of a claim are not paid.", value: 7, unit: "days", cite: "The claim process", level: "agency", authority: "The page says the department that runs the program publishes it.", source, quote: "Before you receive benefits, you must serve an unpaid seven-day waiting period." });
+        }
+        return fauxAssistantMessage("Finding 1: the first seven days are not paid. I did not look for the last day to file.");
+      }
+      mine.push(seen);
+      const closing = { summary: "A helper read the claim page.", notFound: [{ id: "t.late-after-days", tried: "The claim page says only to file as soon as one can." }] };
+      if (mine.length === 1) return call("background_agent_spawn", { name: "claim-pages", type: "law-reader", task: `Question [t.waiting-days]: how many days at the start of a claim are not paid? Start at ${origin}/claim-process.` });
+      // Too early: the helper has not answered.
+      if (mine.length === 2) return call("finish_research", closing);
+      if (all.includes("[background agent claim-pages done]") && !seen.last.includes("Still at work")) return call("finish_research", closing);
+      return call("background_agent_wait", { seconds: 20 });
+    };
+    const faux = fauxProvider();
+    faux.setResponses(Array.from({ length: 40 }, () => step));
+    const models = createModels();
+    models.setProvider(faux.provider);
+    const model = faux.getModel();
+
+    const notes: Array<{ name: string; data?: unknown }> = [];
+    const steps: Array<{ tool: string; by?: string }> = [];
+    const engine = createResearchEngine({
+      store: ":memory:",
+      clock: { now: () => new Date("2026-12-11T18:00:00.000Z") },
+      pack: PACK,
+      model: { provider: model.provider, modelId: model.id },
+      models,
+      workRoot: mkdtempSync(join(tmpdir(), "claire-research-work-")),
+      proposer: localBranchProposer({ repo }),
+      firecrawl: firecrawl.options,
+      helpers: true,
+      onSessionEvent: (event) => {
+        if (event.type === "note") notes.push({ name: event.name, data: event.data });
+        if (event.type === "browser.step") steps.push({ tool: event.tool, by: event.by });
+
+      },
+    });
+    const taken = await engine.ingest({ type: RESEARCH_REQUESTED, subject: PACK.id });
+    await engine.idle();
+    const run = engine.run(taken.started[0]!)!;
+    expect(run.error).toBeUndefined();
+    expect(run.status).toBe("completed");
+
+    // The session's agent can start helpers and is told when. A helper cannot start one, and cannot end the session.
+    expect(mine[0]!.tools).toEqual(expect.arrayContaining(["background_agent_spawn", "background_agent_send", "background_agent_wait", "finish_research"]));
+    expect(mine[0]!.tools).not.toContain("background_agent_ask");
+    expect(mine[0]!.system).toContain("You are Claire's rule researcher");
+    expect(mine[0]!.system).toContain('Start one with background_agent_spawn, type "law-reader"');
+    expect(helpers[0]!.tools).toEqual(expect.arrayContaining(["browser_open", "save_source", "record_finding", "background_agent_note", "background_agent_ask"]));
+    expect(helpers[0]!.tools).not.toContain("finish_research");
+    expect(helpers[0]!.tools).not.toContain("background_agent_spawn");
+    expect(helpers[0]!.system).not.toContain("You are Claire's rule researcher");
+    expect(helpers[0]!.system).toContain('You are the background agent "claim-pages"');
+    expect(helpers[0]!.last).toContain("Question [t.waiting-days]");
+
+    // The session could not end while the helper worked. Its answer came as a message, and then it could.
+    expect(mine[2]!.last).toContain("Still at work: claim-pages");
+    expect(mine.at(-1)!.all).toContain("[background agent claim-pages done] Finding 1: the first seven days are not paid.");
+
+    // The helper read in a browser of its own, which was ended with its work. The session's own agent never opened one.
+    expect(steps).toEqual([{ tool: "browser_open", by: "claim-pages" }]);
+    expect(firecrawl.calls.slice(before).map((c) => `${c.method} ${c.path}`.replace(/fake-session-\d+/, "fake-session-n"))).toEqual(["POST /v2/interact", "DELETE /v2/interact/fake-session-n"]);
+    expect(firecrawl.open.size).toBe(0);
+    expect(notes.filter((n) => n.name === "finding.recorded").map((n) => n.data)).toMatchObject([{ answers: "t.waiting-days", by: "claim-pages" }]);
+
+    const [cycle] = run.result as CycleResult[];
+    expect(cycle).toMatchObject({ counts: { figures: 2, confirmed: 1, notFound: 1 }, problems: [] });
+    const show = (file: string): string => git("show", `rules/research-2026-12-11:rules/test/research/2026-12-11/${file}`);
+    expect(show("findings.jsonl").trim().split("\n").map((line) => JSON.parse(line))).toMatchObject([{ answers: "t.waiting-days", value: 7, by: "claim-pages" }]);
+    const report = show("report.md");
+    expect(report).toContain("## Helpers");
+    expect(report).toContain("| Figures of Test pack, part 1 | `claim-pages` | 1 | 1 | 1 | $0.00 |");
+    await engine.close();
+  }, 60_000);
 });

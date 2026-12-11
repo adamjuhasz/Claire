@@ -43,6 +43,8 @@ export interface Finding {
   host: string;
   /** Whether the host's name ends in `.gov`. When false, a reviewer should look at who the publisher is. */
   governmentHost: boolean;
+  /** The helper that read the page and recorded this. Left out when the session's own agent did. */
+  by?: string;
 }
 
 const WORDS: Record<string, number> = {

@@ -10,14 +10,26 @@
  * does one task on a site for one person and ends with a report. A research
  * profile, built by whoever runs research, reads public pages and ends with
  * what it found. A profile holds no state of its own between sessions.
+ *
+ * A profile may let its agent start helpers (`helpers`): background agents
+ * that work beside it, each in a conversation and a browser of its own. A
+ * helper has the profile's tools, narrowed by its type, and never the closing
+ * tool's power to end the session: only the session's own agent ends it.
  */
 import type { BrowserDriver, BrowserToolName } from "@claire/browser";
 import type { Extension } from "@earendil-works/pi-durable";
+import type { AgentType } from "pi-background-agents";
 
 /** What a profile's tools may reach in the session that hosts them. */
 export interface ProfileHost {
   /** The session's browser. A tool may read the page the model is on. */
   driver: BrowserDriver;
+  /** The browser of the conversation a tool call came from: the session's own, or a helper's. */
+  driverOf: (conversationId: string) => BrowserDriver;
+  /** The name of the helper a conversation is. Undefined for the session's own agent. */
+  helperOf: (conversationId: string) => Promise<string | undefined>;
+  /** The helpers that have not finished: at work, waiting their turn, or with an answer on its way. */
+  working: () => Promise<string[]>;
   /** The session's own folder. */
   stateDir: string;
   sessionId: string;
@@ -40,4 +52,18 @@ export interface Profile {
   nudge: string;
   /** The browser tools the model gets. Default: all of them. */
   browserTools?: readonly BrowserToolName[];
+  /** Left out: the session's agent works alone. */
+  helpers?: Helpers;
+}
+
+/** The helpers a session's agent may start. */
+export interface Helpers {
+  /** Helpers working at once. Each holds a browser of its own. */
+  maxWorking: number;
+  /** Helpers in one session. */
+  maxAgents: number;
+  /** The role section of a helper's system prompt, in place of the profile's. */
+  role: string;
+  /** The kinds of helper the agent can start by name. A type's `tools` should leave out the closing tool. */
+  types: AgentType[];
 }

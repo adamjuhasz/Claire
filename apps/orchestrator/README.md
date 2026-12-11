@@ -45,6 +45,7 @@ It has no knowledge store, no mail, no message to a person and no browser task, 
 pnpm orchestrator research list                                   # the assignments of one cycle
 pnpm orchestrator research --model openrouter/deepseek/deepseek-v4-pro-0813
 pnpm orchestrator research --model ... --every 30                 # stay running; go again every 30 days
+pnpm orchestrator research --model ... --helpers                  # let a session start helpers, each with a browser of its own
 ```
 
 Research needs `FIRECRAWL_API_KEY` in the environment. The proposal is a commit on a local branch `rules/research-<day>`. Nothing is pushed. Session work is kept under `runs/research/`, outside git.

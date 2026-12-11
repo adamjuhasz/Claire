@@ -9,6 +9,12 @@
  * again with the same `sessionId` and picks up where it stopped, with a
  * fresh browser.
  *
+ * A profile with `helpers` lets the session's agent start background agents
+ * (`pi-background-agents`). Each helper is a conversation of its own in the
+ * same store, with a browser of its own that is opened when it first acts and
+ * closed when its work ends. The session is over when its own agent's run
+ * ends: helpers still at work then are stopped.
+ *
  * Deciding *when* to start or restart a session is not done here. That is the
  * job of whatever calls `runSession`: a workflow engine in the product, the
  * trial runner in an eval.
@@ -21,7 +27,8 @@ import { anthropicProvider } from "@earendil-works/pi-ai/providers/anthropic";
 import { googleProvider } from "@earendil-works/pi-ai/providers/google";
 import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
 import { openrouterProvider } from "@earendil-works/pi-ai/providers/openrouter";
-import { createRegistry, defineExtension, GenerationTask, Harness, hook, section, type Conversation } from "@earendil-works/pi-durable";
+import { createRegistry, defineExtension, GenerationTask, Harness, hook, section, type Conversation, type ConversationId } from "@earendil-works/pi-durable";
+import { Agents, backgroundAgents, drain, hostReach, Origin, statusOf, TOOLS as HELPER_TOOLS, usageOf, type Reach } from "pi-background-agents";
 import { markTransient } from "./transient.ts";
 import { leaveThinkingToProvider } from "./thinking.ts";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
@@ -79,7 +86,7 @@ export interface SessionOptions {
 
 export type SessionEvent =
   | { type: "session.start"; sessionId: string; at: string; model: AgentModel; view: PageView; /** Where the session's browser runs. */ engine: BrowserEngine; input: string }
-  | ({ type: "browser.step"; sessionId: string; at: string; n: number; shot?: string } & BrowserStep)
+  | ({ type: "browser.step"; sessionId: string; at: string; n: number; shot?: string; /** The helper whose browser it was. Left out for the session's own. */ by?: string } & BrowserStep)
   /** A line a profile's own tool wrote for the record. */
   | { type: "note"; sessionId: string; at: string; name: string; data?: unknown }
   | { type: "verification.asked"; sessionId: string; at: string; kind: "code" | "link"; found: boolean }
@@ -108,14 +115,25 @@ export interface SessionResult {
   closing?: Record<string, unknown>;
   /** Model responses in this session. */
   turns: number;
-  /** Browser tool calls in this session. */
+  /** Browser tool calls in this session, its helpers' included. */
   browserSteps: number;
+  /** The helpers the session's agent started, when its profile allows them. Their spend is part of `usage`. */
+  helpers?: HelperSummary[];
   /** Spend of this session. */
   usage: UsageTotals;
   /** Spend of every session stored in `stateDir`, this one included. */
   totalUsage: UsageTotals;
   durationMs: number;
   error?: string;
+}
+
+/** How one helper's work went. */
+export interface HelperSummary {
+  name: string;
+  /** Answers it reported to the session's agent. */
+  answers: number;
+  browserSteps: number;
+  usage: UsageTotals;
 }
 
 const context = BACKGROUND_CONTEXT;
@@ -255,6 +273,16 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
   let nudges = 0;
   const driver = new BrowserDriver(options.browser);
   if (!options.task && !options.profile) throw new Error("A session needs a task or a profile.");
+  let harness: Harness | undefined;
+  /** Set once the stored conversation is open. Every conversation but this one is a helper's. */
+  let rootId = "";
+  let reach: Reach | undefined;
+  const helperBrowsers = new Map<string, BrowserDriver>();
+  const helperNames = new Map<string, string>();
+  const helperSteps = new Map<string, number>();
+  /** Helpers' browsers on their way out. Waited for when the session ends. */
+  const closing: Array<Promise<void>> = [];
+  let waitNudges = 0;
   const profile: Profile =
     options.profile ??
     taskProfile({
@@ -263,11 +291,38 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
       onVerification: (request, answer) => emit({ type: "verification.asked", sessionId: options.sessionId, at: stamp(), kind: request.kind, found: Boolean(answer.value) }),
     });
 
+  const helpers = profile.helpers ? backgroundAgents({ maxWorking: profile.helpers.maxWorking, maxAgents: profile.helpers.maxAgents, types: profile.helpers.types }) : undefined;
+  const isHelper = (conversationId: string): boolean => helpers !== undefined && rootId !== "" && conversationId !== "" && conversationId !== rootId;
+  const driverOf = (conversationId: string): BrowserDriver => {
+    if (!isHelper(conversationId)) return driver;
+    let own = helperBrowsers.get(conversationId);
+    if (!own) {
+      own = new BrowserDriver(options.browser);
+      helperBrowsers.set(conversationId, own);
+    }
+    return own;
+  };
+  const helperOf = async (conversationId: string): Promise<string | undefined> => {
+    if (!isHelper(conversationId)) return undefined;
+    const known = helperNames.get(conversationId);
+    if (known) return known;
+    const name = (await harness?.snapshot(Origin, Number(conversationId) as ConversationId, context))?.name;
+    if (name) helperNames.set(conversationId, name);
+    return name;
+  };
+  const working = async (): Promise<string[]> => {
+    if (!reach) return [];
+    const busy = (await statusOf(reach, Number(rootId) as ConversationId, context)).filter((agent) => agent.state !== "idle" && agent.state !== "paused").map((agent) => agent.name);
+    // An answer between a helper and the session's agent: it would start a turn of its own if the session ended now.
+    const carried = Object.values((await reach.snapshot(Agents, Number(rootId) as ConversationId, context))?.carriers ?? {}).map((each) => each.agent);
+    return [...new Set([...busy, ...carried])];
+  };
+
   const registry = createRegistry();
   registry.install(
     defineExtension({
       name: "claire.prompt",
-      sections: [section("role", () => profile.role, { tag: false }), section("page_view", () => viewNote(options.view))],
+      sections: [section("role", (input) => (isHelper(String(input.conversationId)) ? profile.helpers!.role : profile.role), { tag: false }), section("page_view", () => viewNote(options.view))],
       hooks: [
         hook(GenerationTask, {
           beforeRequest: (request) => ({ messages: trimOldViews(request.messages as never, keepViews) as never }),
@@ -276,10 +331,27 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
           // A provider error that a second try gets past is marked, so the harness tries the same turn again.
           afterResponse: (message) => void markTransient(message as never),
           // A model that stops with plain words has not ended the session. Say so, twice at most.
-          onYield: () => {
+          // A helper that stops with plain words has answered: that is how its work ends.
+          onYield: async (_answer, api) => {
+            if (isHelper(String(api.conversationId))) return undefined;
+            const still = await working();
+            if (still.length > 0 && waitNudges < 3) {
+              waitNudges += 1;
+              return { kind: "continue", continue: `You stopped while helpers are still at work: ${still.join(", ")}. Their answers reach you only while you work. Go on with your own reading, or call ${HELPER_TOOLS.wait} until they have answered.` };
+            }
             if (nudges >= 2) return undefined;
             nudges += 1;
             return { kind: "continue", continue: profile.nudge };
+          },
+          // A helper's browser is paid by the minute. Its work has ended, so the browser goes. A later message opens a new one.
+          // The run does not wait for it: a helper that has answered is done, and the session may end on its answer.
+          afterRun: (_run, api) => {
+            const id = String(api.conversationId);
+            const own = isHelper(id) ? helperBrowsers.get(id) : undefined;
+            if (!own) return undefined;
+            helperBrowsers.delete(id);
+            closing.push(own.close().catch(() => undefined));
+            return undefined;
           },
         }),
       ],
@@ -287,23 +359,30 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
   );
   registry.install(
     createBrowserExtension({
-      driver,
+      driver: driverOf,
       view: options.view,
       tools: profile.browserTools,
-      onStep: async (step) => {
+      onStep: async (step, from) => {
         browserSteps += 1;
+        const n = browserSteps;
+        const by = await helperOf(from.conversationId);
+        if (by) helperSteps.set(by, (helperSteps.get(by) ?? 0) + 1);
         let shot: string | undefined;
-        if (recordShots && driver.isOpen) {
-          shot = `shots/${options.sessionId}-${String(browserSteps).padStart(3, "0")}.png`;
-          await driver.record(join(options.stateDir, shot));
+        if (recordShots && from.driver.isOpen) {
+          shot = `shots/${options.sessionId}-${String(n).padStart(3, "0")}.png`;
+          await from.driver.record(join(options.stateDir, shot));
         }
-        emit({ type: "browser.step", sessionId: options.sessionId, at: stamp(), n: browserSteps, shot, ...step });
+        emit({ type: "browser.step", sessionId: options.sessionId, at: stamp(), n, shot, ...(by ? { by } : {}), ...step });
       },
     }),
   );
+  if (helpers) registry.install(helpers.extension);
   registry.install(
     profile.tools({
       driver,
+      driverOf,
+      helperOf,
+      working,
       stateDir: options.stateDir,
       sessionId: options.sessionId,
       now,
@@ -316,14 +395,16 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
 
   const empty: UsageTotals = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 };
   let result: SessionResult = { outcome: "failed", message: "", turns: 0, browserSteps: 0, usage: empty, totalUsage: empty, durationMs: 0 };
-  let harness: Harness | undefined;
   try {
     const storage = await openNodeSqliteStorage(join(options.stateDir, "session.sqlite"));
     harness = await Harness.open(storage, { models: options.models ?? defaultModels(), registry, settings: { toolExecution: "sequential", retry: { maxRetries: 4 } } }, context);
     const before = totals((await harness.usage(context)) as never);
-    const agent = { model: { provider: options.model.provider, modelId: options.model.modelId }, thinkingLevel: options.model.thinkingLevel ?? null, maxTurns: options.maxTurns ?? 150 };
+    // With helpers, the session's agent gets the six tools that start and reach them, and not the two a helper answers with.
+    const agent = { model: { provider: options.model.provider, modelId: options.model.modelId }, thinkingLevel: options.model.thinkingLevel ?? null, maxTurns: options.maxTurns ?? 150, ...(helpers ? { tools: helpers.spawnerTools } : {}) };
     const root = await harness.root(context, { agent } as never);
     await root.configure(agent as never, context);
+    rootId = String(root.id);
+    if (helpers) reach = hostReach(harness, root);
     harness.resume();
 
     const submission = await root.submit({ type: "input", content: options.input, requestId: options.sessionId }, context);
@@ -343,6 +424,14 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     } else {
       userEntry = (settled as { entry?: number }).entry ?? 0;
       if (settled.status !== "done") error = `The run ended without an answer: ${JSON.stringify((settled as { reason?: unknown }).reason ?? "unknown")}`;
+    }
+    // The session is over. A helper still at work is stopped: its findings so far are kept, and nobody is left to read its answer.
+    let helperList: HelperSummary[] | undefined;
+    if (reach) {
+      const stopped = await drain(reach, root.id, context, { minutes: 0 }).catch(() => ({ paused: [] as string[] }));
+      if (stopped.paused.length > 0) emit({ type: "note", sessionId: options.sessionId, at: stamp(), name: "helpers.stopped", data: { names: stopped.paused } });
+      const spent = await usageOf(reach, root.id, context);
+      helperList = (await statusOf(reach, root.id, context)).map((each) => ({ name: each.name, answers: each.answers, browserSteps: helperSteps.get(each.name) ?? 0, usage: totals(spent[each.name] as never) }));
     }
 
     // Read the outcome from what was stored, so a session that was cut off and resumed reports the same way.
@@ -380,7 +469,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     // A closing call the tool refused (a report that does not fit) did not end the session.
     const ended = entries.some((entry) => (entry.model ?? []).some((m) => m.role === "toolResult" && m.toolName === profile.closingTool && m.isError !== true));
     const total = totals((await harness.usage(context)) as never);
-    const base = { turns, browserSteps, usage: minus(total, before), totalUsage: total, durationMs: Date.now() - started };
+    const base = { turns, browserSteps, usage: minus(total, before), totalUsage: total, durationMs: Date.now() - started, ...(helperList ? { helpers: helperList } : {}) };
     if (options.task && !options.profile && report && ended) result = { outcome: "complete", message: report.notes, taskOutcome: report, closing, ...base };
     else if (options.profile && closing && ended) result = { outcome: "complete", message: lastWords, closing, ...base };
     else if (error && turns === 0) result = { outcome: "failed", message: "", error: modelError ?? error, ...base };
@@ -392,6 +481,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     result = { ...result, outcome: "failed", error: error instanceof Error ? error.message : String(error), browserSteps, durationMs: Date.now() - started };
   } finally {
     await driver.close();
+    await Promise.all([...closing, ...[...helperBrowsers.values()].map((own) => own.close().catch(() => undefined))]);
     await harness?.close(context).catch(() => undefined);
   }
   emit({ type: "session.end", sessionId: options.sessionId, at: stamp(), result });
