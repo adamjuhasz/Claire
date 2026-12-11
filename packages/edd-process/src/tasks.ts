@@ -72,6 +72,7 @@ const ACCOUNT_RULES: Record<AccountState, string[]> = {
 };
 
 export function fileDisabilityClaim(input: TaskBase & { account?: AccountState; files?: TaskFile[] }): BrowserTask {
+  const setsUpAccount = input.account === "none" || input.account === "login_only";
   return {
     kind: "sdi.file_disability_claim",
     title: "File a Disability Insurance claim for pregnancy",
@@ -93,14 +94,15 @@ export function fileDisabilityClaim(input: TaskBase & { account?: AccountState; 
     startUrl: input.startUrl,
     outcome: outcomes(
       {
-        filed: { meaning: "The application was submitted in this session and the confirmation page showed a receipt number.", required: ["receiptNumber"] },
+        // Where the task sets the account up, the report must say whether that was done: left optional, some models leave it out.
+        filed: { meaning: "The application was submitted in this session and the confirmation page showed a receipt number.", required: setsUpAccount ? ["receiptNumber", "accountCreated"] : ["receiptNumber"] },
         already_filed: { meaning: "A DI claim for this disability was already on the account, so nothing was filed. Give its Claim ID and the status the site shows for it.", required: ["claimId", "claimStatus"] },
       },
       {
         receiptNumber: RECEIPT,
         claimId: newClaimId("DI", "a Paid Family Leave claim's ID"),
         claimStatus: { type: "string", description: "The status words the site shows next to the claim, for example Medical Certification Needed." },
-        accountCreated: { type: "boolean", description: "True when you had to create the myEDD account or finish SDI Online registration." },
+        accountCreated: { type: "boolean", description: "True when you created the myEDD account or finished SDI Online registration in this session. False when the account was ready to use." },
       },
     ),
   };
