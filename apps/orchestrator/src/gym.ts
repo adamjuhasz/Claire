@@ -17,6 +17,7 @@ import { LEAVE_REQUESTED, mailEvent, personPort, type LeaveRequestPayload, type 
 import { enterCookies, GYM_NOTICE_SELECTOR, playEpisode, type AgentMessage, type Episode, type GymClient, type PlayResult, type UserScript } from "@claire/gym-protocol";
 import { NonRetryableError, type HumanRequest, type RunInfo, type WorkflowEngine } from "@claire/workflow";
 import { createOrchestrator, describeEvent, type SentNotice } from "./orchestrator.ts";
+import type { AgentTurnCall } from "./agent.ts";
 import type { TriageCall } from "./triage.ts";
 import { noReportReason, runTaskSession, verificationFromMailbox, type SessionRecord, type SessionStart } from "./worker.ts";
 
@@ -59,6 +60,8 @@ interface GymHostOptions {
   view: PageView;
   /** The model that sorts free text. Default: the same as `model`. */
   triageModel?: AgentModel;
+  /** The model that takes the turns of a loop step. Default: the triage model. */
+  agentModel?: AgentModel;
   timeZone?: string;
   maxTurns?: number;
   sessionTimeoutMs?: number;
@@ -92,6 +95,8 @@ export interface GymProcessResult {
   notices: SentNotice[];
   sessions: SessionRecord[];
   triage: TriageCall[];
+  /** Every turn a model took in a loop step. */
+  agentTurns: AgentTurnCall[];
   play: PlayResult;
   /** The person's workflow runs as they stood at the end. */
   runs: RunInfo[];
@@ -101,7 +106,7 @@ export interface GymProcessResult {
   costCapHit: boolean;
 }
 
-export interface GymTaskOptions extends Omit<GymHostOptions, "triageModel"> {
+export interface GymTaskOptions extends Omit<GymHostOptions, "triageModel" | "agentModel"> {
   /** The task to run. Default: the brief's own defined task. */
   task?: BrowserTask;
   /** Sessions to run after one that broke. Default 1. */
@@ -141,6 +146,7 @@ async function host(options: GymHostOptions) {
   const notices: SentNotice[] = [];
   const sessions: SessionRecord[] = [];
   const triage: TriageCall[] = [];
+  const agentTurns: AgentTurnCall[] = [];
   const spend = { usd: 0, capHit: false };
   /** Note what was spent, and whether that reaches the cap. */
   const spent = (usd: number): void => {
@@ -193,6 +199,17 @@ async function host(options: GymHostOptions) {
         record("triage", call);
       },
     },
+    agent: {
+      model: options.agentModel ?? options.triageModel ?? options.model,
+      models: options.models,
+      onCall: (call) => {
+        agentTurns.push(call);
+        spent(call.costUsd);
+        // The request repeats the whole record on every turn; the choice and the step are what a reader needs.
+        record("agent_turn", { step: call.request.step.name, turn: call.request.step.turn, choice: call.choice, costUsd: call.costUsd, model: call.model, ms: call.ms });
+        say(`  ${call.request.step.name} turn ${call.request.step.turn}: ${call.choice.tool || "(no tool)"} ${JSON.stringify(call.choice.args ?? {}).slice(0, 160)}`);
+      },
+    },
     notify: (notice) => {
       notices.push(notice);
       record("notice", notice);
@@ -228,13 +245,13 @@ async function host(options: GymHostOptions) {
   const writeHistories = (runs: RunInfo[]): void => {
     for (const run of runs) writeFileSync(join(options.outDir, `history-${run.id.replace(/[^a-zA-Z0-9._-]+/g, "_")}.json`), JSON.stringify(engine.history(run.id), null, 1));
   };
-  return { engine, notices, sessions, triage, spend, play, writeHistories };
+  return { engine, notices, sessions, triage, agentTurns, spend, play, writeHistories };
 }
 
 /** Run the leave process the brief asks for, until the time given. */
 export async function runGymProcess(options: GymProcessOptions): Promise<GymProcessResult> {
   const { episode } = options;
-  const { engine, notices, sessions, triage, spend, play, writeHistories } = await host(options);
+  const { engine, notices, sessions, triage, agentTurns, spend, play, writeHistories } = await host(options);
   try {
     await engine.ingest({ id: `intake:${episode.id}`, type: LEAVE_REQUESTED, subject: PERSON, payload: intakeFrom(options.brief, options.kind ?? "maternity", options.timeZone), at: episode.now });
     const played = await play(options.user, options.until);
@@ -242,7 +259,7 @@ export async function runGymProcess(options: GymProcessOptions): Promise<GymProc
     const mine = new Set(runs.map((run) => run.id));
     const open = engine.humanRequests({}).filter((request) => mine.has(request.runId) && (request.data as { audience?: string } | undefined)?.audience === "operator" && request.status !== "answered");
     writeHistories(runs);
-    return { messages: notices.map((notice) => ({ at: notice.at, text: notice.text })), notices, sessions, triage, play: played, runs, operatorQuestions: open, costUsd: spend.usd, costCapHit: spend.capHit };
+    return { messages: notices.map((notice) => ({ at: notice.at, text: notice.text })), notices, sessions, triage, agentTurns, play: played, runs, operatorQuestions: open, costUsd: spend.usd, costCapHit: spend.capHit };
   } finally {
     await engine.close();
   }

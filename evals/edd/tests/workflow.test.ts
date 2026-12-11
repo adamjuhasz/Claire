@@ -8,7 +8,7 @@
  * browser worker needs to do it.
  */
 import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
-import { EDD_WORKFLOWS, LEAVE_REQUESTED, personPort, type EddActivities, type InboxMessage, type LeaveRequestPayload, type MaternityResult, type TriageRequest, type TriageResult } from "@claire/edd-process";
+import { EDD_WORKFLOWS, LEAVE_REQUESTED, personPort, plainAgent, type EddActivities, type InboxMessage, type LeaveRequestPayload, type MaternityResult, type TriageRequest, type TriageResult } from "@claire/edd-process";
 import { daysBetween, pacificDate, type CalDate } from "@claire/edd-rules";
 import { checkOutcome } from "@claire/browser-task";
 import { GymClient, playEpisode, type AgentMessage, type PlayStep } from "@claire/gym-protocol";
@@ -127,6 +127,8 @@ function setUp(t: Trial) {
       return { delivered: true };
     },
     triage: (request) => triage(t, request),
+    // The wait for the decision is a loop step. Here its model is the plainest stand-in: mail means read the Inbox.
+    "agent.turn": plainAgent,
   };
   const engine = new WorkflowEngine({ store: ":memory:", clock: { now: () => new Date(t.ep.nowMs()) }, workflows: EDD_WORKFLOWS, activities });
   return { engine, tasks, said, kinds };

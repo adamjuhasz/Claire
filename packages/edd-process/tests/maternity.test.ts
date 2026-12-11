@@ -11,6 +11,9 @@ async function begin(w: ReturnType<typeof world>, over: Partial<LeaveRequestPayl
   await w.engine.idle();
 }
 
+/** No model in the loop: the wait for the decision runs as fixed code, with the triage model for free text. */
+const FIXED = { agent: false };
+
 const birthTriage = (w: ReturnType<typeof world>) =>
   w.triageWith((ask): TriageResult => {
     if (/born|here/i.test(ask.text)) return { branch: "birth_reported", sure: true, fields: { deliveryDate: "2026-10-26", deliveryType: "cesarean", babyFirstName: "Lucia" }, why: "says the baby was born" };
@@ -136,7 +139,7 @@ describe("the maternity process", () => {
       if (/cesarean on|10\/26/i.test(ask.text)) return { branch: "birth_reported", sure: true, fields: { deliveryDate: "2026-10-26", deliveryType: "cesarean" }, why: "" };
       return { branch: "birth_reported", sure: true, fields: {}, why: "born, no details" };
     });
-    await begin(w, {});
+    await begin(w, FIXED);
     w.answer("sdi.report_delivery", { status: "reported", claimId: "DI-1", notes: "Sent." });
     await w.userSays("The baby is here!!");
     expect(w.tasks.map((t) => t.label)).toEqual(["file-disability-claim"]); // nothing is reported on a guess
@@ -238,7 +241,7 @@ describe("the maternity process", () => {
   it("does not call a delivery reported until the site took it, and tries again when the person writes again", async () => {
     const w = world();
     birthTriage(w);
-    await begin(w);
+    await begin(w, FIXED);
     w.answer("sdi.report_delivery", { status: "blocked", blockedReason: "site_refused", notes: "The site would not take the request." }, { status: "reported", claimId: "DI-1000-027-802", notes: "Sent." });
     await w.userSays("She was born on the 26th by C-section!");
     expect(w.said.some((s) => s.kind === "problem")).toBe(true);
@@ -324,7 +327,7 @@ describe("the maternity process", () => {
 
   it("hands a notice no rule knows to the triage model, and answers EDD when that is what it asks", async () => {
     const w = world();
-    await begin(w);
+    await begin(w, FIXED);
     w.triageWith(() => ({ branch: "answer_request", sure: true, fields: {}, why: "EDD asks for a document" }));
     w.answer("sdi.read_inbox", { status: "read", notes: "One.", messages: [notice("Verification of Employment", { asksForSomething: true, whatItAsksFor: "Confirm your last day of work." })] });
     w.answer("sdi.answer_information_request", { status: "answered", whatEddAsked: "Last day of work", whatWasAnswered: "My last day of work was 10/04/2026.", notes: "Sent." });
@@ -343,7 +346,7 @@ describe("the maternity process", () => {
 
   it("passes a message it has no step for to a person, and answers a question from what it knows", async () => {
     const w = world();
-    await begin(w);
+    await begin(w, FIXED);
     w.triageWith((ask) => (/how much|where/i.test(ask.text) ? { branch: "question", sure: true, fields: {}, why: "" } : { branch: "plan_change", sure: true, fields: {}, why: "wants to go back early" }));
     await w.userSays("Where does my claim stand?");
     expect(w.said.at(-1)).toMatchObject({ kind: "status" });

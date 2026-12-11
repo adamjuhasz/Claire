@@ -38,6 +38,8 @@ export interface ReplayResult {
   /** Requests still open when the function could go no further. */
   pending: Command[];
   logs: Array<{ message: string; data?: unknown }>;
+  /** Step marks the function made that the history does not hold yet. */
+  steps: Array<{ name: string; turn: number }>;
   outcome?: { status: "completed"; result: unknown } | { status: "failed"; error: string };
 }
 
@@ -80,6 +82,10 @@ export async function replay<I, O, A extends ActivityMap>(
   /** Log lines already in the history. The function writes them again on replay; only later ones are new. */
   const logged = history.filter((event) => event.type === "log").length;
   let logCalls = 0;
+  /** Step marks work the same way. */
+  const stepped = history.filter((event) => event.type === "step").length;
+  let stepCalls = 0;
+  const steps: ReplayResult["steps"] = [];
   let broken: NonDeterminismError | undefined;
   const open = new Map<number, Open>();
   const buffer: Array<{ name: string; payload: unknown; at: string }> = [];
@@ -170,6 +176,9 @@ export async function replay<I, O, A extends ActivityMap>(
     log: (message, data) => {
       if (++logCalls > logged) logs.push({ message, data });
     },
+    step: (name, turn = 0) => {
+      if (++stepCalls > stepped) steps.push({ name, turn });
+    },
   };
 
   let outcome: ReplayResult["outcome"];
@@ -220,8 +229,8 @@ export async function replay<I, O, A extends ActivityMap>(
   }
 
   if (!broken && counter < highest) diverged(`The history has ${highest} requests, but the workflow made only ${counter}.`);
-  if (broken) return { newCommands: [], pending: [], logs, outcome: { status: "failed", error: describe(broken) } };
-  return { newCommands, pending: [...open.values()].map((entry) => entry.command).sort((a, b) => a.cmd - b.cmd), logs, outcome };
+  if (broken) return { newCommands: [], pending: [], logs, steps, outcome: { status: "failed", error: describe(broken) } };
+  return { newCommands, pending: [...open.values()].map((entry) => entry.command).sort((a, b) => a.cmd - b.cmd), logs, steps, outcome };
 }
 
 /** What a run is waiting for, in the form kept on the run for people to read. */

@@ -1,9 +1,11 @@
 /**
- * The engine with the EDD workflows and the three things they need done:
- * browser tasks, messages to the person, and triage.
+ * The engine with the EDD workflows and the four things they need done:
+ * browser tasks, messages to the person, triage, and a model's turn in a
+ * loop step.
  */
 import { EDD_WORKFLOWS, type EddActivities, type Notice } from "@claire/edd-process";
 import { WorkflowEngine, type ActivityHandlers, type Clock, type EngineEvent } from "@claire/workflow";
+import { agentTurnActivity, type AgentTurnOptions } from "./agent.ts";
 import { triageActivity, type TriageOptions } from "./triage.ts";
 import { browserTaskActivity, type WorkerOptions } from "./worker.ts";
 
@@ -20,6 +22,8 @@ export interface OrchestratorOptions {
   clock?: Clock;
   worker: WorkerOptions;
   triage: TriageOptions;
+  /** The model that takes the turns of a loop step. Default: the triage model. It decides what happens next in a case, so it should be a strong one. */
+  agent?: AgentTurnOptions;
   /** Delivers a message to the person. It may throw; the engine then tries again. */
   notify: (notice: SentNotice) => void | Promise<void>;
   onEvent?: (event: EngineEvent) => void;
@@ -33,6 +37,7 @@ export function createOrchestrator(options: OrchestratorOptions): WorkflowEngine
       return { delivered: true };
     },
     triage: triageActivity(options.triage),
+    "agent.turn": agentTurnActivity(options.agent ?? { model: options.triage.model, models: options.triage.models }),
   };
   return new WorkflowEngine({ store: options.store, clock: options.clock, workflows: EDD_WORKFLOWS, activities, onEvent: options.onEvent });
 }
@@ -58,6 +63,8 @@ export function describeEvent(event: EngineEvent): string | undefined {
       return `  answer: ${String(event.request.answer ?? "(none in time)")}`;
     case "log":
       return `  ${event.message}`;
+    case "step":
+      return event.turn ? undefined : `  step: ${event.name}`;
     default:
       return undefined;
   }

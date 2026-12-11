@@ -186,7 +186,7 @@ export class WorkflowEngine {
     const execution = run.execution + 1;
     const input = plain("input" in options && options.input !== undefined ? options.input : run.input);
     this.endOpenWork(runId, "cancelled", at);
-    this.store.updateRun(runId, { status: "running", execution, input, version: definition?.version ?? run.version, result: undefined, error: null, waiting: [], at });
+    this.store.updateRun(runId, { status: "running", execution, input, version: definition?.version ?? run.version, result: undefined, error: null, waiting: [], step: null, at });
     this.store.append(runId, execution, { type: "started", data: { input }, at });
     after.push(() => {
       this.emit({ type: "run.started", runId, workflow: run.workflow, subject: run.subject, execution });
@@ -214,7 +214,7 @@ export class WorkflowEngine {
     const run = this.store.getRun(runId);
     if (!run || run.status !== "failed") return;
     const history = this.store.history(runId, run.execution);
-    const real = history.filter((event) => event.type !== "log");
+    const real = history.filter((event) => event.type !== "log" && event.type !== "step");
     const last = real.at(-1);
     const cause = real.at(-2);
     if (last?.type === "failed") this.store.truncateHistory(runId, run.execution, last.seq);
@@ -539,6 +539,12 @@ export class WorkflowEngine {
     const asked: HumanRequest[] = [];
     this.store.transaction(() => {
       for (const line of result.logs) this.store.append(runId, run.execution, { type: "log", data: { message: line.message, data: plain(line.data) }, at });
+      let step = current.step;
+      for (const mark of result.steps) {
+        this.store.append(runId, run.execution, { type: "step", data: { name: mark.name, turn: mark.turn }, at });
+        step = { name: mark.name, enteredAt: step?.name === mark.name ? step.enteredAt : at, turn: mark.turn };
+      }
+      if (result.steps.length) this.store.updateRun(runId, { step, at });
       for (const command of result.newCommands) this.record(run, command, at);
       if (result.outcome && !grew) {
         if (result.outcome.status === "completed") {
@@ -570,6 +576,7 @@ export class WorkflowEngine {
     });
 
     for (const line of result.logs) this.emit({ type: "log", runId, message: line.message, data: line.data });
+    for (const mark of result.steps) this.emit({ type: "step", runId, name: mark.name, turn: mark.turn });
     for (const request of asked) this.emit({ type: "human.requested", request });
     if (grew) {
       this.dirty.add(runId);

@@ -1,4 +1,24 @@
 export { WorkflowEngine, type EngineOptions, type IngestResult } from "./engine.ts";
+export {
+  Evidence,
+  LOOP_TOOLS,
+  loopTools,
+  Refused,
+  runLoopStep,
+  type LoopActivities,
+  type LoopChoice,
+  type LoopContext,
+  type LoopEnd,
+  type LoopEntry,
+  type LoopRule,
+  type LoopStep,
+  type LoopTask,
+  type LoopTimer,
+  type LoopToolName,
+  type LoopToolSpec,
+  type LoopTurnRequest,
+} from "./loop.ts";
+export { amount, datesAndAmounts, sayValue, type ValueReader, type ValueRole } from "./values.ts";
 export { replay, waitingOn, type Command, type ReplayResult } from "./replay.ts";
 export {
   ActivityError,
@@ -17,6 +37,7 @@ export {
   type HumanRequest,
   type IngestEvent,
   type RunInfo,
+  type RunStep,
   type RunStatus,
   type SignalRoute,
   type StartTrigger,

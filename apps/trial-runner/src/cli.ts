@@ -89,6 +89,7 @@ Options for trial and eval:
                          A trial passes when the eval's checks and the teacher both pass it.
                          (default ${DEFAULT_TEACHER}; "off" for the checks alone)
   --triage-model <model> for a scenario over weeks: the model that sorts free text for the workflow (default: --model)
+  --agent-model <model>  for a scenario over weeks: the model that takes the turns of a loop step (default: --triage-model)
   --out <dir>            where results go (default runs/<time>)
   --gym <url>            use a gym that is already running, instead of starting one
   --seed <n>             first seed (default 1)
@@ -182,6 +183,7 @@ async function main(): Promise<void> {
     const teacher = flag("teacher", DEFAULT_TEACHER)!;
     const trial = {
       triageModel: flags.has("triage-model") ? resolveModels(flag("triage-model")!)[0] : undefined,
+      agentModel: flags.has("agent-model") ? resolveModels(flag("agent-model")!)[0] : undefined,
       teacher: teacher === "off" ? undefined : resolveModels(teacher)[0],
       faults: faults(),
       video: !flags.has("no-video"),

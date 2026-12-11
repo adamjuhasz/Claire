@@ -1,4 +1,5 @@
 export type { EddActivities, Notice, TaskReport, TaskRequest, TriageRequest, TriageResult } from "./activities.ts";
+export { plainAgent, readable, readableRules, turnOf } from "./agent.ts";
 export { bondingLeave, type BondingInput, type BondingResult } from "./bonding.ts";
 export {
   codeIn,

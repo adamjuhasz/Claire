@@ -4,8 +4,8 @@
  * sorts text by a rule the test gives, and a record of everything said.
  */
 import type { BrowserTask, TaskOutcome } from "@claire/browser-task";
-import { WorkflowEngine, type ActivityHandlers, type EngineEvent } from "@claire/workflow";
-import { EDD_WORKFLOWS, mailEvent, userMessageEvent, type EddActivities, type MailPayload, type TriageRequest, type TriageResult } from "../src/index.ts";
+import { WorkflowEngine, type ActivityHandlers, type EngineEvent, type LoopChoice, type LoopTurnRequest } from "@claire/workflow";
+import { EDD_WORKFLOWS, plainAgent, mailEvent, userMessageEvent, type EddActivities, type MailPayload, type TriageRequest, type TriageResult } from "../src/index.ts";
 
 export const START = Date.parse("2026-10-14T16:30:00.000Z"); // 9:30 in California
 export const DAY = 86_400_000;
@@ -32,6 +32,8 @@ export function world() {
   const seen: EngineEvent[] = [];
   const script = new Map<string, Answer[]>();
   let triage: (request: TriageRequest) => TriageResult = () => ({ branch: "other", sure: false, fields: {}, why: "no rule" });
+  const turns: LoopTurnRequest[] = [];
+  let agent: (request: LoopTurnRequest) => LoopChoice = plainAgent;
 
   const activities: ActivityHandlers<EddActivities> = {
     "browser.task": ({ task, label }) => {
@@ -50,6 +52,10 @@ export function world() {
     triage: (request) => {
       sorted.push(request);
       return triage(request);
+    },
+    "agent.turn": (request) => {
+      turns.push(request);
+      return agent(request);
     },
   };
 
@@ -84,6 +90,12 @@ export function world() {
     answer: (kind: string, ...answers: Answer[]) => script.set(kind, answers),
     triageWith: (rule: (request: TriageRequest) => TriageResult) => {
       triage = rule;
+    },
+    /** Every turn a loop step gave the model. */
+    turns,
+    /** What the model picks in a loop step. Without this it is `plainAgent`. */
+    agentWith: (policy: (request: LoopTurnRequest) => LoopChoice) => {
+      agent = policy;
     },
     async mail(mail: Partial<MailPayload> & { subject: string }): Promise<void> {
       await engine.ingest(mailEvent(PERSON, { id: `m${++mailSeq}`, channel: "email", from: "noreply-sdio@edd.ca.gov", body: "", ...mail, sentAt: new Date(now).toISOString() }));

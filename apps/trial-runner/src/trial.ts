@@ -39,6 +39,8 @@ export interface TrialOptions {
   view: PageView;
   /** In `process` mode, the model that sorts free text for the workflow. Default: the same as `model`. */
   triageModel?: AgentModel;
+  /** For a scenario over weeks: the model that takes the turns of a loop step. Default: the triage model. */
+  agentModel?: AgentModel;
   /** The model that reviews each task's work when the trial is done. Without it there is no review. */
   teacher?: AgentModel;
   /** Folder for everything this trial writes. */
@@ -526,7 +528,7 @@ async function taskTrial(options: TrialOptions, running: RunningEpisode, result:
 
 /** A scenario over weeks, driven by the leave workflow. The grade reads the site and what the person was told. */
 async function processTrial(options: TrialOptions, running: RunningEpisode, result: TrialResult, say: (line: string) => void, hooks: Hooks): Promise<GradeRequest> {
-  const run = await runGymProcess({ ...hostOptions(options, running, "engine", say, hooks), triageModel: options.triageModel, user: running.user, until: running.endsAt });
+  const run = await runGymProcess({ ...hostOptions(options, running, "engine", say, hooks), triageModel: options.triageModel, agentModel: options.agentModel, user: running.user, until: running.endsAt });
   addSessions(result, run.sessions, options.outDir);
   result.questions = run.play.questions.length;
   result.usage = { ...result.usage, costUsd: run.costUsd };

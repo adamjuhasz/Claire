@@ -38,6 +38,8 @@ export interface LeaveRequestPayload {
   account?: AccountState;
   files?: TaskFile[];
   timeZone?: string;
+  /** Let a model run the steps that are loops. Default true. False runs every step as fixed code, for a caller with no model for it. */
+  agent?: boolean;
 }
 
 /** A piece of mail as an event for the engine. The mail's own id makes it safe to send twice. */

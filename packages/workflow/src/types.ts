@@ -66,6 +66,13 @@ export interface WorkflowContext<A extends ActivityMap = ActivityMap> {
   askHuman<T = string>(request: HumanAsk, options?: WaitOptions): Promise<T | undefined>;
   /** A line for the run's record. Written once, not again on replay. */
   log(message: string, data?: unknown): void;
+  /**
+   * Say which step of the process the run is in. It is written to the history
+   * once and kept on the run, so anyone who reads the run sees where it is.
+   * `turn` counts the turns of a step that loops; a step that runs straight
+   * through leaves it out.
+   */
+  step(name: string, turn?: number): void;
 }
 
 /** Something that happened outside: mail arrived, the user wrote, a form was sent in. */
@@ -137,6 +144,15 @@ export type Waiting =
   | { on: "signal"; cmd: number; signals: string[]; until?: string }
   | { on: "human"; cmd: number; requestId: string; kind: string; question: string; until?: string };
 
+/** The step a run is in: the last one its workflow named with `ctx.step`. */
+export interface RunStep {
+  name: string;
+  /** When the run came into this step. */
+  enteredAt: string;
+  /** Turns taken in it so far. 0 for a step that does not loop. */
+  turn: number;
+}
+
 export interface RunInfo {
   id: string;
   workflow: string;
@@ -149,6 +165,8 @@ export interface RunInfo {
   result?: unknown;
   error?: string;
   waiting: Waiting[];
+  /** Where in its process the run is, when the workflow says. */
+  step?: RunStep;
   createdAt: string;
   updatedAt: string;
 }
@@ -167,6 +185,7 @@ export type HistoryType =
   | "human_answered"
   | "human_timed_out"
   | "log"
+  | "step"
   | "completed"
   | "failed"
   | "cancelled";
@@ -258,7 +277,8 @@ export type EngineEvent =
   | { type: "signal.delivered"; runId: string; name: string }
   | { type: "human.requested"; request: HumanRequest }
   | { type: "human.answered"; request: HumanRequest }
-  | { type: "log"; runId: string; message: string; data?: unknown };
+  | { type: "log"; runId: string; message: string; data?: unknown }
+  | { type: "step"; runId: string; name: string; turn: number };
 
 export interface Clock {
   now(): Date | Promise<Date>;

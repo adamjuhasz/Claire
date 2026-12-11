@@ -22,6 +22,7 @@ const HELP = `Usage:
                --state <dir>         where browser sessions keep their records (default: beside the store)
                --model <provider/model[@thinking]>    the browser agent's model
                --triage-model <provider/model>        the model that sorts free text (default: --model)
+               --agent-model <provider/model>         the model that takes the turns of a loop step (default: --triage-model)
                --view <${PAGE_VIEWS.join("|")}>   (default dom)
                --port <n>            (default 4700; bound to 127.0.0.1)
   event <type> <subject> [json]   Hand the engine an event, e.g. leave.requested, mail.received, user.message, operator.retry.
@@ -83,6 +84,7 @@ async function serve(flags: Map<string, string>): Promise<void> {
     store,
     worker: { model, view, stateRoot: state },
     triage: { model: flags.get("triage-model") ? parseModel(flags.get("triage-model")!) : model },
+    agent: flags.get("agent-model") ? { model: parseModel(flags.get("agent-model")!) } : undefined,
     // Messages for the person land in a file. A real service would hand them to email, text or a chat.
     notify: (notice) => {
       appendFileSync(outbox, `${JSON.stringify(notice)}\n`);
