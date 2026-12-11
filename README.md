@@ -23,32 +23,47 @@ All three passed the eval's checks and the teacher rated each 5 of 5. Every pers
 flowchart TB
   world["The person, or an operator<br/>intake, mail, messages, answers"]
 
-  subgraph orch["Orchestrator"]
+  subgraph engines["Engines"]
     direction LR
-    know["Knowledge store<br/>records as they came,<br/>and a profile derived from them"]
-    proc["EDD process<br/>on the workflow engine"]
+    runner(["Trial runner<br/>trials, teacher model, reports"])
+    orch(["Orchestrator<br/>the workflow engine, as a service"])
+    agent(["Browser agent<br/>one task per session"])
+    runner -.->|"in a test, runs through"| orch
+    orch <-->|"task, report"| agent
+  end
+
+  subgraph modules["Modules"]
+    direction LR
+    evals["EDD eval<br/>scenarios, answer keys,<br/>checks on the gym's records"]
+    proc["EDD process<br/>workflows, catalog of tasks"]
+    know["Knowledge store<br/>records, and a profile<br/>derived from them"]
     rules["Rule records<br/>dated figures and rules,<br/>each with its source"]
-    know <-->|"profile, checked facts"| proc
-    proc ---|"dates, amounts"| rules
+    evals ~~~ proc ~~~ know ~~~ rules
   end
 
-  agent["Browser agent<br/>one task per session"]
-  site["EDD website"]
-
-  world <-->|"events in, messages and questions out"| orch
-  orch <-->|"task down, report up"| agent
-  agent -->|browser| site
-
-  subgraph test["Test world"]
-    runner["Trial runner<br/>trials, teacher model, reports"]
-    evals["EDD eval<br/>scenarios, answer keys, checks"]
-    gym["EDD gym<br/>simulated site, back office, clock"]
-    runner <-->|"scenario, grade"| evals
-    evals <-->|"starting records in, records and log out"| gym
+  subgraph sites["Sites"]
+    direction LR
+    gym[/"EDD gym<br/>simulated site, back office, clock"/]
+    site[/"EDD website"/]
+    gym -.->|"stands in for"| site
   end
-  runner -->|"runs tasks and processes through"| orch
-  gym -.->|"stands in for"| site
+
+  world <-->|"events in, messages and questions out"| engines
+  engines -->|"run and read"| modules
+  modules ~~~ sites
+  engines -->|browser| sites
+
+  classDef engine fill:#1f3a5f,stroke:#0b1f38,stroke-width:2px,color:#ffffff
+  classDef module fill:#e8f0fe,stroke:#4a6fa5,stroke-width:1px,color:#111111
+  classDef outside fill:#f3f3f3,stroke:#888888,stroke-width:1px,color:#111111
+  classDef testonly stroke-dasharray: 6 4
+  class runner,orch,agent engine
+  class evals,proc,know,rules module
+  class world,gym,site outside
+  class runner,evals,gym testonly
 ```
+
+Dark, rounded boxes are engines: they run. Light boxes are modules: what the engines run and read. A dashed border marks what exists only in a test.
 
 ## Layout
 
