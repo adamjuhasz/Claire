@@ -26,10 +26,17 @@ flowchart TB
     orch["Orchestrator<br/>workflow engine + EDD process"]
     agent["Browser agent<br/>one task per session"]
     people["The person, or an operator"]
+    know["Knowledge store<br/>records, and a profile derived from them"]
+    rules["Rule records<br/>dated figures and rules, each with its source"]
     world -->|events| orch
     orch -->|task| agent
     agent -->|report| orch
     orch -->|"messages, questions"| people
+    world -->|"kept as records"| know
+    agent -->|"what a session read, as records"| know
+    know -->|"profile, records"| orch
+    orch -->|"checked facts"| know
+    rules -->|"dates, amounts"| orch
   end
 
   subgraph test["Test world"]
@@ -50,6 +57,7 @@ flowchart TB
 - **The process is code.** A workflow decides what to file, when, what each notice from EDD means and what to tell the person. It runs for months and survives a restart by replay.
 - **One step of it is a loop a model runs.** While a claim waits on EDD, things happen that no code can list. There a strong model takes turns and picks among a few tools. Code checks every choice: it cannot pass on a date or an amount nobody gave it. Its choices are kept in the run's history, so a replay never asks it again.
 - **What is known about a person is kept in two layers.** Records are the primary material, kept as it came: what they entered, their messages, their mail, what a session read off the site. The profile is facts derived from those records, each tied to the records it comes from. The store keeps no fact without one.
+- **A date in a fact is absolute.** A record may say "yesterday" or "11/02/2026". A fact holds the day itself as ISO 8601 with the time zone in it (`2026-11-02T00:00:00-08:00`), worked out from when the record was written, with a note of the words it was read from. Words that name no day ("Saturday night") make no fact. The database tables refuse any other form.
 - **Dates and amounts come from rule records**, each with its source and the days it held from. A model reads a rule; it never works a date out.
 - **The browser agent does one task at a time** on the website (file this claim, read the Inbox, report the delivery) and ends with a defined report. It decides nothing about the process.
 - **The orchestrator runs the workflows.** It starts a browser session for each task, reads sign-in codes from the person's mail, and asks a person when no rule covers something.
