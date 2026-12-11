@@ -1,0 +1,13 @@
+A wide banner for a developer tool, 16:9, flat vector style with crisp edges.
+
+Dark charcoal background, the colour of a terminal window, plain and even.
+
+Left of centre: one large terminal cursor, a solid rounded block in warm white, with a soft glow.
+
+To its right: four smaller cursor blocks in a loose column, each a different muted colour (teal, amber, violet, coral). Behind each one, a short row of small dots and dashes, to show it is at work.
+
+Thin curved lines with small arrowheads run both ways between the large cursor and each small one.
+
+Keep the bottom quarter of the image empty. Generous empty space overall.
+
+No text, no letters, no numbers, no logos, no people, no robots, no 3D.

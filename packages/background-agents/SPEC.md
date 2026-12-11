@@ -23,7 +23,7 @@ That last point is the difference from a subagent, which is a task handed off an
 
 The core runs on `pi-durable`. The terminal entry is a bridge: it opens a `pi-durable` store for the Pi session and runs the same core in it.
 
-Built in the Claire repo at `packages/background-agents`, with no import from the rest of Claire. MIT. It moves to a public repo of its own before it is published.
+Built in the Claire repo at `packages/background-agents`, with no import from the rest of Claire. MIT. It is published from that folder.
 
 ## Tools the spawner gets
 
@@ -133,4 +133,4 @@ Agents that start agents. Messages between sibling agents. Worktrees and sandbox
 
 1. The core on `pi-durable`, with tests on a real in-memory harness. Claire can use it at once. Done.
 2. The terminal bridge. Done.
-3. Ready to publish: README, changelog, license, a package that installs. Done, short of the public repo. Publishing waits for a yes.
+3. Ready to publish: README, changelog, license, a package that installs, and what Pi's package gallery asks for. Done. Publishing waits for a yes.
