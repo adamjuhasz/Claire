@@ -24,6 +24,7 @@ import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
 import { openrouterProvider } from "@earendil-works/pi-ai/providers/openrouter";
 import { createRegistry, defineExtension, GenerationTask, Harness, hook, section, type Conversation } from "@earendil-works/pi-durable";
 import { markTransient } from "./transient.ts";
+import { leaveThinkingToProvider } from "./thinking.ts";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { BrowserDriver, type BrowserOptions, type PageView } from "./browser/driver.ts";
 import { createBrowserExtension, PAGE_VIEW_MARK, type BrowserStep } from "./browser/tools.ts";
@@ -35,7 +36,7 @@ export interface AgentModel {
   /** A pi-ai provider name: `openrouter`, `anthropic`, `openai` or `google`. */
   provider: string;
   modelId: string;
-  /** How hard the model thinks, where the model has such a setting. */
+  /** How hard the model thinks, where the model has such a setting. Left out, the provider's own default for the model applies; `off` turns thinking off where the model allows it. */
   thinkingLevel?: "off" | "minimal" | "low" | "medium" | "high" | "xhigh";
 }
 
@@ -266,6 +267,8 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
       hooks: [
         hook(GenerationTask, {
           beforeRequest: (request) => ({ messages: trimOldViews(request.messages as never, keepViews) as never }),
+          // No thinking level was asked for: say nothing about it, so the provider's default for the model applies.
+          beforeProviderRequest: (request) => (options.model.thinkingLevel === undefined ? { payload: leaveThinkingToProvider(request.payload) } : undefined),
           // A provider error that a second try gets past is marked, so the harness tries the same turn again.
           afterResponse: (message) => void markTransient(message as never),
           // A model that stops with plain words has not ended the session. Say so, twice at most.

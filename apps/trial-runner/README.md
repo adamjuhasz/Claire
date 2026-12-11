@@ -12,7 +12,7 @@ pnpm review --out ../../runs/first          # the teacher again, with no agent r
 pnpm report --out ../../runs/first          # write summary.md again
 ```
 
-`pnpm trial --help` lists every option; with no arguments it runs the default scenario. Models named `openrouter/...` need `OPENROUTER_API_KEY`. Each trial starts its own headless Chromium, and the gym runs in-process unless `--gym <url>` names one.
+`pnpm trial --help` lists every option; with no arguments it runs the default scenario. Models named `openrouter/...` need `OPENROUTER_API_KEY`. A model runs on its provider's default amount of thinking; add a level to set it, as in `openrouter/openai/gpt-6-luna@medium` (`off`, `minimal`, `low`, `medium`, `high`, `xhigh`). Each trial starts its own headless Chromium, and the gym runs in-process unless `--gym <url>` names one.
 
 ## What is measured
 

@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { PAGE_VIEW_MARK } from "../src/browser/tools.ts";
+import { leaveThinkingToProvider } from "../src/thinking.ts";
 import { firstMessage, wakeMessage } from "../src/prompt.ts";
 import { trimOldViews } from "../src/session.ts";
 import { formatTime, parseCheckBack } from "../src/tools/control.ts";
 
 const TZ = "America/Los_Angeles";
+
+describe("leaving the thinking level to the provider", () => {
+  it("drops what the request says about reasoning, and nothing else", () => {
+    // What pi-ai writes for a model named without a level: an explicit off.
+    expect(leaveThinkingToProvider({ model: "x", reasoning: { effort: "none" }, messages: [1] })).toEqual({ model: "x", messages: [1] });
+    expect(leaveThinkingToProvider({ model: "x", reasoning_effort: "none" })).toEqual({ model: "x" });
+    // A request that says nothing about it goes out as it is.
+    const plain = { model: "x", messages: [] };
+    expect(leaveThinkingToProvider(plain)).toBe(plain);
+    expect(leaveThinkingToProvider("not an object")).toBe("not an object");
+  });
+});
 
 describe("old page views", () => {
   const view = (n: number, withImage = false) => ({

@@ -67,6 +67,8 @@ const HELP = `Usage:
                                     tasks: every scenario that is one defined browser task (the default)
                                     long:  the ones that run over weeks, driven by the leave workflow
             --models <model,model|set name>       (default: the set named "default")
+                                    a model thinks as much as its provider's default says; add a level to set it:
+                                    openrouter/openai/gpt-6-luna@medium (off, minimal, low, medium, high, xhigh)
             --views <view,view|all>               (default dom)
             --runs <n>                            (default 3)
             --concurrency <n>                     (default 2)
