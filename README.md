@@ -19,40 +19,7 @@ All three passed the eval's checks and the teacher rated each 5 of 5. Every pers
 
 ## How it fits together
 
-```mermaid
-flowchart TB
-  subgraph product["Product"]
-    world["Intake, mail, messages, timers"]
-    orch["Orchestrator<br/>workflow engine + EDD process"]
-    agent["Browser agent<br/>one task per session"]
-    people["The person, or an operator"]
-    know["Knowledge store<br/>records, and a profile derived from them"]
-    rules["Rule records<br/>dated figures and rules, each with its source"]
-    world -->|events| orch
-    orch -->|task| agent
-    agent -->|report| orch
-    orch -->|"messages, questions"| people
-    world -->|"kept as records"| know
-    agent -->|"what a session read, as records"| know
-    know -->|"profile, records"| orch
-    orch -->|"checked facts"| know
-    rules -->|"dates, amounts"| orch
-  end
-
-  subgraph test["Test world"]
-    runner["Trial runner<br/>trials, teacher model, reports"]
-    evals["EDD eval<br/>scenarios, answer keys, checks"]
-    gym["EDD gym<br/>simulated site, back office, clock"]
-    runner -->|"scenario, grade"| evals
-    evals -->|"starting records"| gym
-    gym -->|"records, log"| evals
-  end
-
-  site["EDD website"]
-  agent -->|browser| site
-  gym -.->|"stands in for"| site
-  runner -->|"runs tasks and processes through"| orch
-```
+![How it fits together: the product as one line of engines and modules, with the person, EDD's mail and an operator above it and the test group below](docs/how-it-fits-together.svg)
 
 ## Layout
 
