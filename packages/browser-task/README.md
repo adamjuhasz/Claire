@@ -34,7 +34,9 @@ checkOutcome(task.outcome, { status: "reported", deliveryDate: "2026-10-26", not
 
 ## The report
 
-The report is data, not prose: one status from the task's list, the fields that status calls for, and a few sentences of notes. A program acts on it; the notes are for a person who reads the record later.
+The report is data, not prose: one status from the task's list, the fields that status calls for, and short notes. A program acts on it; the notes are for a person who reads the record later.
+
+The notes are not a retelling of the work. The agent writes its report long after most pages have left its view, and what it recalls of them is not reliable: in a 100-run eval, six reports said an employer was typed in by hand when the agent had picked it from the site's search. The run keeps an exact record of every action, so the notes are for what that record cannot show: a choice the agent had to make and why, something the site did that was not expected, something left for the person to do, and, when the task was not finished, where it stopped and what the site showed.
 
 Every task has two statuses besides its own:
 

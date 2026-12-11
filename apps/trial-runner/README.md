@@ -28,7 +28,7 @@ What to do in EDD's process, and when, is decided by the [workflow](../../packag
 A trial passes when two graders both pass it.
 
 - **The eval's fixed checks.** Exact facts: what reached the site, values in the records against the answer key, fields of the report against the records. See the [eval's README](../../evals/edd).
-- **The teacher.** A second model, an agent of its own. It gets the task as the agent got it, every browser action and the report, and a read-only database of the site's records before and after. It looks up what it needs, then gives a pass or a fail, a rating from 1 to 5 and comments. It asks what the checks cannot: was every value right, was this the best truthful outcome for the person, and does the report match the records? A rating of 4 or 5 passes.
+- **The teacher.** A second model, an agent of its own. It gets the task as the agent got it, every browser action and the report, and a read-only database of the site's records before and after. It looks up what it needs, then gives a pass or a fail, a rating from 1 to 5 and comments. It asks what the checks cannot: was every value right, was this the best truthful outcome for the person, and does the report match the records? That goes for the report's notes too: each thing they say happened is held against the site's log. A rating of 4 or 5 passes.
 
 The teacher is not shown the checks, so the two are separate readings of the same work. Where they disagree is where a person should look: the checks lack one, or the teacher is wrong. `--teacher <model>` names it (default `openrouter/google/gemini-4-neon`); `--teacher off` runs without one.
 

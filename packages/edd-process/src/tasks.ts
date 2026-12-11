@@ -21,7 +21,7 @@ export const STANDARD_AUTHORIZATIONS = [
   "Agree to the release of my health information to EDD (the HIPAA authorization on the claim form).",
   "Agree to the declarations and certifications on EDD forms, as long as what is entered matches these facts.",
   "Accept the terms and disclosures of EDD's payment processor for the payment method named in these facts.",
-  "Answer optional surveys on the site any way that fits; they do not matter.",
+  "Answer the site's surveys and feedback questions any way that fits, whether or not the site marks them required. They are not part of the claim.",
 ];
 
 export interface TaskBase {
@@ -83,7 +83,7 @@ export function fileDisabilityClaim(input: TaskBase & { account?: AccountState; 
       ...ACCOUNT_RULES[input.account ?? "registered"],
       "Before starting a new application, look at what the account already holds. If a DI claim for this disability is already there, do not file again: report already_filed. If a saved draft of it is there, continue that draft and check what it holds against the facts.",
       "Enter dates, names, the employer and the payment details exactly as the facts give them. Enter the true dates even if the site warns that the claim is late.",
-      "List every employer in the facts and no others. If the site's employer search does not find one, enter it by hand.",
+      "List every employer in the facts and no others. Pick each one from the site's employer search. Type an employer in yourself only when the search has no row for it.",
       "Report other last names only if the facts list any.",
       "Submit one application. If the site fails while submitting, find out whether the application went through before trying again.",
       "File nothing else: no Paid Family Leave claim, no change to the profile.",
