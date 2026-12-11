@@ -28,9 +28,11 @@ import {
   InboxDoc,
   LiveDoc,
   UsageDoc,
+  type Conversation,
   type ConversationId,
   type EntryId,
   type Extension,
+  type Harness,
   type ToolExecutionApi,
   type ToolRegistration,
   type Tx,
@@ -38,10 +40,10 @@ import {
 } from "@earendil-works/pi-durable";
 import { arr, num, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { Anchor, Carrier, textOf, type CarrierInput } from "./carry.ts";
-import { Agents, Answer, emptyState, line, openQuestions, Origin, TOOLS, withdrawQuestions, type AgentsState } from "./state.ts";
+import { ABOUT, Agents, Answer, emptyState, line, openQuestions, Origin, post, TOOLS, withdrawQuestions, type AgentsState, type OutboxItem } from "./state.ts";
 
 export { capped } from "./carry.ts";
-export { Agents, line, Origin, readLine, TOOLS, type AgentRecord, type AgentsState, type LineKind, type Question } from "./state.ts";
+export { ABOUT, Agents, line, Origin, readLine, TOOLS, type AgentRecord, type AgentsState, type LineKind, type OutboxItem, type Question } from "./state.ts";
 
 type AgentChange = Parameters<typeof configure>[2];
 
@@ -84,13 +86,101 @@ const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 const own = <T>(record: Record<string, T>, key: string): T | undefined => (Object.hasOwn(record, key) ? record[key] : undefined);
 const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
 
-const defaultInstructions = (name: string): string =>
+/** What every background agent is told about itself, unless a host says otherwise. */
+export const agentInstructions = (name: string): string =>
   `You are the background agent "${name}". Another agent, your spawner, started you and gave you a task. Work on it and answer with the result. Your answer is delivered to your spawner, so make it complete and plain. ` +
   `A later message is from your spawner too: it may change the task, ask how far you are, or give you new work on what you already know. ` +
   `While you work, ${TOOLS.note} tells your spawner something without stopping you, and ${TOOLS.ask} asks it a question and waits for the answer. Ask only when you cannot go on without the answer.`;
 
 /** What a tool call and a host can both do: read documents, commit, and reach a conversation. */
-type Reach = Pick<ToolExecutionApi, "snapshot" | "commit" | "conversation">;
+export type Reach = Pick<ToolExecutionApi, "snapshot" | "commit" | "conversation">;
+
+/**
+ * For a host that stands in for the spawner: its reach into the harness.
+ * Commits go through the spawner's conversation, so the tasks they create
+ * belong to it.
+ */
+export const hostReach = (harness: Harness, spawner: Conversation): Reach => ({
+  snapshot: harness.snapshot.bind(harness) as Reach["snapshot"],
+  commit: (change, context, options) => spawner.commit(change, context, options),
+  conversation: harness.conversation.bind(harness) as Reach["conversation"],
+});
+
+/** Where an action takes place: whose agents, and a key no other action of that spawner has. */
+export interface Place {
+  reach: Reach;
+  spawner: ConversationId;
+  /** Unique per call: the tool call's task in a harness, the tool call's id in a host. */
+  key: string;
+}
+
+/** What an action answers: words for the model, and details for a UI. */
+export interface Said {
+  text: string;
+  isError?: true;
+  details?: { name: string; conversationId: ConversationId };
+}
+
+/** How a new agent can start with its spawner's conversation so far. */
+export interface History<Found> {
+  /** Runs first in the commit, before anything is written. Undefined: there is nothing to copy. */
+  find(tx: Tx): Promise<Found | undefined>;
+  /** Creates the agent's conversation from what was found. */
+  start(tx: Tx, found: Found, ownership: { ownership: { kind: "task"; taskId: Parameters<Tx["signal"]>[0] } }): Promise<{ id: ConversationId }>;
+}
+
+/** The six things a spawner can do, for a host that offers them through tools of its own. */
+export interface SpawnerActions {
+  spawn(
+    place: Place,
+    args: {
+      name: string;
+      task: string;
+      type?: AgentType;
+      /** Give it only these of the tools it would get. */
+      tools?: string[];
+      model?: { provider: string; modelId: string };
+      thinking?: AgentType["thinking"];
+      /** The folder it works in. Left out: the harness's. */
+      cwd?: string;
+      /** The tools the spawner has, which the agent's are chosen from. */
+      offered: readonly ToolRegistration[];
+      /** Used when the type asks for a fork. */
+      history?: History<unknown>;
+    },
+    context: Context,
+  ): Promise<Said>;
+  send(place: Place, args: { name: string; message: string; mode?: "steer" | "follow_up" | "interrupt"; reply_to?: string }, context: Context): Promise<Said>;
+  wait(place: Place, args: { names?: string[]; seconds?: number; signal?: AbortSignal }, context: Context): Promise<Said>;
+  status(place: Omit<Place, "key">, args: { name?: string }, context: Context): Promise<Said>;
+  read(place: Omit<Place, "key">, args: { name: string; offset?: number; limit?: number }, context: Context): Promise<Said>;
+  stop(place: Omit<Place, "key">, args: { name: string }, context: Context): Promise<Said>;
+}
+
+/**
+ * For a host that stands in for the spawner. After this, agents' messages
+ * wait in the outbox instead of starting a turn of the spawner's
+ * conversation, which a host never runs.
+ */
+export async function asHost(reach: Reach, spawner: ConversationId, context: Context): Promise<void> {
+  await reach.commit(async (tx) => {
+    (await tx.doc(Agents, spawner)).host = true;
+  }, context);
+}
+
+/** What agents have sent that the host has not confirmed yet, oldest first. */
+export async function outbox(reach: Reach, spawner: ConversationId, context: Context): Promise<OutboxItem[]> {
+  return [...((await reach.snapshot(Agents, spawner, context))?.outbox ?? [])];
+}
+
+/** The host confirms that its spawner holds these messages. They leave the outbox. */
+export async function confirm(reach: Reach, spawner: ConversationId, ids: string[], context: Context): Promise<void> {
+  if (ids.length === 0) return;
+  await reach.commit(async (tx) => {
+    const state = await tx.doc(Agents, spawner);
+    state.outbox = state.outbox.filter((item) => !ids.includes(item.id));
+  }, context);
+}
 
 /** One agent as `status` and a UI show it. */
 export interface AgentStatus {
@@ -193,123 +283,83 @@ export async function drain(reach: Reach, spawner: ConversationId, context: Cont
  * agents do not start their own. Give the spawner's agent
  * `tools: spawnerTools` so it is not offered the two.
  */
-export function backgroundAgents(options: BackgroundAgentOptions = {}): { extension: Extension; spawnerTools: { remove: ToolRegistration[] } } {
+export function backgroundAgents(options: BackgroundAgentOptions = {}): { extension: Extension; spawnerTools: { remove: ToolRegistration[] }; actions: SpawnerActions } {
   const maxWorking = options.maxWorking ?? 8;
   const maxAgents = options.maxAgents ?? 32;
   const maxWait = options.maxWaitSeconds ?? 600;
   const reportChars = options.reportChars ?? 32_000;
-  const instructions = options.instructions ?? defaultInstructions;
+  const instructions = options.instructions ?? agentInstructions;
   const types = new Map((options.types ?? []).map((type) => [type.name, type]));
   for (const type of types.values()) if (!NAME.test(type.name)) throw new TypeError(`"${type.name}" cannot be an agent type's name. Use lower-case letters, digits and hyphens, starting with a letter.`);
   const names = new Set<string>(Object.values(TOOLS));
   // The agent's two tools are defined after the spawner's six, which set an agent up with them.
   const agentTools: ToolRegistration[] = [];
 
-  const spawn = defineTool({
-    name: TOOLS.spawn,
-    description:
-      "Start a background agent: another agent that works on a task while you go on. Start several, in one step, for work that can be done at the same time. " +
-      "It returns at once. The agent's answer arrives later as a message that starts with [background agent <name> done], so do not poll for it. " +
-      "The task is all the agent knows, so make it complete in itself. The agent stays after it answers and keeps what it learned: send it more work by name." +
-      (types.size > 0 ? ` Types: ${[...types.values()].map((type) => `${type.name} (${type.description})`).join("; ")}.` : ""),
-    parameters: obj({
-      name: str({ description: "A name for the agent: lower-case letters, digits and hyphens." }),
-      task: str({ description: "The whole task." }),
-      ...(types.size > 0 ? { type: opt(oneOf([...types.keys()] as [string, ...string[]], { description: "A kind of agent. Left out: a general one with your tools." })) } : {}),
-      tools: opt(arr(str(), { description: "Give it only these of the tools it would get." })),
-      model: opt(str({ description: "provider/model. Left out: the type's model, or yours." })),
-    }),
-    // A call cut off by a crash is not run again. The model sees that it was cut off and can look with the status tool.
-    replay: "unsafe",
-    execute: async (args, api, context) => {
-      const { name, task } = args;
-      const typeName = (args as { type?: string }).type;
-      if (!NAME.test(name)) return say(`"${name}" cannot be an agent's name. Use lower-case letters, digits and hyphens, starting with a letter.`, true);
-      if (!task.trim()) return say("A background agent needs a task.", true);
-      const type = typeName === undefined ? undefined : types.get(typeName);
-      if (typeName !== undefined && !type) return say(`There is no agent type named ${typeName}.`, true);
-      let model = type?.model;
-      if (args.model !== undefined) {
-        const cut = args.model.indexOf("/");
-        if (cut < 1 || cut === args.model.length - 1) return say(`Write the model as provider/model, not "${args.model}".`, true);
-        model = { provider: args.model.slice(0, cut), modelId: args.model.slice(cut + 1) };
-      }
-      // What the agent gets: the spawner's tools without the six, narrowed by its type and by this call.
-      const mine = (await api.agent(context)).tools.filter((tool) => !names.has(tool.name));
+
+  const actions: SpawnerActions = {
+    spawn: async ({ reach, spawner, key }, args, context) => {
+      const { name, task, type } = args;
+      if (!NAME.test(name)) return { text: `"${name}" cannot be an agent's name. Use lower-case letters, digits and hyphens, starting with a letter.`, isError: true };
+      if (!task.trim()) return { text: "A background agent needs a task.", isError: true };
+      const model = args.model ?? type?.model;
+      const thinking = args.thinking ?? type?.thinking;
+      // What the agent gets: the spawner's tools without the eight, narrowed by its type and by this call.
+      const mine = args.offered.filter((tool) => !names.has(tool.name));
       const allow = [type?.tools, args.tools].filter((list): list is string[] => list !== undefined);
       const given = mine.filter((tool) => allow.every((list) => list.includes(tool.name)));
       const missing = [...new Set(allow.flat())].filter((wanted) => !mine.some((tool) => tool.name === wanted));
+      const wantsFork = type?.context === "fork" && args.history !== undefined;
 
-      const result = await api.commit(async (tx) => {
-        // The spawner's conversation up to the step that holds this call. The call itself is not part of the copy.
+      const result = await reach.commit(async (tx) => {
         // Read first: a commit reads its tables before it writes any.
-        const at = type?.context === "fork" ? await entryBefore(tx, api.conversationId, api.callId) : undefined;
-        const state = await tx.doc(Agents, api.conversationId);
+        const found = wantsFork ? await args.history!.find(tx) : undefined;
+        const state = await tx.doc(Agents, spawner);
         if (Object.hasOwn(state.agents, name)) return { error: `${name} already exists. Send it the task with ${TOOLS.send}.` };
         if (Object.keys(state.agents).length >= maxAgents) return { error: `There are already ${maxAgents} background agents, which is the most allowed. Send one of them the task, or do it yourself.` };
         // Both tasks belong to the spawner's conversation and are background: its abort and its waits for idle leave them alone.
         const background = { ownership: { kind: "conversation" }, background: true } as const;
         const anchor = await tx.createTask(Anchor, null, background);
         const ownership = { ownership: { kind: "task", taskId: anchor } } as const;
-        let forked = false;
-        let child: { id: ConversationId } | undefined;
-        if (at !== undefined) {
-          child = await tx.forkConversation(api.conversationId, at, ownership);
-          forked = true;
-        }
-        child ??= await tx.createConversation(ownership);
+        const forked = found !== undefined;
+        const child = forked ? await args.history!.start(tx, found, ownership) : await tx.createConversation(ownership);
         await configure(tx, child.id, {
           tools: [...given, ...agentTools],
           instructions: type ? `${instructions(name)}\n\n${type.instructions}` : instructions(name),
           ...(model ? { model } : {}),
-          ...(type?.thinking ? { thinkingLevel: type.thinking } : {}),
+          ...(thinking ? { thinkingLevel: thinking } : {}),
+          ...(args.cwd ? { cwd: args.cwd } : {}),
         });
         const origin = await tx.doc(Origin, child.id);
-        origin.spawner = api.conversationId;
+        origin.spawner = spawner;
         origin.name = name;
         state.agents[name] = { conversationId: child.id, ...(type ? { type: type.name } : {}), reported: [] };
-        const input: CarrierInput = { key: `${api.taskId}`, name, conversationId: child.id, message: task, whenBusy: "steer", maxWorking, reportChars };
-        state.carriers[api.taskId] = { task: await tx.createTask(Carrier, input, background), agent: name };
-        return { conversationId: child.id, forked, wantedFork: type?.context === "fork" };
+        const input: CarrierInput = { key, name, conversationId: child.id, message: task, whenBusy: "steer", maxWorking, reportChars };
+        state.carriers[key] = { task: await tx.createTask(Carrier, input, background), agent: name };
+        return { conversationId: child.id, forked };
       }, context);
-      if ("error" in result) return say(result.error!, true);
+      if ("error" in result) return { text: result.error!, isError: true };
       return {
-        ...say(
+        text:
           `Started ${name}. It works in the background. Its answer will arrive as a message.` +
-            (result.wantedFork && !result.forked ? " It started without a copy of this conversation: there was nothing to copy yet." : "") +
-            (missing.length > 0 ? ` Not available to it: ${missing.join(", ")}.` : ""),
-        ),
+          (type?.context === "fork" && !result.forked ? " It started without a copy of this conversation: there was nothing to copy yet." : "") +
+          (missing.length > 0 ? ` Not available to it: ${missing.join(", ")}.` : ""),
         // A UI can attach to the agent's conversation through the call's details.
         details: { name, conversationId: result.conversationId },
       };
     },
-  });
 
-  const send = defineTool({
-    name: TOOLS.send,
-    description:
-      "Send a background agent a message. If it is idle, the message starts new work on what it already knows. If it is working, mode decides when the message lands: " +
-      "steer (default) after the step it is in, to redirect it or ask how far it is; follow_up after its current answer; interrupt now, stopping its current work first. " +
-      "To answer a question an agent asked, send the answer with reply_to set to the question's id.",
-    parameters: obj({
-      name: str(),
-      message: str(),
-      mode: opt(oneOf(["steer", "follow_up", "interrupt"])),
-      reply_to: opt(str({ description: "The id of the question this answers, such as q1." })),
-    }),
-    replay: "unsafe",
-    execute: async (args, api, context) => {
+    send: async ({ reach, spawner, key }, args, context) => {
       const { name, message } = args;
       const mode = args.mode ?? "steer";
-      if (!message.trim()) return say("There is no message to send.", true);
-      const before = (await api.snapshot(Agents, api.conversationId, context)) ?? emptyState();
+      if (!message.trim()) return { text: "There is no message to send.", isError: true };
+      const before = (await reach.snapshot(Agents, spawner, context)) ?? emptyState();
       const record = own(before.agents, name);
-      if (!record) return say(`There is no background agent named ${name}.`, true);
+      if (!record) return { text: `There is no background agent named ${name}.`, isError: true };
       const details = { name, conversationId: record.conversationId };
-      if (mode === "interrupt") await (await api.conversation(record.conversationId, context))?.abort(context);
+      if (mode === "interrupt") await (await reach.conversation(record.conversationId, context))?.abort(context);
 
-      const result = await api.commit(async (tx) => {
-        const state = await tx.doc(Agents, api.conversationId);
+      const result = await reach.commit(async (tx) => {
+        const state = await tx.doc(Agents, spawner);
         const open = openQuestions(state, name);
         if (mode === "interrupt") withdrawQuestions(state, name);
         else if (args.reply_to !== undefined || open.length > 0) {
@@ -329,91 +379,151 @@ export function backgroundAgents(options: BackgroundAgentOptions = {}): { extens
         const agent = own(state.agents, name)!;
         delete agent.paused;
         const background = { ownership: { kind: "conversation" }, background: true } as const;
-        const input: CarrierInput = { key: `${api.taskId}`, name, conversationId: agent.conversationId, message, whenBusy: mode === "follow_up" ? "followUp" : "steer", maxWorking, reportChars };
-        state.carriers[api.taskId] = { task: await tx.createTask(Carrier, input, background), agent: name };
+        const input: CarrierInput = { key, name, conversationId: agent.conversationId, message, whenBusy: mode === "follow_up" ? "followUp" : "steer", maxWorking, reportChars };
+        state.carriers[key] = { task: await tx.createTask(Carrier, input, background), agent: name };
         return { text: mode === "interrupt" ? `Stopped what ${name} was doing and sent it the message.` : `Sent to ${name}.` };
       }, context);
-      return "error" in result ? say(result.error!, true) : { ...say(result.text), details };
+      return "error" in result ? { text: result.error!, isError: true } : { text: result.text, details };
     },
+
+    status: async ({ reach, spawner }, args, context) => {
+      const all = await statusOf(reach, spawner, context, args.name === undefined ? undefined : [args.name]);
+      if (all.length === 0) return { text: args.name === undefined ? "There are no background agents." : `There is no background agent named ${args.name}.` };
+      return { text: all.map(statusLine).join("\n") };
+    },
+
+    wait: async ({ reach, spawner }, args, context) => {
+      const limit = Math.min(Math.max(args.seconds ?? 120, 1), maxWait);
+      const until = Date.now() + limit * 1000;
+      // Answers and questions so far. A host may take a message out of its outbox between two looks, and the count still shows it came.
+      const count = (state: AgentsState): number => state.asked + Object.values(state.agents).reduce((sum, agent) => sum + agent.reported.length, 0);
+      const before = count((await reach.snapshot(Agents, spawner, context)) ?? emptyState());
+      for (;;) {
+        const state = (await reach.snapshot(Agents, spawner, context)) ?? emptyState();
+        // Whatever an agent sends the spawner is held for it until this tool round ends: in its inbox, or in a host's outbox.
+        const arrived = state.host ? state.outbox.length > 0 || count(state) > before : ((await reach.snapshot(InboxDoc, spawner, context))?.items.length ?? 0) > 0;
+        if (arrived) return { text: "Something is waiting for you. It follows this result." };
+        const all = await statusOf(reach, spawner, context, args.names);
+        const asking = all.filter((agent) => agent.state === "asking");
+        const busy = all.filter((agent) => agent.state === "working" || agent.state === "queued").map((agent) => agent.name);
+        // A report between an agent's answer and the spawner.
+        const carrying = Object.values(state.carriers).some((each) => (!args.names || args.names.includes(each.agent)) && !all.some((agent) => agent.name === each.agent && agent.state === "asking"));
+        if (busy.length === 0 && !carrying) {
+          if (asking.length > 0) return { text: `Nobody can go on without you. ${asking.map((agent) => `${agent.name} waits for your answer to ${agent.questions.map((q) => q.id).join(", ")}`).join(". ")}.` };
+          return { text: "No background agent is working, and nothing is on its way to you." };
+        }
+        if (args.signal?.aborted) return { text: `The wait was ended. Still working: ${busy.join(", ") || "none"}.` };
+        if (Date.now() >= until) return { text: `Nothing arrived in ${limit} seconds. Still working: ${busy.join(", ") || "none"}.` };
+        await pause(100);
+      }
+    },
+
+    read: async ({ reach, spawner }, args, context) => {
+      const record = own(((await reach.snapshot(Agents, spawner, context)) ?? emptyState()).agents, args.name);
+      if (!record) return { text: `There is no background agent named ${args.name}.`, isError: true };
+      if (record.last === undefined) return { text: `${args.name} has not answered yet.` };
+      const last = record.last;
+      const answer = textOf((await reach.commit((tx) => tx.entry(AssistantEntry, last), context))?.model?.[0]);
+      const from = Math.min(Math.max(Math.floor(args.offset ?? 0), 0), answer.length);
+      const to = Math.min(from + Math.min(Math.max(Math.floor(args.limit ?? 16_000), 1), 64_000), answer.length);
+      return { text: `[${args.name}, characters ${from} to ${to} of ${answer.length}${to < answer.length ? `. More from offset ${to}.` : ""}]\n${answer.slice(from, to)}` };
+    },
+
+    stop: async ({ reach, spawner }, args, context) => {
+      const record = own(((await reach.snapshot(Agents, spawner, context)) ?? emptyState()).agents, args.name);
+      if (!record) return { text: `There is no background agent named ${args.name}.`, isError: true };
+      await (await reach.conversation(record.conversationId, context))?.abort(context);
+      await reach.commit(async (tx) => withdrawQuestions(await tx.doc(Agents, spawner), args.name), context);
+      return { text: `Stopped ${args.name}.`, details: { name: args.name, conversationId: record.conversationId } };
+    },
+  };
+  const placeOf = (api: ToolExecutionApi): Place => ({ reach: api, spawner: api.conversationId, key: `${api.taskId}` });
+  const said = (result: Said) => ({ ...say(result.text, result.isError === true), ...(result.details ? { details: result.details } : {}) });
+
+  const spawn = defineTool({
+    name: TOOLS.spawn,
+    description:
+      ABOUT.spawn +
+      (types.size > 0 ? ` Types: ${[...types.values()].map((type) => `${type.name} (${type.description})`).join("; ")}.` : ""),
+    parameters: obj({
+      name: str({ description: "A name for the agent: lower-case letters, digits and hyphens." }),
+      task: str({ description: "The whole task." }),
+      ...(types.size > 0 ? { type: opt(oneOf([...types.keys()] as [string, ...string[]], { description: "A kind of agent. Left out: a general one with your tools." })) } : {}),
+      tools: opt(arr(str(), { description: "Give it only these of the tools it would get." })),
+      model: opt(str({ description: "provider/model. Left out: the type's model, or yours." })),
+    }),
+    // A call cut off by a crash is not run again. The model sees that it was cut off and can look with the status tool.
+    replay: "unsafe",
+    execute: async (args, api, context) => {
+      const typeName = (args as { type?: string }).type;
+      const type = typeName === undefined ? undefined : types.get(typeName);
+      if (typeName !== undefined && !type) return said({ text: `There is no agent type named ${typeName}.`, isError: true });
+      let model: { provider: string; modelId: string } | undefined;
+      if (args.model !== undefined) {
+        const cut = args.model.indexOf("/");
+        if (cut < 1 || cut === args.model.length - 1) return said({ text: `Write the model as provider/model, not "${args.model}".`, isError: true });
+        model = { provider: args.model.slice(0, cut), modelId: args.model.slice(cut + 1) };
+      }
+      // The spawner's conversation up to the step that holds this call. The call itself is not part of the copy.
+      const history: History<EntryId> = {
+        find: (tx) => entryBefore(tx, api.conversationId, api.callId),
+        start: (tx, at, ownership) => tx.forkConversation(api.conversationId, at, ownership),
+      };
+      const offered = (await api.agent(context)).tools;
+      return said(await actions.spawn(placeOf(api), { name: args.name, task: args.task, ...(type ? { type } : {}), ...(args.tools ? { tools: args.tools } : {}), ...(model ? { model } : {}), offered, history: history as History<unknown> }, context));
+    },
+  });
+
+  const send = defineTool({
+    name: TOOLS.send,
+    description: ABOUT.send,
+    parameters: obj({
+      name: str(),
+      message: str(),
+      mode: opt(oneOf(["steer", "follow_up", "interrupt"])),
+      reply_to: opt(str({ description: "The id of the question this answers, such as q1." })),
+    }),
+    replay: "unsafe",
+    execute: async (args, api, context) => said(await actions.send(placeOf(api), args, context)),
   });
 
   const status = defineTool({
     name: TOOLS.status,
-    description: "What each background agent is doing right now: working (and in which tool), waiting for your answer, waiting its turn, idle or paused. It asks the agent nothing and costs it nothing.",
+    description: ABOUT.status,
     parameters: obj({ name: opt(str({ description: "One agent. Left out: all of them." })) }),
     replay: "safe",
-    execute: async (args, api, context) => {
-      const all = await statusOf(api, api.conversationId, context, args.name === undefined ? undefined : [args.name]);
-      if (all.length === 0) return say(args.name === undefined ? "There are no background agents." : `There is no background agent named ${args.name}.`);
-      return say(all.map(statusLine).join("\n"));
-    },
+    execute: async (args, api, context) => said(await actions.status(placeOf(api), args, context)),
   });
 
   const wait = defineTool({
     name: TOOLS.wait,
-    description:
-      "Pause until something from a background agent is waiting for you: an answer, a note or a question. Use it when you have nothing else to do until then. " +
-      "It also returns when nobody is working, or when the time is up. Time running out stops no agent.",
+    description: ABOUT.wait,
     parameters: obj({
       names: opt(arr(str(), { description: "Wait on these agents only. Left out: all of them." })),
       seconds: opt(num({ description: "The longest to pause. Default 120." })),
     }),
     replay: "unsafe",
-    execute: async (args, api, context) => {
-      const limit = Math.min(Math.max(args.seconds ?? 120, 1), maxWait);
-      const until = Date.now() + limit * 1000;
-      for (;;) {
-        // Whatever an agent sends this conversation is queued for it until this tool round ends.
-        if (((await api.snapshot(InboxDoc, api.conversationId, context))?.items.length ?? 0) > 0) return say("Something is waiting for you. It follows this result.");
-        const all = await statusOf(api, api.conversationId, context, args.names);
-        const asking = all.filter((agent) => agent.state === "asking");
-        const busy = all.filter((agent) => agent.state === "working" || agent.state === "queued").map((agent) => agent.name);
-        const state = (await api.snapshot(Agents, api.conversationId, context)) ?? emptyState();
-        // A report between an agent's answer and this conversation's inbox.
-        const carrying = Object.values(state.carriers).some((each) => (!args.names || args.names.includes(each.agent)) && !all.some((agent) => agent.name === each.agent && agent.state === "asking"));
-        if (busy.length === 0 && !carrying) {
-          if (asking.length > 0) return say(`Nobody can go on without you. ${asking.map((agent) => `${agent.name} waits for your answer to ${agent.questions.map((q) => q.id).join(", ")}`).join(". ")}.`);
-          return say("No background agent is working, and nothing is on its way to you.");
-        }
-        if (Date.now() >= until) return say(`Nothing arrived in ${limit} seconds. Still working: ${busy.join(", ") || "none"}.`);
-        await pause(100);
-      }
-    },
+    execute: async (args, api, context) => said(await actions.wait(placeOf(api), args, context)),
   });
 
   const read = defineTool({
     name: TOOLS.read,
-    description: "Read a background agent's latest answer in pages. Use it when a report was cut, with the offset the report names.",
+    description: ABOUT.read,
     parameters: obj({
       name: str(),
       offset: opt(num({ description: "The character to start at. Default 0." })),
       limit: opt(num({ description: "How many characters. Default 16000." })),
     }),
     replay: "safe",
-    execute: async (args, api, context) => {
-      const record = own(((await api.snapshot(Agents, api.conversationId, context)) ?? emptyState()).agents, args.name);
-      if (!record) return say(`There is no background agent named ${args.name}.`, true);
-      if (record.last === undefined) return say(`${args.name} has not answered yet.`);
-      const last = record.last;
-      const answer = textOf((await api.commit((tx) => tx.entry(AssistantEntry, last), context))?.model?.[0]);
-      const from = Math.min(Math.max(Math.floor(args.offset ?? 0), 0), answer.length);
-      const to = Math.min(from + Math.min(Math.max(Math.floor(args.limit ?? 16_000), 1), 64_000), answer.length);
-      return say(`[${args.name}, characters ${from} to ${to} of ${answer.length}${to < answer.length ? `. More from offset ${to}.` : ""}]\n${answer.slice(from, to)}`);
-    },
+    execute: async (args, api, context) => said(await actions.read(placeOf(api), args, context)),
   });
 
   const stop = defineTool({
     name: TOOLS.stop,
-    description: "End a background agent's current work and drop the messages waiting for it. It reports nothing for that work. It keeps what it knows and can be sent to again.",
+    description: ABOUT.stop,
     parameters: obj({ name: str() }),
     replay: "unsafe",
-    execute: async (args, api, context) => {
-      const record = own(((await api.snapshot(Agents, api.conversationId, context)) ?? emptyState()).agents, args.name);
-      if (!record) return say(`There is no background agent named ${args.name}.`, true);
-      await (await api.conversation(record.conversationId, context))?.abort(context);
-      await api.commit(async (tx) => withdrawQuestions(await tx.doc(Agents, api.conversationId), args.name), context);
-      return { ...say(`Stopped ${args.name}.`), details: { name: args.name, conversationId: record.conversationId } };
-    },
+    execute: async (args, api, context) => said(await actions.stop(placeOf(api), args, context)),
   });
 
   const note = defineTool({
@@ -427,7 +537,14 @@ export function backgroundAgents(options: BackgroundAgentOptions = {}): { extens
       if (!origin?.spawner || !origin.name) return say("Nobody started this conversation, so there is no one to tell.", true);
       const spawner = await api.conversation(origin.spawner, context);
       if (!spawner) return say("The agent that started you is gone.", true);
-      await spawner.submit({ type: "input", content: line(origin.name, "note", args.message), whenBusy: "steer", requestId: `pi-background-agents-note:${api.taskId}` }, context);
+      const { spawner: spawnerId, name } = origin;
+      // A host takes the note from the outbox. A conversation gets it as a message.
+      const toHost = await api.commit(async (tx) => {
+        const state = await tx.doc(Agents, spawnerId);
+        if (state.host) post(state, { id: `note:${api.taskId}`, agent: name, kind: "note", text: args.message });
+        return state.host === true;
+      }, context);
+      if (!toHost) await spawner.submit({ type: "input", content: line(name, "note", args.message), whenBusy: "steer", requestId: `pi-background-agents-note:${api.taskId}` }, context);
       return say("Told.");
     },
   });
@@ -446,16 +563,18 @@ export function backgroundAgents(options: BackgroundAgentOptions = {}): { extens
       const spawner = await api.conversation(origin.spawner, context);
       if (!spawner) return say("The agent that started you is gone.", true);
       const { spawner: spawnerId, name } = origin;
-      const id = await api.commit(async (tx) => {
+      const { id, toHost } = await api.commit(async (tx) => {
         const state = await tx.doc(Agents, spawnerId);
+        const toHost = state.host === true;
         const mine = Object.entries(state.questions).find(([, question]) => question.taskId === api.taskId);
-        if (mine) return mine[0];
+        if (mine) return { id: mine[0], toHost };
         state.asked += 1;
         const id = `q${state.asked}`;
         state.questions[id] = { agent: name, taskId: api.taskId, question: args.question, state: "open" };
-        return id;
+        if (toHost) post(state, { id: `ask:${api.taskId}`, agent: name, kind: `asks ${id}`, text: args.question });
+        return { id, toHost };
       }, context);
-      await spawner.submit({ type: "input", content: line(name, `asks ${id}`, args.question), whenBusy: "steer", requestId: `pi-background-agents-ask:${api.taskId}` }, context);
+      if (!toHost) await spawner.submit({ type: "input", content: line(name, `asks ${id}`, args.question), whenBusy: "steer", requestId: `pi-background-agents-ask:${api.taskId}` }, context);
       // Park until the answer is delivered. Nothing runs meanwhile, and a restart changes nothing.
       return { kind: "sleep", signals: [Answer.key("answer")] };
     },
@@ -467,6 +586,7 @@ export function backgroundAgents(options: BackgroundAgentOptions = {}): { extens
     extension: defineExtension({ name: "pi-background-agents", tasks: [Anchor, Carrier], tools: [spawn, send, wait, status, read, stop, note, ask] }),
     // For the spawner's agent (`tools`): every tool but the two that are a background agent's.
     spawnerTools: { remove: [...agentTools] },
+    actions,
   };
 }
 

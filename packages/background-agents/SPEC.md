@@ -107,13 +107,23 @@ The session waits for working agents to finish their loop and report, up to a se
 
 ## The terminal bridge
 
-- One store per Pi session, under `<agent dir>/pi-background-agents/sessions/<session id>/`.
-- Reports arrive with `pi.sendMessage(..., { deliverAs: "steer", triggerTurn: true })` and render as cards.
-- A widget above the editor lists working and waiting agents.
+Built. What it does:
+
+- One store per Pi session, under `<agent dir>/pi-background-agents/sessions/<session id>/storage`. A session Pi does not save keeps its agents in memory. A resumed session finds its agents with their histories. A forked Pi session starts with none.
+- The Pi session stands in for the spawner. The store's root conversation owns the agents and never runs. Agents' messages wait in an outbox on it, and the extension hands them to Pi with `pi.sendMessage`. The last message of a batch is sent with `{ triggerTurn: true, deliverAs: "steer" }`: a turn if Pi is idle, a steer if it is working.
+- A message leaves the outbox only once an entry of Pi's session carries it. One that Pi dropped (an Escape drops queued steers) is sent again, and after an Escape without waking Pi. What agents reported while no session was open is shown when the session opens, and starts no turn.
+- Messages render as cards. A widget above the editor lists working and waiting agents.
 - One command, `/background-agents`: list, read an agent's last answer, stop.
-- Settings under one key, `backgroundAgents`: `maxWorking`, `maxAgents`, `drainMinutes`, `reportBytes`.
-- Events for other extensions on `pi.events`: `background-agents:spawned`, `:done`, `:note`, `:asked`, `:stopped`.
-- Limit of the first release: an agent gets Pi's built-in tools the spawner has on (`read`, `bash`, `edit`, `write`, `grep`, `find`, `ls`). Tools from other extensions and MCP servers are not passed on. `pi-agents` solves this with a second, headless Pi session, which is a large piece of work.
+- Agent types come from `<agent dir>/agents/*.md` and, in a trusted project, `.pi/agents/*.md`. They are read at each turn and listed in a section of the system prompt, so an edit takes effect at the next turn.
+- Settings under one key, `backgroundAgents`: `maxWorking`, `maxAgents`, `drainMinutes`, `reportChars`.
+- Events for other extensions on `pi.events`: `background-agents:spawned`, `:done`, `:note`, `:asked`, `:failed`, `:stopped`.
+- Spend is added to Pi's session as usage entries of kind `pi-background-agents:agent`, one per agent and model each time it grew.
+- A type with `context: fork` starts with a copy of the messages Pi's model has been shown, up to the step that holds the spawn call.
+- Our call: an agent uses the model and thinking level Pi has at the moment it is started, unless its type or the call names another.
+- Our call: every agent is told the folder it works in, and in a trusted project it is given the project's instruction files (`AGENTS.md` and the like), up to 24,000 characters.
+- In print and JSON mode a run ends with the model's answer, so the system prompt tells the model to wait for the agents it still needs before it answers.
+
+Limit of the first release: an agent gets the tools `pi-durable` itself ships (`read`, `write`, `edit`, `bash`), and of those only the ones that are on in Pi's session. Pi's `grep`, `find` and `ls`, and tools from other extensions and MCP servers, are not passed on. `pi-agents` solves this with a second, headless Pi session, which is a large piece of work.
 
 ## Not in the first release
 
@@ -121,6 +131,6 @@ Agents that start agents. Messages between sibling agents. Worktrees and sandbox
 
 ## Build order
 
-1. The core on `pi-durable`, with tests on a real in-memory harness. Claire can use it at once.
-2. The terminal bridge.
-3. Ready to publish: README, changelog, license, the public repo. Publishing waits for a yes.
+1. The core on `pi-durable`, with tests on a real in-memory harness. Claire can use it at once. Done.
+2. The terminal bridge. Done.
+3. Ready to publish: README, changelog, license, a package that installs. Done, short of the public repo. Publishing waits for a yes.

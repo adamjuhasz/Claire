@@ -8,7 +8,7 @@
  * started it.
  */
 import { AssistantEntry, defineTask, type ConversationId } from "@earendil-works/pi-durable";
-import { Agents, line, TOOLS } from "./state.ts";
+import { Agents, line, post, TOOLS, type LineKind } from "./state.ts";
 
 /**
  * What owns a background agent's conversation: a background task that ends at
@@ -86,16 +86,23 @@ export const Carrier = defineTask<CarrierInput, CarrierState, null>({
       await runtime.commit(async (tx) => {
         const state = await tx.doc(Agents, runtime.conversationId);
         release(state.working, name);
-        const next = (report?: string) => ({ status: "running", checkpoint: { phase: "report", report } }) as const;
+        const go = (report?: string) => ({ status: "running", checkpoint: { phase: "report", report } }) as const;
+        // A host takes its messages from the outbox. A conversation gets them in the next phase.
+        const next = (kind?: LineKind, text = "") => {
+          if (kind === undefined) return go();
+          if (!state.host) return go(line(name, kind, text));
+          post(state, { id: `report:${carrier.id}`, agent: name, kind, text });
+          return go();
+        };
         // Aborted: stopped, or withdrawn while it was queued. There is nothing to report.
-        if (settled.status === "unanswered") return next(settled.reason === "aborted" ? undefined : line(name, `failed: ${settled.reason}`));
+        if (settled.status === "unanswered") return settled.reason === "aborted" ? next() : next(`failed: ${settled.reason}`);
         if (settled.type !== "input") return next();
         const record = Object.hasOwn(state.agents, name) ? state.agents[name] : undefined;
         if (!record || record.reported.includes(settled.answer)) return next();
         record.reported.push(settled.answer);
         record.last = settled.answer;
         const answer = (await tx.entry(AssistantEntry, settled.answer))?.model?.[0];
-        return next(line(name, "done", capped(textOf(answer), reportChars)));
+        return next("done", capped(textOf(answer), reportChars));
       }, context);
     },
     report: async (carrier, runtime, context) => {
