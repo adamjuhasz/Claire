@@ -37,6 +37,7 @@ import {
   recheckAssignments,
   records,
   reflow,
+  reportMarkdown,
   RESEARCH_REQUESTED,
   researchProfile,
   researchWorkflow,
@@ -548,6 +549,22 @@ describe("what was found, held against the pack", () => {
     expect(records(both).rows).toMatchObject([{ param: "t.weekly-max-usd", from: "2027-01-01", value: 1765, held: 1700, verdict: "upcoming" }]);
   });
 
+  it("takes a page that states an older row of ours as a confirmation of that row, not of today's value", () => {
+    const pack: RulePack = { ...PACK, params: [{ id: "t.cap", label: "Most paid in a year", unit: "usd", source: agency("page"), values: [{ from: "2025-01-01", value: 100 }, { from: "2026-01-01", value: 200 }] }] };
+    const old = finding(1, { answers: "t.cap", value: 100, unit: "usd", effectiveFrom: "2025-01-01", quote: "The most is $100 in 2025." });
+    const only = changeSet({ pack, date: "2026-12-11", findings: [old] });
+    // Nothing answers the 200 we hold today, so the figure is not confirmed and no confirmation is written for it.
+    expect(only.figures[0]).toMatchObject({ verdict: "not-found", held: 200, checks: [{ verdict: "confirmed", current: false, on: "2025-01-01", held: 100 }] });
+    expect(counts(only)).toMatchObject({ confirmed: 0, notFound: 1 });
+    expect(records(only).confirmed).toEqual([]);
+    expect(reportMarkdown({ set: only, sessions: [] })).toContain("| 100 usd | confirmed for 2025-01-01, not for today | 100 usd from 2025-01-01 |");
+
+    // With a page for today's value too, the confirmation rests on that page, though the older finding came first.
+    const both = changeSet({ pack, date: "2026-12-11", findings: [old, finding(2, { answers: "t.cap", value: 200, unit: "usd", quote: "The most is $200." })] });
+    expect(both.figures[0]!.verdict).toBe("confirmed");
+    expect(records(both).confirmed).toMatchObject([{ param: "t.cap", value: 200, source: { quote: "The most is $200." } }]);
+  });
+
   it("holds a law older than the pack's first row against that first row", () => {
     const one = (over: Partial<Finding>) => changeSet({ pack: PACK, date: "2026-12-11", findings: [finding(1, over)] }).figures.find((f) => f.id === "t.max-weeks")!;
     const same = one({ answers: "t.max-weeks", value: 52, unit: "weeks", level: "statute", effectiveFrom: "1994-01-01" });
@@ -728,6 +745,57 @@ describe("the workflow", () => {
     await engine.idle();
     expect(proposed.map((p) => p.cycle)).toEqual(["2026-12-11", "2027-01-10"]);
     expect(engine.run(runId)).toMatchObject({ status: "completed" });
+    await engine.close();
+  });
+
+  it("gives a run started anew on the same day a work folder of its own, and a failed run the one it had", async () => {
+    let now = Date.parse("2026-12-11T18:00:00.000Z");
+    const sessions: string[] = [];
+    const proposals: string[] = [];
+    let broken = false;
+    const engine = new WorkflowEngine({
+      store: ":memory:",
+      clock: { now: () => new Date(now) },
+      workflows: [researchWorkflow({ pack: PACK, perSession: 3 })],
+      activities: {
+        "research.session": (input: { cycle: string; work: string; assignment: Assignment }): SessionSummary => {
+          sessions.push(`${input.cycle} in ${input.work}`);
+          return { assignment: input.assignment.id, title: input.assignment.title, kind: input.assignment.kind, outcome: "complete", questions: 1, findings: 1, refused: 0, sources: 1, notFound: [], leads: [], summary: "", turns: 1, browserSteps: 1, costUsd: 0 };
+        },
+        "research.propose": (input: { cycle: string; work: string; date: string }): CycleResult => {
+          if (broken) throw new Error("The repository could not be reached.");
+          proposals.push(`${input.cycle} in ${input.work}`);
+          return { cycle: input.cycle, date: input.date, counts: counts(changeSet({ pack: PACK, date: input.date, findings: [] })), proposal: { kind: "local-branch", branch: `rules/research-${input.cycle}`, commit: "abc", into: "rules", pushed: false }, problems: [] };
+        },
+      },
+    });
+    const request = { type: RESEARCH_REQUESTED, subject: PACK.id, payload: { only: ["recheck-test.pack-1"] } };
+    const first = await engine.ingest(request);
+    await engine.idle();
+    const runId = first.started[0]!;
+    expect(engine.run(runId)).toMatchObject({ status: "completed" });
+
+    // The same day, a finished run is asked for again: the cycle keeps its name, and its sessions work in a folder the first run never used.
+    expect((await engine.ingest(request)).restarted).toEqual([runId]);
+    await engine.idle();
+    expect(sessions).toEqual(["2026-12-11 in 2026-12-11", "2026-12-11 in 2026-12-11.run-2"]);
+
+    // A third run fails at the proposal, on both tries.
+    broken = true;
+    await engine.ingest(request);
+    await engine.idle();
+    now = engine.nextWakeAt()!.getTime();
+    await engine.tick();
+    await engine.idle();
+    expect(engine.run(runId)).toMatchObject({ status: "failed" });
+
+    // Asked for again, the failed run goes on: no session is run a second time, and the proposal is made from the folder they worked in.
+    broken = false;
+    expect(await engine.ingest(request)).toMatchObject({ retried: [runId], restarted: [] });
+    await engine.idle();
+    expect(engine.run(runId)).toMatchObject({ status: "completed" });
+    expect(sessions).toEqual(["2026-12-11 in 2026-12-11", "2026-12-11 in 2026-12-11.run-2", "2026-12-11 in 2026-12-11.run-3"]);
+    expect(proposals).toEqual(["2026-12-11 in 2026-12-11", "2026-12-11 in 2026-12-11.run-2", "2026-12-11 in 2026-12-11.run-3"]);
     await engine.close();
   });
 });

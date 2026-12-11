@@ -47,6 +47,8 @@ export interface HumanAsk {
 
 export interface WorkflowContext<A extends ActivityMap = ActivityMap> {
   readonly runId: string;
+  /** Which time through this is: 1, and one more each time the run is restarted. A retry of a failed run keeps its number. Stable across replays. */
+  readonly execution: number;
   /** What the run is about (a person, a case). Events with this subject reach the run. */
   readonly subject: string;
   /** The workflow's clock: the time of the last thing that happened to the run. Stable across replays. */

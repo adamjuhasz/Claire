@@ -178,8 +178,9 @@ async function research(words: string[], flags: Map<string, string>): Promise<vo
     subject: PACK.id,
     payload: { everyDays: every, cycles: flags.get("cycles") ? Number(flags.get("cycles")) : undefined, only: flags.get("only")?.split(",").filter(Boolean) },
   });
-  const runId = taken.started[0] ?? taken.restarted[0] ?? `rules.research:${PACK.id}`;
-  console.log(`Rule research for ${PACK.id}. Work: ${work}. Proposals go to a branch of ${repo}; nothing is pushed.${taken.started.length + taken.restarted.length === 0 ? " A run was under way and goes on." : ""}`);
+  const runId = taken.started[0] ?? taken.restarted[0] ?? taken.retried[0] ?? `rules.research:${PACK.id}`;
+  const goesOn = taken.retried.length > 0 ? " The last run failed. It goes on from where it failed, with the sessions it has." : taken.started.length + taken.restarted.length === 0 ? " A run was under way and goes on." : "";
+  console.log(`Rule research for ${PACK.id}. Work: ${work}. Proposals go to a branch of ${repo}; nothing is pushed.${goesOn}`);
   engine.runLoop();
   // Stopped half way, a research session would leave its cloud browser running, and billed, until its idle limit.
   const stop = (code: number) => () => void closeFirecrawlSessions().then(() => process.exit(code));

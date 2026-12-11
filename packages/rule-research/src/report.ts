@@ -67,10 +67,12 @@ const percent = (share: number | undefined): string => (share === undefined ? "n
 
 function figureLine(figure: FigureCheck): string[] {
   if (figure.checks.length === 0) return [`| \`${figure.id}\` | ${cell(figure.label)} | ${amount(figure.held, figure.unit)} | not found | | ${cell(figure.tried)} |`];
+  // A page that states an older or a coming row of ours confirms that row, not the value we hold today.
+  const verdict = (check: FigureCheck["checks"][number]): string => (check.verdict === "confirmed" && !check.current ? `confirmed for ${check.on}, not for today` : check.verdict);
   return figure.checks.map((check) => {
     const found = check.value === undefined ? amount(check.finding.value, check.finding.unit) : amount(check.value, figure.unit);
     const when = check.finding.effectiveFrom ? ` from ${check.finding.effectiveFrom}` : "";
-    return `| \`${figure.id}\` | ${cell(figure.label)} | ${amount(check.held, figure.unit)} | ${check.verdict} | ${found}${when} | ${page(check.finding)} (${check.finding.level}): "${cell(check.finding.quote)}" |`;
+    return `| \`${figure.id}\` | ${cell(figure.label)} | ${amount(check.held, figure.unit)} | ${verdict(check)} | ${found}${when} | ${page(check.finding)} (${check.finding.level}): "${cell(check.finding.quote)}" |`;
   });
 }
 

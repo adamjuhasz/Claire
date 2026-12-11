@@ -98,7 +98,7 @@ const safe = (text: string): string => text.replace(/[^a-zA-Z0-9._-]+/g, "_");
 /** `us-ca.sdi` is a pack of `us-ca`. */
 const jurisdiction = (pack: RulePack): string => safe(pack.id.split(".")[0] ?? pack.id);
 
-const workDir = (options: ResearchOptions, cycle: string, assignment: string): string => join(options.workRoot, safe(cycle), safe(assignment), "work");
+const workDir = (options: ResearchOptions, work: string, assignment: string): string => join(options.workRoot, safe(work), safe(assignment), "work");
 
 /** The `research.session` activity: one browser session on one assignment. It gives back how the session went; the findings are in its work folder. */
 export function researchSessionActivity(options: ResearchOptions): (input: SessionRequest, actx: ActivityContext) => Promise<SessionSummary> {
@@ -106,12 +106,12 @@ export function researchSessionActivity(options: ResearchOptions): (input: Sessi
   // A PDF is fetched under the same limits as a page: the hosts the browser is kept from are kept from this too.
   // A site that refuses this machine the file is read the way its pages are: through Firecrawl.
   const pdf = options.pdf === false ? undefined : { reader: options.pdf ?? openRouterPdfReader(), whenRefused: firecrawlPdfReader(options.firecrawl), blockHosts };
-  return async ({ cycle, today, assignment }, actx) => {
-    const dir = workDir(options, cycle, assignment.id);
+  return async ({ cycle, work, today, assignment }, actx) => {
+    const dir = workDir(options, work, assignment.id);
     let refused = 0;
     const result = await runSession({
       // The same folder on every try, so a session that was cut off goes on where it stopped.
-      stateDir: join(options.workRoot, safe(cycle), safe(assignment.id), "session"),
+      stateDir: join(options.workRoot, safe(work), safe(assignment.id), "session"),
       sessionId: "research",
       input: assignmentMessage(assignment, today),
       profile: researchProfile({ dir, assignment, pdf, helpers: options.helpers ?? true }),
@@ -160,10 +160,10 @@ export function researchSessionActivity(options: ResearchOptions): (input: Sessi
 
 /** The `research.propose` activity: bring the sessions' work together, write the records and the report, check the folder, and propose it. */
 export function researchProposeActivity(options: ResearchOptions): (input: ProposeRequest) => Promise<CycleResult> {
-  return async ({ cycle, date, assignments, sessions }) => {
-    const out = join(options.workRoot, safe(cycle), "result");
+  return async ({ cycle, work, date, assignments, sessions }) => {
+    const out = join(options.workRoot, safe(work), "result");
     rmSync(out, { recursive: true, force: true });
-    mergeWork(assignments.map((a) => workDir(options, cycle, a.id)).filter((dir) => existsSync(dir)), out);
+    mergeWork(assignments.map((a) => workDir(options, work, a.id)).filter((dir) => existsSync(dir)), out);
     const written = writeCycle(out, { pack: options.pack, date, model: modelName(options.model), assignments, sessions });
     const problems = [...checkCycle(out), ...written.packProblems];
     const c = written.counts;

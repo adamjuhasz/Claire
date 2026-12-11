@@ -5,7 +5,9 @@
  * finding up with the figure it answers and says, for every figure the pack
  * holds, one of four things.
  *
- * - `confirmed`: an official page states the value we hold.
+ * - `confirmed`: an official page states the value we hold today. A page
+ *   that states an older or a coming row of ours confirms that row only: it
+ *   is listed with the figure, and says nothing of today's value.
  * - `differs`: an official page states another value. A person must look:
  *   the page may have changed, the pack may be wrong, or the model may have
  *   read the wrong figure.
@@ -13,7 +15,8 @@
  *   A figure that is confirmed for today and also has a value to come stays
  *   `confirmed`; the value to come is listed with it and counted apart.
  *   Either way it is a new row for the figure, once a person agrees.
- * - `not-found`: no finding answers it. Nothing is known either way.
+ * - `not-found`: no finding answers today's value. Nothing is known of it
+ *   either way.
  *
  * The session that answered was not told the value the pack holds, so
  * `confirmed` means two separate readings agree.
@@ -40,6 +43,8 @@ export interface FindingCheck {
   /** The finding's value in the pack's unit. Undefined when the units cannot be compared. */
   value?: number;
   verdict: Exclude<Verdict, "not-found">;
+  /** The row it was held against is the one in force on the day of the research. A confirmation of another row is not one of today's value. */
+  current: boolean;
 }
 
 export interface FigureCheck {
@@ -93,6 +98,13 @@ function inUnit(value: number, from: Unit | undefined, to: Unit): number | undef
 
 const same = (a: number, b: number): boolean => Math.abs(a - b) < 1e-9;
 
+/** The day the row in force on `day` began. Undefined when no row is. */
+function rowFrom(param: Param, day: IsoDate): IsoDate | undefined {
+  let from: IsoDate | undefined;
+  for (const row of param.values) if (row.from <= day && (from === undefined || row.from > from)) from = row.from;
+  return from;
+}
+
 function checkAgainst(param: Param, finding: Finding, date: IsoDate): FindingCheck {
   const later = finding.effectiveFrom !== undefined && finding.effectiveFrom > date;
   // A law can hold from long before the pack's first row. Such a finding says
@@ -104,7 +116,7 @@ function checkAgainst(param: Param, finding: Finding, date: IsoDate): FindingChe
   const held = heldOn(param, on);
   const value = finding.value === undefined ? undefined : inUnit(finding.value, finding.unit, param.unit);
   const agrees = value !== undefined && held !== null && same(value, held);
-  return { finding, on, held, value, verdict: agrees ? "confirmed" : later ? "upcoming" : "differs" };
+  return { finding, on, held, value, verdict: agrees ? "confirmed" : later ? "upcoming" : "differs", current: rowFrom(param, on) === rowFrom(param, date) };
 }
 
 export interface ChangeSetInput {
@@ -124,7 +136,8 @@ export function changeSet(input: ChangeSetInput): ChangeSet {
 
   const figures: FigureCheck[] = pack.params.map((param) => {
     const checks = findings.filter((f) => f.kind === "figure" && f.answers === param.id).map((f) => checkAgainst(param as Param, f, date));
-    const verdict: Verdict = checks.length === 0 ? "not-found" : checks.some((c) => c.verdict === "differs") ? "differs" : checks.some((c) => c.verdict === "confirmed") ? "confirmed" : "upcoming";
+    // Only a page that states the row in force today confirms the figure. One that states another row of ours leaves today's value unanswered.
+    const verdict: Verdict = checks.some((c) => c.verdict === "differs") ? "differs" : checks.some((c) => c.verdict === "confirmed" && c.current) ? "confirmed" : checks.some((c) => c.verdict === "upcoming") ? "upcoming" : "not-found";
     return { id: param.id, label: param.label, unit: param.unit, held: heldOn(param as Param, date), verdict, checks, tried: checks.length === 0 ? tried.get(param.id) : undefined };
   });
 
@@ -227,7 +240,7 @@ export interface ProposedRow {
 export interface Records {
   date: IsoDate;
   pack: string;
-  /** Figures of the pack an official page confirmed: a fresh source for each, with the words and the saved copy. */
+  /** Figures of the pack an official page confirmed: a fresh source for each, with the words and the saved copy. The source states the value in force on the day of the research, never another row's. */
   confirmed: Array<{ param: string; value: number; source: Source }>;
   /** Values that are not the pack's: a row to add or a figure to correct, once a person agrees. */
   rows: ProposedRow[];
@@ -240,8 +253,8 @@ export function records(set: ChangeSet, labels: Map<string, string> = new Map())
   const confirmed: Records["confirmed"] = [];
   const rows: ProposedRow[] = [];
   for (const figure of set.figures) {
-    const agreeing = figure.checks.filter((c) => c.verdict === "confirmed");
-    if (figure.verdict === "confirmed" && figure.held !== null) confirmed.push({ param: figure.id, value: figure.held, source: sourceOf(strongest(agreeing.map((c) => c.finding)), set.date) });
+    const agreeing = figure.checks.filter((c) => c.verdict === "confirmed" && c.current);
+    if (figure.verdict === "confirmed" && figure.held !== null && agreeing.length > 0) confirmed.push({ param: figure.id, value: figure.held, source: sourceOf(strongest(agreeing.map((c) => c.finding)), set.date) });
     for (const check of figure.checks) {
       if (check.verdict === "confirmed" || check.value === undefined) continue;
       rows.push({ param: figure.id, from: check.on, value: check.value, held: check.held, verdict: check.verdict, source: sourceOf(check.finding, set.date) });

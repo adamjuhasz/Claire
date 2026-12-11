@@ -21,7 +21,7 @@ The first two steps are browser sessions, each on one assignment (`src/assignmen
 | Where to look | Follows links from the seed pages, uses a site's search, reads the law a page cites | Blocks the hosts where a person signs in |
 | Whether a page is official | Decides, and writes down who publishes it and why | Flags any page not at a `.gov` address for the reviewer |
 | What the page says | Writes the statement, the value, the citation | Refuses a finding whose quote is not in the saved copy, or whose number is not in its quote |
-| Whether we were right | Never sees the value we hold | Compares each finding with the pack: `confirmed`, `differs`, `upcoming`, `not-found` |
+| Whether we were right | Never sees the value we hold | Compares each finding with the pack: `confirmed`, `differs`, `upcoming`, `not-found`. A page that states an older row of ours confirms that row, not the value we hold today |
 | Changing the rules | Cannot | Cannot. It writes a proposal. A person merges it or does not. |
 
 No site is on an allow list. The researcher is told what makes a source official (the law itself, or the agency that runs the program), that anything else can only point the way, and that a bill that has not passed is not the law (`src/prompt.ts`).

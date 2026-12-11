@@ -50,6 +50,8 @@ pnpm orchestrator research --model ... --no-helpers               # each session
 
 Research needs `FIRECRAWL_API_KEY` in the environment. The proposal is a commit on a local branch `rules/research-<day>`. Nothing is pushed. Session work is kept under `runs/research/`, outside git.
 
+Asked for again on the same day, a finished run starts anew: its sessions work in a folder of their own (`<day>.run-2`), so they do the research again and do not take up the first run's findings. A run that failed goes on from where it failed, with the sessions it has.
+
 Browser task sessions for people are not touched by this: they run on the local browser, as before.
 
 ## Against a gym
