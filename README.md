@@ -21,37 +21,33 @@ All three passed the eval's checks and the teacher rated each 5 of 5. Every pers
 
 ```mermaid
 flowchart TB
-  subgraph product["Product"]
-    world["Intake, mail, messages, timers"]
-    orch["Orchestrator<br/>workflow engine + EDD process"]
-    agent["Browser agent<br/>one task per session"]
-    people["The person, or an operator"]
-    know["Knowledge store<br/>records, and a profile derived from them"]
-    rules["Rule records<br/>dated figures and rules, each with its source"]
-    world -->|events| orch
-    orch -->|task| agent
-    agent -->|report| orch
-    orch -->|"messages, questions"| people
-    world -->|"kept as records"| know
-    agent -->|"what a session read, as records"| know
-    know -->|"profile, records"| orch
-    orch -->|"checked facts"| know
-    rules -->|"dates, amounts"| orch
+  world["The person, or an operator<br/>intake, mail, messages, answers"]
+
+  subgraph orch["Orchestrator"]
+    direction LR
+    know["Knowledge store<br/>records as they came,<br/>and a profile derived from them"]
+    proc["EDD process<br/>on the workflow engine"]
+    rules["Rule records<br/>dated figures and rules,<br/>each with its source"]
+    know <-->|"profile, checked facts"| proc
+    proc ---|"dates, amounts"| rules
   end
+
+  agent["Browser agent<br/>one task per session"]
+  site["EDD website"]
+
+  world <-->|"events in, messages and questions out"| orch
+  orch <-->|"task down, report up"| agent
+  agent -->|browser| site
 
   subgraph test["Test world"]
     runner["Trial runner<br/>trials, teacher model, reports"]
     evals["EDD eval<br/>scenarios, answer keys, checks"]
     gym["EDD gym<br/>simulated site, back office, clock"]
-    runner -->|"scenario, grade"| evals
-    evals -->|"starting records"| gym
-    gym -->|"records, log"| evals
+    runner <-->|"scenario, grade"| evals
+    evals <-->|"starting records in, records and log out"| gym
   end
-
-  site["EDD website"]
-  agent -->|browser| site
-  gym -.->|"stands in for"| site
   runner -->|"runs tasks and processes through"| orch
+  gym -.->|"stands in for"| site
 ```
 
 ## Layout
