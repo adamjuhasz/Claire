@@ -76,9 +76,25 @@ export const NOTE_KEYS: Record<string, string> = {
   "contact.mailingAddress": "the person's mailing address, when they give a new one",
 };
 
-/** The knowledge store as the EDD process sets it up. */
-export function eddKnowledge(options: { store: string; now?: () => Date }): Knowledge {
-  return new Knowledge({ store: options.store, derivers: EDD_DERIVERS, secret: isSecret, now: options.now });
+/** The time zone EDD's days are days in. */
+export const EDD_TIME_ZONE = "America/Los_Angeles";
+
+/**
+ * The knowledge store as the EDD process sets it up. Every date in a fact is
+ * a day in `timeZone` (California's, unless said otherwise), and "yesterday"
+ * in a record is counted there.
+ */
+/**
+ * The facts this process knows to be days. In these the store keeps a date
+ * and nothing else. The intake file may hold other dates under names nobody
+ * listed here: those are made dates when the whole value reads as one.
+ */
+export function isDay(key: string): boolean {
+  return /^(me|baby|child)\.dateOfBirth$|^leave\.(babyDueDate|lastDayWorked|firstDayUnableToWork|firstDayOfBondingLeave|expectedReturnToWork)$|^claim\.(di|pfl)\.(claimStartDate|returnToWorkDate)$/.test(key);
+}
+
+export function eddKnowledge(options: { store: string; now?: () => Date; timeZone?: string }): Knowledge {
+  return new Knowledge({ store: options.store, derivers: EDD_DERIVERS, secret: isSecret, timeZone: options.timeZone ?? EDD_TIME_ZONE, days: isDay, now: options.now });
 }
 
 /* ------------------------------------------------------------------ */
@@ -183,7 +199,8 @@ export function capturing(knowledge: Knowledge, run: (request: TaskRequest, actx
 
 export type KnowledgeActivities = {
   /** Add a derived fact. It is kept only when its records carry it. */
-  "knowledge.note": (input: { fact: NewFact; needsQuote?: boolean }) => { ok: true } | { ok: false; reason: string };
+  /** `value` is the value as it was kept: a date comes back absolute, whatever was passed. `note` is the store's comment on it, if it wrote one. */
+  "knowledge.note": (input: { fact: NewFact; needsQuote?: boolean }) => { ok: true; value?: unknown; note?: string } | { ok: false; reason: string };
   /** The profile as a model may see it: facts with their sources, no secrets, and the list of records. */
   "knowledge.view": (input: { subject: string }) => ProfileView;
   /** One record in full, or one fact with its sources and history, as a model may see it. */
@@ -195,8 +212,8 @@ export function knowledgeActivities(knowledge: Knowledge): ActivityHandlers<Know
   return {
     "knowledge.note": ({ fact, needsQuote }) => {
       try {
-        knowledge.note(fact, { needsQuote });
-        return { ok: true };
+        const kept = knowledge.note(fact, { needsQuote });
+        return { ok: true, value: kept.value, ...(kept.note ? { note: kept.note } : {}) };
       } catch (error) {
         if (error instanceof NotInRecord) return { ok: false, reason: error.message };
         throw error;

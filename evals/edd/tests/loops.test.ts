@@ -175,7 +175,7 @@ describe("what the loop step knows about the person", () => {
       return GOOD["birth-clear"]!(request);
     });
     const facts = seen[0]!.facts as { profile: Record<string, { value: unknown; from: string[] }>; records: Array<{ id: string; kind: string; title: string }> };
-    expect(facts.profile["leave.babyDueDate"]).toEqual({ value: "11/02/2026", from: ["evt:intake-1"] });
+    expect(facts.profile["leave.babyDueDate"]).toEqual({ value: "2026-11-02", from: ["evt:intake-1"] });
     expect(facts.profile["me.legalName"]!.value).toBe("Maya R Reyes");
     expect(facts.records.map((record) => record.title)).toEqual(["Intake file", "Message from the person"]);
     expect(JSON.stringify(seen)).not.toContain("not-a-real-password");

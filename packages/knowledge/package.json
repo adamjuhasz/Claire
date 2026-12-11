@@ -5,5 +5,6 @@
   "type": "module",
   "description": "What is known about a person, in two layers: records of primary material (entries, messages, mail, documents, site reports), and a profile of facts derived from them, each fact tied to the records it rests on.",
   "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" }
+  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" },
+  "dependencies": { "@claire/dates": "workspace:*" }
 }

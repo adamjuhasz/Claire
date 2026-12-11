@@ -555,7 +555,9 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
           const known = await ctx.activity("knowledge.view", { subject: ctx.subject });
           return {
             today: localDate(ctx.now(), zone),
-            profile: Object.fromEntries(Object.entries(known.facts).map(([key, fact]) => [key, { value: fact.value, from: fact.from, ...(fact.standing === "inferred" ? { standing: fact.standing } : {}), ...(fact.was ? { was: fact.was } : {}) }])),
+            // Every date in the profile is absolute, a day in `datesAreDaysIn`. One that her words gave only as "yesterday" says so in its note.
+            datesAreDaysIn: zone,
+            profile: Object.fromEntries(Object.entries(known.facts).map(([key, fact]) => [key, { value: fact.value, from: fact.from, ...(fact.standing === "inferred" ? { standing: fact.standing } : {}), ...(fact.note ? { note: fact.note } : {}), ...(fact.was ? { was: fact.was } : {}) }])),
             records: known.records,
             ...caseFacts(),
           };
@@ -574,7 +576,8 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
                 needsQuote: true,
               });
               if (!kept.ok) throw new Refused(kept.reason);
-              return "Noted.";
+              // A date is kept absolute. When that is not what the model passed, or the store has a comment, the model is told what stands.
+              return kept.note || (kept.value !== undefined && JSON.stringify(kept.value) !== JSON.stringify(fact.value)) ? `Noted as ${JSON.stringify(kept.value)}.${kept.note ? ` ${kept.note}` : ""}` : "Noted.";
             },
           },
         },

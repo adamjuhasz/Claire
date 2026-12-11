@@ -211,6 +211,8 @@ importers:
 
   packages/browser-task: {}
 
+  packages/dates: {}
+
   packages/edd-process:
     dependencies:
       '@claire/browser-task':
@@ -237,11 +239,19 @@ importers:
 
   packages/gym-protocol: {}
 
-  packages/knowledge: {}
+  packages/knowledge:
+    dependencies:
+      '@claire/dates':
+        specifier: workspace:*
+        version: link:../dates
 
   packages/leave-rules: {}
 
-  packages/workflow: {}
+  packages/workflow:
+    dependencies:
+      '@claire/dates':
+        specifier: workspace:*
+        version: link:../dates
 
 packages:
 

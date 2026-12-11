@@ -20,7 +20,7 @@ describe("what the EDD process keeps about a person", () => {
     // The record holds the file as it came, login and all. It is the ground truth.
     expect(records[0]!.data).toEqual(FACTS);
     const profile = w.knowledge.profile(PERSON);
-    expect(profile.facts["leave.babyDueDate"]).toMatchObject({ value: "11/02/2026", by: "code:entry", standing: "stated", sources: [{ record: "evt:intake-1" }] });
+    expect(profile.facts["leave.babyDueDate"]).toMatchObject({ value: "2026-11-02", timeZone: "America/Los_Angeles", by: "code:entry", standing: "stated", sources: [{ record: "evt:intake-1" }] });
     expect(profile.facts["login.password"]!.value).toBe("pw");
   });
 
@@ -168,6 +168,39 @@ describe("what the EDD process keeps about a person", () => {
     expect(refusals).toContain('There is no record \\"evt:no-such-message\\" for this person.');
     expect(expectEveryFactFounded(w)).toBeGreaterThan(10);
   });
+
+  it("keeps a date a model notes as the day itself, in California's time, and says what it was read from", async () => {
+    const w = world();
+    await begin(w);
+    w.answer("sdi.read_inbox", { status: "read", notes: "Nothing new.", messages: [] });
+    const steps: string[] = [];
+    w.agentWith((turn) => {
+      const said = ((JSON.stringify(turn).match(/evt:[\w.:-]+/g) ?? []) as string[]).find((id) => id !== "evt:intake-1");
+      const next = [
+        // Words that name no day are turned down. Then the day in her own relative words, and it is kept as a date.
+        { tool: "note_fact", args: { key: "baby.dateOfBirth", value: "last week", record: said, quote: "born yesterday" } },
+        { tool: "note_fact", args: { key: "baby.dateOfBirth", value: "yesterday", record: said, quote: "born yesterday" } },
+      ];
+      const choice = next[steps.length] ?? { tool: "wait" };
+      steps.push(choice.tool);
+      return choice;
+    });
+    // 10 at night on October 14 in California, which is already October 15 in UTC. "Yesterday" is October 13.
+    await w.advanceTo(Date.parse("2026-10-15T05:00:00.000Z"));
+    expect(new Date(w.now()).toISOString()).toBe("2026-10-15T05:00:00.000Z");
+    await w.userSays("Lucia was born yesterday!!");
+    expect(steps).toEqual(["note_fact", "note_fact", "wait"]);
+
+    const [message] = w.knowledge.records(PERSON, { kind: "message" }).map((record) => record.id);
+    const born = w.knowledge.profile(PERSON).facts["baby.dateOfBirth"]!;
+    expect(born).toMatchObject({ value: "2026-10-13", timeZone: "America/Los_Angeles", standing: "inferred", sources: [{ record: message, quote: "born yesterday" }] });
+    expect(born.note).toBe(`Read from "yesterday" in ${message}, written 2026-10-14: a day counted from then.`);
+    // The model is told what was kept, and why the other was not.
+    const history = JSON.stringify(w.engine.history(`edd.maternity-leave:${PERSON}`));
+    expect(history).toContain('Noted as \\"2026-10-13\\". Read from \\"yesterday\\"');
+    expect(history).toContain('holds \\"last week\\", which names no day by itself');
+    expect(w.knowledge.audit(PERSON)).toEqual([]);
+  });
 });
 
 describe("records the store missed", () => {
@@ -189,7 +222,7 @@ describe("records the store missed", () => {
     // The test's clock stands still, so records of one instant may sit in another order. They are the same records.
     const byId = (records: typeof kept) => [...records].sort((a, b) => a.id.localeCompare(b.id));
     expect(byId(late.records(PERSON))).toEqual(byId(kept));
-    expect(late.profile(PERSON).facts["leave.babyDueDate"]).toMatchObject({ value: "11/02/2026", sources: [{ record: "evt:intake-1" }] });
+    expect(late.profile(PERSON).facts["leave.babyDueDate"]).toMatchObject({ value: "2026-11-02", sources: [{ record: "evt:intake-1" }] });
     // Nothing is written twice, and a store that missed nothing gains nothing.
     expect(reconcileRecords(late, w.engine)).toBe(0);
     expect(reconcileRecords(w.knowledge, w.engine)).toBe(0);

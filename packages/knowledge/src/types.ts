@@ -91,6 +91,18 @@ export interface NewFact {
   /** Who derived it: `code:<deriver>`, `model:<step>`, `operator`. */
   by: string;
   standing?: FactStanding;
+  /**
+   * The IANA time zone a date in the value is a day in. Default: the store's.
+   * The store sets it on every fact that holds a date, so no date in a fact is
+   * without one.
+   */
+  timeZone?: string;
+  /**
+   * A comment on where the value comes from. The store writes one when the
+   * records give a date only in relative words: which words, in which record,
+   * counted from which day.
+   */
+  note?: string;
 }
 
 export interface Fact extends NewFact {
@@ -123,6 +135,10 @@ export interface FactView {
   by: string;
   /** Values the key held before, oldest first. */
   was?: unknown[];
+  /** The time zone a date in the value is a day in. */
+  timeZone?: string;
+  /** A comment on where the value comes from, such as the relative words a date was read from. */
+  note?: string;
 }
 
 /** The profile for a reader such as a model: every fact with its sources, secrets left out, and a list of the records. */
@@ -155,6 +171,17 @@ export class NotInRecord extends Error {
   constructor(message: string) {
     super(message);
     this.name = "NotInRecord";
+  }
+}
+
+/**
+ * A fact was noted whose value is a relative date that cannot be made
+ * absolute: "Saturday", or "yesterday" with no record to count it from.
+ */
+export class NotAbsolute extends NotInRecord {
+  constructor(message: string) {
+    super(message);
+    this.name = "NotAbsolute";
   }
 }
 

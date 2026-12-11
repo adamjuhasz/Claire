@@ -63,6 +63,7 @@ flowchart TB
 packages/          Shared code
   workflow/        The workflow engine: code with replay, timers, signals, questions for people, loop steps
   knowledge/       What is known about a person: source records, and a profile derived from them
+  dates/           Reads the days a text names, and tells an absolute date from a relative one
   leave-rules/     The shape of a leave rule for any state: dated figures, rules, and their sources
   edd-rules/       California's SDI figures and rules in that shape, each with its source
   edd-process/     EDD's leave process as workflows, and the catalog of browser tasks

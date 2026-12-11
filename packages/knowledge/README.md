@@ -1,6 +1,6 @@
 # @claire/knowledge
 
-What is known about a person, in two layers. One SQLite file (`node:sqlite`), no dependencies, and nothing in here knows about EDD.
+What is known about a person, in two layers. One SQLite file (`node:sqlite`), one dependency ([`@claire/dates`](../dates), to read dates), and nothing in here knows about EDD.
 
 1. **Records** are the ground truth: primary material, kept as it came. What the person entered, a message they wrote, a piece of mail, a scanned document, what a browser session read off a site. A record is never changed. Adding the same one twice keeps one.
 2. **The profile** is derived: facts about the person, each tied to the records it rests on, with the words it was read from when there are any. A fact is never typed in from nowhere. When two records disagree, the newer one wins and the older value stays in the fact's history.
@@ -14,15 +14,16 @@ const knowledge = new Knowledge({
   store: "data/knowledge.sqlite",
   derivers: [entryDeriver({ name: "entry", when: (record) => record.kind === "entry" })],
   secret: (key) => /password|ssn/i.test(key),
+  timeZone: "America/Los_Angeles",
 });
 
 // Layer 1: keep what arrived.
-knowledge.add({ id: "intake-1", subject: "maya", kind: "entry", from: "person", at, title: "Intake file", data: { leave: { babyDueDate: "2026-11-02" } } });
-const message = knowledge.add({ subject: "maya", kind: "message", from: "person", at, title: "Message", text: "Lucia was born on October 24." });
+knowledge.add({ id: "intake-1", subject: "maya", kind: "entry", from: "person", at, title: "Intake file", data: { leave: { babyDueDate: "11/02/2026" } } });
+const message = knowledge.add({ subject: "maya", kind: "message", from: "person", at, title: "Message", text: "Lucia was born yesterday." });
 
 // Layer 2: derived by code as the record is added...
 knowledge.profile("maya").facts["leave.babyDueDate"];
-// { value: "2026-11-02", by: "code:entry", standing: "stated", sources: [{ record: "intake-1" }], at }
+// { value: "2026-11-02", timeZone: "America/Los_Angeles", by: "code:entry", standing: "stated", sources: [{ record: "intake-1" }], at }
 
 // ...or noted by a reader, with the record and the words to show for it.
 knowledge.note({ subject: "maya", key: "baby.firstName", value: "Lucia", by: "model:some-step", sources: [{ record: message.id, quote: "Lucia was born" }] }, { needsQuote: true });
@@ -37,6 +38,14 @@ knowledge.note({ subject: "maya", key: "baby.firstName", value: "Lucia", by: "mo
   - `note` throws `NotInRecord` for a fact with no source, a source that is not a record of this person, or a quote that is not in that record's words. With `needsQuote`, a source with no quote is turned down too. This is the check on a model: it can add to the profile only what a record says. A fact may name several records, as when a date came in one message and a name in another.
   - A seed's facts go through `note`.
   - The type says it too: `sources` is `[FactSource, ...FactSource[]]`, so code that might pass an empty list does not compile.
+- **A date in a fact is absolute.** A record says what it says: "11/02/2026", "October 26", "yesterday". A fact never holds a day that depends on when it is read. `keep`, the one gate every fact passes, puts each date in one form:
+  - A day is `YYYY-MM-DD`, and the fact carries the IANA `timeZone` that day is a day in: the store's (`timeZone`, default `UTC`), or the one the fact names.
+  - A time of day with no zone gets the zone's offset (`2026-10-24T23:40` becomes `2026-10-24T23:40:00-07:00`). One that has an offset is left as it is.
+  - A relative day ("yesterday") or a date with no year ("Oct 26") is worked out from the time of the record that says it, in that zone. The fact then holds the day, its standing is `inferred`, and its `note` says what it was read from: `Read from "yesterday" in msg-1, written 2026-10-20: a day counted from then.` The same note is written when a reader hands in the day itself and the record gives it only in relative words.
+  - Words that name no day ("Saturday night", "last week", "last night") are turned down with `NotAbsolute`, as is a relative day that two records of different days would settle differently. The reader has to find the date, or ask.
+  - With `days`, whoever runs the store names the keys it knows to be days. Such a fact holds a date and nothing else: "born yesterday" is kept as the day, and "soon" is turned down. For any other key, a value is made a date only when the whole of it reads as one, so a name or a sentence stays as written ("May 5 Bakery", "She told her boss yesterday").
+  - A record is kept whatever it says. When a deriver finds in it a date that names no day, that one fact is not made; `leftOut(subject)` lists such gaps with the reason.
+  - `audit` also lists a fact whose date is not in this form or has no zone, for a store written before the rule.
 - **The database holds the same line.** Triggers turn down a fact row whose sources are not a list of one or more records of that person, for a write that does not come through this class. They also turn down any change to a fact row, and any change to or removal of a record row. So a fact cannot lose its source after it was written.
 - **A store can be checked.** `audit(subject?)` lists every fact whose sources do not hold up, with the reason: no source, a record that is not there, or a quote not in its record. It is empty for a store written through this class. Use it on a file made before these rules, or as an invariant in a test.
 - **Who derived it is kept**: `code:<deriver>`, `model:<step>`, `process:<step>` or `operator`, with a standing of `stated` (the record says it) or `inferred`.
