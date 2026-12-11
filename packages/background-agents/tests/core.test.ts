@@ -437,6 +437,40 @@ describe("background agents", () => {
     expect(w.reports()).toEqual(["[background agent first done] first is done.", "[background agent second done] second is done."]);
   });
 
+  it("drops the message of an agent that is stopped, or paused, while it waits its turn", async () => {
+    const w = await world(
+      async ({ who, hold }) => {
+        if (who === "spawner") return undefined;
+        await hold(who);
+        return answer(`${who} is done.`);
+      },
+      { maxWorking: 1 },
+    );
+    await w.tell(T.spawn, { name: "first", task: "Go." }, { name: "second", task: "Go." }, { name: "third", task: "Go." });
+    await w.until(() => w.working("first"), "the first is working");
+    expect(await w.state("second")).toBe("queued");
+
+    // Stopped in line, the second never gets its task, also once a place to work is free.
+    expect(await w.tell(T.stop, { name: "second" })).toBe("RESULT Stopped second.");
+    expect(await w.state("second")).toBe("idle");
+    // The session ends with the third still in line. It is paused, and its task is dropped with it.
+    expect(await drain(w.harness, w.root.id, context, { minutes: 0 })).toEqual({ finished: [], paused: ["first", "third"] });
+    await w.settle();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(await w.working("second")).toBe(false);
+    expect(await w.working("third")).toBe(false);
+    expect(w.shown.second).toBeUndefined();
+    expect(w.shown.third).toBeUndefined();
+    expect(w.reports()).toEqual([]);
+
+    // Each can still be given work.
+    w.held("second").open();
+    await w.tell(T.send, { name: "second", message: "Go after all." });
+    await w.settle();
+    expect(w.shown.second).toEqual(["Go after all."]);
+    expect(w.reports()).toEqual(["[background agent second done] second is done."]);
+  });
+
   it("cuts a long report and lets the rest be read in pages", async () => {
     const long = Array.from({ length: 30 }, (_, n) => `Line ${n + 1} of the report.`).join(" ");
     const w = await world(({ who }) => (who === "writer" ? answer(long) : undefined), { reportChars: 100 });

@@ -91,7 +91,7 @@ The spawner gets six:
 | `background_agent_wait` | `names?`, `seconds?` | Returns when something from an agent is waiting, or nobody is working, or time is up. Stops nothing. |
 | `background_agent_status` | `name?` | What each agent is doing right now. Asks the agent nothing. |
 | `background_agent_read` | `name`, `offset?`, `limit?` | The agent's latest answer in pages, for a report that was cut. |
-| `background_agent_stop` | `name` | Ends the agent's current work. It keeps what it knows and can be sent to again. |
+| `background_agent_stop` | `name` | Ends the agent's current work, and drops a message that still waits for a place to work. It keeps what it knows and can be sent to again. |
 
 `mode` is named as Pi names it: `steer` (default) lands after the tool round the agent is in, `follow_up` after its current answer, and `interrupt` now, stopping the current work first.
 

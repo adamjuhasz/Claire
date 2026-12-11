@@ -40,7 +40,7 @@ import {
 } from "@earendil-works/pi-durable";
 import { arr, num, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { Anchor, Carrier, textOf, type CarrierInput } from "./carry.ts";
-import { ABOUT, Agents, Answer, emptyState, line, openQuestions, Origin, post, TOOLS, withdrawQuestions, type AgentsState, type OutboxItem } from "./state.ts";
+import { ABOUT, Agents, Answer, dropCarriers, emptyState, line, openQuestions, Origin, post, TOOLS, withdrawQuestions, type AgentsState, type OutboxItem } from "./state.ts";
 
 export { capped } from "./carry.ts";
 export { ABOUT, Agents, line, Origin, readLine, TOOLS, type AgentRecord, type AgentsState, type LineKind, type OutboxItem, type Question } from "./state.ts";
@@ -206,7 +206,7 @@ export interface AgentStatus {
 /** What each of a spawner's background agents is doing right now. It asks the agents nothing. */
 export async function statusOf(reach: Reach, spawner: ConversationId, context: Context, only?: string[]): Promise<AgentStatus[]> {
   const state = (await reach.snapshot(Agents, spawner, context)) ?? emptyState();
-  const carried = new Set(Object.values(state.carriers).map((each) => each.agent));
+  const carried = new Set(Object.values(state.carriers).filter((each) => !each.dropped).map((each) => each.agent));
   const all: AgentStatus[] = [];
   for (const [name, record] of Object.entries(state.agents)) {
     if (only && !only.includes(name)) continue;
@@ -263,6 +263,11 @@ export async function drain(reach: Reach, spawner: ConversationId, context: Cont
     if (busy.length === 0 && Object.keys(state.carriers).length === 0) return { finished: started, paused: [] };
     if (Date.now() >= until) {
       const paused = busy.map((agent) => agent.name);
+      // First give up what still waits in line, so a place that the abort frees is not taken by it.
+      await reach.commit(async (tx) => {
+        const now = await tx.doc(Agents, spawner);
+        for (const name of paused) dropCarriers(now, name);
+      }, context);
       for (const agent of busy) await (await reach.conversation(agent.conversationId, context))?.abort(context);
       await reach.commit(async (tx) => {
         const now = await tx.doc(Agents, spawner);
@@ -435,6 +440,8 @@ export function backgroundAgents(options: BackgroundAgentOptions = {}): { extens
     stop: async ({ reach, spawner }, args, context) => {
       const record = own(((await reach.snapshot(Agents, spawner, context)) ?? emptyState()).agents, args.name);
       if (!record) return { text: `There is no background agent named ${args.name}.`, isError: true };
+      // An agent that waits its turn has nothing to abort: its message is still in line, and would start it once a place is free. So the message is given up first.
+      await reach.commit(async (tx) => dropCarriers(await tx.doc(Agents, spawner), args.name), context);
       await (await reach.conversation(record.conversationId, context))?.abort(context);
       await reach.commit(async (tx) => withdrawQuestions(await tx.doc(Agents, spawner), args.name), context);
       return { text: `Stopped ${args.name}.`, details: { name: args.name, conversationId: record.conversationId } };

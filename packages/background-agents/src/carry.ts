@@ -70,8 +70,13 @@ export const Carrier = defineTask<CarrierInput, CarrierState, null>({
     // Take a place to work, or wait for one. An agent already at work shares the place it has.
     queue: (carrier, runtime, context) =>
       runtime.commit(async (tx) => {
-        const { name, maxWorking } = carrier.input;
+        const { key, name, maxWorking } = carrier.input;
         const state = await tx.doc(Agents, runtime.conversationId);
+        // The agent was stopped while this message waited in line. It is not delivered, and there is nothing to report.
+        if (Object.hasOwn(state.carriers, key) && state.carriers[key]!.dropped) {
+          delete state.carriers[key];
+          return { status: "terminal", outcome: { status: "aborted" } } as const;
+        }
         const held = Object.hasOwn(state.working, name) ? state.working[name]! : 0;
         if (held === 0 && Object.keys(state.working).length >= maxWorking) return { status: "sleeping", until: runtime.now() + QUEUE_POLL_MS, checkpoint: { phase: "queue" } } as const;
         state.working[name] = held + 1;

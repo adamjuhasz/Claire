@@ -314,7 +314,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     if (!reach) return [];
     const busy = (await statusOf(reach, Number(rootId) as ConversationId, context)).filter((agent) => agent.state !== "idle" && agent.state !== "paused").map((agent) => agent.name);
     // An answer between a helper and the session's agent: it would start a turn of its own if the session ended now.
-    const carried = Object.values((await reach.snapshot(Agents, Number(rootId) as ConversationId, context))?.carriers ?? {}).map((each) => each.agent);
+    const carried = Object.values((await reach.snapshot(Agents, Number(rootId) as ConversationId, context))?.carriers ?? {}).filter((each) => !each.dropped).map((each) => each.agent);
     return [...new Set([...busy, ...carried])];
   };
 

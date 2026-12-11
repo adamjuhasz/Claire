@@ -67,7 +67,12 @@ export type Question = {
   state: "open" | "answered" | "withdrawn";
 };
 
-export type Carrying = { task: TaskId; agent: string };
+export type Carrying = {
+  task: TaskId;
+  agent: string;
+  /** Set when the agent was stopped or paused. A message that has not yet got a place to work is then given up, not delivered. */
+  dropped?: true;
+};
 
 /** One message from an agent that waits for a host to hand it to its spawner. */
 export type OutboxItem = { id: string; agent: string; kind: LineKind; text: string };
@@ -125,6 +130,11 @@ export const Answer = defineSignal({ name: "pi-background-agents.answer", versio
 /** The questions of one agent that still wait for an answer, oldest first. */
 export const openQuestions = (state: AgentsState, agent: string): Array<[string, Question]> =>
   Object.entries(state.questions).filter(([, question]) => question.agent === agent && question.state === "open");
+
+/** Gives up the messages on their way to an agent that have not yet got a place to work: the agent was stopped, so it must not start on them later. */
+export function dropCarriers(state: AgentsState, agent: string): void {
+  for (const each of Object.values(state.carriers)) if (each.agent === agent) each.dropped = true;
+}
 
 /** Marks an agent's open questions as withdrawn: its work was stopped, so nothing waits for the answer. */
 export function withdrawQuestions(state: AgentsState, agent: string): void {
