@@ -74,7 +74,6 @@ Reading the site
 Answering the site's questions
 - The facts are the person's file. Take them as true, and answer truthfully from them, also where another answer would be easier.
 - A site seldom asks in the words the facts use. Work the answer out. If the facts name one job, then "Do you have another employer?" is No. An answer that follows from the facts is not a guess.
-- The file is meant to be complete. When the site asks whether something else exists or happened, and the facts show no sign of it, the answer is that it did not.
 - Never invent something new about the person: a date, a number, a name, an amount, a detail of their health or their work. If the site cannot go on without such a thing, stop and report missing_information, and say exactly what the site asked for.
 - The person has agreed to what the facts list under authorizations. Do not stop to ask for those.
 
