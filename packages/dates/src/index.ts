@@ -216,3 +216,21 @@ export function withOffset(text: string, timeZone: string): string | undefined {
   const sign = offset < 0 ? "-" : "+";
   return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${pad(second)}${sign}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
 }
+
+/**
+ * A day as ISO 8601 writes it with its time zone: the start of that day in
+ * the zone, with the zone's offset. `2026-10-26` in `America/Los_Angeles` is
+ * `2026-10-26T00:00:00-07:00`. ISO 8601 puts a zone on a time, never on a
+ * bare date, so this is the standard form of "this day, there".
+ */
+export function dayStart(day: IsoDay, timeZone: string): string {
+  const start = withOffset(`${day}T00:00`, timeZone);
+  if (!start) throw new RangeError(`"${day}" is not a day.`);
+  return start;
+}
+
+/** The calendar day a time with an offset is written as: its own date, where it was written. Undefined for anything else. */
+export const dayOf = (zoned: string): IsoDay | undefined => (isZonedTime(zoned) ? zoned.slice(0, 10) : undefined);
+
+/** True for a time with an offset that is the very start of its day there: the form `dayStart` gives. */
+export const isDayStart = (zoned: string, timeZone: string): boolean => isZonedTime(zoned) && isIsoDay(zoned.slice(0, 10)) && dayStart(zoned.slice(0, 10), timeZone) === zoned;

@@ -45,7 +45,8 @@ import { datesAndAmounts, defineWorkflow, Refused, runLoopStep } from "@claire/w
 import type { EddActivities, Notice } from "./activities.ts";
 import { readableRules } from "./agent.ts";
 import { deliveryTypesIn } from "./birth.ts";
-import { NOTE_KEYS, recordOfEvent, recordOfNotice } from "./knowledge.ts";
+import { dayOf } from "@claire/dates";
+import { isDay, NOTE_KEYS, recordOfEvent, recordOfNotice } from "./knowledge.ts";
 import { isFromEdd, isReceiptMail, isSecurityMail, LEAVE_REQUESTED, MAIL_RECEIVED, RETRY_REQUESTED, USER_MESSAGE, type LeaveRequestPayload, type MailPayload, type UserMessagePayload } from "./events.ts";
 import { messages } from "./messages.ts";
 import { classifyNotice, noticeFromCheck, noticeKey, noticeKindFor, programOf, type InboxMessage, type NoticeKind } from "./notices.ts";
@@ -424,7 +425,9 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       const known = (await ctx.activity("knowledge.view", { subject: ctx.subject })).facts;
       for (const [key, value] of noted) {
         if (!value) continue;
-        if (known[key]?.value === value) {
+        // A date is kept with its zone in it: compare the day it is.
+        const has = known[key]?.value;
+        if (has === value || (isDay(key) && typeof has === "string" && dayOf(has) === value)) {
           // Already in her profile with this value and its own sources, often the very words it was read from. That fact stands: this one would say no more about where it comes from.
           notedOnBirth.push(key);
           continue;
@@ -555,7 +558,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
           const known = await ctx.activity("knowledge.view", { subject: ctx.subject });
           return {
             today: localDate(ctx.now(), zone),
-            // Every date in the profile is absolute, a day in `datesAreDaysIn`. One that her words gave only as "yesterday" says so in its note.
+            // Every date in the profile is ISO 8601 with its zone in it: a day is the start of that day in `datesAreDaysIn`. One that her words gave only as "yesterday" says so in its note.
             datesAreDaysIn: zone,
             profile: Object.fromEntries(Object.entries(known.facts).map(([key, fact]) => [key, { value: fact.value, from: fact.from, ...(fact.standing === "inferred" ? { standing: fact.standing } : {}), ...(fact.note ? { note: fact.note } : {}), ...(fact.was ? { was: fact.was } : {}) }])),
             records: known.records,

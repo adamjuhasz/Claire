@@ -175,7 +175,7 @@ describe("what the loop step knows about the person", () => {
       return GOOD["birth-clear"]!(request);
     });
     const facts = seen[0]!.facts as { profile: Record<string, { value: unknown; from: string[] }>; records: Array<{ id: string; kind: string; title: string }> };
-    expect(facts.profile["leave.babyDueDate"]).toEqual({ value: "2026-11-02", from: ["evt:intake-1"] });
+    expect(facts.profile["leave.babyDueDate"]).toEqual({ value: "2026-11-02T00:00:00-08:00", from: ["evt:intake-1"] });
     expect(facts.profile["me.legalName"]!.value).toBe("Maya R Reyes");
     expect(facts.records.map((record) => record.title)).toEqual(["Intake file", "Message from the person"]);
     expect(JSON.stringify(seen)).not.toContain("not-a-real-password");
@@ -205,7 +205,7 @@ describe("what the loop step knows about the person", () => {
     // The intake file, her message, her answer about the delivery, her answer about the name.
     expect(kinds).toEqual(["entry from person", "message from person", "message from person", "message from person"]);
     const [, message, answer] = trial.knowledge.records;
-    expect(trial.knowledge.facts["baby.dateOfBirth"]).toEqual({ value: "2026-10-19", from: [message!.id, answer!.id], by: "process:report-delivery" });
+    expect(trial.knowledge.facts["baby.dateOfBirth"]).toEqual({ value: "2026-10-19T00:00:00-07:00", from: [message!.id, answer!.id], by: "process:report-delivery" });
     expect(trial.knowledge.facts["baby.deliveryType"]!.value).toBe("vaginal");
     expect(trial.knowledge.facts["baby.firstName"]!.value).toBe("Mateo");
     // The answer came back to the model with its record's id.
@@ -228,7 +228,7 @@ describe("what the loop step knows about the person", () => {
       return plan[picked.length] ?? { tool: "wait" };
     });
     expect(entries(trial, "refused").map((refusal) => refusal.tool)).toEqual(["note_fact"]);
-    expect(trial.knowledge.facts["leave.expectedReturnToWork"]).toMatchObject({ value: "2026-11-30", by: "model:await-disability-decision" });
+    expect(trial.knowledge.facts["leave.expectedReturnToWork"]).toMatchObject({ value: "2026-11-30T00:00:00-08:00", by: "model:await-disability-decision" });
     const looked = entries(trial, "result").find((result) => result.tool === "look_up")!.result as { sources: Array<{ quote: string }> };
     expect(looked.sources[0]!.quote).toBe("go back to work on November 30");
     expect(failed(trial, "plan-change")).toEqual([]);
@@ -303,7 +303,7 @@ describe("a trial's seed", () => {
     expect(trial.tookOverAt).toBe("2026-10-20T16:30:00.000Z");
     // The model's first turn saw the case as the earlier part left it: the birth in her profile, and the step's record of the report.
     const facts = trial.brief!.facts as { profile: Record<string, { value: unknown }> };
-    expect(facts.profile["baby.dateOfBirth"]!.value).toBe("2026-10-19");
+    expect(facts.profile["baby.dateOfBirth"]!.value).toBe("2026-10-19T00:00:00-07:00");
     expect(trial.turns).toBe(2);
     expect(trial.run.result ?? trial.run.step).toBeDefined();
 

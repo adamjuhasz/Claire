@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datesIn, dayIn, isIsoDay, isVagueDay, isZonedTime, shiftDay, wholeDate, withOffset } from "../src/index.ts";
+import { datesIn, dayIn, dayOf, dayStart, isDayStart, isIsoDay, isVagueDay, isZonedTime, shiftDay, wholeDate, withOffset } from "../src/index.ts";
 
 const LA = "America/Los_Angeles";
 /** Tuesday, October 27, 2026, 9:30 in California. */
@@ -104,5 +104,28 @@ describe("a time of day", () => {
     expect(isIsoDay("2026-10-26")).toBe(true);
     expect(isIsoDay("2026-02-30")).toBe(false);
     expect(isIsoDay("10/26/2026")).toBe(false);
+  });
+});
+
+describe("a day with its zone, as ISO 8601 writes it", () => {
+  it("is the start of that day there, with the offset in force on that day", () => {
+    expect(dayStart("2026-10-26", LA)).toBe("2026-10-26T00:00:00-07:00");
+    // Daylight time ends on November 1, 2026.
+    expect(dayStart("2026-11-02", LA)).toBe("2026-11-02T00:00:00-08:00");
+    expect(dayStart("2026-10-26", "UTC")).toBe("2026-10-26T00:00:00+00:00");
+    expect(dayStart("2026-10-26", "Asia/Kolkata")).toBe("2026-10-26T00:00:00+05:30");
+    expect(() => dayStart("2026-13-45", LA)).toThrow(RangeError);
+    // It is an instant any reader of ISO 8601 takes.
+    expect(new Date(dayStart("2026-10-26", LA)).toISOString()).toBe("2026-10-26T07:00:00.000Z");
+  });
+
+  it("gives its day back, and is told from a time of day", () => {
+    expect(dayOf("2026-11-02T00:00:00-08:00")).toBe("2026-11-02");
+    expect(dayOf("2026-11-02")).toBeUndefined();
+    expect(dayOf("yesterday")).toBeUndefined();
+    expect(isDayStart("2026-11-02T00:00:00-08:00", LA)).toBe(true);
+    expect(isDayStart("2026-11-02T09:30:00-08:00", LA)).toBe(false);
+    // Midnight at another place's offset is not the start of a day here.
+    expect(isDayStart("2026-11-02T00:00:00+00:00", LA)).toBe(false);
   });
 });

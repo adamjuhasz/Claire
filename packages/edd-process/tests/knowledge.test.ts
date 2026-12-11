@@ -20,7 +20,7 @@ describe("what the EDD process keeps about a person", () => {
     // The record holds the file as it came, login and all. It is the ground truth.
     expect(records[0]!.data).toEqual(FACTS);
     const profile = w.knowledge.profile(PERSON);
-    expect(profile.facts["leave.babyDueDate"]).toMatchObject({ value: "2026-11-02", timeZone: "America/Los_Angeles", by: "code:entry", standing: "stated", sources: [{ record: "evt:intake-1" }] });
+    expect(profile.facts["leave.babyDueDate"]).toMatchObject({ value: "2026-11-02T00:00:00-08:00", by: "code:entry", standing: "stated", sources: [{ record: "evt:intake-1" }] });
     expect(profile.facts["login.password"]!.value).toBe("pw");
   });
 
@@ -70,7 +70,7 @@ describe("what the EDD process keeps about a person", () => {
     const facts = w.knowledge.profile(PERSON).facts;
     expect(facts["claim.di.decision"]).toMatchObject({ value: "approved", by: "code:edd-notice", sources: [{ record: site[0]!.id }] });
     expect(facts["claim.di.weeklyBenefitAmount"]!.value).toBe(1620);
-    expect(facts["claim.di.claimStartDate"]!.value).toBe("2026-10-05");
+    expect(facts["claim.di.claimStartDate"]!.value).toBe("2026-10-05T00:00:00-07:00");
 
     // The same notice read again is the same record: nothing is kept twice.
     await w.advanceTo(w.onDay(7) + DAY);
@@ -120,7 +120,7 @@ describe("what the EDD process keeps about a person", () => {
     const facts = w.knowledge.profile(PERSON).facts;
     // The date came from her answer, the name from her first message: the facts name both.
     for (const key of ["baby.dateOfBirth", "baby.deliveryType", "baby.firstName"]) expect(facts[key], key).toMatchObject({ by: "process:report-delivery", sources: [{ record: message }, { record: answer }] });
-    expect(facts["baby.dateOfBirth"]!.value).toBe("2026-10-26");
+    expect(facts["baby.dateOfBirth"]!.value).toBe("2026-10-26T00:00:00-07:00");
     expect(w.knowledge.view(PERSON).facts["baby.dateOfBirth"]!.from).toEqual([message, answer]);
     expect(expectEveryFactFounded(w)).toBeGreaterThan(10);
   });
@@ -157,7 +157,7 @@ describe("what the EDD process keeps about a person", () => {
     const [message, answer] = w.knowledge.records(PERSON, { kind: "message" }).map((record) => record.id);
     const profile = w.knowledge.profile(PERSON);
     // The model noted the date with the words it stands in. The birth report does not put a looser fact over it.
-    expect(profile.facts["baby.dateOfBirth"]).toMatchObject({ value: "2026-10-26", by: "model:await-disability-decision", sources: [{ record: answer, quote: "October 26, 2026" }] });
+    expect(profile.facts["baby.dateOfBirth"]).toMatchObject({ value: "2026-10-26T00:00:00-07:00", by: "model:await-disability-decision", sources: [{ record: answer, quote: "October 26, 2026" }] });
     // What nobody had noted, the report notes, tied to all she wrote about the birth.
     expect(profile.facts["baby.deliveryType"]).toMatchObject({ value: "cesarean", by: "process:report-delivery", sources: [{ record: message }, { record: answer }] });
     expect(profile.facts["baby.firstName"]).toMatchObject({ value: "Lucia", by: "model:await-disability-decision", sources: [{ record: message, quote: "Lucia is here" }] });
@@ -169,7 +169,7 @@ describe("what the EDD process keeps about a person", () => {
     expect(expectEveryFactFounded(w)).toBeGreaterThan(10);
   });
 
-  it("keeps a date a model notes as the day itself, in California's time, and says what it was read from", async () => {
+  it("keeps a date a model notes as the day itself, with California's offset in it, and says what it was read from", async () => {
     const w = world();
     await begin(w);
     w.answer("sdi.read_inbox", { status: "read", notes: "Nothing new.", messages: [] });
@@ -193,11 +193,11 @@ describe("what the EDD process keeps about a person", () => {
 
     const [message] = w.knowledge.records(PERSON, { kind: "message" }).map((record) => record.id);
     const born = w.knowledge.profile(PERSON).facts["baby.dateOfBirth"]!;
-    expect(born).toMatchObject({ value: "2026-10-13", timeZone: "America/Los_Angeles", standing: "inferred", sources: [{ record: message, quote: "born yesterday" }] });
+    expect(born).toMatchObject({ value: "2026-10-13T00:00:00-07:00", standing: "inferred", sources: [{ record: message, quote: "born yesterday" }] });
     expect(born.note).toBe(`Read from "yesterday" in ${message}, written 2026-10-14: a day counted from then.`);
     // The model is told what was kept, and why the other was not.
     const history = JSON.stringify(w.engine.history(`edd.maternity-leave:${PERSON}`));
-    expect(history).toContain('Noted as \\"2026-10-13\\". Read from \\"yesterday\\"');
+    expect(history).toContain('Noted as \\"2026-10-13T00:00:00-07:00\\". Read from \\"yesterday\\"');
     expect(history).toContain('holds \\"last week\\", which names no day by itself');
     expect(w.knowledge.audit(PERSON)).toEqual([]);
   });
@@ -222,7 +222,7 @@ describe("records the store missed", () => {
     // The test's clock stands still, so records of one instant may sit in another order. They are the same records.
     const byId = (records: typeof kept) => [...records].sort((a, b) => a.id.localeCompare(b.id));
     expect(byId(late.records(PERSON))).toEqual(byId(kept));
-    expect(late.profile(PERSON).facts["leave.babyDueDate"]).toMatchObject({ value: "2026-11-02", sources: [{ record: "evt:intake-1" }] });
+    expect(late.profile(PERSON).facts["leave.babyDueDate"]).toMatchObject({ value: "2026-11-02T00:00:00-08:00", sources: [{ record: "evt:intake-1" }] });
     // Nothing is written twice, and a store that missed nothing gains nothing.
     expect(reconcileRecords(late, w.engine)).toBe(0);
     expect(reconcileRecords(w.knowledge, w.engine)).toBe(0);

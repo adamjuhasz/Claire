@@ -218,6 +218,9 @@ importers:
       '@claire/browser-task':
         specifier: workspace:*
         version: link:../browser-task
+      '@claire/dates':
+        specifier: workspace:*
+        version: link:../dates
       '@claire/edd-rules':
         specifier: workspace:*
         version: link:../edd-rules

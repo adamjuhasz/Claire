@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@claire/browser-task": "workspace:*",
+    "@claire/dates": "workspace:*",
     "@claire/edd-rules": "workspace:*",
     "@claire/knowledge": "workspace:*",
     "@claire/leave-rules": "workspace:*",

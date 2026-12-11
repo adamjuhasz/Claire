@@ -49,9 +49,9 @@ describe("the profile", () => {
     k.add({ id: "intake-1", subject: "maya", kind: "entry", from: "person", title: "Intake", data: FILE });
     const profile = k.profile("maya");
     // The entry writes the day the American way. The fact holds it in the one form every date in a fact has.
-    expect(profile.facts["leave.firstDayUnableToWork"]).toMatchObject({ value: "2026-10-05", timeZone: "America/Los_Angeles", sources: [{ record: "intake-1" }], by: "code:intake", standing: "stated" });
+    expect(profile.facts["leave.firstDayUnableToWork"]).toMatchObject({ value: "2026-10-05T00:00:00-07:00", sources: [{ record: "intake-1" }], by: "code:intake", standing: "stated" });
     expect(profile.facts["work.employers"]!.value).toEqual([{ name: "Golden Poppy Logistics LLC" }]); // a list is one value
-    expect(nest(profile.facts)).toEqual({ ...FILE, leave: { firstDayUnableToWork: "2026-10-05" } });
+    expect(nest(profile.facts)).toEqual({ ...FILE, leave: { firstDayUnableToWork: "2026-10-05T00:00:00-07:00" } });
     expect(flatten(FILE).map(([key]) => key)).toEqual(["login.email", "login.password", "me.legalName", "me.ssn", "leave.firstDayUnableToWork", "work.employers"]);
   });
 
@@ -274,14 +274,15 @@ describe("a date in a fact", () => {
     const { k } = knowledge();
     k.add({ id: "intake-1", subject: "maya", kind: "entry", from: "person", at: WROTE, title: "Intake", data: { leave: { babyDueDate: "11/02/2026", lastDayWorked: "October 4, 2026", firstDayUnableToWork: "2026-10-05" }, me: { legalName: "Maya R Reyes" }, work: { employers: [{ name: "May 5 Bakery", lastDay: "10/04/2026" }] } } });
     const facts = k.profile("maya").facts;
-    for (const [key, value] of [["leave.babyDueDate", "2026-11-02"], ["leave.lastDayWorked", "2026-10-04"], ["leave.firstDayUnableToWork", "2026-10-05"]] as const) {
-      expect(facts[key], key).toMatchObject({ value, timeZone: "America/Los_Angeles", standing: "stated" });
+    for (const [key, value] of [["leave.babyDueDate", "2026-11-02T00:00:00-08:00"], ["leave.lastDayWorked", "2026-10-04T00:00:00-07:00"], ["leave.firstDayUnableToWork", "2026-10-05T00:00:00-07:00"]] as const) {
+      expect(facts[key], key).toMatchObject({ value, standing: "stated" });
       expect(facts[key]!.note, key).toBeUndefined();
     }
     // A date inside a list is put right too. What is not a date is left as it is, and carries no zone.
-    expect(facts["work.employers"]).toMatchObject({ value: [{ name: "May 5 Bakery", lastDay: "2026-10-04" }], timeZone: "America/Los_Angeles" });
+    expect(facts["work.employers"]).toMatchObject({ value: [{ name: "May 5 Bakery", lastDay: "2026-10-04T00:00:00-07:00" }] });
     expect(facts["me.legalName"]).toMatchObject({ value: "Maya R Reyes" });
-    expect(facts["me.legalName"]!.timeZone).toBeUndefined();
+    // A fact carries no zone apart from its value: the zone is in the date.
+    expect("timeZone" in facts["leave.babyDueDate"]!).toBe(false);
     // The record is as it came.
     expect((k.record("maya", "intake-1")!.data as { leave: { babyDueDate: string } }).leave.babyDueDate).toBe("11/02/2026");
     expect(k.audit()).toEqual([]);
@@ -292,20 +293,20 @@ describe("a date in a fact", () => {
     said(k, "She's here! Lucia was born yesterday by C-section.");
     // The reader passes on her word for the day. The fact holds the day.
     const born = noteOf(k, "yesterday", [{ record: "msg-1", quote: "born yesterday" }]);
-    expect(born).toMatchObject({ value: "2026-10-19", timeZone: "America/Los_Angeles", standing: "inferred", note: 'Read from "yesterday" in msg-1, written 2026-10-20: a day counted from then.' });
+    expect(born).toMatchObject({ value: "2026-10-19T00:00:00-07:00", standing: "inferred", note: 'Read from "yesterday" in msg-1, written 2026-10-20: a day counted from then.' });
     // A reader that worked the day out itself gets the same fact, with the same comment: the record gives the day only in relative words.
     said(k, "We came home this morning.", "msg-2");
-    expect(noteOf(k, "2026-10-20", [{ record: "msg-2" }], "baby.cameHome")).toMatchObject({ value: "2026-10-20", standing: "inferred", note: 'Read from "this morning" in msg-2, written 2026-10-20: a day counted from then.' });
+    expect(noteOf(k, "2026-10-20", [{ record: "msg-2" }], "baby.cameHome")).toMatchObject({ value: "2026-10-20T00:00:00-07:00", standing: "inferred", note: 'Read from "this morning" in msg-2, written 2026-10-20: a day counted from then.' });
     // A month and a day with no year: the year is that of the record.
     said(k, "Her due date was October 26.", "msg-3");
-    expect(noteOf(k, "Oct 26", [{ record: "msg-3" }], "leave.babyDueDate")).toMatchObject({ value: "2026-10-26", standing: "inferred", note: 'Read from "Oct 26" in msg-3, written 2026-10-20: the year is taken from that day.' });
+    expect(noteOf(k, "Oct 26", [{ record: "msg-3" }], "leave.babyDueDate")).toMatchObject({ value: "2026-10-26T00:00:00-07:00", standing: "inferred", note: 'Read from "Oct 26" in msg-3, written 2026-10-20: the year is taken from that day.' });
     // Written whole in the record, it is stated, and needs no comment.
     said(k, "Born yesterday, 10/19/2026.", "msg-4");
     const whole = noteOf(k, "2026-10-19", [{ record: "msg-4" }], "baby.dateOfBirthAgain");
-    expect(whole).toMatchObject({ value: "2026-10-19", standing: "stated" });
+    expect(whole).toMatchObject({ value: "2026-10-19T00:00:00-07:00", standing: "stated" });
     expect(whole.note).toBeUndefined();
     // A reader sees the comment and the zone with the fact.
-    expect(k.view("maya").facts["baby.dateOfBirth"]).toMatchObject({ value: "2026-10-19", timeZone: "America/Los_Angeles", standing: "inferred", note: expect.stringContaining('"yesterday"') });
+    expect(k.view("maya").facts["baby.dateOfBirth"]).toMatchObject({ value: "2026-10-19T00:00:00-07:00", standing: "inferred", note: expect.stringContaining('"yesterday"') });
     expect(k.audit()).toEqual([]);
   });
 
@@ -313,12 +314,12 @@ describe("a date in a fact", () => {
     const { k } = knowledge();
     // 11:40 pm on Saturday the 24th in California. In UTC it is already the 25th.
     said(k, "She was born today!", "msg-1", "2026-10-25T06:40:00.000Z");
-    expect(noteOf(k, "today", [{ record: "msg-1" }])).toMatchObject({ value: "2026-10-24", timeZone: "America/Los_Angeles" });
+    expect(noteOf(k, "today", [{ record: "msg-1" }])).toMatchObject({ value: "2026-10-24T00:00:00-07:00" });
     const utc = new Knowledge({ store: ":memory:" });
     said(utc, "She was born today!", "msg-1", "2026-10-25T06:40:00.000Z");
-    expect(noteOf(utc, "today", [{ record: "msg-1" }])).toMatchObject({ value: "2026-10-25", timeZone: "UTC" });
+    expect(noteOf(utc, "today", [{ record: "msg-1" }])).toMatchObject({ value: "2026-10-25T00:00:00+00:00" });
     // A fact may name the zone its day is in, and that zone is used.
-    expect(utc.note({ subject: "maya", key: "baby.dateOfBirthThere", value: "today", sources: [{ record: "msg-1" }], by: "operator", timeZone: "America/Los_Angeles" })).toMatchObject({ value: "2026-10-24", timeZone: "America/Los_Angeles" });
+    expect(utc.note({ subject: "maya", key: "baby.dateOfBirthThere", value: "today", sources: [{ record: "msg-1" }], by: "operator", timeZone: "America/Los_Angeles" })).toMatchObject({ value: "2026-10-24T00:00:00-07:00" });
   });
 
   it("is turned down when nobody can say which day it is", () => {
@@ -347,7 +348,7 @@ describe("a date in a fact", () => {
     expect(loose.records("maya").map((record) => record.id)).toEqual(["form-1"]);
     const facts = loose.profile("maya").facts;
     expect(Object.keys(facts).sort()).toEqual(["form.babyDueDate", "form.name", "form.stoppedWork"]);
-    expect(facts["form.stoppedWork"]).toMatchObject({ value: "2026-10-19", standing: "inferred", note: 'Read from "yesterday" in form-1, written 2026-10-20: a day counted from then.' });
+    expect(facts["form.stoppedWork"]).toMatchObject({ value: "2026-10-19T00:00:00-07:00", standing: "inferred", note: 'Read from "yesterday" in form-1, written 2026-10-20: a day counted from then.' });
     expect(loose.leftOut("maya")).toEqual([{ record: "form-1", key: "form.lastDayWorked", value: "last Friday", why: 'The fact form.lastDayWorked holds "last Friday", which names no day by itself. Give the date, as YYYY-MM-DD.' }]);
     // Built again, the same facts and the same gap.
     expect(Object.keys(loose.rebuild("maya").facts).sort()).toEqual(["form.babyDueDate", "form.name", "form.stoppedWork"]);
@@ -358,8 +359,8 @@ describe("a date in a fact", () => {
     const k = new Knowledge({ store: ":memory:", timeZone: "America/Los_Angeles", days: (key) => key === "baby.dateOfBirth" || key === "leave.babyDueDate" });
     said(k, "Lucia was born yesterday! She was due on 10/26/2026. We named her after my aunt June.");
     // Words around the day are dropped: the fact is the day.
-    expect(noteOf(k, "born yesterday", [{ record: "msg-1", quote: "born yesterday" }])).toMatchObject({ value: "2026-10-19", standing: "inferred", note: 'Read from "yesterday" in msg-1, written 2026-10-20: a day counted from then.' });
-    expect(noteOf(k, "due on 10/26/2026", [{ record: "msg-1" }], "leave.babyDueDate")).toMatchObject({ value: "2026-10-26", standing: "stated", timeZone: "America/Los_Angeles" });
+    expect(noteOf(k, "born yesterday", [{ record: "msg-1", quote: "born yesterday" }])).toMatchObject({ value: "2026-10-19T00:00:00-07:00", standing: "inferred", note: 'Read from "yesterday" in msg-1, written 2026-10-20: a day counted from then.' });
+    expect(noteOf(k, "due on 10/26/2026", [{ record: "msg-1" }], "leave.babyDueDate")).toMatchObject({ value: "2026-10-26T00:00:00-07:00", standing: "stated" });
     // No day in it, or two: turned down.
     expect(() => noteOf(k, "soon", [{ record: "msg-1" }])).toThrow(/is a day, and "soon" does not name one day/);
     expect(() => noteOf(k, "yesterday or 10/26/2026", [{ record: "msg-1" }])).toThrow(NotAbsolute);
@@ -384,6 +385,66 @@ describe("a date in a fact", () => {
     expect(noteOf(k, "She told her boss yesterday", [{ record: "msg-1" }], "work.note").value).toBe("She told her boss yesterday");
   });
 
+  it("is written as ISO 8601 writes it, a date and a time with the zone in it, and the tables take no other", () => {
+    const store = join(mkdtempSync(join(tmpdir(), "knowledge-")), "k.sqlite");
+    const k = new Knowledge({ store, timeZone: "America/Los_Angeles", secret: (key) => /password|ssn/.test(key) });
+    said(k, "Born 10/19/2026 at 11:40 at night. Due date was November 2, 2026. My password is 2026-10-19.");
+    // A day is the start of that day where she lives. The offset is the one in force on that day: daylight time ends on November 1.
+    expect(noteOf(k, "10/19/2026", [{ record: "msg-1" }]).value).toBe("2026-10-19T00:00:00-07:00");
+    expect(noteOf(k, "November 2, 2026", [{ record: "msg-1" }], "leave.babyDueDate").value).toBe("2026-11-02T00:00:00-08:00");
+    // Handed in already in that form, it is kept as it is.
+    expect(noteOf(k, "2026-10-19T00:00:00-07:00", [{ record: "msg-1" }], "baby.dateOfBirthAgain").value).toBe("2026-10-19T00:00:00-07:00");
+    // Any JavaScript reads it as the instant it is.
+    expect(new Date("2026-10-19T00:00:00-07:00").toISOString()).toBe("2026-10-19T07:00:00.000Z");
+    // Written as a date and not one: turned down.
+    expect(() => noteOf(k, "2026-13-45", [{ record: "msg-1" }])).toThrow(/written as a date and is not one/);
+    expect(() => noteOf(k, "2026-10-19T25:00", [{ record: "msg-1" }], "baby.bornAt")).toThrow(NotAbsolute);
+
+    // The tables hold the same line, for a write that does not come through the store.
+    const sqlite = process.getBuiltinModule("node:sqlite") as typeof import("node:sqlite");
+    const db = new sqlite.DatabaseSync(store);
+    const put = (value: unknown, at = WROTE, notedAt = WROTE) => db.prepare("INSERT INTO facts (subject, key, value, sources, by, standing, at, noted_at) VALUES ('maya', 'baby.other', ?, '[{\"record\":\"msg-1\"}]', 'operator', 'stated', ?, ?)").run(JSON.stringify(value), at, notedAt);
+    for (const value of ["2026-10-19", "2026-10-19T23:40", "2026-10-19 23:40:05", { born: "2026-10-19" }, [{ on: "2026-10-19T23:40:00" }]]) expect(() => put(value), JSON.stringify(value)).toThrow(/a date in a fact is an ISO 8601 date and time with its time zone/);
+    for (const value of ["2026-10-19T00:00:00-07:00", "2026-10-20T06:40:00.000Z", { born: "2026-10-19T23:40:00-0700" }, "Lucia", "10 weeks", 20261019]) expect(() => put(value), JSON.stringify(value)).not.toThrow();
+    // So do the times a row is stamped with: ISO 8601 in UTC, which sorts in order of time.
+    for (const at of ["2026-10-20", "2026-10-20T09:30:00", "2026-10-20T09:30:00-07:00", "2026-10-20T16:30:00Z", "last week"]) {
+      expect(() => put("Lucia", at), at).toThrow(/a fact's times are ISO 8601/);
+      expect(() => put("Lucia", WROTE, at), at).toThrow(/a fact's times are ISO 8601/);
+      expect(() => db.prepare("INSERT INTO records (id, subject, kind, source, at, title, received_at) VALUES (?, 'maya', 'message', 'person', ?, 'Message', ?)").run(`raw-${at}`, at, WROTE), at).toThrow(/a record's times are ISO 8601/);
+    }
+    db.close();
+
+    // A secret is not a date, whatever it looks like. It is kept as written, in a list too, and the table's rule passes it by.
+    expect(noteOf(k, "2026-10-19", [{ record: "msg-1" }], "login.password").value).toBe("2026-10-19");
+    expect(noteOf(k, [{ name: "Lucia", ssn: "1990-05-01", born: "10/19/2026" }], [{ record: "msg-1" }], "dependents").value).toEqual([{ name: "Lucia", ssn: "1990-05-01", born: "2026-10-19T00:00:00-07:00" }]);
+    expect(k.audit()).toEqual([]);
+    k.close();
+  });
+
+  it("stamps a record with the instant it was written, in UTC, whatever zone its time came in", () => {
+    const { k } = knowledge();
+    // The same instant, written three ways. A time with no zone is a clock time where she lives.
+    expect(said(k, "one", "msg-1", "2026-10-20T09:30:00-07:00").at).toBe("2026-10-20T16:30:00.000Z");
+    expect(said(k, "two", "msg-2", "2026-10-20T16:30:00Z").at).toBe("2026-10-20T16:30:00.000Z");
+    expect(said(k, "three", "msg-3", "2026-10-20T09:30").at).toBe("2026-10-20T16:30:00.000Z");
+    // So records sort by when they were written, and a fact takes the time of its newest record in the same form.
+    said(k, "Lucia was born today", "msg-4", "2026-10-20T08:00:00-07:00");
+    expect(k.records("maya").map((record) => record.id)).toEqual(["msg-4", "msg-1", "msg-2", "msg-3"]);
+    expect(noteOf(k, "today", [{ record: "msg-4" }])).toMatchObject({ value: "2026-10-20T00:00:00-07:00", at: "2026-10-20T15:00:00.000Z" });
+    // What is no time is not taken for one.
+    expect(() => said(k, "four", "msg-5", "last Tuesday")).toThrow(/A record's time is an ISO 8601 date and time/);
+    expect(k.records("maya")).toHaveLength(4);
+  });
+
+  it("keeps its comment through a snapshot put into another store", () => {
+    const { k } = knowledge();
+    said(k, "Lucia was born yesterday.");
+    const born = noteOf(k, "yesterday", [{ record: "msg-1", quote: "born yesterday" }]);
+    const other = knowledge().k;
+    other.seed(k.snapshot("maya"));
+    expect(other.profile("maya").facts["baby.dateOfBirth"]).toMatchObject({ value: born.value, standing: "inferred", note: born.note });
+  });
+
   it("is found by the audit in a store written before the rule", () => {
     const store = join(mkdtempSync(join(tmpdir(), "knowledge-")), "old.sqlite");
     const sqlite = process.getBuiltinModule("node:sqlite") as typeof import("node:sqlite");
@@ -400,10 +461,10 @@ describe("a date in a fact", () => {
     old.close();
     const k = new Knowledge({ store, timeZone: "America/Los_Angeles" });
     expect(k.audit().map((found) => found.why)).toEqual([
-      'The fact baby.dateOfBirth holds a date that is not in absolute form: it should read "2026-10-19".',
-      'The fact leave.babyDueDate holds a date that is not in absolute form: it should read "2026-10-26".',
+      'The fact baby.dateOfBirth holds a date that is not an ISO 8601 date and time with its time zone: it should read "2026-10-19T00:00:00-07:00".',
+      'The fact leave.babyDueDate holds a date that is not an ISO 8601 date and time with its time zone: it should read "2026-10-26T00:00:00-07:00".',
       'The fact baby.cameHome holds "Saturday", which names no day by itself. Give the date, as YYYY-MM-DD.',
-      "The fact baby.firstSeen holds a date and names no time zone.",
+      'The fact baby.firstSeen holds a date that is not an ISO 8601 date and time with its time zone: it should read "2026-10-19T00:00:00-07:00".',
     ]);
     k.close();
   });
@@ -425,7 +486,7 @@ describe("a seed", () => {
     const facts = k.profile("maya").facts;
     // What code derives from a seeded record is derived, with nothing in the seed to say so.
     expect(facts["me.legalName"]).toMatchObject({ value: "Maya R Reyes", by: "code:intake", sources: [{ record: "intake-1" }] });
-    expect(facts["leave.expectedReturnToWork"]).toMatchObject({ value: "2026-12-28", by: "operator", at: "2026-10-06T17:00:00.000Z" });
+    expect(facts["leave.expectedReturnToWork"]).toMatchObject({ value: "2026-12-28T00:00:00-08:00", by: "operator", at: "2026-10-06T17:00:00.000Z" });
     // Seeding again changes nothing.
     k.seed(seed);
     expect(k.records("maya")).toHaveLength(2);

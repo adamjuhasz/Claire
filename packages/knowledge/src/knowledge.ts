@@ -15,16 +15,22 @@
  *
  * No fact holds a relative date. Records come as they come, and may say
  * "yesterday". A fact is what was made of them, and it has to mean the same
- * thing whenever it is read. So the same gate puts every date in a fact's
- * value into one absolute form, `YYYY-MM-DD`, with the time zone it is a day
- * in; gives a time of day its offset; and turns a relative date into the day
- * it names, counted from the record it rests on, or turns the fact down when
- * that cannot be done. Where the records give a date only in relative words,
- * the fact carries a comment that says so.
+ * thing whenever it is read. So the same gate writes every date in a fact's
+ * value as ISO 8601 does, a date and a time with the time zone in it: a day
+ * is the start of that day where the person lives
+ * (`2026-10-26T00:00:00-07:00`), and a time of day gets its offset. A
+ * relative date becomes the day it names, counted from the record it rests
+ * on, or the fact is turned down when that cannot be done. Where the records
+ * give a date only in relative words, the fact carries a comment that says
+ * so.
+ *
+ * The tables hold the same line. A trigger turns down a fact whose value has
+ * a bare date or a time with no zone in it, and every time a row is stamped
+ * with (`at`, `received_at`, `noted_at`) is ISO 8601 in UTC.
  */
 import { createHash } from "node:crypto";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
-import { datesIn, dayIn, isIsoDay, isVagueDay, isZonedTime, wholeDate, withOffset, type DateFound } from "@claire/dates";
+import { datesIn, dayIn, dayOf, dayStart, isDayStart, isIsoDay, isVagueDay, isZonedTime, wholeDate, withOffset, type DateFound, type IsoDay } from "@claire/dates";
 import { NotAbsolute, NotInRecord, ON_FILE, type Deriver, type Fact, type FactSource, type FactSources, type FactView, type KnowledgeSeed, type NewFact, type NewRecord, type Profile, type ProfileView, type RecordKind, type SourceRecord, type Unfounded } from "./types.ts";
 
 const SCHEMA = `
@@ -36,9 +42,38 @@ CREATE TABLE IF NOT EXISTS records (
 CREATE INDEX IF NOT EXISTS records_subject ON records (subject, at);
 CREATE TABLE IF NOT EXISTS facts (
   seq INTEGER PRIMARY KEY AUTOINCREMENT, subject TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, sources TEXT NOT NULL,
-  by TEXT NOT NULL, standing TEXT NOT NULL, at TEXT NOT NULL, noted_at TEXT NOT NULL, zone TEXT, note TEXT
+  by TEXT NOT NULL, standing TEXT NOT NULL, at TEXT NOT NULL, noted_at TEXT NOT NULL, note TEXT, as_written TEXT
 );
 CREATE INDEX IF NOT EXISTS facts_subject ON facts (subject, key, at);
+`;
+
+/** A day with nothing after it. */
+const BARE_DAY = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]";
+/** An instant as a row is stamped with it: ISO 8601 in UTC, to the millisecond. Text in this form sorts in order of time. */
+const STAMP = `${BARE_DAY}T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z`;
+
+const RULES = `
+CREATE TRIGGER IF NOT EXISTS record_times_are_iso_8601 BEFORE INSERT ON records
+BEGIN
+  SELECT RAISE(ABORT, 'a record''s times are ISO 8601 with the time zone, in UTC')
+    WHERE NEW.at NOT GLOB '${STAMP}' OR NEW.received_at NOT GLOB '${STAMP}';
+END;
+CREATE TRIGGER IF NOT EXISTS fact_times_are_iso_8601 BEFORE INSERT ON facts
+BEGIN
+  SELECT RAISE(ABORT, 'a fact''s times are ISO 8601 with the time zone, in UTC')
+    WHERE NEW.at NOT GLOB '${STAMP}' OR NEW.noted_at NOT GLOB '${STAMP}';
+END;
+CREATE TRIGGER IF NOT EXISTS fact_dates_are_iso_8601 BEFORE INSERT ON facts
+BEGIN
+  SELECT RAISE(ABORT, 'a date in a fact is an ISO 8601 date and time with its time zone')
+    WHERE EXISTS (
+      SELECT 1 FROM json_tree(NEW.value) AS leaf
+      WHERE leaf.type = 'text'
+        AND (leaf.atom GLOB '${BARE_DAY}'
+          OR (leaf.atom GLOB '${BARE_DAY}[T ][0-9][0-9]:[0-9][0-9]*' AND NOT (leaf.atom GLOB '*Z' OR leaf.atom GLOB '*[+-][0-9][0-9]:[0-9][0-9]' OR leaf.atom GLOB '*[+-][0-9][0-9][0-9][0-9]')))
+        AND leaf.fullkey NOT IN (SELECT kept.value FROM json_each(COALESCE(NEW.as_written, '[]')) AS kept)
+    );
+END;
 CREATE TRIGGER IF NOT EXISTS facts_rest_on_records BEFORE INSERT ON facts
 BEGIN
   SELECT RAISE(ABORT, 'a fact must name at least one record it comes from')
@@ -63,6 +98,16 @@ END;
 type Row = Record<string, unknown>;
 const json = (value: unknown): string => JSON.stringify(value === undefined ? null : value);
 const parse = (text: unknown): unknown => (typeof text === "string" ? JSON.parse(text) : undefined);
+
+/** Text written as a date or a date and time, whatever it then says: what the table's rule looks at. */
+const DATE_SHAPED = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}.*)?$/;
+
+/** Every piece of text in a value, however deep. */
+function leaves(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (value === null || typeof value !== "object") return [];
+  return Object.values(value).flatMap(leaves);
+}
 
 /** Text made plain for comparing: lower case, any run of blanks as one. */
 const flat = (text: string): string => text.toLowerCase().replace(/\s+/g, " ").trim();
@@ -136,9 +181,10 @@ export class Knowledge {
     this.db = new sqlite.DatabaseSync(options.store);
     this.db.exec("PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;");
     this.db.exec(SCHEMA);
-    // A file written before facts carried a time zone and a comment gets the two columns. Its old facts are found by `audit`.
+    // A file written before facts carried a comment gets the columns, and then the rules that read them. Its old facts are found by `audit`.
     const columns = new Set(this.all("PRAGMA table_info(facts)").map((column) => String(column.name)));
-    for (const column of ["zone", "note"]) if (!columns.has(column)) this.db.exec(`ALTER TABLE facts ADD COLUMN ${column} TEXT`);
+    for (const column of ["note", "as_written"]) if (!columns.has(column)) this.db.exec(`ALTER TABLE facts ADD COLUMN ${column} TEXT`);
+    this.db.exec(RULES);
     this.timeZone = options.timeZone ?? "UTC";
     this.days = options.days ?? (() => false);
     this.derivers = options.derivers ?? [];
@@ -201,11 +247,24 @@ export class Knowledge {
    */
   add(input: NewRecord): SourceRecord {
     const receivedAt = this.now().toISOString();
-    const at = input.at ?? receivedAt;
+    const at = input.at === undefined ? receivedAt : this.instant(input.at);
     const id = input.id ?? `rec_${createHash("sha256").update(json([input.subject, input.kind, input.from, at, input.title, input.text, input.data, input.file?.sha256 ?? input.file?.path])).digest("hex").slice(0, 16)}`;
     const known = this.record(input.subject, id);
     if (known) return known;
     return this.whole(() => this.insert(input, id, at, receivedAt));
+  }
+
+  /**
+   * When a record was written, as the one form every row is stamped in: ISO
+   * 8601 in UTC. A time with its own zone is that instant. One with none is
+   * a clock time in the store's zone. Anything else is not a time.
+   */
+  private instant(at: string): string {
+    const text = at.trim();
+    const zoned = isZonedTime(text) || /(?:Z|GMT|UTC|[+-]\d{2}:?\d{2})$/.test(text) ? text : withOffset(text, this.timeZone);
+    const time = zoned === undefined ? NaN : Date.parse(zoned);
+    if (Number.isNaN(time)) throw new RangeError(`A record's time is an ISO 8601 date and time, and "${at}" is not one.`);
+    return new Date(time).toISOString();
   }
 
   private insert(input: NewRecord, id: string, at: string, receivedAt: string): SourceRecord {
@@ -305,14 +364,16 @@ export class Knowledge {
     const { why, newest: at } = this.founded(fact, options.needsQuote);
     if (why) throw new NotInRecord(why);
     const dated = this.absolute(fact);
-    fact = { ...fact, value: dated.value, standing: dated.inferred ? "inferred" : fact.standing, timeZone: dated.timeZone, note: dated.note ?? fact.note };
+    fact = { ...fact, value: dated.value, standing: dated.inferred ? "inferred" : fact.standing, note: dated.note ?? fact.note };
     const row = { value: json(fact.value), sources: json(fact.sources) };
+    // A secret is kept as written, though it look like a date. The row says where in the value such a one sits, and the table's rule passes it by.
+    const asWritten = dated.secrets ? this.all("SELECT fullkey, atom FROM json_tree(?) WHERE type = 'text'", row.value).filter((leaf) => dated.secrets!.has(String(leaf.atom)) && DATE_SHAPED.test(String(leaf.atom))).map((leaf) => String(leaf.fullkey)) : [];
     // Noted twice (an activity tried again), it is one fact.
     const same = this.all("SELECT * FROM facts WHERE subject = ? AND key = ? AND value = ? AND sources = ? AND by = ?", fact.subject, fact.key, row.value, row.sources, fact.by)[0];
     if (same) return this.toFact(same);
     const notedAt = this.now().toISOString();
     this.run(
-      "INSERT INTO facts (subject, key, value, sources, by, standing, at, noted_at, zone, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO facts (subject, key, value, sources, by, standing, at, noted_at, note, as_written) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       fact.subject,
       fact.key,
       row.value,
@@ -321,8 +382,8 @@ export class Knowledge {
       fact.standing ?? "stated",
       at,
       notedAt,
-      fact.timeZone ?? null,
       fact.note ?? null,
+      asWritten.length ? json(asWritten) : null,
     );
     return this.toFact(this.all("SELECT * FROM facts WHERE rowid = last_insert_rowid()")[0]!);
   }
@@ -335,7 +396,6 @@ export class Knowledge {
       sources: parse(row.sources) as FactSources,
       by: String(row.by),
       standing: row.standing as Fact["standing"],
-      ...(typeof row.zone === "string" ? { timeZone: row.zone } : {}),
       ...(typeof row.note === "string" ? { note: row.note } : {}),
       at: String(row.at),
       notedAt: String(row.noted_at),
@@ -345,17 +405,18 @@ export class Knowledge {
   /**
    * A fact's value with every date in it made absolute, and what that took.
    *
-   * Each piece of text in the value that is a date and no more is put in the
-   * one form, `YYYY-MM-DD`: "10/05/2026" as it stands, "yesterday" or
-   * "October 19" counted from the record that says it. A time of day with no
-   * zone gets the offset of the fact's zone. A text that names a day no one
-   * can work out ("Saturday night"), or a relative day with no record to
-   * count it from, is turned down. A sentence that merely has a date in it
-   * is left alone, and so is a secret.
+   * Each piece of text in the value that is a date and no more is written as
+   * ISO 8601 writes a date with its zone: the start of that day in the
+   * fact's zone, with the offset (`2026-10-05T00:00:00-07:00`). "10/05/2026"
+   * as it stands, "yesterday" or "October 19" counted from the record that
+   * says it. A time of day with no zone gets the offset; one that has it
+   * stays. A text that names a day no one can work out ("Saturday night"),
+   * or a relative day with no record to count it from, is turned down. A
+   * sentence that merely has a date in it is left alone, and so is a secret.
    *
    * The sources must be sound already: call `founded` first.
    */
-  private absolute(fact: NewFact): { value: unknown; timeZone?: string; note?: string; inferred: boolean } {
+  private absolute(fact: NewFact): { value: unknown; note?: string; inferred: boolean; secrets?: Set<string> } {
     const timeZone = fact.timeZone ?? this.timeZone;
     const sources = fact.sources.map((source) => ({ source, record: this.record(fact.subject, source.record)! }));
     /** What a source says: the words it was quoted for, or all of the record. */
@@ -364,8 +425,11 @@ export class Knowledge {
       const written = dayIn(new Date(one.record.at), timeZone);
       return kind === "relative" ? `Read from "${words}" in ${one.record.id}, written ${written}: a day counted from then.` : `Read from "${words}" in ${one.record.id}, written ${written}: the year is taken from that day.`;
     };
-    let holdsDay = false;
+    /** The last day a text was made into, as a day. */
+    let day: IsoDay | undefined;
     let note: string | undefined;
+    /** A day, in the form it is kept in. */
+    const kept = (date: IsoDay): string => dayStart((day = date), timeZone);
 
     /**
      * Words that need the day they were written: that is the day of the
@@ -378,9 +442,8 @@ export class Knowledge {
       const first = days[0]?.day;
       if (!first || days.some((each) => each.day?.date !== first.date))
         throw new NotAbsolute(`The fact ${fact.key} holds "${plain}", a day that depends on when it was written, and its records do not settle which day that is. Give the date itself, as YYYY-MM-DD.`);
-      holdsDay = true;
       note ??= said(days[0]!.one, first.kind, first.words);
-      return first.date;
+      return kept(first.date);
     };
     /** The one day a text has in it, among other words: "born yesterday", "she came on 10/26". Nothing when it has none, or two. */
     const within = (plain: string, at: Date): DateFound | undefined => {
@@ -392,13 +455,18 @@ export class Knowledge {
     const fix = (text: string, key: string): string => {
       const plain = text.trim();
       if (plain === "") return text;
-      if (isIsoDay(plain)) return (holdsDay = true), plain;
-      if (isZonedTime(plain)) return plain;
+      if (isIsoDay(plain)) return kept(plain);
+      if (isZonedTime(plain)) {
+        // Already in the form. When it is the start of a day here, it is that day.
+        if (isDayStart(plain, timeZone)) day = dayOf(plain);
+        return plain;
+      }
       const timed = withOffset(plain, timeZone);
       if (timed) return timed;
+      if (DATE_SHAPED.test(plain)) throw new NotAbsolute(`The fact ${fact.key} holds "${plain}", which is written as a date and is not one.`);
       // Whole as it stands, whenever it is read?
       const anyDay = wholeDate(plain, { at: new Date(0), timeZone });
-      if (anyDay?.kind === "absolute") return (holdsDay = true), anyDay.date;
+      if (anyDay?.kind === "absolute") return kept(anyDay.date);
       if (anyDay) return settle(plain, (at) => wholeDate(plain, { at, timeZone }));
       if (isVagueDay(plain)) throw new NotAbsolute(`The fact ${fact.key} holds "${plain}", which names no day by itself. Give the date, as YYYY-MM-DD.`);
       if (!this.days(key)) return text;
@@ -406,12 +474,16 @@ export class Knowledge {
       const stated = datesIn(plain, { at: new Date(0), timeZone, fractions: "let_be" }).found;
       if (stated.length && stated.every((one) => one.kind === "absolute")) {
         const one = within(plain, new Date(0));
-        if (one) return (holdsDay = true), one.date;
+        if (one) return kept(one.date);
       } else if (stated.length) return settle(plain, (at) => within(plain, at));
       throw new NotAbsolute(`The fact ${fact.key} is a day, and "${plain}" does not name one day. Give the date, as YYYY-MM-DD.`);
     };
+    let secrets: Set<string> | undefined;
     const walk = (value: unknown, key: string): unknown => {
-      if (this.secret(key)) return value;
+      if (this.secret(key)) {
+        for (const leaf of leaves(value)) (secrets ??= new Set()).add(leaf);
+        return value;
+      }
       if (typeof value === "string") return fix(value, key);
       if (Array.isArray(value)) return value.map((item) => walk(item, key));
       if (value === null || typeof value !== "object") return value;
@@ -421,11 +493,11 @@ export class Knowledge {
 
     // A fact that is a day: do its records give that day whole, or only in relative words?
     let inferred = note !== undefined;
-    if (typeof value === "string" && isIsoDay(value) && note === undefined) {
+    if (typeof value === "string" && day !== undefined && note === undefined) {
       let relative: string | undefined;
       let whole = false;
       for (const one of sources) {
-        const given = datesIn(saying(one), { at: new Date(one.record.at), timeZone }).found.filter((found) => found.date === value);
+        const given = datesIn(saying(one), { at: new Date(one.record.at), timeZone }).found.filter((found) => found.date === day);
         if (given.some((found) => found.kind === "absolute")) whole = true;
         else if (given[0]) relative ??= said(one, given[0].kind, given[0].words);
       }
@@ -434,7 +506,7 @@ export class Knowledge {
         inferred = true;
       }
     }
-    return { value, ...(holdsDay ? { timeZone } : {}), note, inferred };
+    return { value, note, inferred, secrets };
   }
 
   /**
@@ -472,11 +544,10 @@ export class Knowledge {
         out.push({ fact, why });
         continue;
       }
-      // A date in a fact is absolute, in the one form, with its time zone. A store written before that rule may hold others.
+      // A date in a fact is absolute, in the one form, with its time zone in it. A store written before that rule may hold others.
       try {
         const dated = this.absolute(fact);
-        if (json(dated.value) !== json(fact.value)) out.push({ fact, why: `The fact ${fact.key} holds a date that is not in absolute form: it should read ${json(dated.value)}.` });
-        else if (dated.timeZone && !fact.timeZone) out.push({ fact, why: `The fact ${fact.key} holds a date and names no time zone.` });
+        if (json(dated.value) !== json(fact.value)) out.push({ fact, why: `The fact ${fact.key} holds a date that is not an ISO 8601 date and time with its time zone: it should read ${json(dated.value)}.` });
       } catch (error) {
         if (!(error instanceof NotAbsolute)) throw error;
         out.push({ fact, why: error.message });
@@ -541,7 +612,7 @@ export class Knowledge {
     const facts = this.all(`SELECT * FROM facts${where[0]} ORDER BY seq`, ...where[1])
       .map((row) => this.toFact(row))
       .filter((fact) => !fact.by.startsWith("code:"))
-      .map(({ subject: whose, key, value, sources, by, standing, timeZone }) => ({ subject: whose, key, value, sources, by, standing, ...(timeZone ? { timeZone } : {}) }));
+      .map(({ subject: whose, key, value, sources, by, standing, note }) => ({ subject: whose, key, value, sources, by, standing, ...(note ? { note } : {}) }));
     return { records, facts };
   }
 
@@ -551,7 +622,7 @@ export class Knowledge {
     const facts: Record<string, FactView> = {};
     for (const [key, fact] of Object.entries(profile.facts)) {
       const was = profile.history[key]?.map((old) => this.redact(old.value, key));
-      facts[key] = { value: this.redact(fact.value, key), from: fact.sources.map((source) => source.record) as FactView["from"], standing: fact.standing, by: fact.by, ...(was?.length ? { was } : {}), ...(fact.timeZone ? { timeZone: fact.timeZone } : {}), ...(fact.note ? { note: fact.note } : {}) };
+      facts[key] = { value: this.redact(fact.value, key), from: fact.sources.map((source) => source.record) as FactView["from"], standing: fact.standing, by: fact.by, ...(was?.length ? { was } : {}), ...(fact.note ? { note: fact.note } : {}) };
     }
     const records = this.records(subject).map(({ id, kind, from, at, title }) => ({ id, kind, from, at, title }));
     return { subject, facts, records: records.slice(-(options.records ?? 40)) };

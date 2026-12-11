@@ -92,9 +92,9 @@ export interface NewFact {
   by: string;
   standing?: FactStanding;
   /**
-   * The IANA time zone a date in the value is a day in. Default: the store's.
-   * The store sets it on every fact that holds a date, so no date in a fact is
-   * without one.
+   * The IANA time zone the dates handed in are days in, when it is not the
+   * store's. It is used to write them down, and is not kept apart: a date in
+   * a kept fact has its zone in it, as ISO 8601 writes it.
    */
   timeZone?: string;
   /**
@@ -135,8 +135,6 @@ export interface FactView {
   by: string;
   /** Values the key held before, oldest first. */
   was?: unknown[];
-  /** The time zone a date in the value is a day in. */
-  timeZone?: string;
   /** A comment on where the value comes from, such as the relative words a date was read from. */
   note?: string;
 }

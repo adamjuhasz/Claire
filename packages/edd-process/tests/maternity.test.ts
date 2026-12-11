@@ -427,7 +427,7 @@ describe("a birth the person writes of while the process is busy", () => {
     expect(shown).toEqual([["2026-10-14"]]);
     expect(w.tasks.at(-1)!.label).toBe("report-delivery");
     expect(w.tasks.at(-1)!.task.context).toMatchObject({ delivery: { date: "10/14/2026", type: "Cesarean section" } });
-    expect(w.knowledge.profile(PERSON).facts["baby.dateOfBirth"]!.value).toBe("2026-10-14");
+    expect(w.knowledge.profile(PERSON).facts["baby.dateOfBirth"]!.value).toBe("2026-10-14T00:00:00-07:00");
   });
 
   it("tells the triage model the day she wrote, in the fixed code", async () => {
