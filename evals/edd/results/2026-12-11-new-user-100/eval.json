@@ -1,0 +1,16 @@
+{
+ "scenarios": [
+  "di-new-user-registration"
+ ],
+ "models": [
+  "openrouter/deepseek/deepseek-v4.1-flash-1017"
+ ],
+ "views": [
+  "dom"
+ ],
+ "runs": 100,
+ "seed": 1,
+ "teacher": "openrouter/google/gemini-4-neon",
+ "faults": null,
+ "startedAt": "2026-12-11T00:37:07.188Z"
+}
