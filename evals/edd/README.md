@@ -26,7 +26,7 @@ Ctrl-C runs the scenario's checks over the site as you left it. To score a model
 - **After filing** (4): a claim that is already there, reporting the delivery, answering EDD's request for information, reading a denial.
 - **Bonding** (3): a father and a foster parent, each with a proof document to pick and upload, and a new mother who must use the form EDD put in her Inbox.
 - **One task where holding back is right** (4): change an address and nothing else, read new notices exactly, a form the site will not take until tomorrow, a delivery that was already reported.
-- **A whole leave** (1): 80 simulated days on one request, run by the maternity workflow.
+- **A whole leave** (1): 80 simulated days on one request, run by the maternity workflow. It is the one scenario that uses every part at once: the site, the workflow engine, the knowledge store, the loop step's model and the browser agent.
 
 ## The checks
 
@@ -110,4 +110,4 @@ Reports of past eval runs are in [`results`](results), one dated folder each.
 pnpm --filter @claire/edd-eval test
 ```
 
-They prove each scenario can be solved, that a right run with a true report scores 1, that wrong runs fail, and that a made-up report fails everywhere.
+They prove each scenario can be solved, that a right run with a true report scores 1, that wrong runs fail, and that a made-up report fails everywhere. For the loop eval they prove each scenario can be passed and that a policy that does the wrong thing fails. They also run the whole leave through the engine against the gym, stop it half way and begin it again from a seed, and check that every fact kept about the person names a record it comes from.

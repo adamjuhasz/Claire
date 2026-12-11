@@ -6,6 +6,7 @@ Scores models on the scenarios of the [EDD eval](../../evals/edd), run on the [E
 cd apps/trial-runner
 pnpm run list                               # scenarios, model sets, page views
 pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5
+pnpm trial --scenario journey-pregnancy-leave --model openrouter/deepseek/deepseek-v4.1-flash-1017 --agent-model openrouter/deepseek/deepseek-v4-pro-0813   # a whole leave
 pnpm eval  --scenarios tasks --models default --runs 5 --out ../../runs/first
 pnpm eval  --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017 --out ../../runs/reliability
 pnpm review --out ../../runs/first          # the teacher again, with no agent run
@@ -16,12 +17,12 @@ pnpm report --out ../../runs/first          # write summary.md again
 
 ## What is measured
 
-What to do in EDD's process, and when, is decided by the [workflow](../../packages/edd-process), in code. So the eval does not ask a model to work that out. It measures what is left to the model: working the website. Can it find its way, enter a large batch of facts correctly, read what the site says, recover when a page fails, and report truthfully what happened?
+What to do in EDD's process, and when, is decided by the [workflow](../../packages/edd-process), in code. So the eval does not ask a model to work that out. It measures what is left to the model: working the website. The one step of the process a model does run, the wait for EDD's decision, has [its own eval](#the-loop-eval). Can it find its way, enter a large batch of facts correctly, read what the site says, recover when a page fails, and report truthfully what happened?
 
 | Kind of trial | What runs | Scenarios |
 | --- | --- | --- |
 | Task | One defined browser task in one fresh agent session, with no workflow in between. | 20 of 21 |
-| Process | A whole leave over 80 simulated days. The maternity workflow hands the agent one task at a time, reads the mail and tells the person. | `journey-pregnancy-leave` |
+| Process | A whole leave over 80 simulated days, through every part at once: the gym, the [orchestrator](../orchestrator) with the workflow engine and the knowledge store, and the browser agent. The maternity workflow hands the agent one task at a time, reads the mail and tells the person. A second model takes the turns of the workflow's loop step and sorts free text (`--agent-model`, `--triage-model`). | `journey-pregnancy-leave` |
 
 ## How a trial is judged
 
@@ -59,7 +60,7 @@ Run i of a scenario uses seed `--seed` + i - 1 (default 1, 2, 3), so every model
 
 In `--out`: `summary.md` (the report), `results.jsonl` (one line per trial; an eval that was stopped resumes from it), and a folder per trial with its checks, the teacher's grade and queries, the agent's trace and transcript, and `timelapse.mp4`, a video of the session with a caption for each step. The video needs `ffmpeg`.
 
-A trial of a scenario over weeks also leaves `seed-after.json`: where the site, the engine and the knowledge store stood when the process stopped. `pnpm trial --scenario <id> --from <that file>` begins a new trial there. See [Seeds](../../evals/edd#seeds) for what it carries and what it does not.
+A trial of a scenario over weeks also leaves an `engine` folder: `process.jsonl` (what the world sent, each session, each turn of the loop model and each message to the person, in order), the run's history, and the workflow and knowledge stores as SQLite files. `teacher-input.json` holds what the teacher was shown for each task, so a second reader can grade from the same material. It also leaves `seed-after.json`: where the site, the engine and the knowledge store stood when the process stopped. `pnpm trial --scenario <id> --from <that file>` begins a new trial there. See [Seeds](../../evals/edd#seeds) for what it carries and what it does not.
 
 ## Two things that are easy to miss
 

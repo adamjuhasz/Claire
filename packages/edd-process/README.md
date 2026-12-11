@@ -34,7 +34,7 @@ The bonding workflow waits for the first day of leave, files with the document t
 Four kinds of decision, kept apart:
 
 - **Rules in code**: the order of the steps, every deadline, every message the process sends itself. Deterministic, tested, replayed. Dates and amounts come from the rule records in [`@claire/edd-rules`](../edd-rules), never from a model.
-- **A model in a loop step** (the `agent.turn` activity), for the stretch no code can list. It picks among the step's tools; code checks each choice. It cannot send EDD a date of birth she did not write herself, name an amount nobody gave it, or end the step as approved without an approval on record.
+- **A model in a loop step** (the `agent.turn` activity), for the stretch no code can list. It picks among the step's tools; code checks each choice. It cannot send EDD a date of birth she did not write herself, name an amount nobody gave it, or end the step as approved without an approval on record. With each message of hers it is shown the dates the process read from her words (`datesInHerWords`): "yesterday" is a date she gave, counted from the day she wrote, so the model need not ask for it again. A weekday alone gives none, and the model has to ask.
 - **A model that sorts text** (the `triage` activity), in the fixed code path: it picks one of the branches the workflow offers, or says it is not sure. It cannot invent a branch.
 - **A person**, when a model is not sure or a step failed for good. A question goes to the person whose leave it is, or to an operator.
 

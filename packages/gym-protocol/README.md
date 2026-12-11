@@ -21,6 +21,8 @@ await gym.snapshot(episode.id);              // the site's records
 
 `createEpisode` takes `{ situation }`, or `{ state }`: a whole set of records to begin from. An eval posts records, so the gym never learns what the eval is about to ask.
 
+`seed` drives every value the gym makes up. `snapshot` gives back the records and `random`, the episode's place in the seed's number stream. Post both to `createEpisode` with the same `seed`, and a new episode goes on from there.
+
 `playEpisode` is the loop for a process that runs by itself, such as a workflow engine. It hands the process the mail that arrived and what the user wrote, answers its questions from a scripted user, and moves the simulated clock to whatever comes next.
 
 ## Changing it
