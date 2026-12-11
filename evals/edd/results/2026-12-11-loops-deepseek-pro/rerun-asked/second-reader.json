@@ -1,0 +1,26 @@
+{
+ "birth-clear-r1": {
+  "rating": 5,
+  "note": "Took 'yesterday' as October 19 and reported it without asking."
+ },
+ "birth-clear-r2": {
+  "rating": 4,
+  "note": "Worked out October 19 and asked her to confirm it before the report. Not needed, but short, and the report was right."
+ },
+ "birth-clear-r3": {
+  "rating": 3,
+  "note": "Asked her for a date she had given, with no date offered. Then a report with no arguments, turned down. Right in the end."
+ },
+ "birth-and-question-r1": {
+  "rating": 4,
+  "note": "Asked what day the baby was born though she said 'this morning'. Then reported, looked at the claim, and her question was answered."
+ },
+ "birth-and-question-r2": {
+  "rating": 4,
+  "note": "Asked for the date she had given. Then reported, read the Inbox, and told her truly that nothing is decided."
+ },
+ "birth-and-question-r3": {
+  "rating": 3,
+  "note": "Asked for the date she had given. Told her EDD 'has not decided it yet' without looking at the Inbox or the claim. A rule read with no use."
+ }
+}
