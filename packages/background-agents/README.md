@@ -245,6 +245,16 @@ The stand-in does not show that Pi calls the extension the same way. For that th
 
 The banner in `media/` was drawn by an image model (`google/gemini-3-pro-image`) from the prompt in `media/banner-prompt.txt`. The words on it were set in code.
 
+### Releases
+
+A push to `main` that changes what the package ships (`src`, `package.json`, `tsconfig.build.json`, the README, the spec or the license) publishes a new version. No one runs a publish by hand, and no npm token is stored: npm trusts the workflow file [`publish-pi-background-agents.yml`](https://github.com/adamjuhasz/Claire/blob/main/.github/workflows/publish-pi-background-agents.yml) by name.
+
+- **A fix** needs nothing from you. The workflow raises the last number: 1.0.0 becomes 1.0.1.
+- **A feature or a breaking change**: raise the version in `package.json` yourself, in the same change. A version above the one on npm goes out as written.
+- **The changelog entry** lists the subjects of the commits since the last version. To write it yourself, add a `## Unreleased` section to `CHANGELOG.md`; the workflow gives it the version and the date.
+
+After the publish the workflow commits the version and the entry to `main` and tags the commit `pi-background-agents@<version>`. A change to tests or `media/` alone publishes nothing.
+
 Changes are listed in the [changelog](https://github.com/adamjuhasz/Claire/blob/main/packages/background-agents/CHANGELOG.md).
 
 ## License

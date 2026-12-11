@@ -1,0 +1,103 @@
+# Publishes pi-background-agents to npm when what it ships changes on main.
+#
+# npm trusts this file by name (a "trusted publisher" on the package's npm
+# page), so no token is stored anywhere. Renaming the file breaks that trust:
+# set up a new trusted publisher on npm first.
+#
+# The version: packages/background-agents/scripts/release.ts raises the last
+# number, or keeps a higher version a person wrote in package.json. After the
+# publish, the job commits the version and the changelog entry to main and
+# tags the commit. A commit pushed by this job does not start the job again.
+name: Publish pi-background-agents
+
+on:
+  push:
+    branches: [main]
+    # The same list as SHIPPED in scripts/release.ts.
+    paths:
+      - packages/background-agents/src/**
+      - packages/background-agents/package.json
+      - packages/background-agents/tsconfig.build.json
+      - packages/background-agents/README.md
+      - packages/background-agents/SPEC.md
+      - packages/background-agents/LICENSE
+  workflow_dispatch:
+
+# One at a time, so two pushes close together cannot pick the same version.
+concurrency:
+  group: publish-pi-background-agents
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'adamjuhasz/Claire'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # push the version commit and the tag
+      id-token: write # prove to npm that this workflow is the publisher
+    defaults:
+      run:
+        working-directory: packages/background-agents
+    steps:
+      # The head of main, not the pushed commit: a run that waited for an
+      # earlier one must see the version that run wrote.
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install pnpm
+        working-directory: .
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
+
+      - name: Install the package's dependencies
+        run: pnpm install --frozen-lockfile --filter "pi-background-agents..."
+
+      - name: Pick the version
+        id: version
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          PUBLISHED="$(npm view pi-background-agents version)"
+          export PUBLISHED
+          node scripts/release.ts
+
+      - name: Check
+        if: steps.version.outputs.publish == 'true'
+        run: pnpm typecheck && pnpm test
+
+      # pnpm, not npm: only pnpm applies publishConfig, which points the
+      # package's entry at the built files. The tree holds the new version
+      # and is not committed yet, hence --no-git-checks.
+      - name: Publish
+        if: steps.version.outputs.publish == 'true'
+        run: pnpm publish --no-git-checks --access public
+
+      - name: Record the version on main
+        if: steps.version.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json CHANGELOG.md
+          git diff --cached --quiet || git commit -m "Release pi-background-agents $VERSION"
+          pushed=no
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              pushed=yes
+              break
+            fi
+            sleep 5
+          done
+          test "$pushed" = yes
+          git tag "pi-background-agents@$VERSION"
+          git push origin "pi-background-agents@$VERSION"
