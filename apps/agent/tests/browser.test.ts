@@ -255,6 +255,16 @@ describe("actions", () => {
     await expect(driver.click({ ref: "e999999" })).rejects.toBeInstanceOf(BrowserActionError);
   });
 
+  it("takes a click on a label's text as a click on the label", async () => {
+    driver = new BrowserDriver();
+    await driver.open(origin);
+    const view = (await driver.observe("dom")).text;
+    // The words inside a label are a node of their own, numbered right after it. A model sometimes names that one.
+    const label = Number(refOn(view, 'for="first"').slice(1));
+    expect(await driver.labelOf({ ref: `e${label + 1}` })).toBe('label "First name *"');
+    expect(await driver.click({ ref: `e${label + 1}` })).toBeUndefined();
+  });
+
   it("uploads only the user's own files", async () => {
     const filesDir = mkdtempSync(join(tmpdir(), "claire-files-"));
     writeFileSync(join(filesDir, "birth-certificate.pdf"), "%PDF-1.4 test");

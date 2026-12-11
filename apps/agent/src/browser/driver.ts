@@ -380,13 +380,15 @@ export class BrowserDriver {
       const result = (await session.send("Runtime.callFunctionOn", {
         objectId: mine,
         functionDeclaration: `function (other) {
-          if (!other || other === this || other.nodeType !== 1) return false;
-          if (other.ownerDocument !== this.ownerDocument || other.tagName === "IFRAME" || other.tagName === "FRAME") return false;
+          // A piece of text is clicked through the element it is written in.
+          const el = this.nodeType === 1 ? this : this.parentElement;
+          if (!el || !other || other === el || other.nodeType !== 1) return false;
+          if (other.ownerDocument !== el.ownerDocument || other.tagName === "IFRAME" || other.tagName === "FRAME") return false;
           const holds = (outer, inner) => { for (let n = inner; n; n = n.parentNode || n.host) if (n === outer) return true; return false; };
-          if (holds(this, other)) return false;
-          if (this.labels && Array.from(this.labels).some((label) => holds(label, other))) return false;
+          if (holds(el, other)) return false;
+          if (el.labels && Array.from(el.labels).some((label) => holds(label, other))) return false;
           const label = other.closest ? other.closest("label") : null;
-          if (label && label.control === this) return false;
+          if (label && label.control === el) return false;
           return true;
         }`,
         arguments: [{ objectId: other }],
