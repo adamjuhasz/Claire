@@ -102,6 +102,7 @@ Reports of past eval runs are in [`results`](results), one dated folder each.
 | [`2026-12-11-new-user-100`](results/2026-12-11-new-user-100) | The new-user registration task 100 times with one model: 100 of 100 passed |
 | [`2026-12-11-new-user-models`](results/2026-12-11-new-user-models) | The same task 20 times with each of ten models: seven passed every run |
 | [`2026-12-11-loops-deepseek-pro`](results/2026-12-11-loops-deepseek-pro) | The loop eval, 18 scenarios three times with one model: 42 of 54 passed. The teacher held against a second reader: they agree on 50 of 54 |
+| [`2026-12-11-journey-deepseek`](results/2026-12-11-journey-deepseek) | The whole leave end to end, once: gym, workflow engine, knowledge store, loop model, browser agent. Passed, 54 of 54 checks and 9 of 9 tasks by the teacher. The teacher and a second reader agree on all nine |
 
 ## Tests
 
