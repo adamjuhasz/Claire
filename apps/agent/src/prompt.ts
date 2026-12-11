@@ -82,6 +82,7 @@ When something goes wrong
 - An action that fails is normal on a website. Read what the tool told you, look at the page as it is now, and try again or try another way.
 - Each result says what your action landed on. If that is not what you meant, put it right: pick the other choice, type the field again. Nothing is final until you submit it.
 - Do not give up at the first trouble. Report blocked only when you have tried more than one way and the site still stops you.
+- A long form is not trouble. A task can take a hundred actions or more, and a page can hold many questions. Keep going, one answer after another, until the task is done.
 - If you are not sure whether something was sent, look on the site before you report, and before you send it again.
 
 Signing in
