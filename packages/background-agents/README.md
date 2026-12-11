@@ -131,6 +131,7 @@ In Pi's `settings.json`:
 - An agent gets `read`, `write`, `edit` and `bash`, and of those only the ones that are on in the session. It does not get Pi's `grep`, `find` and `ls`, or tools from other extensions or MCP servers.
 - Agents do not start agents.
 - A forked Pi session starts without the agents of the session it was forked from.
+- Nothing deletes an agent's files. They stay after you delete the Pi session they belong to. To clear them, delete that session's folder under `pi-background-agents/sessions` in Pi's agent folder.
 - Open a session in one Pi at a time. Two Pi processes on one session would both run its agents.
 
 ## For other extensions
@@ -237,23 +238,7 @@ The package lives in the [Claire](https://github.com/adamjuhasz/Claire) reposito
 pnpm --filter pi-background-agents test
 ```
 
-The core's tests run a real Pi Durable harness with a scripted model, and hold agents in the middle of their work to look at what is true at that moment. Among them: three work at once; a steer is the next thing an agent sees after its tool; a note reaches the spawner while the agent still works; a question holds an agent until it is answered, and stays open across a restart on file storage; a later message starts a new loop on the same history; a type narrows tools and can fork the spawner's conversation; work past the limit waits its turn, and is dropped when its agent is stopped; a long report is cut and read in pages; at a session's end one agent finishes and the other is paused and later carried on.
-
-The terminal extension's tests put a stand-in in Pi's place and keep everything under it real. Among them: answers reach Pi's session and the last one wakes it; a question goes to Pi and the answer back; a type from a file narrows tools and forks Pi's conversation; a message Pi dropped is sent again; a wait ends when an answer comes or the person steers; a resumed session finds its agents and does not count their spend twice.
-
-The stand-in does not show that Pi calls the extension the same way. For that the extension was run in Pi 1.9.0 with a real model, in print mode and in the terminal UI: two agents started in one step and their answers summed; a resumed session sent an agent a follow-up it answered from memory; a forking type read a fact from Pi's conversation that was not in its task, asked a question and used the answer; the widget, the cards and the command were looked at on screen; and a quit waited for a working agent, whose report showed when the session was resumed. The packed 1.0.0 package was also run in Pi 1.10.0, in print mode: two agents started, were waited for, and both answers were right. After it was published, Pi 1.10.0 fetched it from npm (`pi -e npm:pi-background-agents@1.0.0`) and ran an agent the same way.
-
-The banner in `media/` was drawn by an image model (`google/gemini-3-pro-image`) from the prompt in `media/banner-prompt.txt`. The words on it were set in code.
-
-### Releases
-
-A push to `main` that changes what the package ships (`src`, `package.json`, `tsconfig.build.json`, the README, the spec or the license) publishes a new version. No one runs a publish by hand, and no npm token is stored: npm trusts the workflow file [`publish-pi-background-agents.yml`](https://github.com/adamjuhasz/Claire/blob/main/.github/workflows/publish-pi-background-agents.yml) by name.
-
-- **A fix** needs nothing from you. The workflow raises the last number: 1.0.0 becomes 1.0.1.
-- **A feature or a breaking change**: raise the version in `package.json` yourself, in the same change. A version above the one on npm goes out as written.
-- **The changelog entry** lists the subjects of the commits since the last version. To write it yourself, add a `## Unreleased` section to `CHANGELOG.md`; the workflow gives it the version and the date.
-
-After the publish the workflow commits the version and the entry to `main` and tags the commit `pi-background-agents@<version>`. A change to tests or `media/` alone publishes nothing.
+A push to `main` that changes what the package ships publishes a new version to npm. The last number of the version goes up by itself. For a feature or a breaking change, raise the version in `package.json` in the same change.
 
 Changes are listed in the [changelog](https://github.com/adamjuhasz/Claire/blob/main/packages/background-agents/CHANGELOG.md).
 
