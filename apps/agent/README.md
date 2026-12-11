@@ -1,6 +1,15 @@
 # agent
 
-One session of the browser agent, on [Pi Durable](https://www.npmjs.com/package/@earendil-works/pi-durable). It gets one [task](../../packages/browser-task) (a goal, rules, the facts, the outcomes it may report), does it in a browser, and ends with a report.
+One session of the browser agent, on [Pi Durable](https://www.npmjs.com/package/@earendil-works/pi-durable). A session is run with a profile, which says what kind of work it does. The browser itself is [`@claire/browser`](../../packages/browser).
+
+| Profile | The session | Ends with |
+| --- | --- | --- |
+| Task (`task: ...`) | gets one [task](../../packages/browser-task) (a goal, rules, the facts, the outcomes it may report) and does it on a site for one person | a report in the task's format (`taskOutcome`) |
+| Any other (`profile: ...`) | is told its role by the profile and gets the profile's own tools next to the browser | what its closing tool was called with (`closing`) |
+
+The model loop, the trimming of old page views, the retries, the trace and the pictures are the same for every profile. [Rule research](../../packages/rule-research) brings the second profile: it reads public pages and ends with what it found.
+
+A profile may let its agent start helpers (`helpers` in `src/profile.ts`): [background agents](../../packages/background-agents) that work beside it. Each is a conversation of its own in the session's store, with a browser of its own, opened when the helper first acts and closed when its work ends. A helper is told the profile's `helpers.role` in place of the profile's role, and has the tools its type names. The profile's tools learn who called through the host: `driverOf(conversationId)` gives the caller's browser and `helperOf(conversationId)` its name. The session is over when its own agent's run ends. Helpers still at work then are stopped, and `result.helpers` says what each did. The task profile has no helpers.
 
 ```ts
 import { runSession, taskMessage } from "@claire/agent";
@@ -23,7 +32,12 @@ const result = await runSession({
 - **The prompt names no website and lists no steps.** The model reads the pages. The task's rules say which form the process calls for, never which buttons to press.
 - **The prompt is written for a mid-range model.** Short sentences, one idea each, under a few plain headings, in the order the model meets them. A rule that is not plain on its face comes with its reason or one example, so the model can apply it to a case nobody listed. The same goes for tool descriptions, tool errors and the task's rules. Two things it spells out because cheaper models got them wrong: an answer that follows from the facts is not a guess, and one failed action is no reason to stop.
 - **Everything is kept in `stateDir`**: the conversation (a session that was cut off picks up where it stopped), a trace of every browser step, and a picture of the page after each. `makeTimelapse` turns the pictures into an MP4; it needs `ffmpeg`.
-- **A second kind of session** takes a request in the user's own words and ends with a message. Nothing in this repo starts one any more.
+
+The points above are about the task profile. `src/profile.ts` says what a profile is.
+
+## Where the browser runs
+
+`browser.engine` in a session's options is `local` (the default) or `firecrawl`. See the [browser package](../../packages/browser#where-the-browser-runs). A task session for a person stays on `local`.
 
 ## Page views
 
@@ -41,6 +55,6 @@ Every action takes the same path through the browser whatever the view. So a dif
 
 ## Where things are
 
-`src/session.ts` runs a session, `src/prompt.ts` holds what the model is told, and `src/browser/` is the browser: the driver, the views and the tools. Each file's header says more.
+`src/session.ts` runs a session, `src/profile.ts` says what a profile is, `src/prompt.ts` holds what the task profile tells the model, and `src/tools/control.ts` holds its tools. Each file's header says more.
 
 Models come from `pi-ai`: `openrouter/...` needs `OPENROUTER_API_KEY`. Pi Durable is pinned at 1.9.0 and needs Node 22.19 or later.

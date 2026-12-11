@@ -7,14 +7,22 @@
  *   pnpm orchestrator questions
  *   pnpm orchestrator answer <question id> "483920"
  *
- * `serve` runs the engine and its HTTP API. Every other command talks to a
- * running `serve` over that API.
+ *   pnpm orchestrator research --model openrouter/deepseek/deepseek-v4-pro-0813
+ *
+ * `serve` runs the engine and its HTTP API. Every other command but `research`
+ * talks to a running `serve` over that API. `research` runs the rule research
+ * engine in this process: it is apart from people's cases and shares nothing
+ * with them.
  */
+import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { PAGE_VIEWS, parseModel, type PageView } from "@claire/agent";
+import { closeFirecrawlSessions, PAGE_VIEWS, parseModel, type PageView } from "@claire/agent";
+import { CALIFORNIA_SDI } from "@claire/edd-rules";
+import { CALIFORNIA_TOPICS, checkCycle, cycleAssignments, localBranchProposer, RESEARCH_REQUESTED, rewriteCycle, type CycleResult } from "@claire/rule-research";
 import { serveApi } from "./http.ts";
 import { createOrchestrator, describeEvent } from "./orchestrator.ts";
+import { createResearchEngine } from "./research.ts";
 
 const HELP = `Usage:
   serve      Run the engine: timers, workflows, browser sessions, and the HTTP API.
@@ -35,6 +43,18 @@ const HELP = `Usage:
   retry <run id>                  Take a failed run up again where it failed.
   restart <run id>                Start a run over from the top.
   cancel <run id>
+  research                        Rule research: read official pages, check the figures we hold, and propose the result on a branch.
+               --model <provider/model[@thinking]>    the researcher's model
+               --repo <dir>          the repository the proposal branch is made in (default: this one). Nothing is pushed.
+               --work <dir>          where sessions keep their work (default runs/research)
+               --only <id,id>        run only these assignments
+               --every <days>        go again that many days after a cycle ends, and stay running
+               --cycles <n>          with --every: stop after that many cycles
+               --per-session <n>     figures asked for in one session (default 6)
+               --at-once <n>         sessions run at once (default 2)
+               --no-helpers          each session works alone (default: it may start helpers, each with a browser of its own)
+  research list                   The assignments of one cycle.
+  research report <folder>        Write a cycle folder's report and records again, and check it.
 
 Client commands take --url <http://127.0.0.1:4700>.`;
 
@@ -109,6 +129,79 @@ async function serve(flags: Map<string, string>): Promise<void> {
   process.once("SIGTERM", () => void stop());
 }
 
+const PACK = CALIFORNIA_SDI;
+
+async function research(words: string[], flags: Map<string, string>): Promise<void> {
+  const perSession = flags.get("per-session") ? Number(flags.get("per-session")) : undefined;
+  if (words[0] === "list") {
+    for (const a of cycleAssignments({ pack: PACK, topics: CALIFORNIA_TOPICS, perSession })) console.log(`${a.id}  (${a.kind}, ${a.questions.length} questions)  ${a.title}`);
+    return;
+  }
+  if (words[0] === "report") {
+    if (!words[1]) throw new Error("research report needs the cycle's folder: research report rules/us-ca/research/2026-12-11");
+    const dir = resolve(words[1]);
+    const written = rewriteCycle(dir, PACK);
+    const problems = [...checkCycle(dir), ...written.packProblems];
+    console.log(JSON.stringify({ counts: written.counts, problems }, null, 1));
+    if (problems.length > 0) process.exitCode = 1;
+    return;
+  }
+  const modelText = flags.get("model");
+  if (!modelText) throw new Error("research needs --model, for example --model openrouter/deepseek/deepseek-v4-pro-0813.");
+  const repo = resolve(flags.get("repo") ?? execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim());
+  const work = resolve(flags.get("work") ?? join(repo, "runs", "research"));
+  mkdirSync(work, { recursive: true });
+  const stamp = (): string => new Date().toISOString().slice(11, 19);
+  const engine = createResearchEngine({
+    store: join(work, "research.sqlite"),
+    pack: PACK,
+    topics: CALIFORNIA_TOPICS,
+    model: parseModel(modelText),
+    workRoot: work,
+    proposer: localBranchProposer({ repo }),
+    perSession,
+    atOnce: flags.get("at-once") ? Number(flags.get("at-once")) : undefined,
+    helpers: !flags.has("no-helpers"),
+    onEvent: (event) => {
+      const line = describeEvent(event);
+      if (line) console.log(`${stamp()} ${line}`);
+    },
+    onSessionEvent: (event, where) => {
+      if (event.type === "note") console.log(`${stamp()}     [${where.assignment}] ${event.name} ${JSON.stringify(event.data ?? {}).slice(0, 220)}`);
+      else if (event.type === "session.end") console.log(`${stamp()}     [${where.assignment}] session ended: ${event.result.outcome}, ${event.result.browserSteps} steps, $${event.result.usage.costUsd.toFixed(3)}${event.result.error ? `, ${event.result.error}` : ""}`);
+    },
+  });
+  await engine.recover();
+  const every = flags.get("every") ? Number(flags.get("every")) : undefined;
+  const taken = await engine.ingest({
+    type: RESEARCH_REQUESTED,
+    subject: PACK.id,
+    payload: { everyDays: every, cycles: flags.get("cycles") ? Number(flags.get("cycles")) : undefined, only: flags.get("only")?.split(",").filter(Boolean) },
+  });
+  const runId = taken.started[0] ?? taken.restarted[0] ?? taken.retried[0] ?? `rules.research:${PACK.id}`;
+  const goesOn = taken.retried.length > 0 ? " The last run failed. It goes on from where it failed, with the sessions it has." : taken.started.length + taken.restarted.length === 0 ? " A run was under way and goes on." : "";
+  console.log(`Rule research for ${PACK.id}. Work: ${work}. Proposals go to a branch of ${repo}; nothing is pushed.${goesOn}`);
+  engine.runLoop();
+  // Stopped half way, a research session would leave its cloud browser running, and billed, until its idle limit.
+  const stop = (code: number) => () => void closeFirecrawlSessions().then(() => process.exit(code));
+  process.once("SIGINT", stop(130));
+  process.once("SIGTERM", stop(143));
+  await new Promise<void>((done) => {
+    const watch = setInterval(() => {
+      if (engine.run(runId)?.status === "running") return;
+      clearInterval(watch);
+      done();
+    }, 1000);
+  });
+  const run = engine.run(runId);
+  await engine.close();
+  if (run?.status !== "completed") throw new Error(`The research run ended ${run?.status ?? "unknown"}${run?.error ? `: ${run.error}` : ""}.`);
+  for (const cycle of run.result as CycleResult[]) {
+    console.log(JSON.stringify(cycle, null, 1));
+    console.log(`To read it: git show ${cycle.proposal.branch}:${cycle.proposal.into}/report.md`);
+  }
+}
+
 async function main(): Promise<void> {
   const { words, flags } = parse(process.argv.slice(2));
   const [command = "help", a, b, c] = words;
@@ -116,6 +209,8 @@ async function main(): Promise<void> {
   switch (command) {
     case "serve":
       return serve(flags);
+    case "research":
+      return research(words.slice(1), flags);
     case "event": {
       if (!a || !b) throw new Error("event needs a type and a subject: event user.message maya '{\"text\":\"She is here!\"}'");
       const text = flags.get("file") ? readFileSync(resolve(flags.get("file")!), "utf8") : c;

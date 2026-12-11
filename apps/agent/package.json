@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The browser agent's execution layer: one session on Pi Durable, for an open request or for one task with a defined outcome, with a browser tool plugin whose page view is chosen per run.",
+  "description": "The browser agent's execution layer: one session on Pi Durable, run with a profile. The task profile does one task with a defined outcome; another profile can do other work with the same loop and browser.",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -12,7 +12,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@claire/browser": "workspace:*",
     "@claire/browser-task": "workspace:*",
+    "pi-background-agents": "workspace:*",
     "@earendil-works/chord": "1.9.0",
     "@earendil-works/pi-ai": "1.9.0",
     "@earendil-works/pi-durable": "1.9.0",

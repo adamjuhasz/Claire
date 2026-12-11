@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { basename, join, resolve, sep } from "node:path";
 import { chromium, type Browser, type BrowserContext, type CDPSession, type FileChooser, type Page } from "playwright";
+import { FirecrawlError, openFirecrawlSession, type FirecrawlOptions, type FirecrawlSession } from "./firecrawl.ts";
 import { buildAccessibilityView, type AxNode } from "./accessibility.ts";
 import { buildOutline, FILE_ATTRIBUTE, inViewport, SNAPSHOT_STYLES, type Actionable, type DomSnapshot, type Outline } from "./outline.ts";
 
@@ -24,7 +25,23 @@ export const PAGE_VIEWS = ["dom", "accessibility", "screenshot", "dom+screenshot
  */
 export type PageView = (typeof PAGE_VIEWS)[number];
 
+/**
+ * Where the browser runs.
+ *
+ * - `local`: a Chromium on this machine. The default.
+ * - `firecrawl`: a Chromium in Firecrawl's cloud (see `firecrawl.ts`). Every
+ *   page and every keystroke goes through that service, so it is for work
+ *   that holds no person's data.
+ */
+export type BrowserEngine = "local" | "firecrawl";
+
+export const BROWSER_ENGINES: readonly BrowserEngine[] = ["local", "firecrawl"];
+
 export interface BrowserOptions {
+  /** Where the browser runs. Default `local`. */
+  engine?: BrowserEngine;
+  /** With `engine: "firecrawl"`: the key and the service's address, when they are not in the environment. */
+  firecrawl?: FirecrawlOptions;
   viewport?: { width: number; height: number };
   headless?: boolean;
   /** Folder that holds the user's own files, for uploads. */
@@ -39,6 +56,25 @@ export interface BrowserOptions {
    * the site still serves the notice, this browser leaves it out of every view.
    */
   hide?: string[];
+  /**
+   * Hosts this browser never talks to: `example.com` also covers every name
+   * under it. An address there does not open, and a page elsewhere cannot
+   * load anything from it. For a browser that reads the open web and must
+   * stay away from named sites, such as a sign-in host.
+   */
+  blockHosts?: string[];
+  /**
+   * A browser for reading only: it types into no password field and uploads
+   * nothing. It can still follow links and use a site's search box.
+   */
+  reading?: boolean;
+}
+
+/** The text of a page, as a reader would copy it. */
+export interface PageText {
+  url: string;
+  title: string;
+  text: string;
 }
 
 export type Target = { ref: string } | { x: number; y: number };
@@ -84,7 +120,11 @@ export function viewTakesCoordinates(view: PageView): boolean {
 
 export class BrowserDriver {
   readonly viewport: { width: number; height: number };
+  /** Where this driver's browser runs. */
+  readonly engine: BrowserEngine;
   private browser?: Browser;
+  /** With the Firecrawl engine: the cloud session the browser lives in. */
+  private remote?: FirecrawlSession;
   private context?: BrowserContext;
   private pages: Page[] = [];
   private active = 0;
@@ -99,6 +139,8 @@ export class BrowserDriver {
 
   constructor(private readonly options: BrowserOptions = {}) {
     this.viewport = options.viewport ?? DEFAULT_VIEWPORT;
+    this.engine = options.engine ?? "local";
+    if (!BROWSER_ENGINES.includes(this.engine)) throw new Error(`"${String(this.engine)}" is not a browser engine. Use one of: ${BROWSER_ENGINES.join(", ")}.`);
   }
 
   /** How many times a browser was started. More than one means the process was restarted mid-work. */
@@ -112,9 +154,34 @@ export class BrowserDriver {
 
   private async ensure(): Promise<Page> {
     if (!this.browser) {
-      this.browser = await chromium.launch({ headless: this.options.headless ?? true, executablePath: this.options.executablePath });
-      this.context = await this.browser.newContext({ viewport: this.viewport, deviceScaleFactor: 1, acceptDownloads: true });
+      if (this.engine === "firecrawl") {
+        // The cloud browser comes with one context, set up by the service. The driver works in that one.
+        await this.remote?.close();
+        this.remote = await openFirecrawlSession(this.options.firecrawl);
+        try {
+          this.browser = await chromium.connectOverCDP(this.remote.cdpUrl, { timeout: 60_000 });
+        } catch (error) {
+          await this.remote.close();
+          this.remote = undefined;
+          throw new FirecrawlError(`The Firecrawl browser started but could not be connected to: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+        }
+        this.context = this.browser.contexts()[0] ?? (await this.browser.newContext());
+      } else {
+        this.browser = await chromium.launch({ headless: this.options.headless ?? true, executablePath: this.options.executablePath });
+        this.context = await this.browser.newContext({ viewport: this.viewport, deviceScaleFactor: 1, acceptDownloads: true });
+      }
+      // A browser can go away on its own: a crash here, or the cloud service ending the session.
+      // Forget it then, so the next action starts a new one and says so, in place of failing for good.
+      const started = this.browser;
+      started.on("disconnected", () => {
+        if (this.browser !== started) return;
+        this.browser = undefined;
+        this.context = undefined;
+        this.pages = [];
+        this.pendingChooser = undefined;
+      });
       if (this.options.cookies?.length) await this.context.addCookies(this.options.cookies);
+      if (this.options.blockHosts?.length) await this.context.route((url) => this.blocked(url.hostname), (route) => route.abort("blockedbyclient"));
       if (this.options.hide?.length) {
         // A constructed style sheet: it is there before the page's first paint and adds no node to the page.
         await this.context.addInitScript((css: string) => {
@@ -127,7 +194,10 @@ export class BrowserDriver {
       this.pages = [];
       this.starts += 1;
       if (this.starts > 1) this.notices.push("The browser was restarted. Earlier tabs, logins and unsaved form entries are gone.");
-      this.adopt(await this.ownTab(), false);
+      // A cloud browser starts with a tab open. The driver takes that one in place of opening a second.
+      const first = this.engine === "local" ? undefined : this.context.pages()[0];
+      if (first) await first.setViewportSize(this.viewport).catch(() => undefined);
+      this.adopt(first ?? (await this.ownTab()), false);
     }
     const page = this.pages[this.active] ?? this.pages[this.pages.length - 1];
     if (!page) {
@@ -138,11 +208,20 @@ export class BrowserDriver {
     return page;
   }
 
+  /** Whether `host` is one this browser never talks to. */
+  private blocked(host: string): boolean {
+    const name = host.toLowerCase();
+    return (this.options.blockHosts ?? []).some((blocked) => name === blocked.toLowerCase() || name.endsWith(`.${blocked.toLowerCase()}`));
+  }
+
   /** A tab the driver opens itself. Only tabs the page opens are announced to the model. */
   private async ownTab(): Promise<Page> {
     this.openingOwnTab = true;
     try {
-      return await this.context!.newPage();
+      const page = await this.context!.newPage();
+      // A local context was made with the viewport. A cloud one was not, so each tab is sized here.
+      if (this.engine !== "local") await page.setViewportSize(this.viewport).catch(() => undefined);
+      return page;
     } finally {
       this.openingOwnTab = false;
     }
@@ -307,6 +386,7 @@ export class BrowserDriver {
       throw new BrowserActionError(`"${url}" is not a full web address.`);
     }
     if (target.protocol !== "http:" && target.protocol !== "https:") throw new BrowserActionError("Only http and https addresses can be opened.");
+    if (this.blocked(target.hostname)) throw new BrowserActionError(`This browser does not open ${target.hostname}. Do not look for another way in.`);
     if (options.newTab) {
       page = await this.ownTab();
       this.adopt(page, false);
@@ -410,6 +490,7 @@ export class BrowserDriver {
       const backendNodeId = this.backendId(target.ref);
       const what = await this.describe(page, backendNodeId);
       if (what.tag === "SELECT") throw new BrowserActionError("That is a drop-down list. Pick a choice with browser_select.");
+      if (this.options.reading && what.type === "password") throw new BrowserActionError("This browser only reads. It does not sign in anywhere.");
       if (what.tag === "INPUT" && what.type === "file") throw new BrowserActionError("That is a file field. Use browser_upload.");
       const point = await this.centre(page, backendNodeId);
       if (point) await page.mouse.click(point.x, point.y);
@@ -533,6 +614,7 @@ export class BrowserDriver {
   }
 
   async upload(target: Target | undefined, fileName: string): Promise<void> {
+    if (this.options.reading) throw new BrowserActionError("This browser only reads. It uploads nothing.");
     const page = await this.ensure();
     const dir = this.options.filesDir;
     if (!dir) throw new BrowserActionError("The user gave no files.");
@@ -724,6 +806,22 @@ export class BrowserDriver {
     return { text: `${header.join("\n")}\n\nNumbered controls in the picture:\n${legend || "(none)"}`, image };
   }
 
+  /**
+   * The active tab's text as a reader would copy it: what the page shows, in
+   * reading order, with no markup. For keeping a copy of a page that was read.
+   */
+  async pageText(): Promise<PageText | undefined> {
+    if (!this.browser) return undefined;
+    const page = this.pages[this.active];
+    if (!page) return undefined;
+    try {
+      const text = await page.evaluate(() => (document.body ? document.body.innerText : ""));
+      return { url: page.url(), title: await page.title(), text };
+    } catch {
+      return undefined;
+    }
+  }
+
   /** The address of the active tab, for the run's own records. */
   address(): string | undefined {
     if (!this.browser) return undefined;
@@ -803,5 +901,9 @@ export class BrowserDriver {
     this.pages = [];
     this.pendingChooser = undefined;
     await browser?.close().catch(() => undefined);
+    // A cloud session is billed by the minute: end it now, not at its idle limit.
+    const remote = this.remote;
+    this.remote = undefined;
+    await remote?.close();
   }
 }

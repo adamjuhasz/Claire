@@ -19,6 +19,9 @@
  *     the `exports` of its package.json.
  *   - Every `@claire/*` import is declared in that package's package.json
  *     as `workspace:*`.
+ *   - A package that is published under a name of its own (`PUBLISHED`) is
+ *     built here and belongs to no one here: it may use no workspace package,
+ *     so it can leave the repository as it is.
  *
  * Run: pnpm check:boundaries
  */
@@ -30,6 +33,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SCOPE = "@claire/";
 const LAYERS = ["packages", "gyms", "evals", "apps"];
 const MAY_USE = { packages: ["packages"], gyms: ["packages"], evals: ["packages", "gyms"], apps: ["packages", "gyms", "evals", "apps"] };
+/** Packages published under their own name. They keep that name and may use no workspace package. */
+const PUBLISHED = new Set(["pi-background-agents"]);
 /** Packages held to a tighter rule than their layer. */
 const MAY_USE_BY_NAME = { "@claire/agent": ["packages"] };
 const SOURCE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -78,7 +83,9 @@ for (const ws of all) {
   const declared = { ...ws.manifest.dependencies, ...ws.manifest.devDependencies, ...ws.manifest.peerDependencies };
   const where = relative(root, ws.dir);
 
-  if (!ws.name?.startsWith(SCOPE)) problems.push(`${where}: package name "${ws.name}" should start with ${SCOPE}`);
+  const published = PUBLISHED.has(ws.name);
+  if (!published && !ws.name?.startsWith(SCOPE)) problems.push(`${where}: package name "${ws.name}" should start with ${SCOPE}`);
+  if (published) for (const dep of Object.keys(declared)) if (dep.startsWith(SCOPE)) problems.push(`${where}: ${ws.name} is published on its own and may not depend on ${dep}`);
 
   for (const [dep, range] of Object.entries(declared)) {
     if (!dep.startsWith(SCOPE)) continue;
@@ -107,6 +114,7 @@ for (const ws of all) {
           problems.push(`${at}: relative import "${spec}" leaves ${where}; import the package by name`);
         }
       } else if (spec.startsWith(SCOPE)) {
+        if (published) problems.push(`${at}: ${ws.name} is published on its own and may not import "${spec}"`);
         const name = spec.split("/").slice(0, 2).join("/");
         if (name === ws.name) continue;
         const entry = `.${spec.slice(name.length)}`;

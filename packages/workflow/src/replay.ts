@@ -141,6 +141,7 @@ export async function replay<I, O, A extends ActivityMap>(
 
   const ctx: WorkflowContext<A> = {
     runId: run.id,
+    execution: run.execution,
     subject: run.subject,
     now: () => new Date(time),
     id: () => `${run.id}:${run.execution}:${++ids}`,

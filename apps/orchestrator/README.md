@@ -1,6 +1,6 @@
 # orchestrator
 
-Runs the workflows as a service. It hosts the [engine](../../packages/workflow) with the [EDD process](../../packages/edd-process) and does the things the workflows need done:
+Runs the workflows as a service. It hosts the [engine](../../packages/workflow) with the [EDD process](../../packages/edd-process) and does the things the workflows need done. It also hosts [rule research](#rule-research), on a second engine.
 
 | Activity | Does |
 | --- | --- |
@@ -29,6 +29,30 @@ pnpm orchestrator questions                                       # what is wait
 `pnpm orchestrator` with no arguments lists every command. `serve` picks up unfinished runs from the store, so it can be stopped and started at any time. Messages for the person go to `outbox.jsonl` beside the store; a real service would hand them to email or text.
 
 The HTTP API behind these commands (`src/http.ts`) listens on `127.0.0.1` only and has no authentication. It is for a process on the same machine.
+
+## Rule research
+
+`pnpm orchestrator research` runs [rule research](../../packages/rule-research): it reads official pages, checks the figures the rules hold, and proposes the result on a branch. It runs on an engine of its own (`src/research.ts`, `createResearchEngine`), with its own store, apart from the engine that runs people's cases. That engine has two activities and nothing else:
+
+| Activity | Does |
+| --- | --- |
+| `research.session` | Runs one [agent](../agent) session with the research profile on one assignment. Its browser only reads, does not open the hosts where a person signs in to EDD, and always runs on the [`firecrawl` engine](../../packages/browser#where-the-browser-runs) (`RESEARCH_ENGINE` in `src/research.ts`). That is fixed in code, not a flag: the law's own sites refuse the local browser. It can also [read PDFs](../../packages/rule-research#pdfs): OpenRouter parses them (`OPENROUTER_API_KEY`), and a PDF whose site refuses the download is read through Firecrawl. `pdf: false` in the options leaves that out. A session may start [helpers](../../packages/rule-research#helpers), one for each body of law, each in a Firecrawl browser of its own: `--no-helpers`, or `helpers: false`, makes it work alone. A session may take 60 minutes and 500 rounds of tool calls. |
+| `research.propose` | Brings the sessions' work together, writes the records and the report, checks the folder, and hands it to the proposer. |
+
+It has no knowledge store, no mail, no message to a person and no browser task, so a research session cannot reach a person's data even by mistake.
+
+```sh
+pnpm orchestrator research list                                   # the assignments of one cycle
+pnpm orchestrator research --model openrouter/deepseek/deepseek-v4-pro-0813
+pnpm orchestrator research --model ... --every 30                 # stay running; go again every 30 days
+pnpm orchestrator research --model ... --no-helpers               # each session works alone, without helpers
+```
+
+Research needs `FIRECRAWL_API_KEY` in the environment. The proposal is a commit on a local branch `rules/research-<day>`. Nothing is pushed. Session work is kept under `runs/research/`, outside git.
+
+Asked for again on the same day, a finished run starts anew: its sessions work in a folder of their own (`<day>.run-2`), so they do the research again and do not take up the first run's findings. A run that failed goes on from where it failed, with the sessions it has.
+
+Browser task sessions for people are not touched by this: they run on the local browser, as before.
 
 ## Against a gym
 

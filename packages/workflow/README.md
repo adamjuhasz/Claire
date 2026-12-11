@@ -37,7 +37,7 @@ await engine.ingest({ type: "leave.requested", subject: "maya", payload: { name:
 
 Every request a workflow makes through `ctx`, and its result, goes into the run's history. When something happens to the run (an activity ends, a timer fires, a signal arrives, the process starts again) the function runs again from the top, and the engine answers its requests from the history until it reaches the first one with no answer yet. So the function always arrives where it left off, with its local variables as they were.
 
-That holds only if the function makes the same requests in the same order each time. Workflow code must not read the clock, draw random numbers or do I/O. It uses `ctx.now()` and `ctx.id()`, and puts everything else in an activity. A replay that asks for something other than what the history holds fails the run.
+That holds only if the function makes the same requests in the same order each time. Workflow code must not read the clock, draw random numbers or do I/O. It uses `ctx.now()` and `ctx.id()`, and puts everything else in an activity. `ctx.execution` says which time through the run this is: 1, and one more after each restart. A replay that asks for something other than what the history holds fails the run.
 
 ## The parts
 

@@ -8,8 +8,8 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { BrowserActionError, BrowserDriver, PAGE_VIEWS, StaleRefError } from "../src/browser/driver.ts";
-import { createBrowserExtension, PAGE_VIEW_MARK } from "../src/browser/tools.ts";
+import { BrowserActionError, BrowserDriver, PAGE_VIEWS, StaleRefError } from "../src/driver.ts";
+import { createBrowserExtension, PAGE_VIEW_MARK } from "../src/tools.ts";
 
 const FORM = `<!doctype html><html><head><title>Leave form</title><style>body{font:16px sans-serif;margin:20px} .gap{height:1400px}</style></head><body>
 <h1>Apply for leave</h1>
