@@ -53,6 +53,7 @@ Reports of past eval runs are in [`results`](results), one dated folder each.
 | --- | --- |
 | [`2026-12-10`](results/2026-12-10) | Every task scenario ten times with one model: 199 of 200 passed |
 | [`2026-12-11-new-user-100`](results/2026-12-11-new-user-100) | The new-user registration task 100 times with one model: 100 of 100 passed |
+| [`2026-12-11-new-user-models`](results/2026-12-11-new-user-models) | The same task 20 times with each of ten models: seven passed every run |
 
 ## Tests
 

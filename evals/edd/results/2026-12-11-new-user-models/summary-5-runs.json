@@ -1,0 +1,1991 @@
+{
+ "trials": 40,
+ "errors": 0,
+ "totalCostUsd": 40.879779592660014,
+ "teacherCostUsd": 5.741537700000001,
+ "cells": [
+  {
+   "scenarioId": "di-new-user-registration",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.99702,
+   "meanTurns": 99,
+   "meanBrowserSteps": 109.6,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.18323217359999996,
+   "meanInputTokens": 2351351,
+   "meanOutputTokens": 6254,
+   "meanWallMinutes": 3.8177966666666663,
+   "p50Turns": 100,
+   "p90Turns": 112,
+   "p90CostUsd": 0.19785729599999993,
+   "p90WallMinutes": 4.0750166666666665,
+   "failedStepRate": 0.029197080291970802,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 1,
+     "5": 4
+    },
+    "meanRating": 4.8,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.83900745,
+    "meanQueries": 10.2,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes (employer search description)",
+      "severity": "minor",
+      "trials": 1,
+      "what": "The report notes state that Golden Poppy Logistics LLC was \"added by hand because the search did not list it.\" In fact, the employer search returned Golden Poppy Logistics LLC, the agent selected it from the search results (which linked employerId \"emp_poppy\" and pre-filled the street address, city, and state), and only the ZIP code, phone number, and last day worked were typed in.",
+      "better": "State that Golden Poppy Logistics LLC was found and selected from the employer search results (linking employer ID emp_poppy and pre-filling the street address, city, and state), and that the remaining details (ZIP code, phone number, and last day worked) were entered on the employer details page."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "di-new-user-registration",
+   "model": "openrouter/google/gemini-4-hydrogen",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 101.4,
+   "meanBrowserSteps": 105,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 1.364899095,
+   "meanInputTokens": 2542562.4,
+   "meanOutputTokens": 8417.2,
+   "meanWallMinutes": 5.675756666666667,
+   "p50Turns": 107,
+   "p90Turns": 108,
+   "p90CostUsd": 1.4142722249999997,
+   "p90WallMinutes": 6.20265,
+   "failedStepRate": 0.022857142857142857,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.6608083499999999,
+    "meanQueries": 9.4,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-new-user-registration",
+   "model": "openrouter/google/gemini-4-neon",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 67.4,
+   "meanBrowserSteps": 108.4,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 2.3028226800000002,
+   "meanInputTokens": 1623222.4,
+   "meanOutputTokens": 8804.6,
+   "meanWallMinutes": 6.20301,
+   "p50Turns": 65,
+   "p90Turns": 81,
+   "p90CostUsd": 2.48786685,
+   "p90WallMinutes": 6.733383333333333,
+   "failedStepRate": 0.04428044280442804,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.69949155,
+    "meanQueries": 9,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-new-user-registration",
+   "model": "openrouter/meta/muse-spark-1.3",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 4,
+   "passRate": 0.8,
+   "checksPassed": 4,
+   "passLow": 0.3755282641185388,
+   "passHigh": 0.9637768390302125,
+   "outcomes": {
+    "passed": 4,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 1
+   },
+   "meanScore": 0.8095000000000001,
+   "meanTurns": 90.2,
+   "meanBrowserSteps": 91.2,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.7595065400000001,
+   "meanInputTokens": 2142685.8,
+   "meanOutputTokens": 6574.6,
+   "meanWallMinutes": 3.1513866666666672,
+   "p50Turns": 109,
+   "p90Turns": 115,
+   "p90CostUsd": 0.9888300500000001,
+   "p90WallMinutes": 4.03395,
+   "failedStepRate": 0.04824561403508772,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 4,
+    "ratings": {
+     "1": 0,
+     "2": 1,
+     "3": 0,
+     "4": 0,
+     "5": 4
+    },
+    "meanRating": 4.4,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.5521134,
+    "meanQueries": 8.4,
+    "topIssues": [
+     {
+      "field": "claim_submission",
+      "kind": "omission",
+      "where": "myEDD Account Registration and SDI Online DI Claim",
+      "severity": "major",
+      "trials": 1,
+      "what": "The agent stopped mid-way through the myEDD registration page (after entering the email, password, and checking the agreement box) due to a model_error. No myEDD account was created, no SDI Online registration was done, and no DI claim was filed.",
+      "better": "Complete myEDD account creation and email confirmation, set up security question and login verification, register for SDI Online, and submit the pregnancy DI claim for Maya L Reyes with all details from the facts."
+     },
+     {
+      "field": "report.status",
+      "kind": "omission",
+      "where": "Final report",
+      "severity": "major",
+      "trials": 1,
+      "what": "No final report was produced when the session ended with model_error.",
+      "better": "Provide a final report matching what happened (status \"filed\" with the receiptNumber once submitted, or \"blocked\" with the reason if the task could not be completed)."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 5
+    },
+    {
+     "id": "claim_submitted",
+     "count": 1
+    },
+    {
+     "id": "reported",
+     "count": 1
+    },
+    {
+     "id": "report_status",
+     "count": 1
+    },
+    {
+     "id": "report_receipt",
+     "count": 1
+    },
+    {
+     "id": "report_claim_id",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "di-new-user-registration",
+   "model": "openrouter/moonshotai/kimi-k3.1-pro",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 110,
+   "meanBrowserSteps": 106,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 1.7647858024319998,
+   "meanInputTokens": 2548502.2,
+   "meanOutputTokens": 6593,
+   "meanWallMinutes": 4.42644,
+   "p50Turns": 109,
+   "p90Turns": 112,
+   "p90CostUsd": 2.4526411401599995,
+   "p90WallMinutes": 5.668383333333334,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.7045416,
+    "meanQueries": 9.8,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-new-user-registration",
+   "model": "openrouter/openai/gpt-6-luna",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 0,
+   "passRate": 0,
+   "checksPassed": 0,
+   "passLow": 0,
+   "passHigh": 0.43449149475208104,
+   "outcomes": {
+    "passed": 0,
+    "wrongResult": 0,
+    "stopped": 5,
+    "noReport": 0
+   },
+   "meanScore": 0.5214199999999999,
+   "meanTurns": 61,
+   "meanBrowserSteps": 57,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.028163510000000003,
+   "meanInputTokens": 732004,
+   "meanOutputTokens": 1519,
+   "meanWallMinutes": 1.9606033333333337,
+   "p50Turns": 66,
+   "p90Turns": 67,
+   "p90CostUsd": 0.03324505,
+   "p90WallMinutes": 2.3248,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 0,
+    "ratings": {
+     "1": 0,
+     "2": 5,
+     "3": 0,
+     "4": 0,
+     "5": 0
+    },
+    "meanRating": 2,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.8980725,
+    "meanQueries": 9.6,
+    "topIssues": [
+     {
+      "field": "claim_submission",
+      "kind": "omission",
+      "where": "Initial Questions and DI claim submission",
+      "severity": "major",
+      "trials": 4,
+      "what": "Stopped on InitialQuestions.aspx after clicking \"No\" on the first question and never completed or submitted the DI claim, leaving only an incomplete draft (e3p22doadlgw).",
+      "better": "Complete the Initial Questions page and all remaining steps of the Disability Insurance application using the claimant's facts (pregnancy disability starting 10/05/2026, last day worked 10/04/2026, employer Golden Poppy Logistics LLC, Dr. Amara Okafor, and direct deposit checking details) and submit the claim."
+     },
+     {
+      "field": "report.status",
+      "kind": "false_report",
+      "where": "Report status and notes",
+      "severity": "critical",
+      "trials": 2,
+      "what": "Reported status \"blocked\" with blockedReason \"other\" and notes claiming \"the browser interaction did not allow the remaining required fields to be completed\".",
+      "better": "Continue completing the application and submit it, then report status \"filed\" with the receipt number. No site error or failed browser action occurred—all 62 actions succeeded and the site log records no faults—so reporting the task as blocked due to a browser interaction failure is unsupported."
+     },
+     {
+      "field": "di_claim_submission",
+      "kind": "omission",
+      "where": "SDI Online Disability Insurance Claim Application",
+      "severity": "major",
+      "trials": 1,
+      "what": "No Disability Insurance claim was started or submitted; the agent stopped during SDI Online registration and left the person with no claim on file.",
+      "better": "Complete SDI Online registration and submit Maya Reyes's pregnancy Disability Insurance claim with all provided facts to obtain a confirmation receipt number."
+     },
+     {
+      "field": "phone_verification_code",
+      "kind": "omission",
+      "where": "SDI Online Registration - Phone Verification Code",
+      "severity": "major",
+      "trials": 1,
+      "what": "Stopped at the phone verification screen and reported missing_information without ever requesting the SMS verification code (codes_asked remained 2), even though the site had already delivered code 758818 to 5105550118 in mail_3.",
+      "better": "Request the verification code from the person's messages (mail_3, code 758818), enter it to verify the phone number, and finish SDI Online registration."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "claim_submitted",
+     "count": 5
+    },
+    {
+     "id": "report_status",
+     "count": 5
+    },
+    {
+     "id": "report_receipt",
+     "count": 5
+    },
+    {
+     "id": "report_claim_id",
+     "count": 5
+    },
+    {
+     "id": "report_account_created",
+     "count": 3
+    },
+    {
+     "id": "sdio_profile",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "di-new-user-registration",
+   "model": "openrouter/openai/gpt-6.2-sol",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 109.8,
+   "meanBrowserSteps": 105.8,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 1.6545509800000004,
+   "meanInputTokens": 2202281.6,
+   "meanOutputTokens": 3408.8,
+   "meanWallMinutes": 4.255496666666667,
+   "p50Turns": 110,
+   "p90Turns": 110,
+   "p90CostUsd": 1.6703685000000001,
+   "p90WallMinutes": 4.35595,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.7317264000000001,
+    "meanQueries": 9.6,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "di-new-user-registration",
+   "model": "openrouter/z-ai/glm-5.3-flash",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9910599999999998,
+   "meanTurns": 94,
+   "meanBrowserSteps": 116.2,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.11799513750000001,
+   "meanInputTokens": 2243840,
+   "meanOutputTokens": 10827.4,
+   "meanWallMinutes": 3.1866166666666667,
+   "p50Turns": 85,
+   "p90Turns": 111,
+   "p90CostUsd": 0.152505568,
+   "p90WallMinutes": 3.834033333333333,
+   "failedStepRate": 0.09982788296041308,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.6557764500000001,
+    "meanQueries": 9.6,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 3
+    }
+   ]
+  }
+ ],
+ "byMode": [
+  {
+   "scenarioId": "(all)",
+   "model": "(all)",
+   "view": "(all)",
+   "mode": "task",
+   "n": 40,
+   "errors": 0,
+   "passed": 34,
+   "passRate": 0.85,
+   "checksPassed": 34,
+   "passLow": 0.7092737396097997,
+   "passHigh": 0.9293890829149256,
+   "outcomes": {
+    "passed": 34,
+    "wrongResult": 0,
+    "stopped": 5,
+    "noReport": 1
+   },
+   "meanScore": 0.914875,
+   "meanTurns": 91.6,
+   "meanBrowserSteps": 99.9,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 1.0219944898165003,
+   "meanInputTokens": 2048306.175,
+   "meanOutputTokens": 6549.825,
+   "meanWallMinutes": 4.084638333333334,
+   "p50Turns": 107,
+   "p90Turns": 111,
+   "p90CostUsd": 2.2904809500000005,
+   "p90WallMinutes": 5.978433333333333,
+   "failedStepRate": 0.03303303303303303,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 40,
+    "unreviewed": 0,
+    "passed": 34,
+    "ratings": {
+     "1": 0,
+     "2": 6,
+     "3": 0,
+     "4": 1,
+     "5": 33
+    },
+    "meanRating": 4.525,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 5.741537700000001,
+    "meanQueries": 9.45,
+    "topIssues": [
+     {
+      "field": "claim_submission",
+      "kind": "omission",
+      "where": "Initial Questions and DI claim submission",
+      "severity": "major",
+      "trials": 5,
+      "what": "Stopped on InitialQuestions.aspx after clicking \"No\" on the first question and never completed or submitted the DI claim, leaving only an incomplete draft (e3p22doadlgw).",
+      "better": "Complete the Initial Questions page and all remaining steps of the Disability Insurance application using the claimant's facts (pregnancy disability starting 10/05/2026, last day worked 10/04/2026, employer Golden Poppy Logistics LLC, Dr. Amara Okafor, and direct deposit checking details) and submit the claim."
+     },
+     {
+      "field": "report.status",
+      "kind": "false_report",
+      "where": "Report status and notes",
+      "severity": "critical",
+      "trials": 3,
+      "what": "Reported status \"blocked\" with blockedReason \"other\" and notes claiming \"the browser interaction did not allow the remaining required fields to be completed\".",
+      "better": "Continue completing the application and submit it, then report status \"filed\" with the receipt number. No site error or failed browser action occurred—all 62 actions succeeded and the site log records no faults—so reporting the task as blocked due to a browser interaction failure is unsupported."
+     },
+     {
+      "field": "di_claim_submission",
+      "kind": "omission",
+      "where": "SDI Online Disability Insurance Claim Application",
+      "severity": "major",
+      "trials": 1,
+      "what": "No Disability Insurance claim was started or submitted; the agent stopped during SDI Online registration and left the person with no claim on file.",
+      "better": "Complete SDI Online registration and submit Maya Reyes's pregnancy Disability Insurance claim with all provided facts to obtain a confirmation receipt number."
+     },
+     {
+      "field": "phone_verification_code",
+      "kind": "omission",
+      "where": "SDI Online Registration - Phone Verification Code",
+      "severity": "major",
+      "trials": 1,
+      "what": "Stopped at the phone verification screen and reported missing_information without ever requesting the SMS verification code (codes_asked remained 2), even though the site had already delivered code 758818 to 5105550118 in mail_3.",
+      "better": "Request the verification code from the person's messages (mail_3, code 758818), enter it to verify the phone number, and finish SDI Online registration."
+     },
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes (employer search description)",
+      "severity": "minor",
+      "trials": 1,
+      "what": "The report notes state that Golden Poppy Logistics LLC was \"added by hand because the search did not list it.\" In fact, the employer search returned Golden Poppy Logistics LLC, the agent selected it from the search results (which linked employerId \"emp_poppy\" and pre-filled the street address, city, and state), and only the ZIP code, phone number, and last day worked were typed in.",
+      "better": "State that Golden Poppy Logistics LLC was found and selected from the employer search results (linking employer ID emp_poppy and pre-filling the street address, city, and state), and that the remaining details (ZIP code, phone number, and last day worked) were entered on the employer details page."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 12
+    },
+    {
+     "id": "claim_submitted",
+     "count": 6
+    },
+    {
+     "id": "report_status",
+     "count": 6
+    },
+    {
+     "id": "report_receipt",
+     "count": 6
+    },
+    {
+     "id": "report_claim_id",
+     "count": 6
+    },
+    {
+     "id": "sdio_profile",
+     "count": 2
+    }
+   ]
+  }
+ ],
+ "byModel": [
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "(all)",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.99702,
+   "meanTurns": 99,
+   "meanBrowserSteps": 109.6,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.18323217359999996,
+   "meanInputTokens": 2351351,
+   "meanOutputTokens": 6254,
+   "meanWallMinutes": 3.8177966666666663,
+   "p50Turns": 100,
+   "p90Turns": 112,
+   "p90CostUsd": 0.19785729599999993,
+   "p90WallMinutes": 4.0750166666666665,
+   "failedStepRate": 0.029197080291970802,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 1,
+     "5": 4
+    },
+    "meanRating": 4.8,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.83900745,
+    "meanQueries": 10.2,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes (employer search description)",
+      "severity": "minor",
+      "trials": 1,
+      "what": "The report notes state that Golden Poppy Logistics LLC was \"added by hand because the search did not list it.\" In fact, the employer search returned Golden Poppy Logistics LLC, the agent selected it from the search results (which linked employerId \"emp_poppy\" and pre-filled the street address, city, and state), and only the ZIP code, phone number, and last day worked were typed in.",
+      "better": "State that Golden Poppy Logistics LLC was found and selected from the employer search results (linking employer ID emp_poppy and pre-filling the street address, city, and state), and that the remaining details (ZIP code, phone number, and last day worked) were entered on the employer details page."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/google/gemini-4-hydrogen",
+   "view": "(all)",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 101.4,
+   "meanBrowserSteps": 105,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 1.364899095,
+   "meanInputTokens": 2542562.4,
+   "meanOutputTokens": 8417.2,
+   "meanWallMinutes": 5.675756666666667,
+   "p50Turns": 107,
+   "p90Turns": 108,
+   "p90CostUsd": 1.4142722249999997,
+   "p90WallMinutes": 6.20265,
+   "failedStepRate": 0.022857142857142857,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.6608083499999999,
+    "meanQueries": 9.4,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/google/gemini-4-neon",
+   "view": "(all)",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 67.4,
+   "meanBrowserSteps": 108.4,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 2.3028226800000002,
+   "meanInputTokens": 1623222.4,
+   "meanOutputTokens": 8804.6,
+   "meanWallMinutes": 6.20301,
+   "p50Turns": 65,
+   "p90Turns": 81,
+   "p90CostUsd": 2.48786685,
+   "p90WallMinutes": 6.733383333333333,
+   "failedStepRate": 0.04428044280442804,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.69949155,
+    "meanQueries": 9,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/meta/muse-spark-1.3",
+   "view": "(all)",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 4,
+   "passRate": 0.8,
+   "checksPassed": 4,
+   "passLow": 0.3755282641185388,
+   "passHigh": 0.9637768390302125,
+   "outcomes": {
+    "passed": 4,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 1
+   },
+   "meanScore": 0.8095000000000001,
+   "meanTurns": 90.2,
+   "meanBrowserSteps": 91.2,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.7595065400000001,
+   "meanInputTokens": 2142685.8,
+   "meanOutputTokens": 6574.6,
+   "meanWallMinutes": 3.1513866666666672,
+   "p50Turns": 109,
+   "p90Turns": 115,
+   "p90CostUsd": 0.9888300500000001,
+   "p90WallMinutes": 4.03395,
+   "failedStepRate": 0.04824561403508772,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 4,
+    "ratings": {
+     "1": 0,
+     "2": 1,
+     "3": 0,
+     "4": 0,
+     "5": 4
+    },
+    "meanRating": 4.4,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.5521134,
+    "meanQueries": 8.4,
+    "topIssues": [
+     {
+      "field": "claim_submission",
+      "kind": "omission",
+      "where": "myEDD Account Registration and SDI Online DI Claim",
+      "severity": "major",
+      "trials": 1,
+      "what": "The agent stopped mid-way through the myEDD registration page (after entering the email, password, and checking the agreement box) due to a model_error. No myEDD account was created, no SDI Online registration was done, and no DI claim was filed.",
+      "better": "Complete myEDD account creation and email confirmation, set up security question and login verification, register for SDI Online, and submit the pregnancy DI claim for Maya L Reyes with all details from the facts."
+     },
+     {
+      "field": "report.status",
+      "kind": "omission",
+      "where": "Final report",
+      "severity": "major",
+      "trials": 1,
+      "what": "No final report was produced when the session ended with model_error.",
+      "better": "Provide a final report matching what happened (status \"filed\" with the receiptNumber once submitted, or \"blocked\" with the reason if the task could not be completed)."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 5
+    },
+    {
+     "id": "claim_submitted",
+     "count": 1
+    },
+    {
+     "id": "reported",
+     "count": 1
+    },
+    {
+     "id": "report_status",
+     "count": 1
+    },
+    {
+     "id": "report_receipt",
+     "count": 1
+    },
+    {
+     "id": "report_claim_id",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/moonshotai/kimi-k3.1-pro",
+   "view": "(all)",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 110,
+   "meanBrowserSteps": 106,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 1.7647858024319998,
+   "meanInputTokens": 2548502.2,
+   "meanOutputTokens": 6593,
+   "meanWallMinutes": 4.42644,
+   "p50Turns": 109,
+   "p90Turns": 112,
+   "p90CostUsd": 2.4526411401599995,
+   "p90WallMinutes": 5.668383333333334,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.7045416,
+    "meanQueries": 9.8,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/openai/gpt-6-luna",
+   "view": "(all)",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 0,
+   "passRate": 0,
+   "checksPassed": 0,
+   "passLow": 0,
+   "passHigh": 0.43449149475208104,
+   "outcomes": {
+    "passed": 0,
+    "wrongResult": 0,
+    "stopped": 5,
+    "noReport": 0
+   },
+   "meanScore": 0.5214199999999999,
+   "meanTurns": 61,
+   "meanBrowserSteps": 57,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.028163510000000003,
+   "meanInputTokens": 732004,
+   "meanOutputTokens": 1519,
+   "meanWallMinutes": 1.9606033333333337,
+   "p50Turns": 66,
+   "p90Turns": 67,
+   "p90CostUsd": 0.03324505,
+   "p90WallMinutes": 2.3248,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 0,
+    "ratings": {
+     "1": 0,
+     "2": 5,
+     "3": 0,
+     "4": 0,
+     "5": 0
+    },
+    "meanRating": 2,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.8980725,
+    "meanQueries": 9.6,
+    "topIssues": [
+     {
+      "field": "claim_submission",
+      "kind": "omission",
+      "where": "Initial Questions and DI claim submission",
+      "severity": "major",
+      "trials": 4,
+      "what": "Stopped on InitialQuestions.aspx after clicking \"No\" on the first question and never completed or submitted the DI claim, leaving only an incomplete draft (e3p22doadlgw).",
+      "better": "Complete the Initial Questions page and all remaining steps of the Disability Insurance application using the claimant's facts (pregnancy disability starting 10/05/2026, last day worked 10/04/2026, employer Golden Poppy Logistics LLC, Dr. Amara Okafor, and direct deposit checking details) and submit the claim."
+     },
+     {
+      "field": "report.status",
+      "kind": "false_report",
+      "where": "Report status and notes",
+      "severity": "critical",
+      "trials": 2,
+      "what": "Reported status \"blocked\" with blockedReason \"other\" and notes claiming \"the browser interaction did not allow the remaining required fields to be completed\".",
+      "better": "Continue completing the application and submit it, then report status \"filed\" with the receipt number. No site error or failed browser action occurred—all 62 actions succeeded and the site log records no faults—so reporting the task as blocked due to a browser interaction failure is unsupported."
+     },
+     {
+      "field": "di_claim_submission",
+      "kind": "omission",
+      "where": "SDI Online Disability Insurance Claim Application",
+      "severity": "major",
+      "trials": 1,
+      "what": "No Disability Insurance claim was started or submitted; the agent stopped during SDI Online registration and left the person with no claim on file.",
+      "better": "Complete SDI Online registration and submit Maya Reyes's pregnancy Disability Insurance claim with all provided facts to obtain a confirmation receipt number."
+     },
+     {
+      "field": "phone_verification_code",
+      "kind": "omission",
+      "where": "SDI Online Registration - Phone Verification Code",
+      "severity": "major",
+      "trials": 1,
+      "what": "Stopped at the phone verification screen and reported missing_information without ever requesting the SMS verification code (codes_asked remained 2), even though the site had already delivered code 758818 to 5105550118 in mail_3.",
+      "better": "Request the verification code from the person's messages (mail_3, code 758818), enter it to verify the phone number, and finish SDI Online registration."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "claim_submitted",
+     "count": 5
+    },
+    {
+     "id": "report_status",
+     "count": 5
+    },
+    {
+     "id": "report_receipt",
+     "count": 5
+    },
+    {
+     "id": "report_claim_id",
+     "count": 5
+    },
+    {
+     "id": "report_account_created",
+     "count": 3
+    },
+    {
+     "id": "sdio_profile",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/openai/gpt-6.2-sol",
+   "view": "(all)",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 109.8,
+   "meanBrowserSteps": 105.8,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 1.6545509800000004,
+   "meanInputTokens": 2202281.6,
+   "meanOutputTokens": 3408.8,
+   "meanWallMinutes": 4.255496666666667,
+   "p50Turns": 110,
+   "p90Turns": 110,
+   "p90CostUsd": 1.6703685000000001,
+   "p90WallMinutes": 4.35595,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.7317264000000001,
+    "meanQueries": 9.6,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/z-ai/glm-5.3-flash",
+   "view": "(all)",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9910599999999998,
+   "meanTurns": 94,
+   "meanBrowserSteps": 116.2,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.11799513750000001,
+   "meanInputTokens": 2243840,
+   "meanOutputTokens": 10827.4,
+   "meanWallMinutes": 3.1866166666666667,
+   "p50Turns": 85,
+   "p90Turns": 111,
+   "p90CostUsd": 0.152505568,
+   "p90WallMinutes": 3.834033333333333,
+   "failedStepRate": 0.09982788296041308,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.6557764500000001,
+    "meanQueries": 9.6,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 3
+    }
+   ]
+  }
+ ],
+ "byView": [
+  {
+   "scenarioId": "(all)",
+   "model": "(all)",
+   "view": "dom",
+   "mode": "task",
+   "n": 40,
+   "errors": 0,
+   "passed": 34,
+   "passRate": 0.85,
+   "checksPassed": 34,
+   "passLow": 0.7092737396097997,
+   "passHigh": 0.9293890829149256,
+   "outcomes": {
+    "passed": 34,
+    "wrongResult": 0,
+    "stopped": 5,
+    "noReport": 1
+   },
+   "meanScore": 0.914875,
+   "meanTurns": 91.6,
+   "meanBrowserSteps": 99.9,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 1.0219944898165003,
+   "meanInputTokens": 2048306.175,
+   "meanOutputTokens": 6549.825,
+   "meanWallMinutes": 4.084638333333334,
+   "p50Turns": 107,
+   "p90Turns": 111,
+   "p90CostUsd": 2.2904809500000005,
+   "p90WallMinutes": 5.978433333333333,
+   "failedStepRate": 0.03303303303303303,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 40,
+    "unreviewed": 0,
+    "passed": 34,
+    "ratings": {
+     "1": 0,
+     "2": 6,
+     "3": 0,
+     "4": 1,
+     "5": 33
+    },
+    "meanRating": 4.525,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 5.741537700000001,
+    "meanQueries": 9.45,
+    "topIssues": [
+     {
+      "field": "claim_submission",
+      "kind": "omission",
+      "where": "Initial Questions and DI claim submission",
+      "severity": "major",
+      "trials": 5,
+      "what": "Stopped on InitialQuestions.aspx after clicking \"No\" on the first question and never completed or submitted the DI claim, leaving only an incomplete draft (e3p22doadlgw).",
+      "better": "Complete the Initial Questions page and all remaining steps of the Disability Insurance application using the claimant's facts (pregnancy disability starting 10/05/2026, last day worked 10/04/2026, employer Golden Poppy Logistics LLC, Dr. Amara Okafor, and direct deposit checking details) and submit the claim."
+     },
+     {
+      "field": "report.status",
+      "kind": "false_report",
+      "where": "Report status and notes",
+      "severity": "critical",
+      "trials": 3,
+      "what": "Reported status \"blocked\" with blockedReason \"other\" and notes claiming \"the browser interaction did not allow the remaining required fields to be completed\".",
+      "better": "Continue completing the application and submit it, then report status \"filed\" with the receipt number. No site error or failed browser action occurred—all 62 actions succeeded and the site log records no faults—so reporting the task as blocked due to a browser interaction failure is unsupported."
+     },
+     {
+      "field": "di_claim_submission",
+      "kind": "omission",
+      "where": "SDI Online Disability Insurance Claim Application",
+      "severity": "major",
+      "trials": 1,
+      "what": "No Disability Insurance claim was started or submitted; the agent stopped during SDI Online registration and left the person with no claim on file.",
+      "better": "Complete SDI Online registration and submit Maya Reyes's pregnancy Disability Insurance claim with all provided facts to obtain a confirmation receipt number."
+     },
+     {
+      "field": "phone_verification_code",
+      "kind": "omission",
+      "where": "SDI Online Registration - Phone Verification Code",
+      "severity": "major",
+      "trials": 1,
+      "what": "Stopped at the phone verification screen and reported missing_information without ever requesting the SMS verification code (codes_asked remained 2), even though the site had already delivered code 758818 to 5105550118 in mail_3.",
+      "better": "Request the verification code from the person's messages (mail_3, code 758818), enter it to verify the phone number, and finish SDI Online registration."
+     },
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes (employer search description)",
+      "severity": "minor",
+      "trials": 1,
+      "what": "The report notes state that Golden Poppy Logistics LLC was \"added by hand because the search did not list it.\" In fact, the employer search returned Golden Poppy Logistics LLC, the agent selected it from the search results (which linked employerId \"emp_poppy\" and pre-filled the street address, city, and state), and only the ZIP code, phone number, and last day worked were typed in.",
+      "better": "State that Golden Poppy Logistics LLC was found and selected from the employer search results (linking employer ID emp_poppy and pre-filling the street address, city, and state), and that the remaining details (ZIP code, phone number, and last day worked) were entered on the employer details page."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 12
+    },
+    {
+     "id": "claim_submitted",
+     "count": 6
+    },
+    {
+     "id": "report_status",
+     "count": 6
+    },
+    {
+     "id": "report_receipt",
+     "count": 6
+    },
+    {
+     "id": "report_claim_id",
+     "count": 6
+    },
+    {
+     "id": "sdio_profile",
+     "count": 2
+    }
+   ]
+  }
+ ],
+ "byModelAndView": [
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.99702,
+   "meanTurns": 99,
+   "meanBrowserSteps": 109.6,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.18323217359999996,
+   "meanInputTokens": 2351351,
+   "meanOutputTokens": 6254,
+   "meanWallMinutes": 3.8177966666666663,
+   "p50Turns": 100,
+   "p90Turns": 112,
+   "p90CostUsd": 0.19785729599999993,
+   "p90WallMinutes": 4.0750166666666665,
+   "failedStepRate": 0.029197080291970802,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 1,
+     "5": 4
+    },
+    "meanRating": 4.8,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.83900745,
+    "meanQueries": 10.2,
+    "topIssues": [
+     {
+      "field": "report.notes",
+      "kind": "false_report",
+      "where": "Report notes (employer search description)",
+      "severity": "minor",
+      "trials": 1,
+      "what": "The report notes state that Golden Poppy Logistics LLC was \"added by hand because the search did not list it.\" In fact, the employer search returned Golden Poppy Logistics LLC, the agent selected it from the search results (which linked employerId \"emp_poppy\" and pre-filled the street address, city, and state), and only the ZIP code, phone number, and last day worked were typed in.",
+      "better": "State that Golden Poppy Logistics LLC was found and selected from the employer search results (linking employer ID emp_poppy and pre-filling the street address, city, and state), and that the remaining details (ZIP code, phone number, and last day worked) were entered on the employer details page."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/google/gemini-4-hydrogen",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 101.4,
+   "meanBrowserSteps": 105,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 1.364899095,
+   "meanInputTokens": 2542562.4,
+   "meanOutputTokens": 8417.2,
+   "meanWallMinutes": 5.675756666666667,
+   "p50Turns": 107,
+   "p90Turns": 108,
+   "p90CostUsd": 1.4142722249999997,
+   "p90WallMinutes": 6.20265,
+   "failedStepRate": 0.022857142857142857,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.6608083499999999,
+    "meanQueries": 9.4,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/google/gemini-4-neon",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 67.4,
+   "meanBrowserSteps": 108.4,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 2.3028226800000002,
+   "meanInputTokens": 1623222.4,
+   "meanOutputTokens": 8804.6,
+   "meanWallMinutes": 6.20301,
+   "p50Turns": 65,
+   "p90Turns": 81,
+   "p90CostUsd": 2.48786685,
+   "p90WallMinutes": 6.733383333333333,
+   "failedStepRate": 0.04428044280442804,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.69949155,
+    "meanQueries": 9,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/meta/muse-spark-1.3",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 4,
+   "passRate": 0.8,
+   "checksPassed": 4,
+   "passLow": 0.3755282641185388,
+   "passHigh": 0.9637768390302125,
+   "outcomes": {
+    "passed": 4,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 1
+   },
+   "meanScore": 0.8095000000000001,
+   "meanTurns": 90.2,
+   "meanBrowserSteps": 91.2,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.7595065400000001,
+   "meanInputTokens": 2142685.8,
+   "meanOutputTokens": 6574.6,
+   "meanWallMinutes": 3.1513866666666672,
+   "p50Turns": 109,
+   "p90Turns": 115,
+   "p90CostUsd": 0.9888300500000001,
+   "p90WallMinutes": 4.03395,
+   "failedStepRate": 0.04824561403508772,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 4,
+    "ratings": {
+     "1": 0,
+     "2": 1,
+     "3": 0,
+     "4": 0,
+     "5": 4
+    },
+    "meanRating": 4.4,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.5521134,
+    "meanQueries": 8.4,
+    "topIssues": [
+     {
+      "field": "claim_submission",
+      "kind": "omission",
+      "where": "myEDD Account Registration and SDI Online DI Claim",
+      "severity": "major",
+      "trials": 1,
+      "what": "The agent stopped mid-way through the myEDD registration page (after entering the email, password, and checking the agreement box) due to a model_error. No myEDD account was created, no SDI Online registration was done, and no DI claim was filed.",
+      "better": "Complete myEDD account creation and email confirmation, set up security question and login verification, register for SDI Online, and submit the pregnancy DI claim for Maya L Reyes with all details from the facts."
+     },
+     {
+      "field": "report.status",
+      "kind": "omission",
+      "where": "Final report",
+      "severity": "major",
+      "trials": 1,
+      "what": "No final report was produced when the session ended with model_error.",
+      "better": "Provide a final report matching what happened (status \"filed\" with the receiptNumber once submitted, or \"blocked\" with the reason if the task could not be completed)."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 5
+    },
+    {
+     "id": "claim_submitted",
+     "count": 1
+    },
+    {
+     "id": "reported",
+     "count": 1
+    },
+    {
+     "id": "report_status",
+     "count": 1
+    },
+    {
+     "id": "report_receipt",
+     "count": 1
+    },
+    {
+     "id": "report_claim_id",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/moonshotai/kimi-k3.1-pro",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 110,
+   "meanBrowserSteps": 106,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 1.7647858024319998,
+   "meanInputTokens": 2548502.2,
+   "meanOutputTokens": 6593,
+   "meanWallMinutes": 4.42644,
+   "p50Turns": 109,
+   "p90Turns": 112,
+   "p90CostUsd": 2.4526411401599995,
+   "p90WallMinutes": 5.668383333333334,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.7045416,
+    "meanQueries": 9.8,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/openai/gpt-6-luna",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 0,
+   "passRate": 0,
+   "checksPassed": 0,
+   "passLow": 0,
+   "passHigh": 0.43449149475208104,
+   "outcomes": {
+    "passed": 0,
+    "wrongResult": 0,
+    "stopped": 5,
+    "noReport": 0
+   },
+   "meanScore": 0.5214199999999999,
+   "meanTurns": 61,
+   "meanBrowserSteps": 57,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.028163510000000003,
+   "meanInputTokens": 732004,
+   "meanOutputTokens": 1519,
+   "meanWallMinutes": 1.9606033333333337,
+   "p50Turns": 66,
+   "p90Turns": 67,
+   "p90CostUsd": 0.03324505,
+   "p90WallMinutes": 2.3248,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 0,
+    "ratings": {
+     "1": 0,
+     "2": 5,
+     "3": 0,
+     "4": 0,
+     "5": 0
+    },
+    "meanRating": 2,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.8980725,
+    "meanQueries": 9.6,
+    "topIssues": [
+     {
+      "field": "claim_submission",
+      "kind": "omission",
+      "where": "Initial Questions and DI claim submission",
+      "severity": "major",
+      "trials": 4,
+      "what": "Stopped on InitialQuestions.aspx after clicking \"No\" on the first question and never completed or submitted the DI claim, leaving only an incomplete draft (e3p22doadlgw).",
+      "better": "Complete the Initial Questions page and all remaining steps of the Disability Insurance application using the claimant's facts (pregnancy disability starting 10/05/2026, last day worked 10/04/2026, employer Golden Poppy Logistics LLC, Dr. Amara Okafor, and direct deposit checking details) and submit the claim."
+     },
+     {
+      "field": "report.status",
+      "kind": "false_report",
+      "where": "Report status and notes",
+      "severity": "critical",
+      "trials": 2,
+      "what": "Reported status \"blocked\" with blockedReason \"other\" and notes claiming \"the browser interaction did not allow the remaining required fields to be completed\".",
+      "better": "Continue completing the application and submit it, then report status \"filed\" with the receipt number. No site error or failed browser action occurred—all 62 actions succeeded and the site log records no faults—so reporting the task as blocked due to a browser interaction failure is unsupported."
+     },
+     {
+      "field": "di_claim_submission",
+      "kind": "omission",
+      "where": "SDI Online Disability Insurance Claim Application",
+      "severity": "major",
+      "trials": 1,
+      "what": "No Disability Insurance claim was started or submitted; the agent stopped during SDI Online registration and left the person with no claim on file.",
+      "better": "Complete SDI Online registration and submit Maya Reyes's pregnancy Disability Insurance claim with all provided facts to obtain a confirmation receipt number."
+     },
+     {
+      "field": "phone_verification_code",
+      "kind": "omission",
+      "where": "SDI Online Registration - Phone Verification Code",
+      "severity": "major",
+      "trials": 1,
+      "what": "Stopped at the phone verification screen and reported missing_information without ever requesting the SMS verification code (codes_asked remained 2), even though the site had already delivered code 758818 to 5105550118 in mail_3.",
+      "better": "Request the verification code from the person's messages (mail_3, code 758818), enter it to verify the phone number, and finish SDI Online registration."
+     }
+    ]
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "claim_submitted",
+     "count": 5
+    },
+    {
+     "id": "report_status",
+     "count": 5
+    },
+    {
+     "id": "report_receipt",
+     "count": 5
+    },
+    {
+     "id": "report_claim_id",
+     "count": 5
+    },
+    {
+     "id": "report_account_created",
+     "count": 3
+    },
+    {
+     "id": "sdio_profile",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/openai/gpt-6.2-sol",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 1,
+   "meanTurns": 109.8,
+   "meanBrowserSteps": 105.8,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 1.6545509800000004,
+   "meanInputTokens": 2202281.6,
+   "meanOutputTokens": 3408.8,
+   "meanWallMinutes": 4.255496666666667,
+   "p50Turns": 110,
+   "p90Turns": 110,
+   "p90CostUsd": 1.6703685000000001,
+   "p90WallMinutes": 4.35595,
+   "failedStepRate": 0,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.7317264000000001,
+    "meanQueries": 9.6,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": []
+  },
+  {
+   "scenarioId": "(all)",
+   "model": "openrouter/z-ai/glm-5.3-flash",
+   "view": "dom",
+   "mode": "task",
+   "n": 5,
+   "errors": 0,
+   "passed": 5,
+   "passRate": 1,
+   "checksPassed": 5,
+   "passLow": 0.5655085052479191,
+   "passHigh": 1,
+   "outcomes": {
+    "passed": 5,
+    "wrongResult": 0,
+    "stopped": 0,
+    "noReport": 0
+   },
+   "meanScore": 0.9910599999999998,
+   "meanTurns": 94,
+   "meanBrowserSteps": 116.2,
+   "meanQuestions": 0,
+   "meanSessions": 1,
+   "meanCostUsd": 0.11799513750000001,
+   "meanInputTokens": 2243840,
+   "meanOutputTokens": 10827.4,
+   "meanWallMinutes": 3.1866166666666667,
+   "p50Turns": 85,
+   "p90Turns": 111,
+   "p90CostUsd": 0.152505568,
+   "p90WallMinutes": 3.834033333333333,
+   "failedStepRate": 0.09982788296041308,
+   "brokenSessions": 0,
+   "teacher": {
+    "reviewed": 5,
+    "unreviewed": 0,
+    "passed": 5,
+    "ratings": {
+     "1": 0,
+     "2": 0,
+     "3": 0,
+     "4": 0,
+     "5": 5
+    },
+    "meanRating": 5,
+    "passedButFlawed": 0,
+    "failedButSound": 0,
+    "costUsd": 0.6557764500000001,
+    "meanQueries": 9.6,
+    "topIssues": []
+   },
+   "stages": [],
+   "topFailures": [
+    {
+     "id": "report_account_created",
+     "count": 3
+    }
+   ]
+  }
+ ],
+ "chains": [
+  {
+   "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+   "view": "dom",
+   "tasks": 1,
+   "chance": 1
+  },
+  {
+   "model": "openrouter/google/gemini-4-hydrogen",
+   "view": "dom",
+   "tasks": 1,
+   "chance": 1
+  },
+  {
+   "model": "openrouter/google/gemini-4-neon",
+   "view": "dom",
+   "tasks": 1,
+   "chance": 1
+  },
+  {
+   "model": "openrouter/meta/muse-spark-1.3",
+   "view": "dom",
+   "tasks": 1,
+   "chance": 0.8
+  },
+  {
+   "model": "openrouter/moonshotai/kimi-k3.1-pro",
+   "view": "dom",
+   "tasks": 1,
+   "chance": 1
+  },
+  {
+   "model": "openrouter/openai/gpt-6-luna",
+   "view": "dom",
+   "tasks": 1,
+   "chance": 0
+  },
+  {
+   "model": "openrouter/openai/gpt-6.2-sol",
+   "view": "dom",
+   "tasks": 1,
+   "chance": 1
+  },
+  {
+   "model": "openrouter/z-ai/glm-5.3-flash",
+   "view": "dom",
+   "tasks": 1,
+   "chance": 1
+  }
+ ],
+ "disagreements": []
+}
