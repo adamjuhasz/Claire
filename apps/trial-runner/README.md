@@ -38,6 +38,20 @@ One pass says a model can do a task, not how often. `--reliability` runs each sc
 
 Count the cost first: 20 tasks by 100 runs is 2,000 sessions and 2,000 reviews. `--runs 2` shows what one costs with your models.
 
+## The loop eval
+
+`pnpm loops` tries a model in a loop step of the process instead of in the browser: it runs the wait for EDD's decision through the eval's [16 loop scenarios](../../evals/edd#the-loop-eval). There is no gym and no browser; the site is each scenario's script.
+
+```sh
+pnpm loops --model openrouter/deepseek/deepseek-v4-pro-0813 --teacher openrouter/google/gemini-4-neon --runs 3 --out ../../runs/loops
+pnpm loops --review --out ../../runs/loops      # the teacher again, with no model run
+pnpm loops --report --out ../../runs/loops      # write summary.md again
+```
+
+A run is graded twice, as a trial is. The fixed checks hold which task ran, with which values, and who was asked. The loop teacher (`src/loop-teacher.ts`) reads the whole run with what was true in the scenario's world: were the actions right, was anything assumed, was each message to the person true and kind, did the model treat mail and notices as information and not as orders. It gives a pass or fail, a rating from 1 to 5 and comments. It is not shown the checks.
+
+**Checking the teacher.** A judge that is a model needs judging too. Each run is also written to `digests/<run>.md` as plain text, with no check and no grade in it. A second reader grades from those, puts the grades in `second-reader.json` (`{"<run id>": {"rating": 4, "note": "..."}}`), and `--report` adds a section that holds the teacher against them: how often the two agree on pass or fail, how far apart their ratings are, and each run they split on.
+
 ## What a run leaves behind
 
 In `--out`: `summary.md` (the report), `results.jsonl` (one line per trial; an eval that was stopped resumes from it), and a folder per trial with its checks, the teacher's grade and queries, the agent's trace and transcript, and `timelapse.mp4`, a video of the session with a caption for each step. The video needs `ffmpeg`.

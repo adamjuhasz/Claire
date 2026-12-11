@@ -47,6 +47,47 @@ That holds only if the function makes the same requests in the same order each t
 - **Events** are the one way the world reaches a run. `engine.ingest` stores every event, drops one it has seen before, and uses it to start a run, signal a run, or take a failed run up again.
 - **The clock** comes from the caller. A test or a simulated world passes its own and calls `tick()` after moving it, so an 80-day process runs in seconds.
 
+## Steps, and the loop step
+
+A process is an ordered set of steps. `ctx.step("file-claim")` marks where a run is; the run shows it (`run.step`), so a person can see which part of a months-long process a case is in.
+
+Most steps are plain workflow code. A **loop step** is for the stretch where code cannot list what will happen: a person writes something no branch covers, a notice arrives that nobody has seen. There a model takes turns, and the step stays as durable as the rest:
+
+```ts
+import { datesAndAmounts, runLoopStep } from "@claire/workflow";
+
+const ended = await runLoopStep(ctx, {
+  name: "await-decision",
+  goal: "Follow the claim until the agency decides it.",
+  outcomes: { approved: { when: "The agency approved it.", allowed: () => state.approved || "No approval is on record." } },
+  settled: () => (state.approved ? "approved" : undefined),      // checked in code before every turn
+  facts: () => ({ claim: state.claim }),                          // what the model is shown of the case
+  rules: { "first-payable-day": firstPayableDay },                // what it may read
+  knowledge,                                                      // what is known of the person: look_up, note_fact
+  tasks: { read_inbox: { about: "Read the Inbox.", run: () => ctx.activity("browser.task", readInbox) } },
+  tell: { kinds: ["status"], send: (kind, text) => ctx.activity("person.tell", { kind, text }) },
+  ask: { audiences: ["person", "operator"], put: (audience, question) => ctx.askHuman({ kind: audience, question }) },
+  signals: ["mail", "user_message"],
+  timers: () => [{ name: "decision_due", at: state.dueAt, fired: () => void (state.dueAt += 14 * DAY) }],
+  budget: { turns: 60, turnsPerWake: 8, until: horizon },
+  values: datesAndAmounts("America/Los_Angeles"),
+});
+```
+
+Something wakes the step: a signal, or one of its timers. The model is shown the goal, the case and the record of the step so far, and picks one of eight tools: `read_rule`, `look_up`, `note_fact`, `run_task`, `tell`, `ask`, `wait`, `finish`. The loop checks the choice, carries it out, writes down the result and gives the model its next turn, until it waits or the step ends.
+
+The model's turn is an activity (`agent.turn`), so its choice goes into the history like any other result. A replay reads the choice back and never asks the model again.
+
+What stays in code, whatever the model picks:
+
+- **The tools are fixed**, and the step says what each may reach: which rules, which tasks, which people, which endings.
+- **No made-up values.** A date or an amount the model passes on must be one the step has seen: in the case facts, in what woke it, in a rule's answer, a task's report, an answer or a record it looked up. One the model typed by itself is turned down, with the reason, and it picks again.
+- **Filings are held higher.** A task marked `filing` takes no value that rests only on a rule answer too weak to file on.
+- **Endings have conditions**, checked in code. When the record already shows how the step ended (`settled`), it ends without a turn.
+- **A budget**: turns for the step, turns for one wake-up, and an end time. A step that runs out ends as `out_of_turns` or `out_of_time`; one whose model cannot be reached ends as `no_turn`. The workflow decides what happens then.
+
+Nothing here knows which model takes the turn or what the process is about. Whoever runs the engine supplies the turn; the process supplies the step.
+
 `src/engine.ts` documents the full engine API: `start`, `retry`, `restart`, `cancel`, `humanRequests`, `recover`, `idle` and the read calls.
 
 ## What it is not

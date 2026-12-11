@@ -48,19 +48,24 @@ flowchart TB
 ```
 
 - **The process is code.** A workflow decides what to file, when, what each notice from EDD means and what to tell the person. It runs for months and survives a restart by replay.
+- **One step of it is a loop a model runs.** While a claim waits on EDD, things happen that no code can list. There a strong model takes turns and picks among a few tools. Code checks every choice: it cannot pass on a date or an amount nobody gave it. Its choices are kept in the run's history, so a replay never asks it again.
+- **What is known about a person is kept in two layers.** Records are the primary material, kept as it came: what they entered, their messages, their mail, what a session read off the site. The profile is facts derived from those records, each tied to its source.
+- **Dates and amounts come from rule records**, each with its source and the days it held from. A model reads a rule; it never works a date out.
 - **The browser agent does one task at a time** on the website (file this claim, read the Inbox, report the delivery) and ends with a defined report. It decides nothing about the process.
 - **The orchestrator runs the workflows.** It starts a browser session for each task, reads sign-in codes from the person's mail, and asks a person when no rule covers something.
 - **The gym is a working copy of the site**: the myEDD login, SDI Online, EDD's back office and a clock. It holds no tasks and grades nothing.
-- **The eval is the test.** A scenario puts a starting state on the gym, hands the agent a task and the person's facts, and checks the site's records against an answer key the gym never sees. The trial runner scores models on it, with a teacher model as a second grader.
+- **The eval is the test.** A scenario puts a starting state on the gym, hands the agent a task and the person's facts, and checks the site's records against an answer key the gym never sees. The trial runner scores models on it, with a teacher model as a second grader. A second eval tries the model that runs the loop step, with the site scripted.
 
 ## Layout
 
 ```
 packages/          Shared code
-  workflow/        The workflow engine: code with replay, timers, signals, questions for people
+  workflow/        The workflow engine: code with replay, timers, signals, questions for people, loop steps
+  knowledge/       What is known about a person: source records, and a profile derived from them
+  leave-rules/     The shape of a leave rule for any state: dated figures, rules, and their sources
+  edd-rules/       California's SDI figures and rules in that shape, each with its source
   edd-process/     EDD's leave process as workflows, and the catalog of browser tasks
   browser-task/    The format of one task for the agent, and of its report
-  edd-rules/       SDI rules as pure functions: base period, benefit amounts, filing windows
   gym-protocol/    The contract for driving a gym: types and a client for its control API
 gyms/edd/          The simulated EDD site
 evals/edd/         Scenarios, answer keys and checks for the gym

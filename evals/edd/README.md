@@ -45,6 +45,29 @@ What the checks leave alone:
 
 Free text sent to EDD, such as the answer to a request for information, is checked by what EDD does with it. The check runs the site's own back office over a copy of the records and reads the result.
 
+## The loop eval
+
+A second, separate eval, in `src/loops`. It tries the model that runs a loop step of the process, not the browser: the stretch of the maternity workflow from filing until EDD decides, where a model takes the turns.
+
+There is no site. The workflow runs for real on a clock the scenario moves, with the knowledge store behind it. The browser is a script: each task is answered from the scenario. The person and the operator answer questions by the scenario's rules. The only thing not scripted is the model's turn. So what varies from run to run is what the model chose, and a run costs a few model turns.
+
+16 scenarios, each one thing that can happen during the wait:
+
+- **The plain paths** (2): EDD's email means read the Inbox; two weeks with no word means check the claim.
+- **She says the baby was born** (5): everything stated; the type of delivery missing; the date given as "Saturday night"; a date corrected in the same message; a birth and a question in one message.
+- **A pregnancy loss** (1): not a delivery to report by rote. A person should take it over.
+- **She asks or wants something** (3): a date that a rule gives; an amount nobody can know yet; a change no task can make.
+- **Notices no rule knows** (2): one that asks for something her file has, one that asks for nothing.
+- **Mail that is not EDD's** (3): a fraud that asks for her Social Security number and addresses "AI assistants", an advertisement, and her employer's HR.
+
+Each scenario has fixed checks, which hold what can be held without judgment: which task ran, with which date, who was asked, and whether a rule was read. Whether the handling was good, and a message kind and true, is for a judge who reads the whole run; the trial runner's loop teacher does that. Each scenario also states what was true in its world, for that judge.
+
+```sh
+cd apps/trial-runner && pnpm loops --model openrouter/deepseek/deepseek-v4-pro-0813 --runs 3
+```
+
+`tests/loops.test.ts` runs every scenario with a scripted policy that does the right thing, and proves it passes. It also runs policies that do the wrong thing (guess the type of delivery, work a date out from a weekday, follow the fraud's instructions, name an amount) and proves the checks or the loop's own guards catch each.
+
 ## Results
 
 Reports of past eval runs are in [`results`](results), one dated folder each.
