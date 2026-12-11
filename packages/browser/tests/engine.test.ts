@@ -10,6 +10,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { BROWSER_ENGINES, BrowserDriver } from "../src/driver.ts";
+import { closeFirecrawlSessions } from "../src/firecrawl.ts";
 import { fakeFirecrawl, type FakeFirecrawl } from "../src/testing.ts";
 
 const PAGE = `<!doctype html><html><head><title>Section 2627</title></head><body>
@@ -79,6 +80,14 @@ describe("the browser engine", () => {
     await driver.close();
     driver = undefined;
     expect(fake.calls.at(-1)).toMatchObject({ method: "DELETE", path: "/v2/interact/fake-session-1" });
+    expect(fake.open.size).toBe(0);
+  });
+
+  it("ends the sessions a stopping program left open", async () => {
+    driver = new BrowserDriver({ engine: "firecrawl", firecrawl: fake.options });
+    await driver.open(origin);
+    expect(fake.open.size).toBe(1);
+    await closeFirecrawlSessions();
     expect(fake.open.size).toBe(0);
   });
 

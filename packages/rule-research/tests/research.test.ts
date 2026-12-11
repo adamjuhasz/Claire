@@ -257,7 +257,16 @@ describe("what was found, held against the pack", () => {
       "t.max-weeks": "not-found",
     });
     expect(set.figures.find((f) => f.id === "t.max-weeks")!.tried).toBe("No page gave it.");
-    expect(counts(set)).toMatchObject({ figures: 5, confirmed: 2, differs: 1, upcoming: 1, notFound: 1, agreement: 0.5, newFigures: 1, principles: 1, open: 1 });
+    expect(counts(set)).toMatchObject({ figures: 5, confirmed: 2, differs: 1, upcoming: 1, changesAhead: 1, notFound: 1, agreement: 0.5, newFigures: 1, principles: 1, open: 1 });
+  });
+
+  it("keeps a figure confirmed for today when next year's value is found too, and counts the change ahead", () => {
+    const both = changeSet({ pack: PACK, date: "2026-12-11", findings: [finding(1, { answers: "t.weekly-max-usd", value: 1700, unit: "usd" }), finding(2, { answers: "t.weekly-max-usd", value: 1765, unit: "usd", effectiveFrom: "2027-01-01" })] });
+    const figure = both.figures.find((f) => f.id === "t.weekly-max-usd")!;
+    expect(figure.verdict).toBe("confirmed");
+    expect(figure.checks.map((c) => c.verdict)).toEqual(["confirmed", "upcoming"]);
+    expect(counts(both)).toMatchObject({ confirmed: 1, upcoming: 0, changesAhead: 1 });
+    expect(records(both).rows).toMatchObject([{ param: "t.weekly-max-usd", from: "2027-01-01", value: 1765, held: 1700, verdict: "upcoming" }]);
   });
 
   it("compares weeks with days, and calls units it cannot compare a difference", () => {

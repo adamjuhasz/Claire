@@ -9,8 +9,10 @@
  * - `differs`: an official page states another value. A person must look:
  *   the page may have changed, the pack may be wrong, or the model may have
  *   read the wrong figure.
- * - `upcoming`: an official page states another value from a day still to
- *   come. A new row for the figure, once a person agrees.
+ * - `upcoming`: the only finding is another value from a day still to come.
+ *   A figure that is confirmed for today and also has a value to come stays
+ *   `confirmed`; the value to come is listed with it and counted apart.
+ *   Either way it is a new row for the figure, once a person agrees.
  * - `not-found`: no finding answers it. Nothing is known either way.
  *
  * The session that answered was not told the value the pack holds, so
@@ -117,7 +119,7 @@ export function changeSet(input: ChangeSetInput): ChangeSet {
 
   const figures: FigureCheck[] = pack.params.map((param) => {
     const checks = findings.filter((f) => f.kind === "figure" && f.answers === param.id).map((f) => checkAgainst(param as Param, f, date));
-    const verdict: Verdict = checks.length === 0 ? "not-found" : checks.some((c) => c.verdict === "differs") ? "differs" : checks.some((c) => c.verdict === "upcoming") ? "upcoming" : "confirmed";
+    const verdict: Verdict = checks.length === 0 ? "not-found" : checks.some((c) => c.verdict === "differs") ? "differs" : checks.some((c) => c.verdict === "confirmed") ? "confirmed" : "upcoming";
     return { id: param.id, label: param.label, unit: param.unit, held: heldOn(param as Param, date), verdict, checks, tried: checks.length === 0 ? tried.get(param.id) : undefined };
   });
 
@@ -141,7 +143,10 @@ export interface Counts {
   figures: number;
   confirmed: number;
   differs: number;
+  /** Figures with nothing found but a value to come. */
   upcoming: number;
+  /** Figures with a value to come that is not the pack's, whatever their verdict. */
+  changesAhead: number;
   notFound: number;
   /** Of the pack's figures a finding answers, the share that agree with the pack. Undefined when none was answered. */
   agreement?: number;
@@ -158,6 +163,7 @@ export function counts(set: ChangeSet): Counts {
     confirmed: of("confirmed"),
     differs: of("differs"),
     upcoming: of("upcoming"),
+    changesAhead: set.figures.filter((f) => f.checks.some((c) => c.verdict === "upcoming")).length,
     notFound: of("not-found"),
     agreement: answered === 0 ? undefined : of("confirmed") / answered,
     newFigures: set.newFigures.length,

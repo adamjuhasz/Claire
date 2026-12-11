@@ -71,8 +71,10 @@ export interface ReportInput {
 export function reportMarkdown(input: ReportInput): string {
   const { set, sessions } = input;
   const c = counts(set);
-  const order = { differs: 0, upcoming: 1, "not-found": 2, confirmed: 3 } as const;
-  const figures = [...set.figures].sort((a, b) => order[a.verdict] - order[b.verdict]);
+  const order = { differs: 0, upcoming: 1, "not-found": 3, confirmed: 4 } as const;
+  // A confirmed figure with a value to come is listed with the changes, ahead of the plain confirmations.
+  const rank = (figure: FigureCheck): number => (figure.verdict === "confirmed" && figure.checks.some((check) => check.verdict === "upcoming") ? 2 : order[figure.verdict]);
+  const figures = [...set.figures].sort((a, b) => rank(a) - rank(b));
   const refused = sessions.reduce((sum, s) => sum + s.refused, 0);
   const taken = sessions.reduce((sum, s) => sum + s.findings, 0);
   const cost = sessions.reduce((sum, s) => sum + s.costUsd, 0);
@@ -87,6 +89,7 @@ export function reportMarkdown(input: ReportInput): string {
     "",
     `- Figures we hold: ${c.figures}. Confirmed ${c.confirmed}, differs ${c.differs}, upcoming ${c.upcoming}, not found ${c.notFound}.`,
     `- Of the figures a finding answers, ${percent(c.agreement)} agree with what we hold.`,
+    `- Changes ahead: ${c.changesAhead} figure${c.changesAhead === 1 ? " has" : "s have"} a value from a day still to come that is not in the pack.`,
     `- Outside the pack: ${c.newFigures} figure findings and ${c.principles} principle findings. Questions left open: ${c.open}.`,
     `- Findings taken: ${taken}. Refused by the check: ${refused}. Pages not at a .gov address: ${set.notGovernment.length}.`,
     `- Sessions: ${sessions.length}, ${sessions.filter((s) => s.outcome !== "complete").length} of them did not end by themselves. Model cost: $${cost.toFixed(2)}.`,

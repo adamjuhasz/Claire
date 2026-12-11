@@ -38,6 +38,17 @@ export interface FirecrawlSession {
 
 const DEFAULT_API = "https://api.firecrawl.dev";
 
+/** The sessions this process started and has not ended. */
+const mine = new Set<FirecrawlSession>();
+
+/**
+ * End every session this process started. For a program that is being
+ * stopped: a session it leaves behind is billed until its idle limit.
+ */
+export async function closeFirecrawlSessions(): Promise<void> {
+  await Promise.all([...mine].map((session) => session.close()));
+}
+
 /** A failure to start or reach the cloud browser, worded for a log. It never holds the key. */
 export class FirecrawlError extends Error {}
 
@@ -52,14 +63,17 @@ export async function openFirecrawlSession(options: FirecrawlOptions = {}): Prom
   const answer = (await response.json().catch(() => ({}))) as { success?: boolean; id?: string; cdpUrl?: string; error?: string };
   if (!response.ok || !answer.id || !answer.cdpUrl) throw new FirecrawlError(`Firecrawl did not start a browser (HTTP ${response.status})${answer.error ? `: ${answer.error}` : "."}`);
   let closed = false;
-  return {
+  const session: FirecrawlSession = {
     id: answer.id,
     cdpUrl: answer.cdpUrl,
     async close() {
       if (closed) return;
       closed = true;
+      mine.delete(session);
       // A session left open is ended by its own idle limit, so a failure here costs minutes, not more.
       await fetch(`${api}/v2/interact/${encodeURIComponent(answer.id!)}`, { method: "DELETE", headers }).catch(() => undefined);
     },
   };
+  mine.add(session);
+  return session;
 }

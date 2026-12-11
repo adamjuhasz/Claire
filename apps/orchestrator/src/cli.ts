@@ -17,7 +17,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { PAGE_VIEWS, parseModel, type PageView } from "@claire/agent";
+import { closeFirecrawlSessions, PAGE_VIEWS, parseModel, type PageView } from "@claire/agent";
 import { CALIFORNIA_SDI } from "@claire/edd-rules";
 import { CALIFORNIA_TOPICS, checkCycle, cycleAssignments, localBranchProposer, RESEARCH_REQUESTED, rewriteCycle, type CycleResult } from "@claire/rule-research";
 import { serveApi } from "./http.ts";
@@ -179,7 +179,10 @@ async function research(words: string[], flags: Map<string, string>): Promise<vo
   const runId = taken.started[0] ?? taken.restarted[0] ?? `rules.research:${PACK.id}`;
   console.log(`Rule research for ${PACK.id}. Work: ${work}. Proposals go to a branch of ${repo}; nothing is pushed.${taken.started.length + taken.restarted.length === 0 ? " A run was under way and goes on." : ""}`);
   engine.runLoop();
-  process.once("SIGINT", () => void engine.close().then(() => process.exit(130)));
+  // Stopped half way, a research session would leave its cloud browser running, and billed, until its idle limit.
+  const stop = (code: number) => () => void closeFirecrawlSessions().then(() => process.exit(code));
+  process.once("SIGINT", stop(130));
+  process.once("SIGTERM", stop(143));
   await new Promise<void>((done) => {
     const watch = setInterval(() => {
       if (engine.run(runId)?.status === "running") return;

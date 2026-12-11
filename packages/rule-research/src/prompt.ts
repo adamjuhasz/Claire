@@ -34,6 +34,7 @@ Recording a finding
 - Write the statement in your own plain words: what the law says, for whom, and from when if the page says. One or two sentences.
 - For level, give statute when the page is the law or regulation itself, and agency when it is the agency's own page. In authority, say who publishes the page and how you know.
 - If a page states a day a figure holds from, give it. Many amounts change each January.
+- When a page gives one value for this year and another for a year that has not begun, record both, each as a finding of its own with the day it holds from. The answer to the question is the one in force today. The later one is a change that is coming, and we want to know of it. It must be law already: a value in a bill that has not passed is not.
 
 When something goes wrong
 - A page that fails to load, or refuses you, is normal. Try the address once more, then look for the same thing on another official page.
