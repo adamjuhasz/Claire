@@ -12,6 +12,7 @@
     "eval": "tsx src/cli.ts eval",
     "review": "tsx src/cli.ts review",
     "report": "tsx src/cli.ts report",
+    "loops": "tsx src/cli.ts loops",
     "list": "tsx src/cli.ts list",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

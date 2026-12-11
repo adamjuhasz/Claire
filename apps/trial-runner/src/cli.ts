@@ -8,15 +8,17 @@
  *   pnpm eval   --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017
  *   pnpm review --out runs/my-eval --teacher openrouter/google/gemini-4-neon
  *   pnpm report --out runs/my-eval
+ *   pnpm loops  --model openrouter/deepseek/deepseek-v4-pro-0813 --runs 3
  *   pnpm run list
  */
 import { join, resolve } from "node:path";
 import { PAGE_VIEWS, type PageView } from "@claire/agent";
-import { listScenarios, summaryOf } from "@claire/edd-eval";
+import { listScenarios, LOOP_SCENARIOS, summaryOf } from "@claire/edd-eval";
 import { codebook, startGym } from "@claire/edd-gym";
 import { GymClient, type FaultConfig } from "@claire/gym-protocol";
 import { existsSync, readFileSync } from "node:fs";
 import { reviewEval, runEval, writeSummary } from "./eval.ts";
+import { reviewLoopEval, runLoopEval, writeLoopSummary } from "./loops.ts";
 import { mismatch, MODEL_SETS, resolveModels } from "./models.ts";
 import { renderMarkdown } from "./report.ts";
 import { modelName } from "@claire/agent";
@@ -82,6 +84,18 @@ const HELP = `Usage:
           folder, or one trial's.
   report  Write summary.md again from the results in --out.
   list    Show the scenarios, model sets and page views.
+  loops   Try a model in a loop step of the process: it runs the wait for EDD's decision through
+          each loop scenario. No browser: the site is the scenario's script.
+            --model <provider/model[@thinking]>   the model that takes the turns (default openrouter/deepseek/deepseek-v4-pro-0813)
+            --scenarios <id,id|all>               (default all)
+            --runs <n>                            (default 3)
+            --concurrency <n>                     (default 4)
+            --teacher <model|off>                 grades each run from its whole record
+            --review                              grade the runs in --out again with --teacher; no model run
+            --report                              write summary.md again from --out. Put a second reader's
+                                                  grades in --out/second-reader.json to hold the teacher
+                                                  against them: {"<run id>": {"rating": 4, "note": "..."}}
+          Each run's record, with no grade in it, is in --out/digests for a second reader.
 
 Options for trial and eval:
   --teacher <model|off>  the model that grades each task's work when a trial is done: it queries
@@ -124,6 +138,32 @@ async function main(): Promise<void> {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const outDir = resolve(flag("out") ?? join(root, "runs", `${command}-${stamp}`));
 
+  if (command === "loops") {
+    const teacher = flag("teacher", DEFAULT_TEACHER)!;
+    const progress = (line: string): void => console.log(line);
+    if (flags.has("report")) {
+      if (!flags.has("out")) throw new Error("loops --report needs --out <dir>.");
+      console.log(writeLoopSummary(outDir));
+      return;
+    }
+    if (flags.has("review")) {
+      if (!flags.has("out")) throw new Error("loops --review needs --out <dir>.");
+      if (teacher === "off") throw new Error("loops --review needs a --teacher.");
+      await reviewLoopEval({ outDir, teacher: resolveModels(teacher)[0]!, concurrency: num("concurrency"), onProgress: progress });
+      console.log(`\n${readFileSync(join(outDir, "summary.md"), "utf8")}`);
+      return;
+    }
+    const which = flag("scenarios", "all")!;
+    const ids = which === "all" ? LOOP_SCENARIOS.map((scenario) => scenario.id) : which.split(",").map((id) => id.trim());
+    for (const id of ids) if (!LOOP_SCENARIOS.some((scenario) => scenario.id === id)) throw new Error(`No loop scenario named "${id}". There are: ${LOOP_SCENARIOS.map((scenario) => scenario.id).join(", ")}.`);
+    const [model] = resolveModels(flag("model", "openrouter/deepseek/deepseek-v4-pro-0813")!);
+    const runs = num("runs") ?? 3;
+    console.log(`${ids.length} loop scenario(s) x ${runs} run(s) = ${ids.length * runs} runs with ${modelName(model!)}${teacher === "off" ? ", no teacher" : `, teacher ${teacher}`}. Results: ${outDir}`);
+    await runLoopEval({ outDir, scenarios: ids, runs, model: model!, teacher: teacher === "off" ? undefined : resolveModels(teacher)[0], concurrency: num("concurrency"), onProgress: progress });
+    console.log(`\n${readFileSync(join(outDir, "summary.md"), "utf8")}`);
+    return;
+  }
+
   if (command === "report") {
     if (!flags.has("out")) throw new Error("report needs --out <dir>.");
     console.log(renderMarkdown(writeSummary(outDir)));
@@ -154,6 +194,8 @@ async function main(): Promise<void> {
     if (command === "list") {
       console.log("Scenarios:");
       for (const s of scenarios) console.log(`  ${s.id.padEnd(32)} ${s.difficulty.padEnd(7)} ${(s.horizonDays ? `${s.horizonDays} days` : "one sitting").padEnd(11)} ${(s.horizonDays ? "process" : "task").padEnd(8)} ${s.title}`);
+      console.log("\nLoop scenarios (for the loops command):");
+      for (const s of LOOP_SCENARIOS) console.log(`  ${s.id.padEnd(32)} ${s.title}`);
       console.log("\nModel sets:");
       for (const [name, models] of Object.entries(MODEL_SETS)) console.log(`  ${name.padEnd(10)} ${models.join(", ")}`);
       console.log(`\nPage views: ${PAGE_VIEWS.join(", ")}`);

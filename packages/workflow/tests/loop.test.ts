@@ -187,7 +187,7 @@ describe("a step mark", () => {
 });
 
 describe("a loop step", () => {
-  it("offers the six tools, each with what the step lets it reach", () => {
+  it("offers only the tools the step gives something to reach", () => {
     const h = harness({ script: inOrder() });
     void h;
     const tools = loopTools({ name: "s", goal: "g", outcomes: { done: { when: "It is done." } }, facts: () => ({}), signals: [], budget: { turns: 1, turnsPerWake: 1, until: 0 }, rules: { r1: { about: "A rule.", needs: { day: "a day" }, read: () => ({ answer: 1, filing: true }) } } });
@@ -397,6 +397,73 @@ describe("a loop step", () => {
     await h.signal("person.wrote", { text: "Hi" });
     expect(h.turns).toHaveLength(1);
     expect(h.turns[0]!.record[0]).toMatchObject({ type: "wake", name: "user_message", data: { said: "Hi" } });
+    await h.engine.close();
+  });
+
+  it("lets the model read what is known and note a fact, only through what the step gives it", async () => {
+    const records: Record<string, { text: string }> = { "msg-1": { text: "She was born on October 24, 2026. Her name is Lucia." } };
+    const noted: unknown[] = [];
+    const h = harness({
+      script: inOrder(
+        { tool: "look_up", args: {} },
+        { tool: "look_up", args: { record: "nope" } },
+        { tool: "note_fact", args: { key: "baby.dateOfBirth", value: "2026-10-24", record: "msg-1", quote: "born on October 24, 2026" } },
+        { tool: "look_up", args: { record: "msg-1" } },
+        { tool: "note_fact", args: { key: "baby.weight", value: "7 lbs", record: "msg-1", quote: "x" } },
+        { tool: "note_fact", args: { key: "baby.dateOfBirth", value: "2026-10-24", record: "msg-1" } },
+        { tool: "note_fact", args: { key: "baby.dateOfBirth", value: "2026-10-24", record: "msg-1", quote: "born on October 24, 2026" } },
+        { tool: "note_fact", args: { key: "baby.firstName", value: "Luna", record: "msg-1", quote: "Her name is Luna" } },
+      ),
+      step: () => ({
+        budget: { turns: 12, turnsPerWake: 9, until: START + 100 * DAY },
+        knowledge: {
+          lookUp: async ({ record }) => {
+            const found = record ? records[record] : undefined;
+            if (!found) throw new Refused(`There is no record "${record}".`);
+            return found;
+          },
+          note: {
+            keys: { "baby.dateOfBirth": "the day the baby was born", "baby.firstName": "the baby's first name" },
+            put: async (fact) => {
+              if (!records[fact.record]?.text.includes(fact.quote)) throw new Refused("The record does not say that.");
+              noted.push(fact);
+              return "Noted.";
+            },
+          },
+        },
+      }),
+    });
+    await h.start();
+    await h.signal("person.wrote", { text: "Good news" });
+    const record = h.turns.at(-1)!.record;
+    const after = (n: number) => record.filter((entry) => entry.type === "result" || entry.type === "refused")[n]!;
+    expect(h.turns[0]!.tools.map((tool) => tool.name)).toEqual(["read_rule", "look_up", "note_fact", "run_task", "tell", "ask", "wait", "finish"]);
+    expect(h.turns[0]!.tools[2]!.description).toContain("- baby.dateOfBirth: the day the baby was born");
+    expect(after(0)).toMatchObject({ type: "refused", reason: "Give the id of a record, or the key of a fact." });
+    expect(after(1)).toMatchObject({ type: "refused", reason: 'There is no record "nope".' });
+    // The date is in no record the model has read yet: it cannot be noted.
+    expect((after(2) as { reason: string }).reason).toMatch(/^You gave the date 2026-10-24, which is not in the facts/);
+    expect(after(3)).toMatchObject({ type: "result", tool: "look_up", result: { text: "She was born on October 24, 2026. Her name is Lucia." } });
+    expect((after(4) as { reason: string }).reason).toMatch(/^"baby.weight" is not a fact this step may note/);
+    expect(after(5)).toMatchObject({ type: "refused", reason: "Give the id of the record that states the fact, and the words in it." });
+    expect(after(6)).toMatchObject({ type: "result", tool: "note_fact", result: "Noted." });
+    // What the store turns down is turned down for the model too.
+    expect(after(7)).toMatchObject({ type: "refused", reason: "The record does not say that." });
+    // (This test's store is plain code, so a replay calls it again. A real step reaches its store through an activity.)
+    expect([...new Set(noted.map((fact) => JSON.stringify(fact)))]).toEqual([JSON.stringify({ key: "baby.dateOfBirth", value: "2026-10-24", record: "msg-1", quote: "born on October 24, 2026" })]);
+    await h.engine.close();
+  });
+
+  it("offers no way to note a fact when the step only reads, and takes a value read from a record", async () => {
+    const h = harness({
+      script: inOrder({ tool: "note_fact", args: { key: "k", value: "v", record: "r", quote: "q" } }, { tool: "look_up", args: { fact: "baby.dateOfBirth" } }, { tool: "run_task", args: { task: "report_delivery", args: { deliveryDate: "2026-10-24" } } }),
+      step: () => ({ knowledge: { lookUp: async ({ fact }) => ({ key: fact, value: "2026-10-24", sources: [{ record: "msg-1" }] }) } }),
+    });
+    await h.start();
+    await h.signal("person.wrote", { text: "Please tell EDD about the birth" });
+    expect(h.turns[0]!.tools.map((tool) => tool.name)).not.toContain("note_fact");
+    expect(h.refusals()).toEqual(["This step cannot add facts."]);
+    expect(h.tasks).toEqual([{ kind: "report_delivery", args: { deliveryDate: "2026-10-24" } }]);
     await h.engine.close();
   });
 

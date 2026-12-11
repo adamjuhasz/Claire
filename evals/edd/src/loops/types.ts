@@ -57,6 +57,8 @@ export interface LoopTrial {
   endedAt: string;
   /** Everything that happened, in order. */
   timeline: LoopTimelineEntry[];
+  /** What the model was given on its first turn: the step's goal, the ways it may end, its tools, and the case as it stood then. */
+  brief?: { step: string; goal: string; outcomes: Array<{ id: string; when: string }>; tools: Array<{ name: string; description: string }>; facts: unknown };
   /** Turns the model took. */
   turns: number;
   /** Times the fixed code's triage was called. 0 while the loop step holds. */

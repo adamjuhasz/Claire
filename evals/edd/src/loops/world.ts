@@ -58,6 +58,7 @@ export async function runLoopScenario(scenario: LoopScenario, options: LoopRunOp
   let turns = 0;
   let triaged = 0;
   let turnError: string | undefined;
+  let brief: LoopTrial["brief"];
 
   // What is known about the person: records written as things arrive, and the profile derived from them.
   const knowledge = eddKnowledge({ store: ":memory:", now: () => new Date(now) });
@@ -82,6 +83,7 @@ export async function runLoopScenario(scenario: LoopScenario, options: LoopRunOp
     },
     "agent.turn": async (request) => {
       turns += 1;
+      brief ??= { step: request.step.name, goal: request.step.goal, outcomes: request.outcomes, tools: request.tools.map(({ name, description }) => ({ name, description })), facts: request.facts };
       try {
         return await options.turn(request);
       } catch (error) {
@@ -168,6 +170,7 @@ export async function runLoopScenario(scenario: LoopScenario, options: LoopRunOp
     startedAt: new Date(LOOP_START).toISOString(),
     endedAt: iso(),
     timeline,
+    brief,
     turns,
     triaged,
     turnError,

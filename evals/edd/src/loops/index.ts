@@ -6,6 +6,7 @@
  * so a run costs a few model turns and no browser session. `apps/trial-runner`
  * supplies the model and a judge (`pnpm loops`).
  */
+export { describeLoopBrief, describeLoopTrial } from "./digest.ts";
 export { choices, entries, getLoopScenario, gradeLoopTrial, LOOP_SCENARIOS, saidAndAsked, stepOutcome, tasksRun } from "./scenarios.ts";
 export { LOOP_FACTS, LOOP_START, runLoopScenario, type LoopRunOptions } from "./world.ts";
 export type { LoopCheck, LoopGrade, LoopScenario, LoopScriptEvent, LoopTimelineEntry, LoopTrial, Reply } from "./types.ts";
