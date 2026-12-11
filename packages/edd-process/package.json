@@ -4,10 +4,17 @@
   "private": true,
   "type": "module",
   "description": "How California SDI leave benefits are got, as workflow definitions: the maternity process and the bonding process, the browser tasks they issue, and the rules for what EDD sends back.",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
   "dependencies": {
     "@claire/browser-task": "workspace:*",
+    "@claire/edd-rules": "workspace:*",
+    "@claire/leave-rules": "workspace:*",
     "@claire/workflow": "workspace:*"
   }
 }

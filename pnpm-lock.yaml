@@ -210,6 +210,12 @@ importers:
       '@claire/browser-task':
         specifier: workspace:*
         version: link:../browser-task
+      '@claire/edd-rules':
+        specifier: workspace:*
+        version: link:../edd-rules
+      '@claire/leave-rules':
+        specifier: workspace:*
+        version: link:../leave-rules
       '@claire/workflow':
         specifier: workspace:*
         version: link:../workflow

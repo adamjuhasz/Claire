@@ -21,6 +21,8 @@
  * timers, and it keeps the person told at every turn.
  */
 import type { TaskOutcome } from "@claire/browser-task";
+import { DI_FILING_WINDOW, figures } from "@claire/edd-rules";
+import { decide, latest } from "@claire/leave-rules";
 import { defineWorkflow } from "@claire/workflow";
 import type { EddActivities } from "./activities.ts";
 import { isFromEdd, isReceiptMail, isSecurityMail, LEAVE_REQUESTED, MAIL_RECEIVED, RETRY_REQUESTED, USER_MESSAGE, type LeaveRequestPayload, type MailPayload, type UserMessagePayload } from "./events.ts";
@@ -38,11 +40,11 @@ export interface MaternityInput {
   /** Apply for bonding leave when disability ends. Default true. */
   bonding?: boolean;
   timeZone?: string;
-  /** If EDD has not decided a claim this many days after it was filed, look at the claim. Default 14. */
+  /** If EDD has not decided a claim this many days after it was filed, look at the claim. Default: the time EDD says a decision takes, from the rule records. */
   decisionDueDays?: number;
-  /** After this many days with no mail, read the Inbox anyway. Default 21. */
+  /** After this many days with no mail, read the Inbox anyway. Default 21. Our own choice of how often to look, not a rule of EDD's. */
   quietCheckDays?: number;
-  /** The process ends after this many days whatever state it is in. Default 300. */
+  /** The process ends after this many days whatever state it is in. Default 300. Our own choice, not a rule of EDD's. */
   horizonDays?: number;
 }
 
@@ -71,9 +73,6 @@ const NOTICE_BRANCHES = [
   { id: "inform", when: "EDD tells the person something they should know, and asks for nothing." },
   { id: "nothing", when: "A routine confirmation that needs no action and no word to the person." },
 ];
-
-/** A DI claim must be filed within this many days of the first day of disability. */
-export const DI_FILING_DEADLINE_DAYS = 49;
 
 const birthFields = (today: string): Record<string, string> => ({
   deliveryDate: `The date the baby was born, written YYYY-MM-DD. Today is ${today}; work out words like "yesterday" from that.`,
@@ -104,7 +103,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
   async run(ctx, input) {
     const zone = input.timeZone ?? "America/Los_Angeles";
     const wantsBonding = input.bonding ?? true;
-    const decisionDue = (input.decisionDueDays ?? 14) * DAY_MS;
+    const decisionDue = (input.decisionDueDays ?? latest(figures.DECISION)) * DAY_MS;
     const quiet = (input.quietCheckDays ?? 21) * DAY_MS;
     const horizon = ctx.now().getTime() + (input.horizonDays ?? 300) * DAY_MS;
     const doctor = text((input.facts.doctor as { name?: unknown } | undefined)?.name);
@@ -121,11 +120,12 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
     const filed = await doTask(ctx, "file-disability-claim", (extra) => fileDisabilityClaim({ ...base(extra), account: input.account }));
     // The site takes a late claim without a word; EDD says so only in its decision. So the person hears it from us now.
     const disabilityStart = dateFrom((facts.leave as { firstDayUnableToWork?: unknown } | undefined)?.firstDayUnableToWork);
-    const filedLate = disabilityStart !== undefined && daysFrom(disabilityStart, localDate(ctx.now(), zone)) > DI_FILING_DEADLINE_DAYS;
+    const window = decide(DI_FILING_WINDOW, { disabilityStart });
+    const filedLate = window.status === "decided" && localDate(ctx.now(), zone) > window.value.latest;
     if (filed.status === "filed") {
       di.receiptNumber = text(filed.receiptNumber);
       di.claimId = claimIdFor("DI", filed.claimId);
-      await tell(ctx, "disability_filed", messages.diFiled({ receiptNumber: di.receiptNumber, claimId: di.claimId, doctor, filedLate }));
+      await tell(ctx, "disability_filed", messages.diFiled({ receiptNumber: di.receiptNumber, claimId: di.claimId, doctor, filedLate, disabilityStart }));
     } else if (filed.status === "already_filed") {
       di.claimId = claimIdFor("DI", filed.claimId);
       await tell(ctx, "disability_already_filed", messages.diAlreadyFiled({ claimId: di.claimId, claimStatus: text(filed.claimStatus) }));
@@ -202,7 +202,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
           di.claimId ??= text(message.claimId);
           di.weeklyBenefitAmount = number(message.weeklyBenefitAmount);
           diDecisionDueAt = undefined;
-          await tell(ctx, "disability_approved", messages.diApproved(message));
+          await tell(ctx, "disability_approved", messages.diApproved(message, localDate(ctx.now(), zone)));
           return false;
         case "pfl_computation":
           pfl.decision = "approved";
@@ -214,7 +214,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
           return true;
         case "denied": {
           const program = programOf(message) ?? (pfl.receiptNumber ? "PFL" : "DI");
-          await tell(ctx, "denied", messages.denied(message, program === "PFL" ? "Paid Family Leave" : "Disability Insurance"));
+          await tell(ctx, "denied", messages.denied(message, program === "PFL" ? "Paid Family Leave" : "Disability Insurance", localDate(ctx.now(), zone)));
           await ask(ctx, "operator", "needs_review", `EDD denied the ${program} claim. ${message.summary}`, { message }, 3 * DAY_MS);
           if (program === "PFL") {
             pfl.decision = "denied";
@@ -379,7 +379,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       else pflDecisionDueAt = at() + decisionDue;
       if (outcome.status !== "found") return false;
       const decision = text(outcome.decision);
-      if (decision === "waiting_for_medical_certification") await tell(ctx, "waiting_on_doctor", messages.waitingOnDoctor({ doctor, claimStatus: text(outcome.claimStatus) }));
+      if (decision === "waiting_for_medical_certification") await tell(ctx, "waiting_on_doctor", messages.waitingOnDoctor({ doctor, claimStatus: text(outcome.claimStatus), disabilityStart }));
       else if (decision === "pending") await tell(ctx, "status", messages.stillPending(program === "DI" ? "Disability Insurance" : "Paid Family Leave", text(outcome.claimStatus)));
       else {
         // A decision or a request is there. Its notice takes the usual path if the Inbox still shows it as new.

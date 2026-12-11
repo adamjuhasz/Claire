@@ -56,11 +56,11 @@ export const DI_MEDICAL_CERTIFICATE_DUE = {
   values: [{ from: SINCE, value: 49 }],
 } satisfies Param;
 
-export const DI_DECISION = {
-  id: "us-ca.di.decision-days",
-  label: "Days EDD says it takes to process a claim",
+export const DECISION = {
+  id: "us-ca.sdi.decision-days",
+  label: "Days EDD says it takes to process a DI or PFL claim",
   unit: "days",
-  source: agency("EDD, DI claim process", `${EDD}/DI_Claim_Process/`, "up to 14 days", "EDD's stated processing time, not a promise. The PFL FAQ says about 14 business days."),
+  source: agency("EDD, DI claim process; EDD, PFL claim process", `${EDD}/DI_Claim_Process/`, "up to 14 days", "EDD's stated processing time, not a promise. Its PFL FAQ says about 14 business days."),
   values: [{ from: SINCE, value: 14 }],
 } satisfies Param;
 
@@ -257,7 +257,7 @@ export const PARAMS = [
   DI_EARLIEST_FILING,
   DI_LATE_AFTER,
   DI_MEDICAL_CERTIFICATE_DUE,
-  DI_DECISION,
+  DECISION,
   DI_MAX_WEEKS_PARAM,
   DUPLICATE_ALERT,
   PRENATAL,

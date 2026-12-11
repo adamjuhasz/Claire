@@ -139,7 +139,7 @@ export function ledgerMarkdown(pack: RulePack, writtenBy?: string): string {
     ...lines
       .filter((entry) => entry.kind === kind)
       .map((entry) => {
-        const second = kind === "figure" ? `${cell(entry.label)}: ${(entry.values ?? []).map((row) => `${cell(row.value)} from ${row.from}${row.level !== entry.level ? ` (${row.level})` : ""}`).join("; ")}` : cell(entry.label);
+        const second = kind === "figure" ? `${cell(entry.label)}: ${(entry.values ?? []).map((row) => `${row.value === null ? "no value" : cell(row.value)} from ${row.from}${row.level !== entry.level ? ` (${row.level})` : ""}`).join("; ")}` : cell(entry.label);
         const cite = entry.url ? `[${cell(entry.cite)}](${entry.url})` : cell(entry.cite);
         return `| \`${entry.id}\` | ${second} | ${entry.level} | ${cite} | ${entry.quote ? `"${cell(entry.quote)}"` : ""} | ${entry.checkedOn} | ${cell(entry.reviewedBy) || "nobody yet"} | ${cell(entry.note)} |`;
       }),

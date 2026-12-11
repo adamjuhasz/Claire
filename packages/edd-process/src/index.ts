@@ -20,7 +20,7 @@ export {
   type UserMessagePayload,
 } from "./events.ts";
 export { personPort, type PersonPort } from "./port.ts";
-export { DI_FILING_DEADLINE_DAYS, maternityLeave, type MaternityInput, type MaternityResult } from "./maternity.ts";
+export { maternityLeave, type MaternityInput, type MaternityResult } from "./maternity.ts";
 export { messages } from "./messages.ts";
 export { classifyNotice, noticeFromCheck, noticeKey, noticeKindFor, programOf, type InboxMessage, type NoticeKind } from "./notices.ts";
 export { singleTask, TASK_REQUESTED, type SingleTaskInput } from "./single.ts";
