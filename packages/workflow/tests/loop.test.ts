@@ -29,6 +29,11 @@ describe("reading dates and amounts", () => {
 
   it("reads a claim narrowly: no relative words, no bare fractions", () => {
     expect(read("I will check yesterday's mail; half is 1/2", at, "claim")).toEqual([]);
+    // A short date is a date in a claim too. What reads as a fraction is let be, unless a word says it is a day.
+    expect(read("Benefits start on 12/31.", at, "claim")).toEqual(["date:2026-12-31"]);
+    expect(read("Your first payment covers 10/12 to 10/18.", at, "claim").sort()).toEqual(["date:2026-10-12", "date:2026-10-18"]);
+    expect(read("That is 2/3 of your pay, about 3/4 of the top rate, for 6/8 weeks.", at, "claim")).toEqual([]);
+    expect(read("The form is due by 1/2.", at, "claim")).toEqual(["date:2027-01-02"]);
     expect(read("Your claim pays $1,620.00 a week from October 5.", at, "claim").sort()).toEqual(["amount:1620", "date:2026-10-05"]);
   });
 
@@ -317,6 +322,54 @@ describe("a loop step", () => {
     await h.advanceTo(START + 6 * DAY);
     expect(h.tasks).toEqual([{ kind: "report_delivery", args: { deliveryDate: "2026-10-28" } }]);
     expect(h.refusals().filter((reason) => reason.includes("the date 2026-10-31"))).toHaveLength(1);
+    await h.engine.close();
+  });
+
+  it("reads a record that is looked up as of the record's own day", async () => {
+    const h = harness({
+      script: inOrder(
+        { tool: "look_up", args: { record: "msg-1" } },
+        { tool: "run_task", args: { task: "report_delivery", args: { deliveryDate: "2026-10-26" } } }, // the day before the look-up
+        { tool: "run_task", args: { task: "report_delivery", args: { deliveryDate: "2026-10-19" } } }, // the day before she wrote
+      ),
+      step: () => ({ knowledge: { lookUp: async ({ record }) => ({ id: record, kind: "message", from: "person", at: "2026-10-20T17:00:00.000Z", text: "She's here! Born yesterday." }) } }),
+    });
+    await h.start();
+    await h.signal("person.wrote", { text: "Did you tell EDD about the birth?" });
+    expect(h.tasks).toEqual([{ kind: "report_delivery", args: { deliveryDate: "2026-10-19" } }]);
+    expect(h.refusals()).toEqual([expect.stringContaining("the date 2026-10-26")]);
+    await h.engine.close();
+  });
+
+  it("takes no turn after the step's time is up, though a question outlasted it", async () => {
+    const h = harness({
+      script: inOrder({ tool: "ask", args: { audience: "person", question: "Which day did you last work?" } }, { tool: "tell", args: { kind: "status", text: "Still here." } }),
+      // The step has three days. Its question to the person stays open for five.
+      step: (base, _state, ctx) => ({ budget: { ...base.budget, until: ctx.now().getTime() + 3 * DAY } }),
+    });
+    await h.start();
+    await h.signal("person.wrote", { text: "How long does it take?" });
+    await h.advanceTo(START + 6 * DAY);
+    expect(h.result()).toMatchObject({ outcome: "out_of_time", turns: 1, unhandled: { name: "user_message" } });
+    expect(h.said).toEqual([]);
+    await h.engine.close();
+  });
+
+  it("does not let a weak answer pass through a strong rule into a filing", async () => {
+    const h = harness({
+      script: inOrder(
+        { tool: "read_rule", args: { rule: "wage-guess", facts: {} } },
+        // The strong rule's answer repeats what it was given. Without care, the guess would come out good for filing.
+        { tool: "read_rule", args: { rule: "first-payable-day", facts: { disabilityStart: "2026-10-05", weekly: "$900" } } },
+        { tool: "run_task", args: { task: "report_wage", args: { weekly: "$900" } } },
+      ),
+    });
+    await h.start();
+    await h.signal("person.wrote", { text: "How much will I get?" });
+    expect(h.tasks).toEqual([]);
+    expect(h.refusals()).toEqual(["the amount 900 rests only on a rule answer that is not good enough to file on. A person has to check it first."]);
+    const answers = h.turns.at(-1)!.record.flatMap((entry) => (entry.type === "result" && entry.tool === "read_rule" ? [entry.result as Record<string, unknown>] : []));
+    expect(answers[1]!.notForFiling).toContain("the amount 900 rests only on a rule answer");
     await h.engine.close();
   });
 

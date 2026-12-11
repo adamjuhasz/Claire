@@ -290,10 +290,18 @@ export class Knowledge {
     return out;
   }
 
+  /**
+   * The newest word for each key, by the time of the record it rests on.
+   * When two facts rest on records of the same instant (often the same
+   * record), what code derived goes first and what was noted goes over it: a
+   * note is a reading someone checked against the record. That order does
+   * not hang on when a row was written, so it holds through `rebuild` and
+   * through a snapshot put back with `seed`.
+   */
   profile(subject: string): Profile {
     const facts: Record<string, Fact> = {};
     const history: Record<string, Fact[]> = {};
-    for (const row of this.all("SELECT * FROM facts WHERE subject = ? ORDER BY at, seq", subject)) {
+    for (const row of this.all("SELECT * FROM facts WHERE subject = ? ORDER BY at, (by LIKE 'code:%') DESC, seq", subject)) {
       const fact = this.toFact(row);
       const before = facts[fact.key];
       if (before && json(before.value) !== json(fact.value)) (history[fact.key] ??= []).push(before);
@@ -347,9 +355,8 @@ export class Knowledge {
     const profile = this.profile(subject);
     const facts: Record<string, FactView> = {};
     for (const [key, fact] of Object.entries(profile.facts)) {
-      const hidden = this.secret(key);
-      const was = profile.history[key]?.map((old) => (hidden ? ON_FILE : old.value));
-      facts[key] = { value: hidden ? ON_FILE : fact.value, from: fact.sources.map((source) => source.record) as FactView["from"], standing: fact.standing, by: fact.by, ...(was?.length ? { was } : {}) };
+      const was = profile.history[key]?.map((old) => this.redact(old.value, key));
+      facts[key] = { value: this.redact(fact.value, key), from: fact.sources.map((source) => source.record) as FactView["from"], standing: fact.standing, by: fact.by, ...(was?.length ? { was } : {}) };
     }
     const records = this.records(subject).map(({ id, kind, from, at, title }) => ({ id, kind, from, at, title }));
     return { subject, facts, records: records.slice(-(options.records ?? 40)) };
@@ -359,10 +366,19 @@ export class Knowledge {
   shown(subject: string, id: string): SourceRecord | undefined {
     const record = this.record(subject, id);
     if (!record || record.data === undefined) return record;
-    const hide = (data: unknown, prefix: string): unknown => {
-      if (data === null || typeof data !== "object" || Array.isArray(data)) return prefix && this.secret(prefix) ? ON_FILE : data;
-      return Object.fromEntries(Object.entries(data).map(([name, value]) => [name, this.secret(prefix ? `${prefix}.${name}` : name) ? ON_FILE : hide(value, prefix ? `${prefix}.${name}` : name)]));
-    };
-    return { ...record, data: hide(record.data, "") };
+    return { ...record, data: this.redact(record.data, "") };
+  }
+
+  /**
+   * A value as a reader who must not see secrets gets it: whatever sits under
+   * a secret key is left out, however deep, in an object or in a list of them.
+   * An item of a list goes by the list's key, so `dependents: [{ ssn }]` is
+   * read as `dependents.ssn`.
+   */
+  private redact(value: unknown, key: string): unknown {
+    if (key && this.secret(key)) return ON_FILE;
+    if (Array.isArray(value)) return value.map((item) => this.redact(item, key));
+    if (value === null || typeof value !== "object") return value;
+    return Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, this.redact(inner, key ? `${key}.${name}` : name)]));
   }
 }

@@ -182,6 +182,15 @@ describe("the rule records", () => {
     if (benefit.status === "decided") expect(benefit.because).not.toContain("us-ca.sdi.state-average-weekly-wage");
   });
 
+  it("name the lowest benefit and its wage floor among what the weekly amount stood on, read as they stood for the claim", () => {
+    const low = decide(WEEKLY_BENEFIT, { claimStart: "2026-11-02", highestQuarterWages: 600, basePeriodWages: 600 });
+    expect(low).toMatchObject({ status: "decided", value: { weekly: 50, tier: "minimum" } });
+    if (low.status === "decided") expect(low.because).toEqual(expect.arrayContaining(["us-ca.sdi.min-weekly-benefit", "us-ca.sdi.min-benefit-wage-floor"]));
+    // The plain function takes them from the year it is given, not from whatever is newest on file.
+    expect(weeklyBenefit(700, { ...y2026, minBenefitWageFloor: 650, minWeeklyBenefit: 60 })).toMatchObject({ weekly: 49, tier: "ninety_percent" });
+    expect(weeklyBenefit(600, { ...y2026, minBenefitWageFloor: 650, minWeeklyBenefit: 60 })).toMatchObject({ weekly: 60, tier: "minimum" });
+  });
+
   it("give the same answers as the plain functions, with what each answer stood on", () => {
     const window = decide(DI_FILING_WINDOW, { disabilityStart: "2026-11-02" });
     const plain = diFilingWindow("2026-11-02", "2026-11-12");

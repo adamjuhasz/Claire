@@ -41,7 +41,8 @@ knowledge.note({ subject: "maya", key: "baby.firstName", value: "Lucia", by: "mo
 - **A store can be checked.** `audit(subject?)` lists every fact whose sources do not hold up, with the reason: no source, a record that is not there, or a quote not in its record. It is empty for a store written through this class. Use it on a file made before these rules, or as an invariant in a test.
 - **Who derived it is kept**: `code:<deriver>`, `model:<step>`, `process:<step>` or `operator`, with a standing of `stated` (the record says it) or `inferred`.
 - **Derivers** are plain functions from a record to facts. They run as a record is added. `rebuild(subject)` drops every fact code derived and derives them again, for when a deriver changes.
-- **Secrets stay out of a reader's view.** `view(subject)` gives the profile with each secret key's value replaced by a marker, and a list of the records. `shown(subject, id)` gives one record the same way. The store itself keeps everything: `records` and `profile` are for code that needs the real values, such as a task that signs in.
+- **The newest record's word stands.** A profile takes, for each key, the fact that rests on the newest record. When two rest on records of the same instant (often the same record), what code derived goes first and what was noted goes over it. The order does not hang on when a row was written, so `rebuild` and a snapshot put back with `seed` give the same profile.
+- **Secrets stay out of a reader's view.** `view(subject)` gives the profile with each secret key's value replaced by a marker, and a list of the records. `shown(subject, id)` gives one record the same way. A secret is hidden however deep it sits: in an object, in a list of them (`dependents: [{ ssn }]`), and in what a fact held before. The store itself keeps everything: `records` and `profile` are for code that needs the real values, such as a task that signs in.
 
 ## What is not a record
 

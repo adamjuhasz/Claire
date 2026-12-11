@@ -112,6 +112,36 @@ describe("the profile", () => {
     expect(k.shown("maya", "intake-1")!.data).toEqual({ ...FILE, login: { email: ON_FILE, password: ON_FILE }, me: { legalName: "Maya R Reyes", ssn: ON_FILE } });
   });
 
+  it("hides a secret however deep it sits: in a list, in a fact's value, in what the fact held before", () => {
+    const k = new Knowledge({ store: ":memory:", derivers: [intake], secret: (key) => /ssn|password/i.test(key) });
+    const family = { dependents: [{ name: "Leo", ssn: "000-00-0001" }, { name: "Ana", ids: [{ ssn: "000-00-0002" }] }], accounts: [{ site: "myEDD", password: "pw" }] };
+    k.add({ id: "intake-1", subject: "maya", kind: "entry", from: "person", at: "2026-10-14T16:30:00.000Z", title: "Intake", data: family });
+    k.add({ id: "fix-1", subject: "maya", kind: "entry", from: "operator", at: "2026-10-15T16:30:00.000Z", title: "Correction", data: { dependents: [{ name: "Leo", ssn: "000-00-0009" }] } });
+    const seen = JSON.stringify([k.view("maya"), k.shown("maya", "intake-1"), k.shown("maya", "fix-1")]);
+    expect(seen).not.toMatch(/000-00-000\d|"pw"/);
+    expect(k.view("maya").facts.dependents).toMatchObject({ value: [{ name: "Leo", ssn: ON_FILE }], was: [[{ name: "Leo", ssn: ON_FILE }, { name: "Ana", ids: [{ ssn: ON_FILE }] }]] });
+    expect(k.shown("maya", "intake-1")!.data).toEqual({ dependents: [{ name: "Leo", ssn: ON_FILE }, { name: "Ana", ids: [{ ssn: ON_FILE }] }], accounts: [{ site: "myEDD", password: ON_FILE }] });
+    // The store itself keeps the record whole.
+    expect(k.record("maya", "intake-1")!.data).toEqual(family);
+  });
+
+  it("puts a note over what code derived from the same record, and keeps it there when the profile is built again or seeded", () => {
+    const { k } = knowledge();
+    k.add({ id: "notice-1", subject: "maya", kind: "site", from: "EDD", at: "2026-10-21T19:00:00.000Z", title: "Notice of Computation", text: "Your weekly benefit amount is $1,620.", data: { weeklyBenefitAmount: 1602 } });
+    // A reader corrects what code took from the notice, with the notice's own words.
+    k.note({ subject: "maya", key: "claim.weeklyBenefitAmount", value: 1620, sources: [{ record: "notice-1", quote: "$1,620" }], by: "operator" }, { needsQuote: true });
+    expect(k.profile("maya").facts["claim.weeklyBenefitAmount"]).toMatchObject({ value: 1620, by: "operator" });
+    // Built again, the derived fact is the newer row. The note still stands over it.
+    expect(k.rebuild("maya").facts["claim.weeklyBenefitAmount"]).toMatchObject({ value: 1620, by: "operator" });
+    // A note made before an entry of the same instant stands the same way in a store begun from the snapshot.
+    k.note({ subject: "maya", key: "contact.phone", value: "555-0100", sources: [{ record: "notice-1" }], by: "operator" });
+    k.add({ id: "entry-2", subject: "maya", kind: "entry", from: "person", at: "2026-10-21T19:00:00.000Z", title: "Entry", data: { contact: { phone: "555-0199" } } });
+    const other = knowledge().k;
+    other.seed(k.snapshot("maya"));
+    expect(other.profile("maya")).toEqual(k.profile("maya"));
+    expect(other.profile("maya").facts["contact.phone"]).toMatchObject({ value: "555-0100", by: "operator" });
+  });
+
   it("is still there when the file is opened again", () => {
     const store = join(mkdtempSync(join(tmpdir(), "knowledge-")), "k.sqlite");
     const one = knowledge(store);

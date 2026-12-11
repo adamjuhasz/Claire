@@ -18,6 +18,10 @@ export interface BenefitYear {
   seventyPercentTierAbove: number;
   /** Worker contribution rate, as a fraction. */
   contributionRate: number;
+  /** The lowest weekly benefit. CUIC 2655(f). */
+  minWeeklyBenefit: number;
+  /** Highest-quarter wages below this pay the lowest weekly benefit. CUIC 2655(f). */
+  minBenefitWageFloor: number;
 }
 
 /** The year's figures as they stand on its first day. They live in params.ts, each with its source. */
@@ -30,6 +34,8 @@ function yearFrom(year: number): BenefitYear {
     middleBandBenefit: valueOn(MIDDLE_BAND_WEEKLY, day),
     seventyPercentTierAbove: valueOn(SEVENTY_TIER_ABOVE, day),
     contributionRate: valueOn(CONTRIBUTION_RATE, day),
+    minWeeklyBenefit: valueOn(MIN_WEEKLY, day),
+    minBenefitWageFloor: valueOn(MIN_BENEFIT_WAGE, day),
   };
 }
 
@@ -85,8 +91,9 @@ export interface WeeklyBenefit {
 export function weeklyBenefit(highestQuarterWages: number, year: BenefitYear): WeeklyBenefit {
   let weekly: number;
   let tier: BenefitTier;
-  if (highestQuarterWages < MIN_BENEFIT_WAGE_FLOOR) {
-    weekly = MIN_WEEKLY_BENEFIT;
+  // The floor and the lowest benefit are the year's own, like the other figures: a later change must not reach back to an older claim.
+  if (highestQuarterWages < year.minBenefitWageFloor) {
+    weekly = year.minWeeklyBenefit;
     tier = "minimum";
   } else if (highestQuarterWages <= year.seventyPercentTierAbove + 1e-9) {
     // 90% of weekly wages, but never more than the flat middle-band amount.

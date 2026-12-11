@@ -214,6 +214,10 @@ async function host(options: GymHostOptions) {
     agent: {
       model: options.agentModel ?? options.triageModel ?? options.model,
       models: options.models,
+      // The cap holds for the loop model as for a session: one wake-up can take a dozen turns, and none is paid for once the money is spent.
+      before: () => {
+        if (spend.capHit) throw new NonRetryableError(`The spending cap of $${options.maxCostUsd} for this run is reached. The loop model is not asked again.`);
+      },
       onCall: (call) => {
         agentTurns.push(call);
         spent(call.costUsd);

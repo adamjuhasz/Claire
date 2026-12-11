@@ -19,6 +19,8 @@ import {
   MAX_WEEKLY,
   MIDDLE_BAND_WEEKLY,
   MIN_BASE_WAGES,
+  MIN_BENEFIT_WAGE,
+  MIN_WEEKLY,
   PFL_LATE_AFTER,
   POSTPARTUM_CESAREAN,
   POSTPARTUM_VAGINAL,
@@ -142,6 +144,9 @@ function yearFigures(claimStart: CalDate, figure: Figures): BenefitYear {
     middleBandBenefit: figure(MIDDLE_BAND_WEEKLY),
     seventyPercentTierAbove: figure(SEVENTY_TIER_ABOVE),
     contributionRate: 0,
+    // Read through the decision's reader, so the answer names them and takes them as they stood for this claim.
+    minWeeklyBenefit: figure(MIN_WEEKLY),
+    minBenefitWageFloor: figure(MIN_BENEFIT_WAGE),
   };
 }
 

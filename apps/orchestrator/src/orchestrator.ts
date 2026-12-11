@@ -7,7 +7,7 @@
  * intake file, messages, answers, mail) is kept as a record as it comes in,
  * and what a browser session captured from the site is kept when it ends.
  */
-import { capturing, eddKnowledge, EDD_WORKFLOWS, engineSeedOptions, knowledgeActivities, recordIngested, type EddActivities, type Notice, type ProcessSeed } from "@claire/edd-process";
+import { capturing, eddKnowledge, EDD_WORKFLOWS, engineSeedOptions, knowledgeActivities, reconcileRecords, recordIngested, type EddActivities, type Notice, type ProcessSeed } from "@claire/edd-process";
 import type { Knowledge } from "@claire/knowledge";
 import { WorkflowEngine, type ActivityHandlers, type Clock, type EngineEvent } from "@claire/workflow";
 import { agentTurnActivity, type AgentTurnOptions } from "./agent.ts";
@@ -68,6 +68,8 @@ export function createOrchestrator(options: OrchestratorOptions): WorkflowEngine
       options.onEvent?.(event);
     },
   });
+  // The engine holds every event and answer it took in. A record the knowledge store missed when one came is written now.
+  reconcileRecords(knowledge, engine);
   return engine;
 }
 

@@ -30,6 +30,8 @@ export interface AgentTurnOptions {
   model: AgentModel;
   /** For tests: the model collection to use in place of the built-in providers. */
   models?: Models;
+  /** Called before the model is asked. Throw to keep the call from being made: a host that caps what a run may spend throws here once the cap is reached. */
+  before?: (request: LoopTurnRequest) => void | Promise<void>;
   onCall?: (call: AgentTurnCall) => void | Promise<void>;
 }
 
@@ -85,6 +87,7 @@ export function agentTurnActivity(options: AgentTurnOptions): (request: LoopTurn
   let models = options.models;
   const name = `${options.model.provider}/${options.model.modelId}`;
   return async (request) => {
+    await options.before?.(request);
     models ??= defaultModels();
     const model = models.getModel(options.model.provider, options.model.modelId);
     if (!model) throw new Error(`The loop model ${name} is not known.`);

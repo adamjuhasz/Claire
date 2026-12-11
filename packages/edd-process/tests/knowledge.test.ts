@@ -1,6 +1,6 @@
 import { ON_FILE } from "@claire/knowledge";
 import { describe, expect, it } from "vitest";
-import { isSecret, LEAVE_REQUESTED, type LeaveRequestPayload, type TriageResult } from "../src/index.ts";
+import { eddKnowledge, isSecret, LEAVE_REQUESTED, reconcileRecords, recordIngested, type LeaveRequestPayload, type TriageResult } from "../src/index.ts";
 import { DAY, FACTS, NEW_MESSAGE, notice, PERSON, world } from "./support.ts";
 
 const request: LeaveRequestPayload = { kind: "maternity", site: { startUrl: "http://edd.test/myedd/s/login" }, facts: FACTS };
@@ -167,5 +167,42 @@ describe("what the EDD process keeps about a person", () => {
     expect(refusals).toContain('does not hold the words \\"Lucy is here\\"');
     expect(refusals).toContain('There is no record \\"evt:no-such-message\\" for this person.');
     expect(expectEveryFactFounded(w)).toBeGreaterThan(10);
+  });
+});
+
+describe("records the store missed", () => {
+  it("are written again from what the engine holds: every event and every answer, each once", async () => {
+    const w = world();
+    w.triageWith((): TriageResult => ({ branch: "birth_reported", sure: true, fields: {}, why: "born, no details" }));
+    w.answer("sdi.file_disability_claim", { status: "filed", receiptNumber: "R1000000000027802", notes: "Submitted." });
+    await w.engine.ingest({ id: "intake-1", type: LEAVE_REQUESTED, subject: PERSON, payload: { ...request, agent: false } });
+    await w.engine.idle();
+    w.answer("sdi.read_inbox", { status: "read", notes: "Nothing new.", messages: [] });
+    await w.userSays("Lucia is here!!");
+    await w.answerQuestion("person", "It was a cesarean on 10/26.");
+    await w.mail(NEW_MESSAGE);
+    // A store that heard none of it, as after a failed write or a stop between the engine's write and its own.
+    const late = eddKnowledge({ store: ":memory:", now: () => new Date(w.now()) });
+    const kept = w.knowledge.records(PERSON).filter((record) => record.kind !== "site");
+    expect(kept.map((record) => record.kind)).toEqual(["entry", "message", "message", "mail"]);
+    expect(reconcileRecords(late, w.engine)).toBe(kept.length);
+    // The test's clock stands still, so records of one instant may sit in another order. They are the same records.
+    const byId = (records: typeof kept) => [...records].sort((a, b) => a.id.localeCompare(b.id));
+    expect(byId(late.records(PERSON))).toEqual(byId(kept));
+    expect(late.profile(PERSON).facts["leave.babyDueDate"]).toMatchObject({ value: "11/02/2026", sources: [{ record: "evt:intake-1" }] });
+    // Nothing is written twice, and a store that missed nothing gains nothing.
+    expect(reconcileRecords(late, w.engine)).toBe(0);
+    expect(reconcileRecords(w.knowledge, w.engine)).toBe(0);
+  });
+
+  it("do not include what someone typed to sign a session in: a code or a link", () => {
+    const k = eddKnowledge({ store: ":memory:" });
+    const keep = recordIngested(k, () => PERSON);
+    const answered = (kind: string, answer: string) => keep({ type: "human.answered", request: { id: `q-${kind}`, runId: "r1", kind, question: "What did EDD send you?", status: "answered", answer, createdAt: "2026-10-14T16:30:00.000Z", answeredAt: "2026-10-14T16:31:00.000Z" } });
+    answered("sign_in_code", "482913");
+    answered("sign_in_link", "https://edd.test/myedd/s/login?token=abc123");
+    answered("missing_fact", "October 26.");
+    expect(k.records(PERSON).map((record) => record.id)).toEqual(["ans:q-missing_fact"]);
+    expect(JSON.stringify(k.snapshot())).not.toMatch(/482913|token=abc123/);
   });
 });

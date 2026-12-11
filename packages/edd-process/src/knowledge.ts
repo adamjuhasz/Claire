@@ -22,7 +22,7 @@
  */
 import type { TaskOutcome } from "@claire/browser-task";
 import { entryDeriver, Knowledge, NotInRecord, type Deriver, type NewFact, type NewRecord, type ProfileView, type SourceRecord } from "@claire/knowledge";
-import type { ActivityContext, ActivityHandlers, EngineEvent } from "@claire/workflow";
+import type { ActivityContext, ActivityHandlers, EngineEvent, HumanRequest, StoredEvent, WorkflowEngine } from "@claire/workflow";
 import type { TaskReport, TaskRequest } from "./activities.ts";
 import { isSecurityMail, LEAVE_REQUESTED, MAIL_RECEIVED, USER_MESSAGE, type LeaveRequestPayload, type MailPayload, type UserMessagePayload } from "./events.ts";
 import { classifyNotice, noticeKey, programOf, type InboxMessage } from "./notices.ts";
@@ -90,36 +90,59 @@ export const recordOfEvent = (eventId: string): string => `evt:${eventId}`;
 /** The id of the record a notice from the SDI Online Inbox was kept as. */
 export const recordOfNotice = (message: InboxMessage): string => `notice:${noticeKey(message)}`;
 
+/** An ingested event as a record, under the event's id. A sign-in code or a password link is not kept: it belongs to one browser session and is of no use, and some risk, afterwards. */
+function keepEvent(knowledge: Knowledge, event: Pick<StoredEvent, "id" | "type" | "subject" | "at" | "payload">): void {
+  const { id, type, subject, at, payload } = event;
+  if (type === LEAVE_REQUESTED) {
+    knowledge.add({ id: recordOfEvent(id), subject, kind: "entry", from: "person", at, title: "Intake file", data: (payload as LeaveRequestPayload).facts });
+  } else if (type === USER_MESSAGE) {
+    knowledge.add({ id: recordOfEvent(id), subject, kind: "message", from: "person", at, title: "Message from the person", text: (payload as UserMessagePayload).text });
+  } else if (type === MAIL_RECEIVED) {
+    const mail = payload as MailPayload;
+    if (isSecurityMail(mail)) return;
+    knowledge.add({ id: recordOfEvent(id), subject, kind: "mail", from: mail.from, at, title: mail.subject, text: mail.body, data: { channel: mail.channel, ...(mail.to ? { to: mail.to } : {}), ...(mail.link ? { link: mail.link } : {}) } });
+  }
+}
+
+/** An answer to a question as a record. What someone typed to get a session signed in, a code or a link, is not material about the person and is not kept. */
+function keepAnswer(knowledge: Knowledge, request: HumanRequest, subject: string | undefined): void {
+  if (!subject || request.kind.startsWith("sign_in_") || typeof request.answer !== "string") return;
+  const audience = (request.data as { audience?: string } | undefined)?.audience === "person" ? "person" : "operator";
+  knowledge.add({ id: `ans:${request.id}`, subject, kind: "message", from: audience, at: request.answeredAt, title: `Answer to: ${request.question}`.slice(0, 300), text: request.answer });
+}
+
 /**
  * Keeps what reaches the engine as records. Give the result to the engine as
  * `onEvent` (or call it from there). `subjectOf` names the person a run is
  * about, for an answer to a question.
  *
- * A sign-in code or a password link is not kept: it belongs to one browser
- * session and is of no use, and some risk, afterwards.
+ * The engine tells a listener after its own write is safe, and goes on if the
+ * listener fails. So a record can be missed: see `reconcileRecords`.
  */
 export function recordIngested(knowledge: Knowledge, subjectOf: (runId: string) => string | undefined): (event: EngineEvent) => void {
   return (event) => {
-    if (event.type === "event.ingested" && !event.duplicate) {
-      const { id, type, subject, at, payload } = event.event;
-      if (type === LEAVE_REQUESTED) {
-        knowledge.add({ id: recordOfEvent(id), subject, kind: "entry", from: "person", at, title: "Intake file", data: (payload as LeaveRequestPayload).facts });
-      } else if (type === USER_MESSAGE) {
-        knowledge.add({ id: recordOfEvent(id), subject, kind: "message", from: "person", at, title: "Message from the person", text: (payload as UserMessagePayload).text });
-      } else if (type === MAIL_RECEIVED) {
-        const mail = payload as MailPayload;
-        if (isSecurityMail(mail)) return;
-        knowledge.add({ id: recordOfEvent(id), subject, kind: "mail", from: mail.from, at, title: mail.subject, text: mail.body, data: { channel: mail.channel, ...(mail.to ? { to: mail.to } : {}), ...(mail.link ? { link: mail.link } : {}) } });
-      }
-    } else if (event.type === "human.answered") {
-      const request = event.request;
-      const subject = subjectOf(request.runId);
-      // A sign-in code someone typed for a session is not material about the person.
-      if (!subject || request.kind === "sign_in_code" || typeof request.answer !== "string") return;
-      const audience = (request.data as { audience?: string } | undefined)?.audience === "person" ? "person" : "operator";
-      knowledge.add({ id: `ans:${request.id}`, subject, kind: "message", from: audience, at: request.answeredAt, title: `Answer to: ${request.question}`.slice(0, 300), text: request.answer });
-    }
+    if (event.type === "event.ingested" && !event.duplicate) keepEvent(knowledge, event.event);
+    else if (event.type === "human.answered") keepAnswer(knowledge, event.request, subjectOf(event.request.runId));
   };
+}
+
+/**
+ * Write the records the store lacks, from what the engine holds: every event
+ * it took in and every answer to a question. The engine's own store is the
+ * durable copy, so a record missed when it came (the store failed, or the
+ * process stopped between the two writes) is made up here. A record that is
+ * there is left as it is. Call it when a process starts, on the engine it
+ * starts with. Returns how many records were added.
+ */
+export function reconcileRecords(knowledge: Knowledge, engine: Pick<WorkflowEngine, "events" | "humanRequests" | "run">): number {
+  const before = knowledge.snapshot().records.length;
+  // In the order they came, as near as the engine's times tell it.
+  const missed: Array<{ at: string; keep: () => void }> = [
+    ...engine.events().map((event) => ({ at: event.receivedAt, keep: () => keepEvent(knowledge, event) })),
+    ...engine.humanRequests({ status: "answered" }).map((request) => ({ at: request.answeredAt ?? "", keep: () => keepAnswer(knowledge, request, engine.run(request.runId)?.subject) })),
+  ];
+  for (const one of missed.sort((a, b) => a.at.localeCompare(b.at))) one.keep();
+  return knowledge.snapshot().records.length - before;
 }
 
 /** What a finished browser task captured from the site, as records. */

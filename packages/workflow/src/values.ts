@@ -38,6 +38,11 @@ function real(year: number, month: number, day: number): string | undefined {
 
 const shift = (iso: string, days: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
+/** Words that make the "1/2" after them a day and not a half. */
+const DAY_WORD = "on|by|until|till|through|from|since|before|after|starting|beginning|ending|due|dated|born";
+/** What a fraction in running text is cut into: "1/2", "2/3", "3/4", "9/10". */
+const FRACTION_PARTS = [2, 3, 4, 5, 6, 8, 10];
+
 /** The year that puts a month and day nearest to a given day. */
 function nearest(month: number, day: number, today: string): string | undefined {
   const year = Number(today.slice(0, 4));
@@ -85,6 +90,15 @@ export function datesAndAmounts(timeZone: string): ValueReader {
     take(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}(?![a-z])`, "gi"), (m) => add(nearest(monthOf(m[2]!), Number(m[1]), today)));
     if (role === "evidence") {
       take(/\b(\d{1,2})\/(\d{1,2})\b/g, (m) => add(nearest(Number(m[1]), Number(m[2]), today)));
+    } else {
+      // In a claim, "12/31" is a date all the same. Only what reads as a plain fraction ("1/2", "3/4") is let be, unless a word before it says it is a day.
+      take(new RegExp(`(?:\\b(${DAY_WORD})\\s+)?\\b(\\d{1,2})\\/(\\d{1,2})\\b`, "gi"), (m) => {
+        const [first, second] = [Number(m[2]), Number(m[3])];
+        const fraction = first < second && FRACTION_PARTS.includes(second);
+        if (m[1] || !fraction) add(nearest(first, second, today));
+      });
+    }
+    if (role === "evidence") {
       if (/\b(today|tonight|this (morning|afternoon|evening))\b/i.test(rest)) add(today);
       if (/\byesterday\b/i.test(rest)) add(shift(today, -1));
       if (/\btomorrow\b/i.test(rest)) add(shift(today, 1));

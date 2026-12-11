@@ -390,6 +390,13 @@ describe("a turn of a loop step", () => {
     expect(await agentTurnActivity({ model: talks.model, models: talks.models })(turn)).toMatchObject({ tool: "" });
     const missing = scripted([]);
     await expect(agentTurnActivity({ model: { provider: "nobody", modelId: "none" }, models: missing.models })(turn)).rejects.toThrow("The loop model nobody/none is not known.");
+    // A host may stop a call before it is made, as when a run's money is spent: the model is not asked and nothing is paid.
+    let asked = 0;
+    const capped = scripted([() => (asked++, call("wait", {}))]);
+    const paid: AgentTurnCall[] = [];
+    const stop = agentTurnActivity({ model: capped.model, models: capped.models, before: () => Promise.reject(new Error("The spending cap is reached.")), onCall: (made) => void paid.push(made) });
+    await expect(stop(turn)).rejects.toThrow("The spending cap is reached.");
+    expect([asked, paid.length]).toEqual([0, 0]);
   });
 });
 

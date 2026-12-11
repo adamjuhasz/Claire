@@ -22,7 +22,7 @@ export {
 } from "./events.ts";
 export { personPort, type PersonPort } from "./port.ts";
 export { maternityLeave, type MaternityInput, type MaternityResult } from "./maternity.ts";
-export { capturing, EDD_DERIVERS, eddKnowledge, isSecret, knowledgeActivities, NOTE_KEYS, recordIngested, recordOfEvent, recordOfNotice, recordsFromTask, type KnowledgeActivities } from "./knowledge.ts";
+export { capturing, EDD_DERIVERS, eddKnowledge, isSecret, knowledgeActivities, NOTE_KEYS, reconcileRecords, recordIngested, recordOfEvent, recordOfNotice, recordsFromTask, type KnowledgeActivities } from "./knowledge.ts";
 export { messages } from "./messages.ts";
 export { engineSeedOptions, snapshotProcess, type ProcessSeed } from "./seed.ts";
 export { classifyNotice, noticeFromCheck, noticeKey, noticeKindFor, programOf, type InboxMessage, type NoticeKind } from "./notices.ts";

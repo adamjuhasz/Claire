@@ -385,6 +385,8 @@ export async function runLoopStep<O extends string>(ctx: LoopContext, step: Loop
     turn: for (let n = 0; ; n++) {
       const settled = step.settled?.();
       if (settled !== undefined) return end(settled, "The record shows it.");
+      // A question or a task can outlast the step's time, and a signal can be waiting when it runs out. No turn is taken past it.
+      if (ctx.now().getTime() >= step.budget.until) return end("out_of_time", "The step's time is up.", wake);
       if (turns >= step.budget.turns) return end("out_of_turns", `The step used all ${turns} of its turns.`, wake);
       if (n >= step.budget.turnsPerWake) return end("out_of_turns", `${n} turns on one event did not settle it.`, wake);
       turns += 1;
@@ -435,8 +437,10 @@ export async function runLoopStep<O extends string>(ctx: LoopContext, step: Loop
               if (error instanceof Refused) throw error;
               throw new Refused(`The rule could not be read with those facts: ${error instanceof Error ? error.message : String(error)}`);
             }
-            evidence.note(`rule:${id}`, read(got.answer, ctx.now(), "evidence"), got.filing);
-            result(got.answer);
+            // An answer is no better than what went into it: a value that rests only on a weak rule answer makes this answer weak too.
+            const weakIn = read(given, ctx.now(), "claim").filter((value) => !evidence.goodForFiling(value));
+            evidence.note(`rule:${id}`, read(got.answer, ctx.now(), "evidence"), got.filing && weakIn.length === 0);
+            result(weakIn.length && got.filing && isRecord(got.answer) ? { ...got.answer, notForFiling: `${weakIn.map(sayValue).join(" and ")} rests only on a rule answer that is not good enough to file on, so this answer is not either.` } : got.answer);
             break;
           }
           case "look_up": {
@@ -445,7 +449,9 @@ export async function runLoopStep<O extends string>(ctx: LoopContext, step: Loop
             const fact = words(args.fact);
             if (!record && !fact) throw new Refused("Give the id of a record, or the key of a fact.");
             const found = await step.knowledge.lookUp({ record, fact });
-            evidence.note(record ? `record:${record}` : `fact:${fact}`, read(found, ctx.now(), "evidence"));
+            // A record says what it said on its own day: "yesterday" in a message read a week later is still the day before the message.
+            const saidAt = isRecord(found) && typeof found.at === "string" && !Number.isNaN(Date.parse(found.at)) ? new Date(found.at) : ctx.now();
+            evidence.note(record ? `record:${record}` : `fact:${fact}`, read(found, saidAt, "evidence"));
             result(found);
             break;
           }

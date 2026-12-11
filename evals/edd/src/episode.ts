@@ -39,6 +39,13 @@ export interface EvalSeed {
   startedAt: string;
   /** Where the clock stands. */
   now: string;
+  /**
+   * Where the site stood when the seed was taken, as in `http://127.0.0.1:4010`.
+   * The engine's state holds full addresses on it: the workflow's input, and
+   * tasks that were under way. A trial begun from the seed on a site somewhere
+   * else has them turned to its own address.
+   */
+  origin?: string;
   /** The site: its records, and its place in the number stream of the seed. */
   site: { state: EddState; random?: number };
   /** The engine's state, and what is known about the person. */
@@ -167,6 +174,20 @@ export interface StartOptions extends PrepareOptions {
   faults?: Partial<FaultConfig>;
 }
 
+/**
+ * A part of a seed with every address on the site it was taken on turned into
+ * the same address on another. The engine keeps a workflow's input and its
+ * tasks as it got them, full addresses and all, and a gym started for one run
+ * listens on a port of its own: without this, a trial begun from a seed in a
+ * later run would send its browser to a site that is gone.
+ */
+export function rebound<T>(part: T, from: string | undefined, to: string): T {
+  if (!from || from === to) return part;
+  // An address ends where its port does, or its host: `http://127.0.0.1:401` is not the start of `http://127.0.0.1:4010`.
+  const address = new RegExp(`${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${/:\d+$/.test(from) ? "(?!\\d)" : "(?![\\w.:-])"}`, "g");
+  return JSON.parse(JSON.stringify(part).replace(address, () => to)) as T;
+}
+
 /** Begin an episode of a scenario on a gym. */
 export async function startEpisode(gym: GymClient, scenario: Scenario, options: StartOptions = {}): Promise<RunningEpisode> {
   const prepared = prepare(scenario, options);
@@ -187,7 +208,8 @@ export async function startEpisode(gym: GymClient, scenario: Scenario, options: 
     gym: episode,
     ep,
     brief,
-    seed: { number: prepared.seed, ...prepared.modules },
+    // A seed taken on another site (a gym on another port, in another run) names that site in its addresses. They become this site's.
+    seed: { number: prepared.seed, ...rebound(prepared.modules, options.from?.origin, origin) },
     // What the person wrote before the seed was taken is in the seed already.
     user: options.from ? { ...user, messages: user.messages.filter((message) => new Date(message.at).getTime() > prepared.now.getTime()) } : user,
     endsAt: scenario.horizonDays ? new Date(prepared.start.getTime() + scenario.horizonDays * 86_400_000).toISOString() : undefined,
@@ -198,7 +220,7 @@ export async function startEpisode(gym: GymClient, scenario: Scenario, options: 
     },
     async snapshot(process = {}) {
       const snapshot = await gym.snapshot(episode.id);
-      return { scenario: scenario.id, number: prepared.seed, startedAt: prepared.start.toISOString(), now: snapshot.episode.now, site: { state: snapshot.state as EddState, random: snapshot.random }, process };
+      return { scenario: scenario.id, number: prepared.seed, startedAt: prepared.start.toISOString(), now: snapshot.episode.now, origin, site: { state: snapshot.state as EddState, random: snapshot.random }, process };
     },
     close: async () => void (await gym.deleteEpisode(episode.id)),
   };
