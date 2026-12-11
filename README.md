@@ -19,51 +19,7 @@ All three passed the eval's checks and the teacher rated each 5 of 5. Every pers
 
 ## How it fits together
 
-```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 16, "rankSpacing": 28}}}%%
-flowchart TB
-  world["The person, or an operator<br/>intake, mail, messages, answers"]
-
-  subgraph test["Test"]
-    direction LR
-    runner(["Trial runner<br/>scores models"])
-    evals["EDD eval<br/>scenarios, checks"]
-    gym[/"EDD gym<br/>simulated site"/]
-    runner <-->|"scenario, grade"| evals
-    evals <-->|"seeds, reads"| gym
-  end
-
-  subgraph product["Product"]
-    direction LR
-    agent(["Browser agent<br/>one task each"])
-    orch(["Orchestrator<br/>runs workflows"])
-    subgraph mods[" "]
-      direction TB
-      proc["EDD process<br/>the workflows"]
-      know["Knowledge store<br/>records, profile"]
-      rules["Rule records<br/>dated, sourced"]
-    end
-    agent <-->|"task, report"| orch
-    orch -->|uses| mods
-  end
-
-  site[/"EDD website"/]
-
-  world <-->|"events in, messages and questions out"| product
-  test -.->|"in a test, runs tasks and processes through"| product
-  product -->|browser| site
-  test -.->|"its gym stands in for"| site
-
-  classDef engine fill:#1f3a5f,stroke:#0b1f38,stroke-width:2px,color:#ffffff
-  classDef module fill:#e8f0fe,stroke:#4a6fa5,stroke-width:1px,color:#111111
-  classDef outside fill:#f3f3f3,stroke:#888888,stroke-width:1px,color:#111111
-  class runner,orch,agent engine
-  class evals,proc,know,rules module
-  class world,gym,site outside
-  style mods fill:none,stroke:none
-```
-
-Dark, rounded boxes are engines: they run. Light boxes are modules: what the engines run and read. Slanted boxes are sites.
+![How it fits together: the product as one line of engines and modules, with the person, EDD's mail and an operator above it and the test group below](docs/how-it-fits-together.svg)
 
 ## Layout
 
