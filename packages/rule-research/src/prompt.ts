@@ -6,10 +6,11 @@
  * site is listed as trusted. The model is told what makes a page official
  * and has to say, for each finding, why its page is.
  *
- * A session can be given helpers: researchers with a browser of their own
- * that it starts for reading that leads away from its page. A helper is told
- * the same rules on sources and on recording, so its findings stand the same
- * way. What differs is what it gets and how it ends.
+ * A session can be given helpers: researchers with a browser of their own.
+ * It starts one for each body of law its questions rest on, and reads the
+ * agency's pages itself. A helper is told the same rules on sources and on
+ * recording, so its findings stand the same way. What differs is what it
+ * gets and how it ends.
  */
 import { TOOLS } from "pi-background-agents";
 
@@ -70,11 +71,13 @@ const MEMORY = `Memory
 
 const helperRules = (limits: HelperLimits): string => `Helpers
 - A helper is another researcher with a browser of its own. It works while you go on, and its answer comes to you as a message. You can have ${limits.maxWorking} working at once and ${limits.maxAgents} in all.
-- Start one with ${TOOLS.spawn}, type "${HELPER_TYPE}", when the reading leads away from the page you are on: a section of law a page cites, a long PDF, two official pages that disagree, next year's value of a figure that changes each January, or a lead you would otherwise leave for later.
-- Do not start one for a figure on the page in front of you, or for anything one or two pages away. That is faster done yourself.
-- Name a helper after the body of law it reads: ca-ui-code, ca-regs, federal. For a later question about the same law, send it to that helper with ${TOOLS.send}. It already knows its way around.
-- Give it the id of the question, what to find, and the address or the citation to start from. Do not tell it the value you saw or the value you expect. It has to read that for itself, or its finding confirms nothing.
-- A helper saves its own sources and records its own findings, and they count for your assignment. Never record a figure because a helper told you. Record only from a page you saved yourself.
+- Split the reading by body of law before you read much yourself. Look at the assignment and name the bodies of law its questions rest on: a state code, the state's regulations, a federal law, another agency. Start one helper for each with ${TOOLS.spawn}, type "${HELPER_TYPE}". Keep the pages of the agency that runs the program for yourself.
+- Name a helper after the body of law it reads: ca-ui-code, ca-regs, federal-fmla.
+- Give a helper only the questions its body of law can answer, each with its id, and the address or the citation to start from. Do not hand it the whole list. A helper with fewer questions reads each one deeper.
+- Do not tell a helper the value you saw or the value you expect. It has to read that for itself, or its finding confirms nothing.
+- When your own reading turns up something in a law a helper already reads (a section a page cites, next year's value of a figure), send it to that helper with ${TOOLS.send}. It already knows its way around. Start another helper only for a body of law nobody reads yet, or for a long PDF.
+- Do not use a helper for a figure on the page in front of you, or for anything one or two pages away. That is faster done yourself.
+- A helper saves its own sources and records its own findings, and they count for your assignment. Never record a figure because a helper told you: a finding is taken only from a page its recorder saved. Do not record again what a helper recorded from the same page.
 - Before you finish, call ${TOOLS.wait} until every helper has answered. ${FINISH_TOOL} is refused while one still works.`;
 
 const parts = (...list: Array<string | false>): string => list.filter(Boolean).join("\n\n");
@@ -102,8 +105,9 @@ export function helperRole(options: { pdf?: boolean } = {}): string {
   return parts(
     `You read the law for Claire's rule researcher. ${INTRO}`,
     `What you get
-- Each message is from the researcher who started you. It gives one thing to find, the id of the question it answers, and where to start.
-- The place to start is only that. Follow links. Use a site's own search. Go as deep as the question needs, and no wider: the other questions are someone else's.
+- Each message is from the researcher who started you. It names the body of law you read, the questions to answer from it, each with its id, and where to start.
+- The place to start is only that. Follow links. Use a site's own search. Go as deep as each question needs, and no wider: other questions, and other bodies of law, are someone else's.
+- A question your body of law does not answer is a result too. Say so when you end, with what you tried.
 - You are not told what the answer is expected to be. Read it for yourself.`,
     SOURCES,
     RECORDING,
@@ -111,7 +115,7 @@ export function helperRole(options: { pdf?: boolean } = {}): string {
     options.pdf === true && PDF_RULES,
     MEMORY,
     `Ending
-- When you have recorded what the pages establish, stop and answer in plain words. Your answer goes to the researcher.
+- When you have recorded what the pages establish, stop and answer in plain words. Your answer goes to the researcher. Do not go on reading for its own sake: an answer that never comes is worth less than a short one.
 - Give a short list: each finding you recorded, by its number and what it says. Then what you could not find and what you tried. Then any lead you did not follow.
 - Put no figure in your answer that you did not record. The researcher may not record it on your word.`,
   );
@@ -119,7 +123,7 @@ export function helperRole(options: { pdf?: boolean } = {}): string {
 
 /** What the helper type adds to what every background agent is told. The rules themselves are in `helperRole`. */
 export const HELPER_INSTRUCTIONS =
-  "You answer one question at a time from an official source. Record each finding yourself, with the page in front of you, under the question id you were given. " +
+  "You read one body of law and answer the questions you were given from it. Record each finding yourself, with the page in front of you, under the id of the question it answers. " +
   "End with a short list: the findings you recorded, what you could not find and what you tried, and any lead you did not follow. Put no figure in your answer that you did not record.";
 
 /** What a session is told when it has no way to read a PDF. */

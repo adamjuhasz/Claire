@@ -40,9 +40,11 @@ Besides the [reading browser](../browser#a-browser-that-only-reads), which for r
 
 ## Helpers
 
-A session can be allowed helpers (`researchProfile({ helpers: true })`, `--helpers` on the command line). It is off by default. A helper is a [background agent](../background-agents): a second researcher in the same session, with a conversation and a browser of its own.
+A session may start helpers. A helper is a [background agent](../background-agents): a second researcher in the same session, with a conversation and a browser of its own. The [orchestrator](../../apps/orchestrator#rule-research) turns helpers on unless told `--no-helpers`. `researchProfile({ helpers: true })` is the switch in code.
 
-Which assignments a cycle has is decided in code, before any model runs. Helpers are for what only shows up while reading: a section of law a page cites, a long PDF, two official pages that disagree, next year's value of a figure, a lead that would otherwise be left for later. The session's agent decides when to start one.
+Which assignments a cycle has is decided in code, before any model runs. Inside a session, the agent splits the reading by body of law: it starts one helper for each (the state code, the state's regulations, a federal law, another agency), gives each only the questions that law can answer, and reads the agency's own pages itself. Something that turns up later in a law a helper already reads goes to that helper.
+
+Why by body of law: in a run of the same cycle both ways (Gemini Neon, 2026-12-11), sessions with helpers kept 223 findings against 105, 65% of them from the law itself against 53%, in 30 minutes against 49, for $31.63 of model cost against $21.90. The helpers found the sections behind figures that a session alone confirmed from the agency page only. In four cases the law counts the same deadline from a different day than the agency does, which the report lists as `differs` for a person to read.
 
 Three rules keep a helper's work as checkable as the session's own:
 
@@ -55,11 +57,14 @@ What code holds, whatever the model does:
 | Limit | Where |
 | --- | --- |
 | At most 3 helpers at work and 6 in a session (`HELPER_LIMITS`). Each holds a cloud browser that is paid by the minute. | `pi-background-agents` |
+| A finding is taken only from a copy its recorder saved. | `record_finding`, in `src/tools.ts` |
 | A helper cannot end the session, start helpers of its own, or take more than 500 tool rounds on one piece of work. | its type, in `researchProfile` |
 | `finish_research` is refused while a helper is at work or its answer is on its way. | `src/tools.ts` |
 | A helper's browser is closed when its work ends, and every browser when the session ends. A helper still at work when the session ends is stopped. | [`runSession`](../../apps/agent) |
 
 The report lists each helper with its answers, findings, steps and cost.
+
+Two sessions, or a session and its helper, often record the same sentence of the same page. When the sessions' work is merged (`mergeWork`), a finding that repeats an earlier one exactly is dropped: the same question, kind, value, unit and day it holds from, the same saved page, and the same quote. The same value from another page, or from other words, is kept. The report says how many were dropped.
 
 A finding is a `figure` (a number, with its unit and the day it holds from when the page gives one) or a `principle` (what the law does, in plain words). Principles are part of the rules: [`Principle`](../leave-rules/src/principle.ts) is a record beside `Param` and `Rule`.
 
@@ -121,7 +126,7 @@ cd apps/orchestrator
 pnpm orchestrator research list
 pnpm orchestrator research --model openrouter/deepseek/deepseek-v4-pro-0813
 pnpm orchestrator research --model ... --only recheck-us-ca.sdi-1      # one assignment
-pnpm orchestrator research --model ... --helpers                       # let a session start helpers
+pnpm orchestrator research --model ... --no-helpers                    # each session works alone
 pnpm orchestrator research --model ... --every 30                      # stay running, go again every 30 days
 pnpm orchestrator research report rules/us-ca/research/2026-12-11      # after adding second-reader.json
 ```

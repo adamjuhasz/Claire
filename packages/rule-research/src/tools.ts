@@ -15,10 +15,11 @@
  *   the assignment has a finding or is listed as not found.
  *
  * With `helpers`, the session's agent can start helpers: researchers with a
- * browser of their own (see `prompt.ts`). A helper has every tool here but
- * `finish_research`. It saves its own sources and records its own findings
- * into the same work folder, and each of its findings carries its name.
- * `finish_research` is refused while a helper still works.
+ * browser of their own, one for each body of law (see `prompt.ts`). A helper
+ * has every tool here but `finish_research`. It saves its own sources and
+ * records its own findings into the same work folder, and each of its
+ * findings carries its name. A finding is taken only from a copy its
+ * recorder saved. `finish_research` is refused while a helper still works.
  *
  * Everything is written to one work folder: `sources/` and `findings.jsonl`.
  * The profile is plain data and a function, and fits the agent's `Profile`
@@ -158,7 +159,7 @@ export function researchProfile(options: ResearchProfileOptions): ResearchProfil
     types: [
       {
         name: HELPER_TYPE,
-        description: "Reads one body of law or one long document in a browser of its own, and records what it finds.",
+        description: "Reads one body of law, or one long document, in a browser of its own, and records what it finds for the questions it is given.",
         instructions: HELPER_INSTRUCTIONS,
         // Everything the session has but the tool that ends it.
         tools: [...READING_TOOLS, SAVE_TOOL, ...(pdf ? [PDF_TOOL] : []), SEARCH_TOOL, RECORD_TOOL],

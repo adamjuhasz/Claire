@@ -36,7 +36,7 @@ The HTTP API behind these commands (`src/http.ts`) listens on `127.0.0.1` only a
 
 | Activity | Does |
 | --- | --- |
-| `research.session` | Runs one [agent](../agent) session with the research profile on one assignment. Its browser only reads, does not open the hosts where a person signs in to EDD, and always runs on the [`firecrawl` engine](../../packages/browser#where-the-browser-runs) (`RESEARCH_ENGINE` in `src/research.ts`). That is fixed in code, not a flag: the law's own sites refuse the local browser. It can also [read PDFs](../../packages/rule-research#pdfs): OpenRouter parses them (`OPENROUTER_API_KEY`), and a PDF whose site refuses the download is read through Firecrawl. `pdf: false` in the options leaves that out. |
+| `research.session` | Runs one [agent](../agent) session with the research profile on one assignment. Its browser only reads, does not open the hosts where a person signs in to EDD, and always runs on the [`firecrawl` engine](../../packages/browser#where-the-browser-runs) (`RESEARCH_ENGINE` in `src/research.ts`). That is fixed in code, not a flag: the law's own sites refuse the local browser. It can also [read PDFs](../../packages/rule-research#pdfs): OpenRouter parses them (`OPENROUTER_API_KEY`), and a PDF whose site refuses the download is read through Firecrawl. `pdf: false` in the options leaves that out. A session may start [helpers](../../packages/rule-research#helpers), one for each body of law, each in a Firecrawl browser of its own: `--no-helpers`, or `helpers: false`, makes it work alone. A session may take 60 minutes and 500 rounds of tool calls. |
 | `research.propose` | Brings the sessions' work together, writes the records and the report, checks the folder, and hands it to the proposer. |
 
 It has no knowledge store, no mail, no message to a person and no browser task, so a research session cannot reach a person's data even by mistake.
@@ -45,7 +45,7 @@ It has no knowledge store, no mail, no message to a person and no browser task, 
 pnpm orchestrator research list                                   # the assignments of one cycle
 pnpm orchestrator research --model openrouter/deepseek/deepseek-v4-pro-0813
 pnpm orchestrator research --model ... --every 30                 # stay running; go again every 30 days
-pnpm orchestrator research --model ... --helpers                  # let a session start helpers, each with a browser of its own
+pnpm orchestrator research --model ... --no-helpers               # each session works alone, without helpers
 ```
 
 Research needs `FIRECRAWL_API_KEY` in the environment. The proposal is a commit on a local branch `rules/research-<day>`. Nothing is pushed. Session work is kept under `runs/research/`, outside git.

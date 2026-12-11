@@ -111,6 +111,7 @@ describe("the research engine", () => {
       proposer: localBranchProposer({ repo }),
       blockHosts: ["sign-in.test"],
       firecrawl: firecrawl.options,
+      helpers: false,
     });
     const taken = await engine.ingest({ type: RESEARCH_REQUESTED, subject: PACK.id });
     await engine.idle();
@@ -128,6 +129,9 @@ describe("the research engine", () => {
     expect(seen[0]!.tools).toEqual(expect.arrayContaining(["browser_open", "browser_click", "save_source", "search_source", "record_finding", "finish_research"]));
     expect(seen[0]!.tools).not.toContain("browser_upload");
     expect(seen[0]!.tools).not.toContain("report_outcome");
+    // This session works alone.
+    expect(seen[0]!.tools).not.toContain("background_agent_spawn");
+    expect(seen[0]!.system).not.toContain("Helpers");
     // The message hides the values the pack holds.
     expect(seen[0]!.last).toContain("[t.late-after-days] (figure, in days)");
     expect(seen[0]!.last).not.toMatch(/\b49\b/);
@@ -205,8 +209,8 @@ describe("the research engine", () => {
       models,
       workRoot: mkdtempSync(join(tmpdir(), "claire-research-work-")),
       proposer: localBranchProposer({ repo }),
+      // Helpers are on unless a run says otherwise.
       firecrawl: firecrawl.options,
-      helpers: true,
       onSessionEvent: (event) => {
         if (event.type === "note") notes.push({ name: event.name, data: event.data });
         if (event.type === "browser.step") steps.push({ tool: event.tool, by: event.by });
@@ -223,7 +227,7 @@ describe("the research engine", () => {
     expect(mine[0]!.tools).toEqual(expect.arrayContaining(["background_agent_spawn", "background_agent_send", "background_agent_wait", "finish_research"]));
     expect(mine[0]!.tools).not.toContain("background_agent_ask");
     expect(mine[0]!.system).toContain("You are Claire's rule researcher");
-    expect(mine[0]!.system).toContain('Start one with background_agent_spawn, type "law-reader"');
+    expect(mine[0]!.system).toContain('Start one helper for each with background_agent_spawn, type "law-reader"');
     expect(helpers[0]!.tools).toEqual(expect.arrayContaining(["browser_open", "save_source", "record_finding", "background_agent_note", "background_agent_ask"]));
     expect(helpers[0]!.tools).not.toContain("finish_research");
     expect(helpers[0]!.tools).not.toContain("background_agent_spawn");

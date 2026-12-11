@@ -79,6 +79,8 @@ export interface ReportInput {
   sessions: SessionSummary[];
   /** The model that did the research, for the record. */
   model?: string;
+  /** Findings in the folder. Fewer than the sessions handed in when exact repeats were dropped in the merge. */
+  kept?: number;
   secondReader?: SecondReader;
 }
 
@@ -92,6 +94,8 @@ export function reportMarkdown(input: ReportInput): string {
   const refused = sessions.reduce((sum, s) => sum + s.refused, 0);
   const taken = sessions.reduce((sum, s) => sum + s.findings, 0);
   const cost = sessions.reduce((sum, s) => sum + s.costUsd, 0);
+  // Two sessions, or a session and its helper, recorded the same words of the same page under the same question.
+  const repeats = input.kept === undefined ? 0 : Math.max(0, taken - input.kept);
   const lines: string[] = [
     `# Rule research, ${set.date}`,
     "",
@@ -105,7 +109,7 @@ export function reportMarkdown(input: ReportInput): string {
     `- Of the figures a finding answers, ${percent(c.agreement)} agree with what we hold.`,
     `- Changes ahead: ${c.changesAhead} figure${c.changesAhead === 1 ? " has" : "s have"} a value from a day still to come that is not in the pack.`,
     `- Outside the pack: ${c.newFigures} figure findings and ${c.principles} principle findings. Questions left open: ${c.open}.`,
-    `- Findings taken: ${taken}. Refused by the check: ${refused}. Pages not at a .gov address: ${set.notGovernment.length}.`,
+    `- Findings taken: ${taken}.${repeats > 0 ? ` Exact repeats dropped: ${repeats}, which leaves ${taken - repeats}.` : ""} Refused by the check: ${refused}. Pages not at a .gov address: ${set.notGovernment.length}.`,
     `- Sessions: ${sessions.length}, ${sessions.filter((s) => s.outcome !== "complete").length} of them did not end by themselves. Model cost: $${cost.toFixed(2)}.`,
     "",
     "## Figures we hold",
@@ -161,7 +165,7 @@ export function reportMarkdown(input: ReportInput): string {
     lines.push(
       "## Helpers",
       "",
-      "A session may start helpers: researchers with a browser of their own, for reading that leads away from its page. A helper records its own findings, held to the same check. The session's agent may not record on a helper's word.",
+      "A session may start helpers: researchers with a browser of their own, one for each body of law its questions rest on. A helper records its own findings, held to the same check. Nobody records from a page another saved.",
       "",
       "| Assignment | Helper | Answers | Findings | Steps | Cost |",
       "| --- | --- | --- | --- | --- | --- |",

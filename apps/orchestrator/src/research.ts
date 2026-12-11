@@ -64,9 +64,11 @@ export interface ResearchOptions {
   /** The Firecrawl key and address, when they are not in the environment (`FIRECRAWL_API_KEY`). Which browser research uses is not a setting: see `RESEARCH_ENGINE`. */
   firecrawl?: BrowserOptions["firecrawl"];
   /**
-   * Let a session start helpers: researchers with a browser of their own, for
-   * reading that leads away from its page. `true` takes the usual limits
-   * (3 at work, 6 in a session). Default: a session works alone.
+   * Whether a session may start helpers: researchers with a browser of their
+   * own, one for each body of law its questions rest on. Default true, with
+   * the usual limits (3 at work, 6 in a session). `false`: a session works
+   * alone. In a run of the same cycle both ways, helpers found about twice as
+   * much, more of it from the law itself, in less time and at more cost.
    */
   helpers?: boolean | { maxWorking?: number; maxAgents?: number };
   /** Figures asked for in one recheck session. Default 6. */
@@ -75,7 +77,7 @@ export interface ResearchOptions {
   atOnce?: number;
   /** Most rounds of tool calls in one session. Default 500. The time limit below is the one a long session meets first. */
   maxTurns?: number;
-  /** Real time one session may take. Default 25 minutes. */
+  /** Real time one session may take. Default 60 minutes, which is also the longest a Firecrawl browser lives. */
   timeoutMs?: number;
   models?: SessionOptions["models"];
   onEvent?: (event: EngineEvent) => void;
@@ -112,13 +114,13 @@ export function researchSessionActivity(options: ResearchOptions): (input: Sessi
       stateDir: join(options.workRoot, safe(cycle), safe(assignment.id), "session"),
       sessionId: "research",
       input: assignmentMessage(assignment, today),
-      profile: researchProfile({ dir, assignment, pdf, helpers: options.helpers }),
+      profile: researchProfile({ dir, assignment, pdf, helpers: options.helpers ?? true }),
       model: options.model,
       view: options.view ?? "dom",
       browser: { engine: RESEARCH_ENGINE, firecrawl: options.firecrawl, reading: true, blockHosts },
       now: () => actx.now(),
       maxTurns: options.maxTurns ?? 500,
-      timeoutMs: options.timeoutMs ?? 25 * 60_000,
+      timeoutMs: options.timeoutMs ?? 60 * 60_000,
       recordShots: false,
       models: options.models,
       onEvent: (event) => {

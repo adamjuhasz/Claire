@@ -52,7 +52,7 @@ const HELP = `Usage:
                --cycles <n>          with --every: stop after that many cycles
                --per-session <n>     figures asked for in one session (default 6)
                --at-once <n>         sessions run at once (default 2)
-               --helpers             let a session start helpers, each with a browser of its own (default: none)
+               --no-helpers          each session works alone (default: it may start helpers, each with a browser of its own)
   research list                   The assignments of one cycle.
   research report <folder>        Write a cycle folder's report and records again, and check it.
 
@@ -161,7 +161,7 @@ async function research(words: string[], flags: Map<string, string>): Promise<vo
     proposer: localBranchProposer({ repo }),
     perSession,
     atOnce: flags.get("at-once") ? Number(flags.get("at-once")) : undefined,
-    helpers: flags.has("helpers"),
+    helpers: !flags.has("no-helpers"),
     onEvent: (event) => {
       const line = describeEvent(event);
       if (line) console.log(`${stamp()} ${line}`);

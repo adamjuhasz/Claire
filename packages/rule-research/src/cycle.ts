@@ -25,7 +25,7 @@ import type { Assignment } from "./assignment.ts";
 import { changeSet, counts, records, type Counts, type Records } from "./changeset.ts";
 import { statesValue, type Finding } from "./finding.ts";
 import { reportMarkdown, type SecondReader, type SessionSummary } from "./report.ts";
-import { holdsQuote, listSources, readSource, writeSource } from "./source.ts";
+import { holdsQuote, listSources, plain, readSource, writeSource } from "./source.ts";
 import { FINDINGS_FILE, readFindings } from "./tools.ts";
 
 export const REPORT_FILE = "report.md";
@@ -47,10 +47,18 @@ export interface CycleFacts {
  * Bring the work folders of several sessions into one. Findings are numbered
  * anew in the order given. Two sessions may have saved the same page: the
  * same text becomes one copy, and differing text is kept as two.
+ *
+ * A finding that repeats an earlier one exactly is dropped: the same
+ * question, kind, value, unit and day it holds from, the same saved page, and
+ * the same quote. Two sessions, or a session and its helper, often record the
+ * same sentence of the same page. A second reading of the same words adds
+ * nothing, and a reviewer should not read it twice. The same value from
+ * another page, or from other words, is not a repeat and is kept.
  */
 export function mergeWork(workDirs: string[], out: string): Finding[] {
   mkdirSync(out, { recursive: true });
   const merged: Finding[] = [];
+  const seen = new Set<string>();
   for (const dir of workDirs) {
     const renamed = new Map<string, string>();
     for (const id of listSources(dir)) {
@@ -58,7 +66,13 @@ export function mergeWork(workDirs: string[], out: string): Finding[] {
       if (!copy) continue;
       renamed.set(id, writeSource(out, { url: copy.meta.url, title: copy.meta.title, text: copy.text }, copy.meta.fetchedAt, copy.meta.via).id);
     }
-    for (const finding of readFindings(dir)) merged.push({ ...finding, n: merged.length + 1, source: renamed.get(finding.source) ?? finding.source });
+    for (const finding of readFindings(dir)) {
+      const source = renamed.get(finding.source) ?? finding.source;
+      const key = JSON.stringify([finding.answers ?? null, finding.kind, finding.value ?? null, finding.unit ?? null, finding.effectiveFrom ?? null, source, plain(finding.quote)]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push({ ...finding, n: merged.length + 1, source });
+    }
   }
   writeFileSync(join(out, FINDINGS_FILE), merged.map((finding) => `${JSON.stringify(finding)}\n`).join(""));
   return merged;
@@ -83,7 +97,7 @@ export function writeCycle(dir: string, input: { pack: RulePack } & Omit<CycleFa
   const packProblems = problems({ id: `${input.pack.id}.proposed`, name: "Proposed records", params: proposed.params, rules: [], principles: proposed.principles });
   writeFileSync(join(dir, CYCLE_FILE), `${JSON.stringify(facts, null, 1)}\n`);
   writeFileSync(join(dir, RECORDS_FILE), `${JSON.stringify(proposed, null, 1)}\n`);
-  writeFileSync(join(dir, REPORT_FILE), reportMarkdown({ set, sessions: input.sessions, model: input.model, secondReader: readJson<SecondReader>(join(dir, SECOND_READER_FILE)) }));
+  writeFileSync(join(dir, REPORT_FILE), reportMarkdown({ set, sessions: input.sessions, model: input.model, kept: findings.length, secondReader: readJson<SecondReader>(join(dir, SECOND_READER_FILE)) }));
   return { counts: counts(set), records: proposed, packProblems };
 }
 

@@ -291,9 +291,10 @@ describe("the research tools", () => {
     expect(alone.role).not.toContain("background_agent_spawn");
 
     const helped = researchProfile({ dir: temp(), assignment, helpers: true });
-    expect(helped.role).toContain('Start one with background_agent_spawn, type "law-reader"');
+    expect(helped.role).toContain('Start one helper for each with background_agent_spawn, type "law-reader"');
+    expect(helped.role).toContain("Give a helper only the questions its body of law can answer");
     expect(helped.role).toContain("You can have 3 working at once and 6 in all.");
-    expect(helped.role).toContain("Never record a figure because a helper told you.");
+    expect(helped.role).toContain("Never record a figure because a helper told you");
     expect(helped.helpers).toMatchObject({ maxWorking: 3, maxAgents: 6, types: [{ name: "law-reader", context: "fresh" }] });
     // A helper has the reading and recording tools, and not the one that ends the session.
     const [type] = helped.helpers!.types;
@@ -615,6 +616,36 @@ describe("a cycle as a folder", () => {
     writeFileSync(join(out, "second-reader.json"), JSON.stringify({ by: "A reviewer", on: "2026-12-12", readings: [{ n: 1, verdict: "supported" }, { n: 2, verdict: "partly", note: "The page says to file by then, not that a later claim is refused." }, { n: 3, verdict: "supported" }] }));
     writeCycle(out, { pack: PACK, date: "2026-12-11", assignments: [], sessions });
     expect(readFileSync(join(out, "report.md"), "utf8")).toContain("supported 2, partly 1, unsupported 0, of 3");
+  });
+
+  it("drops a finding that repeats an earlier one exactly, and keeps the same value from other words", () => {
+    const [a, b] = twoSessions();
+    const again = temp();
+    const copy = writeSource(again, PAGE, "2026-12-11T18:10:00.000Z");
+    const record = (n: number, input: Record<string, unknown>): void => {
+      const check = checkFinding(input, (id) => readSource(again, id));
+      if (!check.ok) throw new Error(check.problems.join(" "));
+      writeFileSync(join(again, "findings.jsonl"), `${JSON.stringify({ n, ...check.finding, by: "ca-ui-code" })}\n`, { flag: "a" });
+    };
+    // A helper read the same page and recorded the same sentence under the same question, in words of its own.
+    record(1, handIn({ source: copy.id, answers: "t.waiting-days", statement: "A claim pays nothing for its first seven days.", quote: "The first seven days  of your claim are a non-payable waiting period." }));
+    // The same question and value under another id is another finding, and so is the same value from other words.
+    record(2, handIn({ source: copy.id, answers: "t.other-days" }));
+    record(3, handIn({ source: copy.id, answers: "t.late-after-days", topic: "Late after", value: 49, quote: "File no later than 49 days after your disability begins. You will be paid about 70 percent of your wages" }));
+
+    const out = temp();
+    const merged = mergeWork([a!, b!, again], out);
+    expect(merged.map((f) => [f.n, f.answers, f.by])).toEqual([
+      [1, "t.waiting-days", undefined],
+      [2, "t.late-after-days", undefined],
+      [3, "x.why", undefined],
+      [4, "t.other-days", "ca-ui-code"],
+      [5, "t.late-after-days", "ca-ui-code"],
+    ]);
+    // The report says how many were handed in and how many were dropped.
+    writeCycle(out, { pack: PACK, date: "2026-12-11", assignments: [], sessions: [{ ...sessions[0]!, findings: 6 }] });
+    expect(readFileSync(join(out, "report.md"), "utf8")).toContain("Findings taken: 6. Exact repeats dropped: 1, which leaves 5.");
+    expect(checkCycle(out)).toEqual([]);
   });
 
   it("the check catches a copy that was edited and a quote that was changed", () => {
