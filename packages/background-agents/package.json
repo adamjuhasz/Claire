@@ -15,12 +15,23 @@
     "./pi": "./src/pi/index.ts",
     "./package.json": "./package.json"
   },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./pi": "./src/pi/index.ts",
+      "./package.json": "./package.json"
+    }
+  },
   "pi": {
     "extensions": [
       "./src/pi/index.ts"
     ]
   },
   "files": [
+    "dist",
     "src",
     "README.md",
     "SPEC.md",
@@ -31,6 +42,8 @@
     "node": ">=22.19.0"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

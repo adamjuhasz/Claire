@@ -326,7 +326,7 @@ export default function backgroundAgentsExtension(pi: ExtensionAPI): void {
     }
   };
 
-  const stop = async (ctx: ExtensionContext): Promise<void> => {
+  const stop = async (ctx: ExtensionContext, reason: string): Promise<void> => {
     await opening?.catch(() => undefined);
     const session = agents;
     agents = undefined;
@@ -338,16 +338,19 @@ export default function backgroundAgentsExtension(pi: ExtensionAPI): void {
     for (const wait of waits) wait.abort();
     if (!session) return;
     try {
-      const busy = (await statusOf(session.reach, session.root.id, CONTEXT)).filter((agent) => BUSY.has(agent.state));
-      if (busy.length > 0 && settings.drainMinutes > 0) {
-        const waiting = `Waiting for ${plural(busy.length, "background agent")} to finish: ${busy.map((agent) => agent.name).join(", ")}. After ${plural(settings.drainMinutes, "minute")} the rest are paused. Set ${SETTINGS_KEY}.drainMinutes to change this.`;
-        // Pi stops painting its screen once it starts to close, so in the terminal the reason for the wait goes on a line of its own.
-        if (ctx.mode === "tui") process.stderr.write(`\n${waiting}\n`);
-        else tell(ctx, waiting);
+      // A reload opens the same store again at once, and the work carries on there. So there is nothing to wait for.
+      if (reason !== "reload") {
+        const busy = (await statusOf(session.reach, session.root.id, CONTEXT)).filter((agent) => BUSY.has(agent.state));
+        if (busy.length > 0 && settings.drainMinutes > 0) {
+          const waiting = `Waiting for ${plural(busy.length, "background agent")} to finish: ${busy.map((agent) => agent.name).join(", ")}. After ${plural(settings.drainMinutes, "minute")} the rest are paused. Set ${SETTINGS_KEY}.drainMinutes to change this.`;
+          // When Pi quits it stops painting its screen, so in the terminal the reason for the wait goes on a line of its own.
+          if (ctx.mode === "tui" && reason === "quit") process.stderr.write(`\n${waiting}\n`);
+          else tell(ctx, waiting, "warning");
+        }
+        // A loop that is running finishes first. What it reports waits in the outbox for the session's next start.
+        const { paused } = await drain(session.reach, session.root.id, CONTEXT, { minutes: settings.drainMinutes });
+        if (paused.length > 0) tell(ctx, `Paused: ${paused.join(", ")}. A message carries one on when this session is resumed.`, "warning");
       }
-      // A loop that is running finishes first. What it reports waits in the outbox for the session's next start.
-      const { paused } = await drain(session.reach, session.root.id, CONTEXT, { minutes: settings.drainMinutes });
-      if (paused.length > 0) tell(ctx, `Paused: ${paused.join(", ")}. A message carries one on when this session is resumed.`, "warning");
       await countUsage(session);
     } catch (error) {
       tell(ctx, `Background agents: ${words(error)}`, "warning");
@@ -365,8 +368,8 @@ export default function backgroundAgentsExtension(pi: ExtensionAPI): void {
     opening = start(ctx);
     await opening;
   });
-  pi.on("session_shutdown", async (_event, ctx) => {
-    await stop(ctx);
+  pi.on("session_shutdown", async (event, ctx) => {
+    await stop(ctx, event.reason);
   });
   pi.on("agent_start", (_event, ctx) => {
     ctxNow = ctx;

@@ -78,6 +78,7 @@ In Pi's `settings.json`:
 - An agent gets `read`, `write`, `edit` and `bash`, and of those only the ones that are on in the session. It does not get Pi's `grep`, `find` and `ls`, or tools from other extensions or MCP servers.
 - Agents do not start agents.
 - A forked Pi session starts without the agents of the session it was forked from.
+- Open a session in one Pi at a time. Two Pi processes on one session would both run its agents.
 
 ## Tools
 

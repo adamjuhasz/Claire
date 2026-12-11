@@ -142,8 +142,8 @@ function pi(script: Script, setup: { agentDir?: string; cwd?: string; sessionFil
     throw new Error(`Timed out waiting until ${what}`);
   };
   const startSession = () => emit("session_start", { reason: "startup" });
-  const endSession = () => emit("session_shutdown", { reason: "quit" });
-  closers.push(endSession);
+  const endSession = (reason = "quit") => emit("session_shutdown", { reason });
+  closers.push(() => endSession());
   /** What agents sent to Pi's session, as the model reads it. */
   const arrived = (): string[] => sent.filter((each) => each.customType === MESSAGE).map((each) => each.content);
   return { agentDir, cwd, api, ctx, emit, use, until, startSession, endSession, sent, arrived, entries, events, notes, state, held, seen, commands, tools };
@@ -362,6 +362,29 @@ describe("in Pi's terminal agent", () => {
     // What the first session counted is not counted again.
     const notes = second.entries.filter((entry) => entry.type === "usage" && entry.note === "keeper@0123abcd");
     expect(notes).toHaveLength(2);
+  });
+
+  it("does not wait on a reload: the work carries on in the store when it opens again", async () => {
+    const agentDir = mkdtempSync(join(tmpdir(), "pba-agent-"));
+    let asked = 0;
+    const script: Script = async ({ hold }) => {
+      // The first request is cut off by the reload. The second one, after it, answers.
+      if (++asked === 1) await hold("never");
+      return answer("Done after the reload.");
+    };
+    const first = pi(script, { agentDir, sessionFile: true });
+    await first.startSession();
+    await first.use(TOOLS.spawn, { name: "a", task: "Go." });
+    await first.until(() => first.seen.length === 1, "the agent is at work");
+    const before = Date.now();
+    await first.endSession("reload");
+    expect(Date.now() - before).toBeLessThan(2000);
+    expect(first.notes.filter((note) => note.startsWith("Waiting for") || note.startsWith("Paused"))).toEqual([]);
+
+    const second = pi(script, { agentDir, sessionFile: true, entries: first.entries });
+    await second.startSession();
+    await second.until(() => second.arrived().length === 1, "the answer arrived after the reload");
+    expect(second.arrived()[0]).toBe("[background agent a done] Done after the reload.");
   });
 
   it("lists, reads and stops through the command", async () => {
