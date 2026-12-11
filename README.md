@@ -54,17 +54,6 @@ flowchart TB
   runner -->|"runs tasks and processes through"| orch
 ```
 
-- **The process is code.** A workflow decides what to file, when, what each notice from EDD means and what to tell the person. It runs for months and survives a restart by replay.
-- **One step of it is a loop a model runs.** While a claim waits on EDD, things happen that no code can list. There a strong model takes turns and picks among a few tools. Code checks every choice: it cannot pass on a date or an amount nobody gave it. Its choices are kept in the run's history, so a replay never asks it again.
-- **What is known about a person is kept in two layers.** Records are the primary material, kept as it came: what they entered, their messages, their mail, what a session read off the site. The profile is facts derived from those records, each tied to the records it comes from. The store keeps no fact without one.
-- **A date in a fact is absolute.** A record may say "yesterday" or "11/02/2026". A fact holds the day itself as ISO 8601 with the time zone in it (`2026-11-02T00:00:00-08:00`), worked out from when the record was written, with a note of the words it was read from. Words that name no day ("Saturday night") make no fact. The database tables refuse any other form.
-- **Dates and amounts come from rule records**, each with its source and the days it held from. A model reads a rule; it never works a date out.
-- **The browser agent does one task at a time** on the website (file this claim, read the Inbox, report the delivery) and ends with a defined report. It decides nothing about the process.
-- **The orchestrator runs the workflows.** It starts a browser session for each task, reads sign-in codes from the person's mail, and asks a person when no rule covers something.
-- **The gym is a working copy of the site**: the myEDD login, SDI Online, EDD's back office and a clock. It holds no tasks and grades nothing.
-- **The eval is the test.** A scenario puts a starting state on the gym, hands the agent a task and the person's facts, and checks the site's records against an answer key the gym never sees. The trial runner scores models on it, with a teacher model as a second grader. A second eval tries the model that runs the loop step, with the site scripted. One scenario runs a whole leave over 80 simulated days through every part at once.
-- **Every part that holds state starts from a seed**: the site, the engine and the knowledge store. So a trial repeats, and one can begin where another stopped.
-
 ## Layout
 
 ```
@@ -104,17 +93,3 @@ pnpm loops --model openrouter/deepseek/deepseek-v4-pro-0813 --runs 3            
 ```
 
 Packages export TypeScript source and run through `tsx`. There is no build step.
-
-## What has been measured
-
-Reports of past runs are in [evals/edd/results](evals/edd/results), listed in the [eval's README](evals/edd#results). In short:
-
-- **Browser tasks.** Every task scenario ten times with one model: 199 of 200 passed. The longest task 100 times: 100 of 100.
-- **The loop step.** 18 scenarios three times: 42 of 54 passed. What failed is written up, and one cause is fixed and run again.
-- **The whole leave, end to end.** One run through the gym, the engine, the knowledge store, the loop model and the browser agent: passed.
-
-Each run is graded by fixed checks and by a teacher model. For the loop eval and the whole leave, a second reader graded blind to check the teacher.
-
-## The gym is a test double
-
-Its people and data are made up. Every page says so in a banner, pages carry `noindex`, and the server listens on `127.0.0.1` unless told otherwise. It is not for public hosting, and it never talks to the real EDD. How close it is to the real site, and where the gaps are: [gyms/edd/docs/FIDELITY.md](gyms/edd/docs/FIDELITY.md).
