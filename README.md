@@ -19,13 +19,15 @@ All three passed the eval's checks and the teacher rated each 5 of 5. Every pers
 
 ## How it fits together
 
-![How it fits together: the product as one line of engines and modules, with the person, EDD's mail and an operator above it, research below on the left and the test group below on the right](docs/how-it-fits-together.svg)
+![How it fits together: the product as one line of engines and modules, with the person, EDD's mail and an operator above it, rule research, a workflow the orchestrator also runs, below on the left and the test group below on the right](docs/how-it-fits-together.svg)
 
 ## Rule research
 
 The figures and rules the process runs on come from the law, and the law changes. [Rule research](packages/rule-research) checks them against it.
 
-- A model reads the law's own sites and the agency's pages in a browser that only reads.
+It uses the same two engines as the product. Rule research is a workflow, and the orchestrator runs it on a second engine that holds no person's data. Each of its sessions is a session of the browser agent.
+
+- In a session, a model reads the law's own sites and the agency's pages in a browser that only reads.
 - It starts helpers, one for each body of law, each in a browser of its own. A helper is not told the value we hold, so its reading is a second one.
 - Code keeps a copy of every page and refuses a finding whose quote is not in the copy.
 - A cycle ends as a report and proposed records on a branch. A person reviews it. Research never changes the rules itself.
@@ -51,7 +53,7 @@ gyms/edd/          The simulated EDD site
 evals/edd/         Scenarios, answer keys and checks for the gym
 apps/
   agent/           One session of the browser agent
-  orchestrator/    Runs the workflows as a service
+  orchestrator/    Runs the workflows as a service, and rule research on a second engine
   trial-runner/    Scores models on the eval
 rules/             What rule research proposed, cycle by cycle: report, records, and a copy of every page quoted
 ```

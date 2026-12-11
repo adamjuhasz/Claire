@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1244 752" width="1244" height="752" role="img" aria-labelledby="fit-title fit-desc">
 <title id="fit-title">How Claire fits together</title>
-<desc id="fit-desc">The product is a line of engines and modules: rule records feed the EDD process, the orchestrator runs it, keeps what arrives in the knowledge store and hands tasks to the browser agent, which works the EDD website. The person, EDD's mail and an operator are above it. The research group, below on the left, keeps the rule records true to the law: rule research and its helpers read official sources and propose changes on a branch that a person reviews. The test group, below on the right, drives the same product against a simulated site.</desc>
+<desc id="fit-desc">The product is a line of engines and modules: rule records feed the EDD process, the orchestrator runs it, keeps what arrives in the knowledge store and hands tasks to the browser agent, which works the EDD website. The person, EDD's mail and an operator are above it. The research group, below on the left, keeps the rule records true to the law: rule research is a workflow the orchestrator runs on a second engine, a browser agent session and its helpers read official sources, and the changes are proposed on a branch that a person reviews. The test group, below on the right, drives the same product against a simulated site.</desc>
 <defs>
   <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3a3f47"/></marker>
   <marker id="tail" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#3a3f47"/></marker>
@@ -29,8 +29,8 @@
 <text class="gtitle" x="24" y="218">PRODUCT</text>
 <rect class="group" x="522" y="548" width="712" height="146" rx="8"/>
 <text class="gtitle" x="536" y="570">TEST</text>
-<rect class="group" x="10" y="418" width="490" height="262" rx="8"/>
-<text class="gtitle" x="24" y="440">RESEARCH</text>
+<rect class="group" x="10" y="426" width="502" height="268" rx="8"/>
+<text class="gtitle" x="24" y="448">RESEARCH</text>
 <!-- Outside: the people and the mail -->
 <rect class="outside" x="246" y="22" width="200" height="58" rx="3"/>
 <text class="t title" x="346.0" y="41">The person</text>
@@ -120,38 +120,47 @@
 <text class="lab" x="1002.0" y="611" text-anchor="middle">records</text>
 <text class="lab" x="1002.0" y="658" text-anchor="middle">its records,</text>
 <text class="lab" x="1002.0" y="671" text-anchor="middle">its log</text>
-<path class="test" d="M592,592 L592,312" marker-start="url(#tail)" marker-end="url(#head)"/>
-<text class="lab" x="602" y="444" text-anchor="start">in a test: a seed, tasks,</text>
-<text class="lab" x="602" y="457" text-anchor="start">her messages and mail, up</text>
-<text class="lab" x="602" y="470" text-anchor="start">reports and the run's</text>
-<text class="lab" x="602" y="483" text-anchor="start">history, down</text>
+<path class="test" d="M632,592 L632,312" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="642" y="444" text-anchor="start">in a test: a seed, tasks,</text>
+<text class="lab" x="642" y="457" text-anchor="start">her messages and mail, up</text>
+<text class="lab" x="642" y="470" text-anchor="start">reports and the run's</text>
+<text class="lab" x="642" y="483" text-anchor="start">history, down</text>
 <path class="test" d="M1134,592 L1134,490" marker-end="url(#head)"/>
 <text class="lab" x="1144" y="520" text-anchor="start">stands in for</text>
-<!-- Research -->
-<rect class="engine" x="32" y="456" width="156" height="72" rx="36"/>
-<text class="t-engine title" x="110.0" y="475">Rule research</text>
-<text class="t-engine sub" x="110.0" y="490">a model reads the law,</text>
-<text class="t-engine sub" x="110.0" y="504">code checks every quote</text>
-<polygon class="site" points="314,456 472,456 458,528 300,528"/>
-<text class="t title" x="386.0" y="475">Official sources</text>
-<text class="t sub" x="386.0" y="490">the law's own sites,</text>
-<text class="t sub" x="386.0" y="504">agency pages, PDFs</text>
-<rect class="engine" x="32" y="584" width="156" height="72" rx="36"/>
-<text class="t-engine title" x="110.0" y="603">Helpers</text>
-<text class="t-engine sub" x="110.0" y="618">one per body of law,</text>
-<text class="t-engine sub" x="110.0" y="632">each in its own browser</text>
-<path class="flow" d="M110,456 L110,312" marker-end="url(#head)"/>
-<text class="lab" x="120" y="391" text-anchor="start">proposed changes, on a</text>
-<text class="lab" x="120" y="404" text-anchor="start">branch a person reviews</text>
-<path class="flow" d="M188,492 L307,492" marker-start="url(#tail)" marker-end="url(#head)"/>
-<text class="lab" x="247" y="484" text-anchor="middle">reads only</text>
-<text class="lab" x="247" y="508" text-anchor="middle">pages, back</text>
-<path class="flow" d="M110,528 L110,584" marker-start="url(#tail)" marker-end="url(#head)"/>
-<text class="lab" x="120" y="552" text-anchor="start">questions, down</text>
-<text class="lab" x="120" y="565" text-anchor="start">answers, up</text>
-<path class="flow" d="M188,620 L386,620 L386,528" marker-start="url(#tail)" marker-end="url(#head)"/>
-<text class="lab" x="287" y="612" text-anchor="middle">reads only</text>
-<text class="lab" x="287" y="636" text-anchor="middle">pages, back</text>
+<!-- Research: a workflow the orchestrator runs on a second engine, with browser agent sessions that only read -->
+<rect class="engine" x="32" y="464" width="156" height="72" rx="36"/>
+<text class="t-engine title" x="110.0" y="483">Browser agent</text>
+<text class="t-engine sub" x="110.0" y="498">a research session:</text>
+<text class="t-engine sub" x="110.0" y="512">a browser that only reads</text>
+<rect class="module" x="332" y="464" width="156" height="72" rx="3"/>
+<text class="t title" x="410.0" y="483">Rule research</text>
+<text class="t sub" x="410.0" y="498">a workflow: what to ask,</text>
+<text class="t sub" x="410.0" y="512">the check of every quote</text>
+<rect class="engine" x="32" y="608" width="156" height="72" rx="36"/>
+<text class="t-engine title" x="110.0" y="627">Helpers</text>
+<text class="t-engine sub" x="110.0" y="642">one per body of law,</text>
+<text class="t-engine sub" x="110.0" y="656">each in its own browser</text>
+<polygon class="site" points="346,608 502,608 488,680 332,680"/>
+<text class="t title" x="417.0" y="627">Official sources</text>
+<text class="t sub" x="417.0" y="642">the law's own sites,</text>
+<text class="t sub" x="417.0" y="656">agency pages, PDFs</text>
+<path class="flow" d="M380,464 L380,412 L110,412 L110,312" marker-end="url(#head)"/>
+<text class="lab" x="120" y="390" text-anchor="start">proposed changes, on a</text>
+<text class="lab" x="120" y="403" text-anchor="start">branch a person reviews</text>
+<path class="flow" d="M440,464 L440,392 L600,392 L600,312" marker-end="url(#head)"/>
+<text class="lab" x="450" y="407" text-anchor="start">a workflow, run on</text>
+<text class="lab" x="450" y="420" text-anchor="start">a second engine</text>
+<path class="flow" d="M332,500 L188,500" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="260" y="492" text-anchor="middle">an assignment, there</text>
+<text class="lab" x="260" y="516" text-anchor="middle">findings, back</text>
+<path class="flow" d="M110,536 L110,608" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="100" y="561" text-anchor="end">questions,</text>
+<text class="lab" x="100" y="574" text-anchor="end">answers</text>
+<path class="flow" d="M146,536 L146,580 L410,580 L410,608" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="278" y="572" text-anchor="middle">reads only  ·  pages, back</text>
+<path class="flow" d="M188,644 L336,644" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="262" y="636" text-anchor="middle">reads only</text>
+<text class="lab" x="262" y="660" text-anchor="middle">pages, back</text>
 <!-- Key -->
 <rect class="engine" x="10" y="714" width="34" height="18" rx="9"/>
 <text class="key" x="54" y="727" text-anchor="start">an engine: it runs</text>
