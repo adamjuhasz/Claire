@@ -12,10 +12,10 @@ export interface BrowserStep {
   args: unknown;
   ms: number;
   ok: boolean;
-  /** What the model was told, without the page view. */
+  /** What the model was told, without the page view and without the line that names the target. */
   note: string;
   address?: string;
-  /** What the action was aimed at, in a few words: the kind of control and its label. For the run's records; the model never sees it. */
+  /** What the action was aimed at, in a few words: the kind of control and its label. The model is told it after an action that worked. */
   target?: string;
 }
 
@@ -52,6 +52,9 @@ function needTarget(args: TargetArgs, view: PageView): Target {
   throw new BrowserActionError(viewTakesRefs(view) && viewTakesCoordinates(view) ? "Give a ref, or both x and y." : viewTakesRefs(view) ? "Give a ref." : "Give both x and y.");
 }
 
+/** How a tool result names what the action landed on: "Clicked: radio [Are you self employed?] "No"." */
+const HIT_VERBS: Record<string, string> = { browser_click: "Clicked", browser_type: "Typed into", browser_select: "Picked from", browser_upload: "Put the file into" };
+
 /** Starts the page view inside a tool result, so older views can be cut out of the model's context later. */
 export const PAGE_VIEW_MARK = "--- page ---";
 
@@ -86,7 +89,11 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
     try {
       const said = await action();
       note = typeof said === "string" ? said : "";
-      result = { output: content(note || undefined, look ? await driver.observe(view) : undefined) };
+      // Say what the action landed on. A ref or a point means nothing once its page view is gone, and these
+      // lines stay in the model's context: they are its own true record of what it did.
+      const verb = HIT_VERBS[tool];
+      const hit = verb && target ? `${verb}: ${target}.` : "";
+      result = { output: content([hit, note].filter(Boolean).join(" ") || undefined, look ? await driver.observe(view) : undefined) };
       staleShown = false;
     } catch (error) {
       ok = false;

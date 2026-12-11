@@ -373,9 +373,13 @@ describe("browser tools", () => {
       return (await tool.execute(args, {})).output.map((part) => part.text ?? "").join("\n");
     };
     const page = await run("browser_open", { url: `${origin}/form` });
-    await run("browser_type", { ref: refOn(page, 'id="first"'), text: "Maya" });
-    await run("browser_select", { ref: refOn(page, 'id="state"'), option: "California" });
-    await run("browser_click", { ref: refOn(page, 'value="N"') });
+    const typed = await run("browser_type", { ref: refOn(page, 'id="first"'), text: "Maya" });
+    const picked = await run("browser_select", { ref: refOn(page, 'id="state"'), option: "California" });
+    const clicked = await run("browser_click", { ref: refOn(page, 'value="N"') });
+    // The model is told what each action landed on, ahead of the page view. A ref means nothing once its view is gone; these lines stay.
+    expect(typed.split(PAGE_VIEW_MARK)[0]).toContain('Typed into: text "First name *".');
+    expect(picked.split(PAGE_VIEW_MARK)[0]).toContain('Picked from: select "State". Chose "California".');
+    expect(clicked.split(PAGE_VIEW_MARK)[0]).toContain('Clicked: radio [Have you returned to work?] "No".');
     await run("browser_click", { ref: refOn(page, 'id="agree"') });
     // The label is read before the click, which leaves the page the button was on.
     await run("browser_click", { ref: refOn(page, 'id="go"') });
@@ -384,7 +388,7 @@ describe("browser tools", () => {
     expect(steps.map((s) => s.target)).toEqual([undefined, 'text "First name *"', 'select "State"', 'radio [Have you returned to work?] "No"', 'checkbox "I agree"', 'button "Submit application"', undefined]);
     expect(steps[0]!.address).toBe(`${origin}/form`);
     expect(steps[5]!.address).toContain("/done?");
-    // The model is shown none of this: it is for the record.
+    // The page view itself carries none of these labels.
     expect(page).not.toContain("[Have you returned to work?]");
 
     // A question that is no fieldset's legend still names its choices, and a button input goes by its caption, not its name.
