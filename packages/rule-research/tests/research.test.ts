@@ -234,7 +234,9 @@ describe("the research tools", () => {
 
   it("a helper reads its own browser, its findings carry its name, and the session waits for it", async () => {
     const dir = temp();
-    const { host, notes } = fakeHost(() => ({ url: "https://edd.example.gov/other", title: "Another page", text: `${"Nothing about a claim is said on this page. ".repeat(6)}` }));
+    let sessionPage = { url: "https://edd.example.gov/other", title: "Another page", text: `${"Nothing about a claim is said on this page. ".repeat(6)}` };
+    const show = (page: typeof sessionPage): void => void (sessionPage = page);
+    const { host, notes } = fakeHost(() => sessionPage);
     // Conversation 7 is the helper "ca-ui-code". It is on the claim page. The session's own agent is on another page.
     const working = ["ca-ui-code"];
     const extension = createResearchExtension({
@@ -259,7 +261,19 @@ describe("the research tools", () => {
     // The session's own agent saves the page it is on, and its finding carries no name.
     const mine = /Saved as "([^"]+)"/.exec(text(await call("save_source", {}, 1)))![1]!;
     expect(readSource(dir, mine)!.meta.url).toBe("https://edd.example.gov/other");
-    await call("record_finding", handIn({ source: id, kind: "principle", value: undefined, unit: undefined, topic: "Waiting", quote: "The first seven days of your claim are a non-payable waiting period." }), 1);
+    // It cannot record from the helper's copy: it did not read that page.
+    const borrowed = await call("record_finding", handIn({ source: id, answers: "t.waiting-days" }), 1);
+    expect(borrowed.isError).toBe(true);
+    expect(text(borrowed)).toContain("was saved by ca-ui-code, not by you");
+    expect(readFindings(dir)).toHaveLength(1);
+    // Nor the helper from the session's copy.
+    expect(text(await call("record_finding", handIn({ source: mine, answers: "t.waiting-days" }), 7))).toContain("was saved by the researcher, not by you");
+    // Once it has read the page and saved it itself, the same copy is its own too.
+    const other = { url: "https://edd.example.gov/third", title: "A third page", text: `The first seven days of your claim are a non-payable waiting period. ${"More is said here about how a claim goes. ".repeat(6)}` };
+    show(other);
+    const own = /Saved as "([^"]+)"/.exec(text(await call("save_source", {}, 1)))![1]!;
+    await call("record_finding", handIn({ source: own, kind: "principle", value: undefined, unit: undefined, topic: "Waiting" }), 1);
+    expect(readFindings(dir)[1]).toMatchObject({ n: 2, source: own });
     expect(readFindings(dir)[1]).not.toHaveProperty("by");
 
     // While the helper works, the session cannot end. Once it has answered, it can.

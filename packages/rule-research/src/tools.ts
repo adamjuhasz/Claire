@@ -181,7 +181,14 @@ export function researchProfile(options: ResearchProfileOptions): ResearchProfil
 export function createResearchExtension(options: ResearchProfileOptions & { host: ResearchHost }): Extension {
   const { dir, assignment, host, pdf } = options;
   mkdirSync(dir, { recursive: true });
-  const saved = new Map<string, SavedSource>();
+  /**
+   * Who saved each copy in this run of the session: "" for the session's own
+   * agent, or a helper's name. A finding is taken only from a copy its
+   * recorder saved, so nobody records on another's reading. A copy from before
+   * a restart is not in here, and is open to all.
+   */
+  const savedBy = new Map<string, Set<string>>();
+  const keep = (source: SavedSource, who: { by?: string }): void => void savedBy.set(source.id, (savedBy.get(source.id) ?? new Set<string>()).add(who.by ?? ""));
   const asked = new Set(assignment.questions.map((q) => q.id));
   type Caller = { conversationId?: unknown };
   const browser = (api: Caller): BrowserDriver => host.driverOf?.(String(api.conversationId ?? "")) ?? host.driver;
@@ -206,8 +213,9 @@ export function createResearchExtension(options: ResearchProfileOptions & { host
         }
         const cut = page.text.length > MAX_PAGE_CHARS;
         const source = writeSource(dir, { ...page, text: cut ? page.text.slice(0, MAX_PAGE_CHARS) : page.text }, (await host.now()).toISOString(), `${driver.engine} browser`);
-        saved.set(source.id, source);
-        host.note("source.saved", { ...source, ...(await reader(api)) });
+        const who = await reader(api);
+        keep(source, who);
+        host.note("source.saved", { ...source, ...who });
         return say(
           `Saved as "${source.id}": ${source.title || "(no title)"}, ${source.chars} characters, from ${source.host}.${cut ? " The page was longer than what is kept. A quote from past the cut will not be found." : ""}\nRecord what this page establishes now, with source "${source.id}". To copy a passage exactly, ${SEARCH_TOOL} gives it back as the copy has it.`,
         );
@@ -240,8 +248,9 @@ export function createResearchExtension(options: ResearchProfileOptions & { host
                 const cut = read.text.length > MAX_PAGE_CHARS;
                 const title = read.title || decodeURIComponent(new URL(file.url).pathname.split("/").pop() ?? "");
                 const source = writeSource(dir, { url: file.url, title, text: cut ? read.text.slice(0, MAX_PAGE_CHARS) : read.text }, (await host.now()).toISOString(), `PDF text by ${read.by}`);
-                saved.set(source.id, source);
-                host.note("source.saved", { ...source, pages: read.pages, costUsd: read.costUsd, credits: read.credits, ...(await reader(api)) });
+                const who = await reader(api);
+                keep(source, who);
+                host.note("source.saved", { ...source, pages: read.pages, costUsd: read.costUsd, credits: read.credits, ...who });
                 const start = plain(read.text).slice(0, 500);
                 return say(
                   `Saved as "${source.id}": ${source.title || "(no title)"}, ${read.pages ? `${read.pages} pages, ` : ""}${source.chars} characters, from ${source.host}.${cut ? " The PDF was longer than what is kept. A quote from past the cut will not be found." : ""}\nIt begins: ${start}\nThis is the PDF's text as a program read it. Find what you need with ${SEARCH_TOOL}, then record it with source "${source.id}".`,
@@ -289,6 +298,13 @@ export function createResearchExtension(options: ResearchProfileOptions & { host
       }),
       execute: async (args, api) => {
         const who = await reader(api);
+        const readers = savedBy.get(String(args.source));
+        if (readers && !readers.has(who.by ?? "")) {
+          const names = [...readers].map((name) => name || "the researcher").join(", ");
+          const problems = [`The copy "${args.source}" was saved by ${names}, not by you. A finding is taken only from a page its recorder read.`];
+          host.note("finding.refused", { topic: args.topic, answers: args.answers, problems, ...who });
+          return say(`The finding was not taken:\n- ${problems[0]}\nIf ${names} recorded this already, leave it. If not, open the page yourself, call ${SAVE_TOOL}, and record from your own copy.`, true);
+        }
         const check = checkFinding(args as Record<string, unknown>, (id) => {
           const copy = readSource(dir, id);
           return copy?.intact ? copy : undefined;

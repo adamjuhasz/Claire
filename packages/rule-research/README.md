@@ -46,7 +46,7 @@ Which assignments a cycle has is decided in code, before any model runs. Helpers
 
 Three rules keep a helper's work as checkable as the session's own:
 
-1. **Whoever read the page records the finding.** A helper has `save_source`, `read_pdf`, `search_source` and `record_finding`, and its findings go into the same work folder, through the same gate. Each carries the helper's name (`by`). The session's agent is told never to record a figure on a helper's word, and it could not pass the gate that way: it has no saved copy of the helper's page under its own reading.
+1. **Whoever read the page records the finding.** A helper has `save_source`, `read_pdf`, `search_source` and `record_finding`, and its findings go into the same work folder, through the same gate. Each carries the helper's name (`by`). The session's agent is told never to record a figure on a helper's word, and `record_finding` refuses a finding whose saved copy another agent made: to record it, an agent has to open the page and save it itself.
 2. **A helper starts fresh and is not told the value.** It gets the question's id, what to find and where to start. It does not see the session's conversation. So its finding is a second reading, not an echo.
 3. **One helper for one body of law.** The agent names a helper after what it reads (`ca-ui-code`, `ca-regs`, `federal`) and sends later questions on that law to the same helper, which keeps its history.
 
