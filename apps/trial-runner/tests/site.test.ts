@@ -202,6 +202,65 @@ describe("the site, for someone who asked for less motion", () => {
   });
 });
 
+describe("a photo the site turns down", () => {
+  it("leaves her on the question and says what was wrong, and the next photo goes up", async () => {
+    const outbox: Mail[] = [];
+    const dir = mkdtempSync(join(tmpdir(), "claire-site-upload-"));
+    const service = new Service({ dataDir: join(dir, "data"), startUrl: "http://127.0.0.1:9/", mailer: (mail) => void outbox.push(mail) });
+    const site = await serveSite(service);
+    const browser = await chromium.launch();
+    try {
+      const page = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+      const lost: string[] = [];
+      page.on("response", (response) => void (response.status() === 404 && lost.push(response.url())));
+      await page.goto(site.url);
+      await page.fill("input[name=email]", "maya@example.test");
+      await page.click("button[type=submit]");
+      await page.waitForSelector("input[name=code]");
+      await page.fill("input[name=code]", /\d{6}/.exec(outbox.at(-1)!.subject)![0]);
+      await page.waitForURL("**/cases");
+      await page.click("button[name=kind][value=maternity]");
+      await page.waitForURL("**/intro");
+      await page.click("a.btn");
+      await page.waitForSelector("label.drop");
+      const question = page.url();
+      expect(question).toMatch(/\/q\/[a-z_]+$/);
+      const ask = await page.textContent("label.drop b");
+      const drop = () =>
+        page.evaluate(`({
+          sending: document.querySelector(".drop").classList.contains("sending"),
+          says: document.querySelector(".drop b").textContent,
+          picked: document.querySelector(".drop input").files.length,
+          problems: document.querySelectorAll(".problem").length,
+        })`) as Promise<{ sending: boolean; says: string; picked: number; problems: number }>;
+
+      // Not a photo: the site answers 422 with the page and its line of what was wrong.
+      await page.setInputFiles("label.drop input[type=file]", { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("these are not a photo") });
+      await page.waitForSelector(".problem");
+      expect(await page.textContent(".problem span")).toBe("Please use a photo (JPG or PNG) or a PDF.");
+      expect(page.url()).toBe(question);
+      expect(await drop()).toEqual({ sending: false, says: ask, picked: 0, problems: 1 });
+
+      // Too big: the site cuts it off with 413 and one line of text. The same line on the page changes.
+      await page.setInputFiles("label.drop input[type=file]", { name: "huge.jpg", mimeType: "image/jpeg", buffer: Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.alloc(13 * 1024 * 1024)]) });
+      await page.locator(".problem span", { hasText: "too big" }).waitFor();
+      expect(await page.textContent(".problem span")).toBe("That file is too big. Please use one under 12 MB.");
+      expect(page.url()).toBe(question);
+      expect(await drop()).toEqual({ sending: false, says: ask, picked: 0, problems: 1 });
+      expect(lost).toEqual([]);
+
+      // A photo the site takes: she goes on to the page that shows what was read.
+      await page.setInputFiles("label.drop input[type=file]", { name: "id.jpg", mimeType: "image/jpeg", buffer: Buffer.concat([Buffer.from("ffd8ffe000104a46494600", "hex"), Buffer.alloc(2048, 7)]) });
+      await page.waitForURL(/\/doc\/[^/]+$/);
+      expect(lost).toEqual([]);
+    } finally {
+      await browser.close();
+      await site.close();
+      await service.close();
+    }
+  });
+});
+
 describe("the person on her case page", () => {
   it("signs in again when her sign-in has run out, and tells us of the birth on the page's own form", async () => {
     const { scenario, prepared, ep } = begun("site-pregnancy-leave");

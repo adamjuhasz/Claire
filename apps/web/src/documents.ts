@@ -214,14 +214,26 @@ export class Documents {
    * The person looked at what was read and sent back what is right. Their
    * answer is kept as a record. Returns what is wrong with it when it cannot
    * be kept.
+   *
+   * A box she emptied is a reading she did not accept. The reading is a fact
+   * already, noted when the paper was read, so her record states the value
+   * as empty. That is the newer word, the survey asks her the question, and
+   * what was read does not go to EDD.
    */
   confirm(of: Case, upload: Upload, given: Record<string, string>): { ok: true } | { ok: false; problem: string } {
     const spec = DOCS[upload.doc as DocKind];
     const stated: Record<string, unknown> = {};
     const words: string[] = [];
+    const read = this.reading(upload);
     for (const field of spec.fields) {
       const value = (given[field.key] ?? "").trim().slice(0, 600);
-      if (!value) continue;
+      if (!value) {
+        if (read[field.key]) {
+          stated[field.key] = "";
+          words.push(`${field.label}: (what was read is not right; taken out)`);
+        }
+        continue;
+      }
       if (field.kind === "date" && !isDay(value)) return { ok: false, problem: `Please pick a day for "${field.label}".` };
       const secret = field.kind === "secret" || this.knowledge.level(field.key) === "secret";
       stated[field.key] = value;

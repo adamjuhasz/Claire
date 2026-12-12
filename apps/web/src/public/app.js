@@ -98,6 +98,13 @@
       const input = drop.querySelector("input[type=file]");
       const form = drop.closest("form");
       const say = drop.querySelector("b");
+      const ask = say?.textContent ?? "";
+      /* What the site said was wrong with a photo: the line on the page it sent back, or its one line of text. */
+      const refusal = (request) => {
+        const text = request.responseText || "";
+        if (!/html/.test(request.getResponseHeader("content-type") || "")) return text.trim().slice(0, 300);
+        return new DOMParser().parseFromString(text, "text/html").querySelector(".problem span")?.textContent?.trim() ?? "";
+      };
       const send = (file) => {
         if (!file) return;
         const preview = drop.querySelector(".preview");
@@ -109,7 +116,25 @@
         const request = new XMLHttpRequest();
         request.open("POST", form.action);
         request.upload.addEventListener("progress", (event) => event.lengthComputable && drop.style.setProperty("--p", String(Math.round((event.loaded / event.total) * 100))));
-        request.addEventListener("load", () => go(request.responseURL || location.href));
+        request.addEventListener("load", () => {
+          // When the site took the photo it sends her on. When it did not, it answers with what was wrong, and that
+          // is shown here: the address it answered at takes a photo and has no page to go to.
+          if (request.status >= 200 && request.status < 300) return go(request.responseURL || location.href);
+          drop.classList.remove("sending");
+          drop.style.removeProperty("--p");
+          if (preview) preview.removeAttribute("src");
+          if (say) say.textContent = ask;
+          input.value = "";
+          let problem = form.querySelector(".problem");
+          if (!problem) {
+            problem = document.createElement("p");
+            problem.className = "problem";
+            problem.setAttribute("role", "alert");
+            problem.append(document.createElement("span"));
+            drop.after(problem);
+          }
+          (problem.querySelector("span") ?? problem).textContent = refusal(request) || "That did not go through. Please try again.";
+        });
         request.addEventListener("error", () => form.submit());
         request.send(body);
       };

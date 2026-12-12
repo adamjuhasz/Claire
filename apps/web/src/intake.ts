@@ -68,7 +68,8 @@ export function buildRequest(options: { case: Case; knowledge: Knowledge; upload
   }
   // Read with no clearance: what is sealed stays sealed on its way through the process.
   const profile = knowledge.profile(subject).facts;
-  const facts = nest(Object.fromEntries(Object.entries(profile).map(([key, fact]) => [key, { value: plain(fact.value) }]))) as Record<string, Record<string, unknown> | undefined>;
+  // A value the person took back stands as empty. It is not part of their file.
+  const facts = nest(Object.fromEntries(Object.entries(profile).filter(([, fact]) => fact.value !== "").map(([key, fact]) => [key, { value: plain(fact.value) }]))) as Record<string, Record<string, unknown> | undefined>;
   const login = (facts.login ??= {});
   login.site = "myEDD";
 

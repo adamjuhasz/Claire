@@ -146,6 +146,64 @@ describe("a paper answers questions before they are asked", () => {
     expect(state.next?.id).toBe("live_there");
   });
 
+  it("takes back a reading the person emptied: the question is asked, and what was read goes nowhere", async () => {
+    // The reader got her license number and her birthday wrong.
+    const { service } = testService({ reader: fixedReader({ ...ID, "me.californiaDriverLicense": { value: "D9999999", quote: "DL D9999999" }, "me.dateOfBirth": { value: "1939-04-17", quote: "DOB 04/17/1939" } }) });
+    const of = service.open(person(service), "maternity");
+    const taken = service.documents.take(of, "id", { name: "my id.jpg", mediaType: "image/jpeg", bytes: jpeg });
+    if (!taken.ok) throw new Error(taken.problem);
+    await taken.reading;
+    const upload = service.store.upload(taken.upload.id)!;
+    const reading = service.documents.reading(upload);
+    const given = Object.fromEntries(Object.entries(reading).map(([key, found]) => [key, found.value]));
+    // She empties the two boxes that are wrong and says the rest is right.
+    expect(service.documents.confirm(of, upload, { ...given, "me.californiaDriverLicense": "", "me.dateOfBirth": "  " })).toEqual({ ok: true });
+
+    // Her word is the newer one, and it is empty: for the open fact and for the secret one alike.
+    const facts = service.knowledge.profile(of.id).facts;
+    expect(facts["me.dateOfBirth"]).toMatchObject({ value: "", by: "code:entry" });
+    expect(facts["me.californiaDriverLicense"]).toMatchObject({ value: "", by: "code:entry" });
+    expect(facts["me.californiaDriverLicense"]!.sources[0]!.record).toBe(`confirm:${upload.id}`);
+    // Her record says what she did, and does not repeat the number.
+    const record = service.knowledge.record(of.id, `confirm:${upload.id}`, { clearance: "secret" })!;
+    expect(record.text).toContain("what was read is not right");
+    expect(record.text).not.toContain("D9999999");
+
+    // The survey asks her for both. It does not take the reading as known.
+    let state = service.survey.state(of);
+    const status = (id: string) => state.steps.find((step) => step.question.id === id)?.status;
+    expect([status("id_card"), status("name"), status("birthday"), status("license"), status("mail_address")]).toEqual(["answered", "known", "todo", "todo", "known"]);
+    expect(state.next?.id).toBe("birthday");
+
+    // What was read does not reach the claim, answered or not.
+    const built = () => buildRequest({ case: of, knowledge: service.knowledge, uploads: [], startUrl: "http://site.test/login" });
+    const me = () => service.knowledge.open(of.id, built().facts.me) as Record<string, unknown>;
+    expect(me()).not.toHaveProperty("californiaDriverLicense");
+    expect(me()).not.toHaveProperty("dateOfBirth");
+    expect(JSON.stringify(me())).not.toMatch(/D9999999|1939/);
+
+    // She types the right ones, and those stand.
+    expect(service.survey.save(of, "birthday", "1993-04-17")).toEqual({ ok: true });
+    expect(service.survey.save(of, "license", { number: "d4410291" })).toEqual({ ok: true });
+    state = service.survey.state(of);
+    expect([status("birthday"), status("license")]).toEqual(["answered", "answered"]);
+    expect(me()).toMatchObject({ californiaDriverLicense: "D4410291", dateOfBirth: "04/17/1993" });
+  });
+
+  it("leaves a box alone that the reader never filled: nothing was read, so nothing is taken back", async () => {
+    const { service } = testService({ reader: fixedReader({ "me.legalName": ID["me.legalName"] }) });
+    const of = service.open(person(service), "maternity");
+    const taken = service.documents.take(of, "id", { name: "my id.jpg", mediaType: "image/jpeg", bytes: jpeg });
+    if (!taken.ok) throw new Error(taken.problem);
+    await taken.reading;
+    const upload = service.store.upload(taken.upload.id)!;
+    expect(service.documents.confirm(of, upload, { "me.legalName": "Maya L Reyes" })).toEqual({ ok: true });
+    const facts = service.knowledge.profile(of.id).facts;
+    expect(facts["me.californiaDriverLicense"]).toBeUndefined();
+    expect(facts["me.dateOfBirth"]).toBeUndefined();
+    expect(service.survey.state(of).next?.id).toBe("birthday");
+  });
+
   it("keeps a paper that could not be read, and asks the questions instead", async () => {
     const { service } = testService({
       reader: async () => {

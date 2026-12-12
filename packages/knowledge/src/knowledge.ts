@@ -274,6 +274,8 @@ export class Knowledge {
   /** A value with each part of it sealed that its key, or `floor`, puts above `open`. What is sealed already stays as it is. An item of a list goes by the list's key. */
   private sealed(subject: string, value: unknown, key: string, floor: Level = "open"): unknown {
     if (!this.sealer || value === null || value === undefined || isSealed(value)) return value;
+    // An empty text holds nothing to keep. It is how a value is taken back, and it has to read as empty to those who may not open what is sealed.
+    if (value === "") return value;
     if (Array.isArray(value)) return value.map((item) => this.sealed(subject, item, key, floor));
     if (typeof value === "object") return Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, this.sealed(subject, inner, key ? `${key}.${name}` : name, floor)]));
     const level = highest(floor, key ? this.keyLevel(key) : "open");
