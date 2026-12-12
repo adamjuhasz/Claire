@@ -9,6 +9,9 @@
  * again with the same `sessionId` and picks up where it stopped, with a
  * fresh browser.
  *
+ * With `recordVideo` the session ends with a video of itself, `session.mp4`
+ * in `stateDir`, made from the pictures of its browser steps.
+ *
  * A profile with `helpers` lets the session's agent start background agents
  * (`pi-background-agents`). Each helper is a conversation of its own in the
  * same store, with a browser of its own that is opened when it first acts and
@@ -19,8 +22,8 @@
  * job of whatever calls `runSession`: a workflow engine in the product, the
  * trial runner in an eval.
  */
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { createModels, type Models } from "@earendil-works/pi-ai/models";
 import { anthropicProvider } from "@earendil-works/pi-ai/providers/anthropic";
@@ -36,6 +39,7 @@ import { BrowserDriver, createBrowserExtension, PAGE_VIEW_MARK, type BrowserEngi
 import { checkOutcome, type BrowserTask, type TaskOutcome } from "@claire/browser-task";
 import type { Profile } from "./profile.ts";
 import { viewNote } from "./prompt.ts";
+import { makeTimelapse, sessionFrames } from "./timelapse.ts";
 import { taskProfile, type VerificationAnswer, type VerificationRequest } from "./tools/control.ts";
 
 export interface AgentModel {
@@ -77,8 +81,27 @@ export interface SessionOptions {
   timeoutMs?: number;
   /** How many of the newest page views stay in the model's context. Default 3 (up to 5 between trims). */
   keepViews?: number;
-  /** Save a picture of the page after every browser action, under `stateDir/shots`. Default true. */
+  /** Save a picture of the page after every browser action, under `stateDir/shots`. Default true. With `recordVideo` the pictures are saved whatever this says. */
   recordShots?: boolean;
+  /**
+   * Make a video of the session when it ends, however it ends:
+   * `stateDir/session.mp4`, the pictures in order with a caption for each
+   * step. Default false. The video is made from the pictures, so they are
+   * saved whatever `recordShots` says. It needs `ffmpeg`. A video that cannot
+   * be made does not fail the session: `videoError` in the result says why,
+   * and the pictures stay. A folder holds one video, so a session that is
+   * recorded gets a folder of its own.
+   */
+  recordVideo?: boolean;
+  /**
+   * With `recordVideo`: keep the pictures once the video is made. Default
+   * false: they are deleted, for the video takes far less room. They are kept
+   * anyway when no video could be made, and when the session broke in the
+   * host before its run had ended, for that session may be run again and go on.
+   */
+  keepShots?: boolean;
+  /** The ffmpeg program that makes the video. Default: the one at `FFMPEG_PATH`, then `ffmpeg` on the PATH. */
+  ffmpeg?: string;
   /** For tests: the model collection to use in place of the built-in providers. */
   models?: Models;
   onEvent?: (event: SessionEvent) => void;
@@ -86,10 +109,12 @@ export interface SessionOptions {
 
 export type SessionEvent =
   | { type: "session.start"; sessionId: string; at: string; model: AgentModel; view: PageView; /** Where the session's browser runs. */ engine: BrowserEngine; input: string }
+  /** `n` numbers the session's browser steps from 1. A session that goes on after it was cut off counts on from the steps in its trace. `shot` is the step's picture, from `stateDir`. */
   | ({ type: "browser.step"; sessionId: string; at: string; n: number; shot?: string; /** The helper whose browser it was. Left out for the session's own. */ by?: string } & BrowserStep)
   /** A line a profile's own tool wrote for the record. */
   | { type: "note"; sessionId: string; at: string; name: string; data?: unknown }
   | { type: "verification.asked"; sessionId: string; at: string; kind: "code" | "link"; found: boolean }
+  /** The last line of a session. With `recordVideo` the result names the video, or says why there is none. */
   | { type: "session.end"; sessionId: string; at: string; result: SessionResult };
 
 export interface UsageTotals {
@@ -98,6 +123,17 @@ export interface UsageTotals {
   cacheReadTokens: number;
   cacheWriteTokens: number;
   costUsd: number;
+}
+
+/** The video of a session. */
+export interface SessionVideo {
+  /** The absolute path of the MP4. */
+  path: string;
+  /** Pictures in it: one for each browser step that has one. */
+  frames: number;
+  /** How long it plays. */
+  seconds: number;
+  bytes: number;
 }
 
 export interface SessionResult {
@@ -123,8 +159,13 @@ export interface SessionResult {
   usage: UsageTotals;
   /** Spend of every session stored in `stateDir`, this one included. */
   totalUsage: UsageTotals;
+  /** The work alone. The time it takes to make the video is not counted. */
   durationMs: number;
   error?: string;
+  /** With `recordVideo`: the video that was made. */
+  video?: SessionVideo;
+  /** With `recordVideo`, when there is no video: why. There is no ffmpeg, the session took no picture, or the encoding failed. */
+  videoError?: string;
 }
 
 /** How one helper's work went. */
@@ -253,16 +294,72 @@ function slim(entries: Entry[]): unknown[] {
   }));
 }
 
+/** The session's video, in its folder. */
+const VIDEO = "session.mp4";
+
+/** What earlier runs of a session left in its folder's trace: the number of its last browser step, and the video made when it ended. */
+function earlierRuns(tracePath: string, sessionId: string): { steps: number; video?: SessionVideo } {
+  const found: { steps: number; video?: SessionVideo } = { steps: 0 };
+  if (!existsSync(tracePath)) return found;
+  for (const line of readFileSync(tracePath, "utf8").split("\n")) {
+    if (!line.trim()) continue;
+    try {
+      const event = JSON.parse(line) as { type?: string; sessionId?: string; n?: number; result?: { video?: SessionVideo } };
+      if (event.sessionId !== sessionId) continue;
+      if (event.type === "browser.step" && typeof event.n === "number") found.steps = Math.max(found.steps, event.n);
+      if (event.type === "session.end" && event.result?.video) found.video = event.result.video;
+    } catch {
+      /* a line cut off by a crash */
+    }
+  }
+  return found;
+}
+
+/**
+ * Make the video of a session from the pictures in its folder, then let the
+ * pictures go. It does not throw: what went wrong comes back as `videoError`.
+ *
+ * The video shows every browser step in the folder's trace whose picture is
+ * still there. So a session that was cut off and went on in a later run gets
+ * one video of all its steps: the cut-off run made no video and deleted
+ * nothing. Should a session whose pictures were deleted take new ones in a
+ * later run all the same, the new video is of the later ones alone and takes
+ * the place of the first.
+ */
+async function film(options: { stateDir: string; ffmpeg?: string; earlier?: SessionVideo; dropShots: boolean }): Promise<Pick<SessionResult, "video" | "videoError">> {
+  const out = resolve(options.stateDir, VIDEO);
+  // ffmpeg writes beside the video and the file is moved when it is whole, so a failed encoding leaves an earlier video as it was.
+  const draft = resolve(options.stateDir, "session.part.mp4");
+  try {
+    const frames = sessionFrames(options.stateDir);
+    // A session run again after it ended does nothing new: it took no pictures this time, and those of its first run are gone. The video made then stands.
+    if (frames.length === 0 && options.earlier && existsSync(out)) return { video: { ...options.earlier, path: out, bytes: statSync(out).size } };
+    const made = await makeTimelapse({ frames, out: draft, ffmpeg: options.ffmpeg });
+    if (!made.ok) return { videoError: made.reason };
+    renameSync(draft, out);
+    if (options.dropShots) rmSync(join(options.stateDir, "shots"), { recursive: true, force: true });
+    return { video: { path: out, frames: made.frames, seconds: made.seconds, bytes: made.bytes } };
+  } catch (error) {
+    return { videoError: error instanceof Error ? error.message : String(error) };
+  } finally {
+    rmSync(draft, { force: true });
+  }
+}
+
 export async function runSession(options: SessionOptions): Promise<SessionResult> {
   const started = Date.now();
   const timeZone = options.timeZone ?? DEFAULT_TIME_ZONE;
   const now = options.now ?? (() => new Date());
   const keepViews = Math.max(1, options.keepViews ?? 4);
-  const recordShots = options.recordShots ?? true;
+  const recordVideo = options.recordVideo ?? false;
+  // A video is made from the pictures, so a session that is recorded takes them.
+  const recordShots = recordVideo || (options.recordShots ?? true);
   mkdirSync(options.stateDir, { recursive: true });
   const shotsDir = join(options.stateDir, "shots");
   if (recordShots) mkdirSync(shotsDir, { recursive: true });
   const tracePath = join(options.stateDir, "trace.jsonl");
+  // A session that goes on after it was cut off counts its steps on from those in the trace, so no picture of the earlier run is written over.
+  const earlier = earlierRuns(tracePath, options.sessionId);
   const emit = (event: SessionEvent): void => {
     appendFileSync(tracePath, `${JSON.stringify(event)}\n`);
     options.onEvent?.(event);
@@ -364,7 +461,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
       tools: profile.browserTools,
       onStep: async (step, from) => {
         browserSteps += 1;
-        const n = browserSteps;
+        const n = earlier.steps + browserSteps;
         const by = await helperOf(from.conversationId);
         if (by) helperSteps.set(by, (helperSteps.get(by) ?? 0) + 1);
         let shot: string | undefined;
@@ -395,6 +492,8 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
 
   const empty: UsageTotals = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 };
   let result: SessionResult = { outcome: "failed", message: "", turns: 0, browserSteps: 0, usage: empty, totalUsage: empty, durationMs: 0 };
+  /** The run came to an end and its outcome is stored. Running the session again adds nothing to it. */
+  let settledRun = false;
   try {
     const storage = await openNodeSqliteStorage(join(options.stateDir, "session.sqlite"));
     harness = await Harness.open(storage, { models: options.models ?? defaultModels(), registry, settings: { toolExecution: "sequential", retry: { maxRetries: 4 } } }, context);
@@ -477,6 +576,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     else result = { outcome: "stopped", message: lastWords, error, ...base };
 
     writeFileSync(join(options.stateDir, "transcript.json"), JSON.stringify(slim(await entriesAfter(root, 0)), null, 1));
+    settledRun = true;
   } catch (error) {
     result = { ...result, outcome: "failed", error: error instanceof Error ? error.message : String(error), browserSteps, durationMs: Date.now() - started };
   } finally {
@@ -484,6 +584,10 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     await Promise.all([...closing, ...[...helperBrowsers.values()].map((own) => own.close().catch(() => undefined))]);
     await harness?.close(context).catch(() => undefined);
   }
+  // The video is made here, with the transcript written and every browser closed: no picture is still to come, and a session that
+  // broke in the host gets its video too. The pictures of such a session stay: its run may not be over, and a later run that goes
+  // on with it then makes one video of the whole.
+  if (recordVideo) result = { ...result, ...(await film({ stateDir: options.stateDir, ffmpeg: options.ffmpeg, earlier: earlier.video, dropShots: settledRun && !options.keepShots })) };
   emit({ type: "session.end", sessionId: options.sessionId, at: stamp(), result });
   return result;
 }

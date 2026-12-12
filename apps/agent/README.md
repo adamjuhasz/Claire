@@ -31,9 +31,29 @@ const result = await runSession({
 - **It has no user to ask.** A fact the site wants and the task lacks is a `missing_information` report. A sign-in code comes from the host through `verification`. A report that does not fit the task's format goes back to the model with the problems listed.
 - **The prompt names no website and lists no steps.** The model reads the pages. The task's rules say which form the process calls for, never which buttons to press.
 - **The prompt is written for a mid-range model.** Short sentences, one idea each, under a few plain headings, in the order the model meets them. A rule that is not plain on its face comes with its reason or one example, so the model can apply it to a case nobody listed. The same goes for tool descriptions, tool errors and the task's rules. Two things it spells out because cheaper models got them wrong: an answer that follows from the facts is not a guess, and one failed action is no reason to stop.
-- **Everything is kept in `stateDir`**: the conversation (a session that was cut off picks up where it stopped), a trace of every browser step, and a picture of the page after each. `makeTimelapse` turns the pictures into an MP4; it needs `ffmpeg`.
+- **Everything is kept in `stateDir`**: the conversation (a session that was cut off picks up where it stopped), a trace of every browser step, and a picture of the page after each. With `recordVideo` the session also leaves a video of itself there.
 
 The points above are about the task profile. `src/profile.ts` says what a profile is.
+
+## Recording a session
+
+`recordVideo: true` makes a session end with a video of itself: `stateDir/session.mp4`. One flag decides it. It is off by default here; the [orchestrator](../orchestrator) turns it on for every task session.
+
+```ts
+const result = await runSession({ ...options, recordVideo: true });
+// result.video: { path: "/…/try-1/session.mp4", frames: 41, seconds: 26, bytes: 913402 }
+// or result.videoError: "ffmpeg is not installed (set FFMPEG_PATH, or put ffmpeg on the PATH)"
+```
+
+- **What it shows.** The picture of the page after each browser step, 0.6 seconds each, with a caption that names the step and what was done. It is H.264 in an MP4, which any player and any browser shows.
+- **Every ending gets one.** The video is made when the session ends: with its report, without one, out of time, or broken.
+- **It cannot fail the session.** The video needs `ffmpeg`, looked for at `FFMPEG_PATH`, then on the PATH; the `ffmpeg` option names another. With no ffmpeg, no pictures or a failed encoding, the session ends as it would have and `videoError` says why.
+- **It takes the pictures it needs.** A recorded session saves a picture after every step, whatever `recordShots` says.
+- **The pictures go once the video is made.** The video takes far less room. `keepShots: true` keeps them. They also stay when no video could be made.
+- **The trace names the video.** The last line of `trace.jsonl`, `session.end`, carries the result with `video` or `videoError`.
+- **A session that was cut off still gets one whole video.** The run that goes on with it counts its steps on from the trace, so no picture is written over, and the video shows all of them. A session run again after it ended does nothing new, and its video stands.
+
+`makeTimelapse` and `sessionFrames` (`src/timelapse.ts`) are the parts it is made of. A caller that wants one video of several sessions uses them itself, as the [trial runner](../trial-runner) does, and leaves `recordVideo` off.
 
 ## Where the browser runs
 

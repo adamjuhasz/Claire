@@ -11,10 +11,11 @@
  * model reads the real law right: the page and the model's lines are made up.
  */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import type { SessionEvent } from "@claire/agent";
 import { fakeFirecrawl, type FakeFirecrawl } from "@claire/browser/testing";
 import type { Param, RulePack } from "@claire/leave-rules";
 import { localBranchProposer, RESEARCH_REQUESTED, type CycleResult } from "@claire/rule-research";
@@ -101,23 +102,37 @@ describe("the research engine", () => {
     models.setProvider(faux.provider);
     const model = faux.getModel();
 
+    const workRoot = mkdtempSync(join(tmpdir(), "claire-research-work-"));
+    const ends: Array<Extract<SessionEvent, { type: "session.end" }>> = [];
     const engine = createResearchEngine({
       store: ":memory:",
       clock: { now: () => new Date("2026-12-11T18:00:00.000Z") },
       pack: PACK,
       model: { provider: model.provider, modelId: model.id },
       models,
-      workRoot: mkdtempSync(join(tmpdir(), "claire-research-work-")),
+      workRoot,
       proposer: localBranchProposer({ repo }),
       blockHosts: ["sign-in.test"],
       firecrawl: firecrawl.options,
       helpers: false,
+      onSessionEvent: (event) => {
+        if (event.type === "session.end") ends.push(event);
+      },
     });
     const taken = await engine.ingest({ type: RESEARCH_REQUESTED, subject: PACK.id });
     await engine.idle();
     const run = engine.run(taken.started[0]!)!;
     expect(run.error).toBeUndefined();
     expect(run.status).toBe("completed");
+
+    // Research is not recorded: the session was asked for no video and no pictures, and left neither.
+    expect(ends).toHaveLength(1);
+    expect(ends[0]!.result.outcome).toBe("complete");
+    expect(ends[0]!.result.video).toBeUndefined();
+    expect(ends[0]!.result.videoError).toBeUndefined();
+    const left = (readdirSync(workRoot, { recursive: true }) as string[]).map((path) => basename(path));
+    expect(left).toContain("trace.jsonl");
+    expect(left.filter((name) => name === "shots" || name.endsWith(".mp4") || name.endsWith(".png"))).toEqual([]);
 
     // The session ran in the Firecrawl browser, and ended it when it was done.
     expect(RESEARCH_ENGINE).toBe("firecrawl");

@@ -32,6 +32,7 @@ const HELP = `Usage:
                --triage-model <provider/model>        the model that sorts free text (default: --model)
                --agent-model <provider/model>         the model that takes the turns of a loop step (default: --triage-model)
                --view <${PAGE_VIEWS.join("|")}>   (default dom)
+               --no-video            do not record browser sessions (default: each one leaves session.mp4 in its folder; needs ffmpeg)
                --port <n>            (default 4700; bound to 127.0.0.1)
   event <type> <subject> [json]   Hand the engine an event, e.g. leave.requested, mail.received, user.message, operator.retry.
                --file <path>         read the payload from a JSON file
@@ -102,7 +103,7 @@ async function serve(flags: Map<string, string>): Promise<void> {
 
   const engine = createOrchestrator({
     store,
-    worker: { model, view, stateRoot: state },
+    worker: { model, view, stateRoot: state, recordVideo: !flags.has("no-video") },
     triage: { model: flags.get("triage-model") ? parseModel(flags.get("triage-model")!) : model },
     agent: flags.get("agent-model") ? { model: parseModel(flags.get("agent-model")!) } : undefined,
     // Messages for the person land in a file. A real service would hand them to email, text or a chat.

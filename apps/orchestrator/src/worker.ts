@@ -4,7 +4,9 @@
  * Whoever has a task hands it over. This starts a fresh agent session for it,
  * with its own folder, so no session sees another's conversation: what a
  * later task needs from an earlier one is put in the task. The session ends
- * with a report in the task's format, or without one.
+ * with a report in the task's format, or without one. Every session is
+ * recorded: it leaves a video of itself, `session.mp4`, in its folder, unless
+ * `recordVideo` is set to false.
  *
  * Two callers use it. A workflow runs it as the `browser.task` activity, and
  * the engine decides about another try when it fails. An eval of one task
@@ -24,11 +26,18 @@ export interface SessionRecord {
   label: string;
   kind: string;
   attempt: number;
-  /** Where the session's conversation, transcript and pictures are. */
+  /** Where the session's conversation, transcript, pictures and video are. */
   dir: string;
   startedAt: string;
   endedAt: string;
   result: SessionResult;
+  /**
+   * The session's video: the absolute path of `session.mp4` in `dir`. Left
+   * out when there is none: the session was not recorded, or the video could
+   * not be made, and `result.videoError` then says why. `result.video` has
+   * its length and size.
+   */
+  video?: string;
 }
 
 /** Which session this is: the task and the try. */
@@ -50,7 +59,15 @@ export interface SessionSettings {
   /** Real time one session may take. Default 30 minutes. */
   timeoutMs?: number;
   keepViews?: number;
+  /** Save a picture of the page after every browser action. Default true. A session that is recorded saves them whatever this says. */
   recordShots?: boolean;
+  /**
+   * Make a video of each session when it ends, however it ends: `session.mp4`
+   * in the session's folder. Default true. The pictures it is made from are
+   * deleted once it is made. It needs `ffmpeg`; without it the session runs
+   * as usual and its pictures stay.
+   */
+  recordVideo?: boolean;
   models?: SessionOptions["models"];
   /** Called before a session begins. The session waits for it. */
   onSessionStart?: (start: SessionStart) => unknown;
@@ -183,12 +200,14 @@ export async function runTaskSession(options: TaskSessionOptions): Promise<Sessi
     timeoutMs: options.timeoutMs,
     keepViews: options.keepViews,
     recordShots: options.recordShots,
+    // The product records every task session. Only a caller that says no gets none.
+    recordVideo: options.recordVideo ?? true,
     models: options.models,
     onEvent: (event) => options.onEvent?.(event, where),
   });
   const endedAt = new Date(await options.now()).toISOString();
   writeFileSync(join(dir, ENDED), JSON.stringify({ endedAt, outcome: result.outcome, reported: result.taskOutcome?.status }, null, 1));
-  const record: SessionRecord = { runId: options.runId, subject: options.subject, label, kind: task.kind, attempt: options.attempt, dir, startedAt: startedAt.toISOString(), endedAt, result };
+  const record: SessionRecord = { runId: options.runId, subject: options.subject, label, kind: task.kind, attempt: options.attempt, dir, startedAt: startedAt.toISOString(), endedAt, result, ...(result.video ? { video: result.video.path } : {}) };
   await options.onSession?.(record);
   return record;
 }

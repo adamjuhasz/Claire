@@ -30,6 +30,22 @@ pnpm orchestrator questions                                       # what is wait
 
 The HTTP API behind these commands (`src/http.ts`) listens on `127.0.0.1` only and has no authentication. It is for a process on the same machine.
 
+## Session videos
+
+Every browser task session is recorded. When it ends, however it ends, it leaves a video of itself in its folder:
+
+```
+<state>/<run id>/<call id>-<label>/try-<n>/session.mp4
+```
+
+`<state>` is `--state`, by default `sessions` beside the store. Any character in a name that is not a letter, a digit, `.`, `_` or `-` becomes `_`. A step that an operator has run again gets `try-<n>-2`. The video shows the page after each browser step, with a caption for the step. The pictures it is made from are deleted once it is made.
+
+`serve --no-video` turns recording off. In code it is `recordVideo: false` in the worker's options; the default is true. That one flag decides it for task sessions. Research sessions are never recorded: they read public pages.
+
+The video needs `ffmpeg`, at `FFMPEG_PATH` or on the PATH. Without it sessions run as usual, their pictures stay in `shots/`, and each session's result says why it has no video (`videoError`).
+
+`onSession` gets the video's absolute path as `video` on the session's record, next to `dir`. `result.video` on the same record has its length and size.
+
 ## Rule research
 
 `pnpm orchestrator research` runs [rule research](../../packages/rule-research): it reads official pages, checks the figures the rules hold, and proposes the result on a branch. It runs on an engine of its own (`src/research.ts`, `createResearchEngine`), with its own store, apart from the engine that runs people's cases. That engine has two activities and nothing else:
@@ -56,6 +72,6 @@ Browser task sessions for people are not touched by this: they run on the local 
 
 ## Against a gym
 
-`src/gym.ts` runs the same machinery against a gym episode, where the gym's clock is the clock and its mailbox is the person's mail. `runGymProcess` drives a whole leave through the engine. `runGymTask` hands one task straight to the worker with no engine, so it measures the agent alone. The [trial runner](../trial-runner) uses both.
+`src/gym.ts` runs the same machinery against a gym episode, where the gym's clock is the clock and its mailbox is the person's mail. `runGymProcess` drives a whole leave through the engine. `runGymTask` hands one task straight to the worker with no engine, so it measures the agent alone. The [trial runner](../trial-runner) uses both. Sessions run this way make no video unless `recordVideo: true` is passed: an eval makes one video of the whole trial.
 
 For a test or an eval, `createOrchestrator` and `runGymProcess` take a `seed`: a number that makes the engine's event ids repeat, an engine state to go on from, and records to put in the knowledge store. `runGymProcess` gives back where both stood at the end (`state`, also written to `process-seed.json`), in the same shape.

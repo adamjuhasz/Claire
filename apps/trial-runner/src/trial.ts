@@ -511,6 +511,8 @@ function hostOptions(options: TrialOptions, running: RunningEpisode, folder: str
     sessionTimeoutMs: options.sessionTimeoutMs,
     keepViews: options.keepViews,
     recordShots: options.recordShots,
+    // The trial makes one video of all its sessions (`film`). A session makes none of its own, so nothing is encoded twice and its pictures are still there.
+    recordVideo: false,
     headless: options.headless,
     showGymNotice: options.showGymNotice,
     maxCostUsd: options.maxCostUsd,

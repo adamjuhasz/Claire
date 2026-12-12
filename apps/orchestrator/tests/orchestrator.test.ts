@@ -3,10 +3,11 @@
  * and without the engine, how a sign-in code reaches it, triage, and the HTTP
  * API.
  */
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
+import { findFfmpeg } from "@claire/agent";
 import { outcomes, type BrowserTask } from "@claire/browser-task";
 import { eddKnowledge, mailEvent, snapshotProcess, userMessageEvent, type MailItem, type TaskReport, type TaskRequest, type TriageRequest } from "@claire/edd-process";
 import { defineWorkflow, WorkflowEngine, type LoopTurnRequest } from "@claire/workflow";
@@ -94,6 +95,7 @@ describe("the browser task activity", () => {
           stateRoot,
           models,
           recordShots: false,
+          recordVideo: false,
           // The mail arrives only when it is looked for, as from a mailbox that is polled.
           syncMail: async (subject) => {
             synced += 1;
@@ -136,7 +138,7 @@ describe("the browser task activity", () => {
     const engine = new WorkflowEngine({
       store: ":memory:",
       workflows: [oneTask],
-      activities: { "browser.task": browserTaskActivity({ model, view: "dom", stateRoot: mkdtempSync(join(tmpdir(), "claire-orch-")), models, recordShots: false, codeWaitMs: 50 }) },
+      activities: { "browser.task": browserTaskActivity({ model, view: "dom", stateRoot: mkdtempSync(join(tmpdir(), "claire-orch-")), models, recordShots: false, recordVideo: false, codeWaitMs: 50 }) },
     });
     const run = await engine.start("test.one-task", { subject: "maya", input: { task: task() } });
     await engine.idle(); // idle: the only thing in flight waits on a person
@@ -169,7 +171,7 @@ describe("the browser task activity", () => {
       store: ":memory:",
       clock: { now: () => new Date(now) },
       workflows: [oneTask],
-      activities: { "browser.task": browserTaskActivity({ model, view: "dom", stateRoot: mkdtempSync(join(tmpdir(), "claire-orch-")), models, recordShots: false, onSession: (s) => sessions.push(s) }) },
+      activities: { "browser.task": browserTaskActivity({ model, view: "dom", stateRoot: mkdtempSync(join(tmpdir(), "claire-orch-")), models, recordShots: false, recordVideo: false, onSession: (s) => sessions.push(s) }) },
     });
     const run = await engine.start("test.one-task", { subject: "maya", input: { task: task() } });
     await engine.idle();
@@ -202,7 +204,7 @@ describe("the browser task activity", () => {
       store: ":memory:",
       clock: { now: () => new Date(now) },
       workflows: [oneTask],
-      activities: { "browser.task": browserTaskActivity({ model, view: "dom", stateRoot: mkdtempSync(join(tmpdir(), "claire-orch-")), models, recordShots: false, noReportIsFinal: true, onSession: (s) => sessions.push(s) }) },
+      activities: { "browser.task": browserTaskActivity({ model, view: "dom", stateRoot: mkdtempSync(join(tmpdir(), "claire-orch-")), models, recordShots: false, recordVideo: false, noReportIsFinal: true, onSession: (s) => sessions.push(s) }) },
     });
     const run = await engine.start("test.one-task", { subject: "maya", input: { task: task() } });
     await engine.idle();
@@ -217,6 +219,61 @@ describe("the browser task activity", () => {
     expect(sessions[1]!.dir).toBe(`${sessions[0]!.dir}-2`);
     expect(inputs[1]).toContain("An earlier try at this task was cut off");
     await engine.close();
+  });
+});
+
+describe("the video of a task session", () => {
+  const steps = (): FauxResponseStep[] => [() => call("browser_open", { url: `${origin}/login` }), () => call("report_outcome", { status: "signed_in", codeUsed: "none", notes: "In." })];
+
+  it("is made for every session unless the worker is told not to, and the session's record names it", async () => {
+    const { models, model } = scripted(steps());
+    const stateRoot = mkdtempSync(join(tmpdir(), "claire-orch-"));
+    const sessions: SessionRecord[] = [];
+    // Nothing is said about recording: the worker's own default decides.
+    const engine = new WorkflowEngine({
+      store: ":memory:",
+      workflows: [oneTask],
+      activities: { "browser.task": browserTaskActivity({ model, view: "dom", stateRoot, models, onSession: (s) => sessions.push(s) }) },
+    });
+    const run = await engine.start("test.one-task", { subject: "maya", input: { task: task() } });
+    await engine.idle();
+    expect(engine.run(run.id)!.error).toBeUndefined();
+    expect((engine.run(run.id)!.result as TaskReport).outcome.status).toBe("signed_in");
+    expect(sessions).toHaveLength(1);
+    const [session] = sessions;
+    const video = join(session!.dir, "session.mp4");
+    if (findFfmpeg()) {
+      // The video is in the try's own folder, under the run and the call, and the record gives its whole path.
+      expect(session!.video).toBe(video);
+      expect(isAbsolute(session!.video!)).toBe(true);
+      expect(session!.video!.startsWith(join(stateRoot, "test.one-task_maya"))).toBe(true);
+      expect(session!.video!.endsWith(join("try-1", "session.mp4"))).toBe(true);
+      expect(existsSync(video)).toBe(true);
+      expect(session!.result.video).toMatchObject({ path: video, frames: 1 });
+      expect(session!.result.videoError).toBeUndefined();
+      // One picture was taken, after the one browser action. It became the video and was then let go.
+      expect(existsSync(join(session!.dir, "shots"))).toBe(false);
+    } else {
+      // With no ffmpeg the session ran all the same. It has no video, says why, and keeps its picture.
+      expect(session!.video).toBeUndefined();
+      expect(session!.result.videoError).toMatch(/ffmpeg/);
+      expect(existsSync(video)).toBe(false);
+      expect(readdirSync(join(session!.dir, "shots"))).toHaveLength(1);
+    }
+    await engine.close();
+  });
+
+  it("is not made when the worker is told not to", async () => {
+    const { models, model } = scripted(steps());
+    const dir = join(mkdtempSync(join(tmpdir(), "claire-orch-")), "try-1");
+    const record = await runTaskSession({ task: task(), label: "sign-in", dir, runId: "task:three", subject: "maya", attempt: 1, now: () => new Date(), verification: (since) => verificationFromMailbox({ since, mail: async () => [], waitMs: 0 }), model, view: "dom", models, recordVideo: false });
+    expect(record.result.outcome).toBe("complete");
+    expect(record.video).toBeUndefined();
+    expect(record.result.video).toBeUndefined();
+    expect(record.result.videoError).toBeUndefined();
+    expect(existsSync(join(dir, "session.mp4"))).toBe(false);
+    // The pictures are still taken, and stay: whoever turned the video off may make one of its own from them.
+    expect(readdirSync(join(dir, "shots"))).toHaveLength(1);
   });
 });
 
@@ -255,6 +312,7 @@ describe("the worker with no engine", () => {
       view: "dom",
       models,
       recordShots: false,
+      recordVideo: false,
       onSessionStart: (start) => {
         started = start;
         order.push("start");
@@ -282,7 +340,7 @@ describe("the worker with no engine", () => {
   it("does not throw when the session breaks: the record says so", async () => {
     const { models, model } = scripted([]);
     const dir = join(mkdtempSync(join(tmpdir(), "claire-orch-")), "try-1");
-    const record = await runTaskSession({ task: task(), label: "sign-in", dir, runId: "task:two", subject: "maya", attempt: 1, now: () => new Date(), verification: (since) => verificationFromMailbox({ since, mail: async () => [], waitMs: 0 }), model, view: "dom", models, recordShots: false });
+    const record = await runTaskSession({ task: task(), label: "sign-in", dir, runId: "task:two", subject: "maya", attempt: 1, now: () => new Date(), verification: (since) => verificationFromMailbox({ since, mail: async () => [], waitMs: 0 }), model, view: "dom", models, recordShots: false, recordVideo: false });
     expect(record.result.outcome).toBe("failed");
     expect(record.result.taskOutcome).toBeUndefined();
     expect(existsSync(join(dir, "ended.json"))).toBe(true);

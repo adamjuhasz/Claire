@@ -121,7 +121,9 @@ export function researchSessionActivity(options: ResearchOptions): (input: Sessi
       now: () => actx.now(),
       maxTurns: options.maxTurns ?? 500,
       timeoutMs: options.timeoutMs ?? 60 * 60_000,
+      // Research reads public pages and is not recorded: no pictures, no video.
       recordShots: false,
+      recordVideo: false,
       models: options.models,
       onEvent: (event) => {
         if (event.type === "note" && event.name === "finding.refused") refused += 1;

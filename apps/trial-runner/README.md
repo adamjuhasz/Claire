@@ -58,7 +58,7 @@ Run i of a scenario uses seed `--seed` + i - 1 (default 1, 2, 3), so every model
 
 ## What a run leaves behind
 
-In `--out`: `summary.md` (the report), `results.jsonl` (one line per trial; an eval that was stopped resumes from it), and a folder per trial with its checks, the teacher's grade and queries, the agent's trace and transcript, and `timelapse.mp4`, a video of the session with a caption for each step. The video needs `ffmpeg`.
+In `--out`: `summary.md` (the report), `results.jsonl` (one line per trial; an eval that was stopped resumes from it), and a folder per trial with its checks, the teacher's grade and queries, the agent's trace and transcript, and `timelapse.mp4`, a video of the session with a caption for each step. The video needs `ffmpeg`. A trial has one video for all its sessions; the sessions make none of their own.
 
 A trial of a scenario over weeks also leaves an `engine` folder: `process.jsonl` (what the world sent, each session, each turn of the loop model and each message to the person, in order), the run's history, and the workflow and knowledge stores as SQLite files. `teacher-input.json` holds what the teacher was shown for each task, so a second reader can grade from the same material. It also leaves `seed-after.json`: where the site, the engine and the knowledge store stood when the process stopped. `pnpm trial --scenario <id> --from <that file>` begins a new trial there. See [Seeds](../../evals/edd#seeds) for what it carries and what it does not.
 
