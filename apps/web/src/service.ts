@@ -1,0 +1,335 @@
+/**
+ * Everything behind the pages: the site's own store, the vault, the knowledge
+ * store, and the workflow engine that does the work on EDD's site.
+ *
+ * The engine runs in this process. A case is a subject in it and in the
+ * knowledge store, under the case's id. This is where the two meet the vault:
+ * the engine is handed references, and the values are put in only for the
+ * browser session that types them, then taken out of what it reports.
+ */
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { AgentModel, PageView, SessionOptions } from "@claire/agent";
+import { eddKnowledge, LEAVE_REQUESTED, personPort, userMessageEvent } from "@claire/edd-process";
+import type { Knowledge } from "@claire/knowledge";
+import { createOrchestrator, describeEvent, type SessionRecord } from "@claire/orchestrator";
+import type { WorkflowEngine } from "@claire/workflow";
+import { Auth, fileMailer, type Mailer } from "./auth.ts";
+import { Documents, type Reader } from "./documents.ts";
+import { buildRequest, filesFor } from "./intake.ts";
+import { caseView, type CaseView, type Open } from "./progress.ts";
+import { newId, WebStore, type Case, type User, type Video } from "./store.ts";
+import type { Answer } from "./survey/questions.ts";
+import { Survey } from "./survey/survey.ts";
+import { isRef, loadKey, Vault, type KeySource } from "./vault.ts";
+
+export interface ServiceOptions {
+  /** The folder everything is kept in. */
+  dataDir: string;
+  /** Where a browser session starts on EDD's site. */
+  startUrl: string;
+  /** The browser agent's model. Left out, no engine runs: cases can be filled in and not started. For a test of the pages. */
+  model?: AgentModel;
+  view?: PageView;
+  triageModel?: AgentModel;
+  agentModel?: AgentModel;
+  /** Reads papers. Left out, papers are kept and the person types the answers. */
+  reader?: Reader;
+  recordVideo?: boolean;
+  headless?: boolean;
+  mailer?: Mailer;
+  /** The vault's key, as base64. Left out, a key file in the data folder is used. */
+  vaultKey?: string;
+  /** Where the person finds their case, for the mail that says there is news. */
+  publicUrl?: string;
+  now?: () => Date;
+  models?: SessionOptions["models"];
+  log?: (line: string) => void;
+}
+
+const CONSENT = "I ask Claire to file my claim with EDD for me, and to sign in to my EDD account to do it. What I told you is true.";
+
+export class Service {
+  readonly store: WebStore;
+  readonly vault: Vault;
+  readonly knowledge: Knowledge;
+  readonly auth: Auth;
+  readonly documents: Documents;
+  readonly survey: Survey;
+  readonly engine?: WorkflowEngine;
+  readonly keySource: KeySource;
+  readonly consentText = CONSENT;
+  private readonly now: () => Date;
+  private readonly mailer: Mailer;
+  /** The browser sessions under way, by case. */
+  private readonly working = new Map<string, Set<string>>();
+  /** The secrets a case's sessions were handed, with the reference each stands behind. */
+  private readonly handedOut = new Map<string, Map<string, string>>();
+  private video?: { id: string; bytes: Buffer; at: number };
+
+  constructor(private readonly options: ServiceOptions) {
+    const dir = options.dataDir;
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    this.now = options.now ?? (() => new Date());
+    this.store = new WebStore(join(dir, "web.sqlite"));
+    const key = loadKey({ env: options.vaultKey, file: join(dir, "vault.key") });
+    this.keySource = key.source;
+    this.vault = new Vault(key.key, this.store);
+    this.knowledge = eddKnowledge({ store: join(dir, "knowledge.sqlite") });
+    this.mailer = options.mailer ?? fileMailer(join(dir, "outbox.jsonl"));
+    this.auth = new Auth(this.store, this.mailer, this.now);
+    this.documents = new Documents(this.store, this.knowledge, this.vault, options.reader, join(dir, "files"), this.now);
+    this.survey = new Survey(this.knowledge, this.vault, (caseId) => this.documents.confirmed(caseId), {
+      get: (caseId, id) => {
+        const sealed = this.store.form(caseId, id);
+        return sealed ? (JSON.parse(this.vault.open(sealed, `form:${caseId}:${id}`).toString("utf8")) as Answer) : undefined;
+      },
+      set: (caseId, id, answer) => this.store.setForm(caseId, id, this.vault.seal(Buffer.from(JSON.stringify(answer)), `form:${caseId}:${id}`)),
+    });
+    if (options.model) this.engine = this.makeEngine(options.model);
+  }
+
+  private makeEngine(model: AgentModel): WorkflowEngine {
+    const dir = this.options.dataDir;
+    const log = this.options.log;
+    const engine = createOrchestrator({
+      store: join(dir, "workflows.sqlite"),
+      knowledge: this.knowledge,
+      worker: {
+        model,
+        view: this.options.view ?? "dom",
+        stateRoot: join(dir, "sessions"),
+        recordVideo: this.options.recordVideo ?? true,
+        models: this.options.models,
+        browser: (subject) => ({ headless: this.options.headless ?? true, filesDir: this.layOutFiles(subject) }),
+        prepare: (task, who) => this.reveal(who.subject, task),
+        conceal: (value, who) => this.conceal(who.subject, value),
+        onSessionStart: (start) => {
+          const labels = this.working.get(start.subject) ?? new Set<string>();
+          labels.add(start.label);
+          this.working.set(start.subject, labels);
+        },
+        onSession: (record) => this.sessionEnded(record),
+      },
+      triage: { model: this.options.triageModel ?? model, models: this.options.models },
+      agent: { model: this.options.agentModel ?? this.options.triageModel ?? model, models: this.options.models },
+      notify: (notice) => {
+        this.store.addMessage(notice.subject, notice.kind, notice.text, notice.at);
+        void this.tell(notice.subject, "There is news on your case", "There is news on your case.");
+      },
+      onEvent: (event) => {
+        const line = describeEvent(event);
+        if (line) log?.(line);
+        if (event.type === "human.requested" && (event.request.data as { audience?: string } | undefined)?.audience === "person") {
+          const subject = engine.run(event.request.runId)?.subject;
+          const code = event.request.kind === "sign_in_code" || event.request.kind === "sign_in_link";
+          if (subject) void this.tell(subject, code ? "We need a code from you in the next few minutes" : "We have a question about your case", code ? "EDD sent you a sign-in code. We need it to keep working on your claim. It runs out in a few minutes." : "We have a question for you. Your case waits until you answer.");
+        }
+      },
+    });
+    return engine;
+  }
+
+  /** Start the engine's clock work and take up what a restart cut off. */
+  async run(): Promise<void> {
+    if (!this.engine) return;
+    await this.engine.recover();
+    this.engine.runLoop();
+  }
+
+  async close(): Promise<void> {
+    if (this.engine) {
+      this.engine.stopLoop();
+      await this.engine.close();
+    }
+    this.knowledge.close();
+    this.store.close();
+  }
+
+  /* Mail to the person. It says there is news and nothing about the case itself. */
+
+  private async tell(caseId: string, subject: string, line: string): Promise<void> {
+    const of = this.store.case(caseId);
+    const user = of ? this.store.user(of.userId) : undefined;
+    if (!user) return;
+    const where = this.options.publicUrl ? `\n\n${this.options.publicUrl.replace(/\/$/, "")}/cases/${caseId}` : "";
+    try {
+      await this.mailer({ to: user.email, subject, text: `${line} Sign in to see it.${where}` });
+    } catch {
+      // News that could not be mailed is still in the case.
+    }
+  }
+
+  /* Secrets on their way to a browser session, and back */
+
+  /** A copy of what a browser session is about to be handed, with each reference replaced by its secret. What was handed out is remembered, to take it back out of the report. */
+  reveal<T>(subject: string, value: T): T {
+    const known = this.handedOut.get(subject) ?? new Map<string, string>();
+    this.handedOut.set(subject, known);
+    const walk = (item: unknown): unknown => {
+      if (isRef(item)) {
+        const secret = this.vault.get(subject, item);
+        if (secret === undefined) return item;
+        if (secret.length >= 4) known.set(secret, item);
+        return secret;
+      }
+      if (Array.isArray(item)) return item.map(walk);
+      if (item !== null && typeof item === "object") return Object.fromEntries(Object.entries(item).map(([name, each]) => [name, walk(each)]));
+      return item;
+    };
+    return walk(value) as T;
+  }
+
+  /** Put the reference back wherever a secret a session was handed shows up in what it reported. */
+  conceal<T>(subject: string, value: T): T {
+    const known = [...(this.handedOut.get(subject) ?? [])].sort((a, b) => b[0].length - a[0].length);
+    if (!known.length) return value;
+    const walk = (item: unknown): unknown => {
+      if (typeof item === "string") return known.reduce((text, [secret, ref]) => text.split(secret).join(ref), item);
+      if (Array.isArray(item)) return item.map(walk);
+      if (item !== null && typeof item === "object") return Object.fromEntries(Object.entries(item).map(([name, each]) => [name, walk(each)]));
+      return item;
+    };
+    return walk(value) as T;
+  }
+
+  /* Files a session may upload: opened into a folder for as long as the session runs */
+
+  private filesDir(subject: string): string {
+    return join(this.options.dataDir, "open", subject);
+  }
+
+  private layOutFiles(subject: string): string {
+    const dir = this.filesDir(subject);
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    for (const { upload, file } of filesFor(this.store.uploads(subject))) writeFileSync(join(dir, file.name), this.documents.bytes(upload), { mode: 0o600 });
+    return dir;
+  }
+
+  /** A browser session has ended: its opened files are taken away, and its video is sealed and listed for the person. */
+  sessionEnded(record: SessionRecord): void {
+    const labels = this.working.get(record.subject);
+    labels?.delete(record.label);
+    if (!labels?.size) {
+      this.working.delete(record.subject);
+      rmSync(this.filesDir(record.subject), { recursive: true, force: true });
+    }
+    if (!this.store.case(record.subject)) return;
+    const id = newId("vid");
+    let path: string | undefined;
+    if (record.video) {
+      try {
+        // The video shows what was typed. It is sealed, and the copy in the session's folder is taken away.
+        path = join(this.options.dataDir, "videos", record.subject, `${id}.sealed`);
+        mkdirSync(join(this.options.dataDir, "videos", record.subject), { recursive: true, mode: 0o700 });
+        writeFileSync(path, this.vault.seal(readFileSync(record.video), `video:${record.subject}:${id}`), { mode: 0o600 });
+        rmSync(record.video, { force: true });
+      } catch (error) {
+        path = undefined;
+        this.options.log?.(`The video of ${record.label} could not be kept: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    this.store.addVideo({
+      id,
+      caseId: record.subject,
+      runId: record.runId,
+      label: record.label,
+      kind: record.kind,
+      attempt: record.attempt,
+      startedAt: record.startedAt,
+      endedAt: record.endedAt,
+      outcome: String(record.result.taskOutcome?.status ?? record.result.outcome),
+      path,
+      seconds: record.result.video?.seconds,
+      bytes: record.result.video?.bytes,
+      steps: record.result.browserSteps,
+    });
+  }
+
+  /** A session video, opened. The last one asked for is held for a minute, since a player asks for it in pieces. */
+  videoBytes(video: Video): Buffer | undefined {
+    if (!video.path) return undefined;
+    const now = Date.now();
+    if (this.video?.id === video.id && now - this.video.at < 60_000) return this.video.bytes;
+    const bytes = this.vault.open(readFileSync(video.path), `video:${video.caseId}:${video.id}`);
+    this.video = { id: video.id, bytes, at: now };
+    return bytes;
+  }
+
+  /* Cases */
+
+  /** A case, if it is this person's. */
+  caseOf(user: User, id: string): Case | undefined {
+    const found = this.store.case(id);
+    return found && found.userId === user.id ? found : undefined;
+  }
+
+  /** Open a case. That the person asked for it is a record like any other thing they tell us. */
+  open(user: User, kind: Case["kind"]): Case {
+    const made = this.store.addCase(user.id, kind, this.now());
+    this.knowledge.add({
+      id: "case:opened",
+      subject: made.id,
+      kind: "entry",
+      from: "person",
+      title: kind === "maternity" ? "Asked to start a case: I am having a baby" : "Asked to start a case: time off to bond with a new child",
+      text: `Signed in as ${user.email}.`,
+      data: { case: { kind }, contact: { email: user.email } },
+    });
+    return made;
+  }
+
+  /** Hand a finished case to the process. */
+  async start(of: Case, agreed: boolean): Promise<{ ok: true } | { ok: false; problem: string }> {
+    if (of.status !== "draft") return { ok: true };
+    if (!this.survey.state(of).done) return { ok: false, problem: "There are still a few questions to answer." };
+    if (!agreed) return { ok: false, problem: "Please tick the box so we can file for you." };
+    if (!this.engine) return { ok: false, problem: "This copy of the site cannot file claims. Nothing was sent." };
+    const times = this.knowledge.records(of.id, { kind: "entry" }).filter((record) => record.id.startsWith("consent:")).length + 1;
+    this.knowledge.add({ id: `consent:${times}`, subject: of.id, kind: "entry", from: "person", title: "Asked us to file", text: CONSENT, data: { consent: { fileForMe: true, toldTheTruth: true } } });
+    const payload = buildRequest({ case: of, knowledge: this.knowledge, vault: this.vault, uploads: this.store.uploads(of.id), startUrl: this.options.startUrl });
+    await this.engine.ingest({ id: `start:${of.id}`, type: LEAVE_REQUESTED, subject: of.id, payload });
+    this.store.setCase(of.id, { status: "active", startedAt: this.now().toISOString() });
+    return { ok: true };
+  }
+
+  /** The questions the process has for the person. */
+  questions(of: Case): Open[] {
+    if (!this.engine || of.status === "draft") return [];
+    return personPort(this.engine, of.id)
+      .questions()
+      .map((each) => ({ ...each, urgent: each.kind === "sign_in_code" || each.kind === "sign_in_link" }));
+  }
+
+  async answer(of: Case, id: string, text: string): Promise<boolean> {
+    if (!this.engine || !text.trim() || !this.questions(of).some((each) => each.id === id)) return false;
+    await personPort(this.engine, of.id).answer(id, text.trim().slice(0, 2000));
+    return true;
+  }
+
+  /** Something the person wrote to us. The engine keeps it as a record and sorts out what it means. */
+  async say(of: Case, text: string): Promise<boolean> {
+    const said = text.trim().slice(0, 2000);
+    if (!this.engine || of.status === "draft" || !said) return false;
+    await this.engine.ingest(userMessageEvent(of.id, { id: newId("msg"), text: said, at: this.now().toISOString() }));
+    this.store.addMessage(of.id, "from_person", said, this.now().toISOString());
+    return true;
+  }
+
+  view(of: Case): CaseView {
+    const runs = this.engine?.runs({ subject: of.id }) ?? [];
+    const ids = new Set(runs.map((run) => run.id));
+    const needsReview = (this.engine?.humanRequests({ status: "open" }) ?? []).some((request) => ids.has(request.runId) && (request.data as { audience?: string } | undefined)?.audience !== "person");
+    const view = caseView({
+      case: of,
+      known: this.survey.known(of),
+      messages: this.store.messages(of.id),
+      runs,
+      questions: this.questions(of),
+      working: [...(this.working.get(of.id) ?? [])],
+      needsReview,
+    });
+    if (view.ended && of.status === "active") this.store.setCase(of.id, { status: "closed" });
+    return view;
+  }
+}

@@ -81,6 +81,21 @@ export interface WorkerOptions extends SessionSettings {
   stateRoot: string;
   /** Browser settings for one person: cookies, where their files are. */
   browser?: (subject: string) => BrowserOptions | Promise<BrowserOptions>;
+  /**
+   * Makes a task ready for its session. A caller that keeps secrets out of
+   * the engine's store (a password, an identity number) hands tasks over with
+   * references in their place, and puts the values back here, the moment
+   * before a session needs them. What this returns is what the agent works
+   * from. It is not stored by the engine.
+   */
+  prepare?: (task: BrowserTask, who: { subject: string; runId: string }) => BrowserTask | Promise<BrowserTask>;
+  /**
+   * The other half of `prepare`: called on what a session hands back (its
+   * report, or the reason it has none) before the engine stores it. A caller
+   * that put secret values into the task takes them out again here, so a
+   * report that repeats one does not carry it into the store.
+   */
+  conceal?: <T>(value: T, who: { subject: string; runId: string }) => T;
   /** Bring in mail that has arrived but is not ingested yet. Called before looking for a sign-in code. */
   syncMail?: (subject: string) => Promise<void>;
   /** How long to look for a code in the person's mail before asking the person, in real milliseconds. Default 20 s. */
@@ -227,7 +242,7 @@ export function browserTaskActivity(options: WorkerOptions): (input: TaskRequest
     for (let n = 2; existsSync(join(dir, ENDED)); n++) dir = join(call, `try-${actx.attempt}-${n}`);
     const { result } = await runTaskSession({
       ...options,
-      task,
+      task: options.prepare ? await options.prepare(task, { subject: actx.subject, runId: actx.runId }) : task,
       label,
       dir,
       runId: actx.runId,
@@ -238,8 +253,10 @@ export function browserTaskActivity(options: WorkerOptions): (input: TaskRequest
       browser: await options.browser?.(actx.subject),
       verification: (since) => verificationFromMail(actx, { since, syncMail: options.syncMail, waitMs: options.codeWaitMs, askPersonMs: options.askPersonMs }),
     });
-    if (result.taskOutcome) return { outcome: result.taskOutcome, sessions: actx.attempt, costUsd: result.usage.costUsd };
-    const why = noReportReason(result);
+    const who = { subject: actx.subject, runId: actx.runId };
+    const conceal = <T>(value: T): T => (options.conceal ? options.conceal(value, who) : value);
+    if (result.taskOutcome) return { outcome: conceal(result.taskOutcome), sessions: actx.attempt, costUsd: result.usage.costUsd };
+    const why = conceal(noReportReason(result));
     if (options.noReportIsFinal && result.outcome !== "failed") throw new NonRetryableError(why);
     throw new Error(why);
   };
