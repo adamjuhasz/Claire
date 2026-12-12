@@ -34,6 +34,8 @@ export interface Part {
   optional?: boolean;
   hint?: string;
   autocomplete?: string;
+  /** For a text part with a few set answers: the answers, to tap in place of typing. */
+  options?: string[];
 }
 
 export type Field =
@@ -684,7 +686,7 @@ export const QUESTIONS: Question[] = [
       parts: [
         { name: "routing", label: "Routing number (9 numbers)", kind: "secret", digits: true },
         { name: "account", label: "Account number", kind: "secret", digits: true },
-        { name: "type", label: "Checking or savings", kind: "text", hint: "Type Checking or Savings" },
+        { name: "type", label: "What kind of account is it?", kind: "text", options: ["Checking", "Savings"] },
       ],
     },
     facts: (answer) => {

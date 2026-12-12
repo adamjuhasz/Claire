@@ -122,7 +122,8 @@ export function caseView(input: ProgressInput): CaseView {
       note: `EDD most often decides in about ${DECISION_DAYS} days. We check for you.`,
       doneNote: weekly ? `Approved. You get ${money(weekly)} a week.` : "Approved.",
     });
-    list.push({ id: "born", title: "Your baby arrives", done: told("delivery_reported") ?? known("baby.dateOfBirth") !== undefined, note: "Tell us when your baby is born. We let EDD know.", doneNote: "Congratulations. EDD knows your baby is here." });
+    // Done when EDD has been told, not when we were: between the two, a browser session is still at work.
+    list.push({ id: "born", title: "Your baby arrives", done: told("delivery_reported") ?? false, note: known("baby.dateOfBirth") !== undefined ? "Congratulations. We are telling EDD your baby is here." : "Tell us when your baby is born. We let EDD know.", doneNote: "Congratulations. EDD knows your baby is here." });
     list.push({ id: "healed", title: "Your recovery pay ends", done: told("disability_ended") ?? known("claim.di.ended") === true, note: "Your doctor sets this day. It is most often 6 to 8 weeks after the birth.", doneNote: "Your recovery pay has ended." });
     if (wantsBonding) {
       list.push({ id: "bond_filed", title: "We ask for your bonding pay", done: told("bonding_filed") ?? false, note: "We file this the day your recovery pay ends, so there is no gap.", doneNote: "Your bonding claim is filed." });
@@ -133,12 +134,13 @@ export function caseView(input: ProgressInput): CaseView {
     list.push({ id: "decided", title: "EDD says yes", done: approved ?? known("claim.pfl.decision") === "approved", note: `EDD most often decides in about ${DECISION_DAYS} days. We check for you.`, doneNote: weekly ? `Approved. You get ${money(weekly)} a week.` : "Approved. You are all set." });
   }
 
-  // A stage counts as done when a later one is: the birth may be told to us after EDD has moved on.
+  // A stage counts as done when a later one is: a message may have been missed. The birth is the one that
+  // says nothing of the stages before it, for a baby can come before EDD has decided.
   let seenDone = false;
   const doneFlags = list.map(() => false);
   for (let i = list.length - 1; i >= 0; i--) {
-    if (list[i]!.done) seenDone = true;
-    doneFlags[i] = seenDone;
+    if (list[i]!.done && list[i]!.id !== "born") seenDone = true;
+    doneFlags[i] = seenDone || Boolean(list[i]!.done);
   }
   const nowAt = doneFlags.indexOf(false);
   const stages: Stage[] = list.map((each, i) => ({

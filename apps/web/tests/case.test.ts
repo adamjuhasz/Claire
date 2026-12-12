@@ -45,9 +45,22 @@ describe("where a case stands, in words for the person", () => {
   });
 
   it("counts an earlier stage as done when a later one is", () => {
-    const view = look({ messages: [told("delivery_reported")] });
-    expect(view.stages.slice(0, 4).every((stage) => stage.state === "done")).toBe(true);
-    expect(view.canReportBirth).toBe(false);
+    const view = look({ messages: [told("disability_ended")] });
+    expect(view.stages.slice(0, 5).every((stage) => stage.state === "done")).toBe(true);
+  });
+
+  it("does not call the claim approved because the baby came first", () => {
+    // The person told us. A browser session is telling EDD, and EDD has not decided the claim.
+    const telling = look({ messages: [told("disability_filed")], working: ["report-delivery"] }, { "baby.dateOfBirth": "2026-12-11" });
+    expect(telling.headline).toBe("Your claim is with EDD.");
+    expect(telling.stages.find((stage) => stage.id === "decided")).toMatchObject({ state: "now" });
+    expect(telling.stages.find((stage) => stage.id === "born")).toMatchObject({ state: "next", note: "Congratulations. We are telling EDD your baby is here." });
+    expect(telling.canReportBirth).toBe(false);
+    // EDD has been told. It still has not decided.
+    const toldEdd = look({ messages: [told("disability_filed"), told("delivery_reported")] }, { "baby.dateOfBirth": "2026-12-11" });
+    expect(toldEdd.headline).toBe("Your claim is with EDD.");
+    expect(toldEdd.stages.find((stage) => stage.id === "decided")).toMatchObject({ state: "now" });
+    expect(toldEdd.stages.find((stage) => stage.id === "born")).toMatchObject({ state: "done", note: "Congratulations. EDD knows your baby is here." });
   });
 
   it("puts a question for the person first, and a code before everything", () => {

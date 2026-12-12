@@ -451,6 +451,24 @@ label.field,
   font-size: 0.92rem;
   margin-bottom: 0.4rem;
 }
+/* A part of a question with a few set answers to tap. */
+.picks {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.picks legend {
+  padding: 0;
+  font-weight: 620;
+  font-size: 0.92rem;
+  margin-bottom: 0.4rem;
+}
+.picks .choices {
+  margin-top: 0;
+}
+.picks .choice {
+  padding: 0.75rem 1rem;
+}
 .field small {
   display: block;
   color: var(--ink-3);

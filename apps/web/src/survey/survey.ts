@@ -274,6 +274,7 @@ export function check(each: Question, raw: Answer): { ok: true; answer: Answer }
           if (part.optional || each.optional) continue;
           return no(`Please fill in "${part.label}".`);
         }
+        if (part.options && !part.options.includes(trimmed)) return no(`Please pick one for "${part.label}".`);
         if (part.kind === "date" && !isDay(trimmed)) return no(`Please pick a day for "${part.label}".`);
         if (part.kind === "tel" && trimmed.replace(/\D/g, "").length !== 10) return no("A phone number has 10 numbers, with the area code.");
         if (part.kind === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) return no("That does not look like an email address.");

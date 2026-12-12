@@ -460,7 +460,11 @@ export function createApp(service: Service, options: AppOptions = {}): Hono<Env>
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`)) || date > today) return to(c, `/cases/${of.id}`);
     const name = String(body.name ?? "").trim().slice(0, 80);
     const how = body.how === "c-section" ? "a C-section (cesarean)" : "a vaginal";
-    const done = await service.say(of, `My baby was born on ${longDay(date)} (${date}). It was ${how} delivery.${name ? ` The baby's first name is ${name}.` : ""}`);
+    const done = await service.say(
+      of,
+      `My baby was born on ${longDay(date)} (${date}). It was ${how} delivery.${name ? ` The baby's first name is ${name}.` : ""}`,
+      `My baby${name ? `, ${name},` : ""} was born on ${longDay(date)}. It was ${body.how === "c-section" ? "a C-section" : "a vaginal birth"}.`,
+    );
     return to(c, `/cases/${of.id}${done ? "?t=baby" : ""}`);
   });
 

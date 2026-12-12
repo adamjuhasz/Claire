@@ -215,7 +215,23 @@ const Secret: FC<{ name: string; shape?: string; digits?: boolean; placeholder?:
   </span>
 );
 
-const PartField: FC<{ part: Part; value?: string; first: boolean; onFile: boolean }> = ({ part, value, first, onFile }) => (
+const PartField: FC<{ part: Part; value?: string; first: boolean; onFile: boolean }> = ({ part, value, first, onFile }) =>
+  part.options ? (
+    <fieldset class="field picks">
+      <legend>{part.label}</legend>
+      <div class="choices two">
+        {part.options.map((option) => (
+          <label class="choice">
+            <input type="radio" name={`part.${part.name}`} value={option} checked={value === option} />
+            <Check />
+            <span>
+              <b>{option}</b>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  ) : (
   <label class="field">
     <span>{part.label}</span>
     {part.kind === "secret" ? (

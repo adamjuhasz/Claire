@@ -310,11 +310,12 @@ export class Service {
   }
 
   /** Something the person wrote to us. The engine keeps it as a record and sorts out what it means. */
-  async say(of: Case, text: string): Promise<boolean> {
+  async say(of: Case, text: string, shown?: string): Promise<boolean> {
     const said = text.trim().slice(0, 2000);
     if (!this.engine || of.status === "draft" || !said) return false;
     await this.engine.ingest(userMessageEvent(of.id, { id: newId("msg"), text: said, at: this.now().toISOString() }));
-    this.store.addMessage(of.id, "from_person", said, this.now().toISOString());
+    // `shown` is how the page words it back to the person, when a form wrote the message for them.
+    this.store.addMessage(of.id, "from_person", shown ?? said, this.now().toISOString());
     return true;
   }
 

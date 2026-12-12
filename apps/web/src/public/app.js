@@ -177,7 +177,7 @@
     let seen = new Set([...live.querySelectorAll(".say")].map((each) => each.dataset.id));
     const busy = () => {
       const at = document.activeElement;
-      return (at && live.contains(at) && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName)) || [...live.querySelectorAll("input:not([type=hidden]):not([type=radio]), textarea")].some((each) => each.value);
+      return live.querySelector(".baby.open") || (at && live.contains(at) && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName)) || [...live.querySelectorAll("input:not([type=hidden]):not([type=radio]), textarea")].some((each) => each.value);
     };
     const look = async () => {
       if (!document.hidden && !busy()) {

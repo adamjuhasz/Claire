@@ -70,6 +70,10 @@ describe("an answer is a record, and facts come from records", () => {
     expect(service.knowledge.records(of.id, { kind: "entry" }).map((record) => record.id)).toEqual(["case:opened"]);
     expect(check(question("work_kind")!, [])).toMatchObject({ ok: false });
     expect(check(question("work_kind")!, ["none"])).toEqual({ ok: true, answer: [] });
+    // A part with set answers takes one of them and nothing else.
+    const bank = { routing: "123456780", account: "40012398765" };
+    expect(check(question("bank")!, { ...bank, type: "Savings" })).toMatchObject({ ok: true });
+    expect(check(question("bank")!, { ...bank, type: "Gold" })).toEqual({ ok: false, problem: 'Please pick one for "What kind of account is it?".' });
   });
 
   it("writes questions a sixth grader can read", () => {

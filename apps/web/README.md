@@ -67,6 +67,7 @@ Everything is under `--data`:
 
 ## Limits to know before real people use it
 
+- **EDD's sign-in codes come through the person.** The engine reads a code from the person's mail when that mail is ingested, and nothing ingests it here yet. So each browser session that has to sign in asks the person for the code on the case page, the daily checks too. Wiring in their mail (a forwarding address, say) takes that away.
 - **No mail service.** Codes and notes go to `outbox.jsonl`. A mail provider has to be wired in at `fileMailer` in `src/auth.ts`.
 - **The agent's session folders are not sealed.** `sessions/` holds each browser session's conversation, and what the agent typed is in it in the clear. Keep `--data` on an encrypted disk, and treat that folder like the vault key.
 - **The key file sits beside the data** unless `CLAIRE_VAULT_KEY` is set. For real people, set it and keep it somewhere else.
