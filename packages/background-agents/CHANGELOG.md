@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-12
 
 - The agents of a Pi session are deleted once the session is: a session's start deletes the folders of sessions whose file is gone. A folder made by 1.0.0 stays until its session is opened once more.
 - The description names Pi Durable.
