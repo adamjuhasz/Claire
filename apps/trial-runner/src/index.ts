@@ -6,4 +6,6 @@ export { quantile, renderMarkdown, summarize, wilson, type Cell, type Disagreeme
 export { changesBetween, openRecords, type Change, type QueryResult, type RecordsDb } from "./records.ts";
 export { COMMENT_KINDS, diffRecords, fieldKey, NOT_RECORDS, overall, PASSING_RATING, RATINGS, readReview, readTrace, recordsOf, review, TEACHER_ROLE, teacherMessage, teacherWord, type CommentKind, type Rating, type SiteLogLine, type StepRecord, type TeacherCall, type TeacherComment, type TeacherInput, type TeacherOptions, type TeacherResult, type TeacherReview } from "./teacher.ts";
 export { modelName, parseModel } from "@claire/agent";
+export { paperFacts, secretsOf, SitePerson, surveyAnswers, type PageQuestion, type PersonOptions, type SiteAnswer } from "./site-person.ts";
+export { runSiteProcess, type SiteMail, type SiteProcessOptions, type SiteProcessResult } from "./site.ts";
 export { reviewTrial, runTrial, stagesOf, TEACHER_INPUT, withGrade, type Claim, type SessionRecord, type StageScore, type StepStats, type TrialMode, type TrialOptions, type TrialResult } from "./trial.ts";

@@ -8,11 +8,10 @@
  * keeps is under --data.
  */
 import { resolve } from "node:path";
-import { serve } from "@hono/node-server";
 import { PAGE_VIEWS, parseModel, type PageView } from "@claire/agent";
 import { serveApi } from "@claire/orchestrator";
-import { createApp } from "./app.tsx";
 import { DEFAULT_EXTRACT_MODEL, modelReader } from "./reader.ts";
+import { serveSite } from "./serve.ts";
 import { Service } from "./service.ts";
 
 const HELP = `Usage:
@@ -81,11 +80,10 @@ async function run(flags: Map<string, string>): Promise<void> {
     log: (line) => console.log(`${stamp()} ${line}`),
   });
   await service.run();
-  const app = createApp(service, { showCodes, publicUrl: flags.get("public-url") });
-  const server = serve({ fetch: app.fetch, hostname: host, port });
+  const running = await serveSite(service, { host, port, showCodes, publicUrl: flags.get("public-url") });
   const api = service.engine && flags.get("operator-port") ? await serveApi(service.engine, { port: Number(flags.get("operator-port")) }) : undefined;
 
-  console.log(`Claire is running at http://${host}:${port}`);
+  console.log(`Claire is running at ${running.url}`);
   console.log(`  Data: ${data}`);
   console.log(`  Sealing key: ${service.keySource}${service.keySource === "environment" ? "" : ". For real people, set CLAIRE_VAULT_KEY and keep it away from the data."}`);
   console.log(service.engine ? `  Files claims on: ${site}` : "  No --model: cases can be filled in, and none can be filed.");
@@ -94,7 +92,7 @@ async function run(flags: Map<string, string>): Promise<void> {
   if (api) console.log(`  Operator API: ${api.url}`);
 
   const stop = async (): Promise<void> => {
-    server.close();
+    await running.close();
     await api?.close();
     await service.close();
     process.exit(0);

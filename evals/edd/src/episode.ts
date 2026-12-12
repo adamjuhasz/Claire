@@ -12,7 +12,7 @@ import type { ProcessSeed } from "@claire/edd-process";
 import type { CreateEpisodeRequest, Episode, FaultConfig, GymClient, GymEvent, UserScript } from "@claire/gym-protocol";
 import { gradeEpisode } from "./checks.ts";
 import { plainUser } from "./kit.ts";
-import type { EvalEpisode, GradeRequest, GradeResult, ModuleSeeds, Scenario, TaskBrief } from "./types.ts";
+import type { EvalEpisode, GradeRequest, GradeResult, ModuleSeeds, Scenario, SiteScript, TaskBrief } from "./types.ts";
 
 export interface PrepareOptions {
   seed?: number;
@@ -153,6 +153,8 @@ export interface RunningEpisode {
   seed: ProcessSeed;
   /** The person's part, for a harness that plays them. */
   user: UserScript;
+  /** The person's part on the product's website, for a scenario that goes through it. */
+  site?: SiteScript;
   /** Simulated time a scenario over weeks ends at. Absent on a one-sitting task. */
   endsAt?: string;
   /** Read the site's records, log and clock again. */
@@ -212,6 +214,7 @@ export async function startEpisode(gym: GymClient, scenario: Scenario, options: 
     seed: { number: prepared.seed, ...rebound(prepared.modules, options.from?.origin, origin) },
     // What the person wrote before the seed was taken is in the seed already.
     user: options.from ? { ...user, messages: user.messages.filter((message) => new Date(message.at).getTime() > prepared.now.getTime()) } : user,
+    site: scenario.site?.(ep),
     endsAt: scenario.horizonDays ? new Date(prepared.start.getTime() + scenario.horizonDays * 86_400_000).toISOString() : undefined,
     refresh,
     async grade(run = {}) {

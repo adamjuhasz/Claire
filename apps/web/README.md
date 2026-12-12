@@ -86,10 +86,19 @@ Sealing is AES-256-GCM under one key (`CLAIRE_VAULT_KEY`), bound to the case, so
 - **Operator questions are not on the site.** A step that needs one of us waits in the orchestrator's queue; `--operator-port` lets its command line answer.
 - **California only**, and it has only ever filed on the gym.
 
+## Inside another program
+
+`Service` and `serveSite` are exported, so the whole site can run inside something else. The [trial runner](../trial-runner#through-the-website) does this for the end-to-end eval: it starts the site against the gym, sends a scripted person through the pages in a browser, and grades what came out the far end.
+
+- `serveSite(service, { port })` serves the pages and gives back the address. Port 0 picks a free one.
+- `ServiceOptions.now` is the time for everything the site stamps (codes, sessions, records, messages). `clock` is the engine's clock when that has to be asked, as a practice site's does. One clock runs through all of it, so a newer record is always the one written later.
+- `ServiceOptions.host` lets a host tie the browser sessions to a practice site (cookies, what is hidden), set worker limits, and hear of every session, model call and message. It changes nothing the site does for the person.
+- `Service.mail(case, mail)` hands the site a piece of the person's mail. It is the door a mail service would deliver through. Nothing on the site calls it yet.
+
 ## Tests
 
 ```sh
 pnpm test         # what is sealed, sign-in, the survey, papers, the case view and the routes
 ```
 
-A model is never called: the reader is a stand-in and the engine is left out.
+A model is never called: the reader is a stand-in and the engine is left out. The site with its engine, a browser and a model is tested end to end by the trial runner (`apps/trial-runner/tests/site.test.ts`, and `pnpm trial --scenario site-pregnancy-leave` with a real model).

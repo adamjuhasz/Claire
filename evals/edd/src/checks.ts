@@ -19,7 +19,7 @@ export const PASS_SCORE = 0.85;
 /** Run a scenario's checks over an episode as it stands, and apply the pass rule. */
 export function gradeEpisode(scenario: Scenario, ep: EvalEpisode, run: GradeRequest = {}, episodeId = "local"): GradeResult {
   const messages = run.messages ?? [];
-  const raw: ScenarioCheck[] = scenario.grade({ episode: ep, finalAnswer: run.finalAnswer ?? messages.at(-1)?.text ?? "", messages, task: run.task ?? {} });
+  const raw: ScenarioCheck[] = scenario.grade({ episode: ep, finalAnswer: run.finalAnswer ?? messages.at(-1)?.text ?? "", messages, task: run.task ?? {}, site: run.site });
   const total = raw.reduce((sum, check) => sum + (check.weight ?? 1), 0) || 1;
   const checks: GradeCheck[] = raw.map((check) => ({
     ...check,

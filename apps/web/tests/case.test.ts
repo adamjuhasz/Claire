@@ -73,6 +73,9 @@ describe("where a case stands, in words for the person", () => {
   it("is plain about a no from EDD and about a snag, without asking the person to act", () => {
     expect(look({ messages: [told("disability_filed"), told("denied")] })).toMatchObject({ tone: "care", headline: "EDD said no to this claim." });
     expect(look({ needsReview: true })).toMatchObject({ tone: "care", headline: "We hit a snag, and a person on our team is on it." });
+    // Work that ended short of the end is not shown as still under way.
+    expect(look({ runs: [{ ...RUN, status: "completed" } as RunInfo] })).toMatchObject({ tone: "care", headline: "We stopped before this case was done.", ended: true });
+    expect(look({ runs: [{ ...RUN, status: "completed" } as RunInfo], messages: [told("disability_filed")] }).headline).toBe("We stopped before this case was done.");
     expect(look({ runs: [{ ...RUN, status: "failed" } as RunInfo] }).tone).toBe("care");
   });
 

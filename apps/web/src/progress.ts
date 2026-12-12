@@ -192,6 +192,11 @@ export function caseView(input: ProgressInput): CaseView {
     tone = "care";
     headline = "We hit a snag, and a person on our team is on it.";
     detail = "You do not need to do anything right now. We will write to you here.";
+  } else if (ended && now !== undefined) {
+    // The work has stopped short of the end, and nobody is on it now. The page must not go on saying that we are at it.
+    tone = "care";
+    headline = "We stopped before this case was done.";
+    detail = "Nothing more is under way. The messages below say how far it got.";
   }
   if (urgent) {
     tone = "you";

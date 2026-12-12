@@ -608,7 +608,7 @@ export const CaseLive: FC<LiveProps> = ({ of, view, messages, videos, madePasswo
     </section>
 
     {view.questions.map((question) => (
-      <section class="card tight need">
+      <section class="card tight need" data-kind={question.kind}>
         <p class="eyebrow">{question.urgent ? "We need this soon" : "A question for you"}</p>
         <h2>{question.kind === "sign_in_code" ? "Type the code EDD sent you" : question.kind === "sign_in_link" ? "EDD sent you a link to sign in. Copy it and paste it here." : question.question}</h2>
         {question.kind === "sign_in_code" ? <p>It is 6 numbers.</p> : null}
@@ -631,7 +631,7 @@ export const CaseLive: FC<LiveProps> = ({ of, view, messages, videos, madePasswo
           <h2>Your path</h2>
           <ol class="path">
             {view.stages.map((stage) => (
-              <li class={stage.state}>
+              <li class={stage.state} data-stage={stage.id}>
                 <span class="knot">{stage.state === "done" ? <Icon name="check" /> : stage.state === "now" ? <i></i> : null}</span>
                 <b>{stage.title}</b>
                 {stage.note ? <p>{stage.note}</p> : null}

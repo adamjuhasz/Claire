@@ -121,15 +121,27 @@ importers:
       '@claire/edd-gym':
         specifier: workspace:*
         version: link:../../gyms/edd
+      '@claire/edd-process':
+        specifier: workspace:*
+        version: link:../../packages/edd-process
       '@claire/gym-protocol':
         specifier: workspace:*
         version: link:../../packages/gym-protocol
       '@claire/orchestrator':
         specifier: workspace:*
         version: link:../orchestrator
+      '@claire/web':
+        specifier: workspace:*
+        version: link:../web
+      '@claire/workflow':
+        specifier: workspace:*
+        version: link:../../packages/workflow
       '@earendil-works/pi-ai':
         specifier: 1.9.0
         version: 1.9.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(undici@8.12.4)(ws@8.23.1)
+      playwright:
+        specifier: 1.63.0
+        version: 1.63.0
     devDependencies:
       '@types/node':
         specifier: ^22.20.7

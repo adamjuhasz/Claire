@@ -19,11 +19,11 @@
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AgentModel, PageView, SessionOptions } from "@claire/agent";
-import { eddKnowledge, LEAVE_REQUESTED, personPort, userMessageEvent } from "@claire/edd-process";
+import type { AgentModel, BrowserOptions, PageView, SessionOptions } from "@claire/agent";
+import { eddKnowledge, LEAVE_REQUESTED, mailEvent, personPort, userMessageEvent } from "@claire/edd-process";
 import { createSealer, isSealed, levelOfSealed, replaceSealed, type Knowledge, type Sealer } from "@claire/knowledge";
-import { createOrchestrator, describeEvent, type SessionRecord } from "@claire/orchestrator";
-import type { WorkflowEngine } from "@claire/workflow";
+import { createOrchestrator, describeEvent, type AgentTurnOptions, type SentNotice, type SessionRecord, type SessionStart, type TriageOptions, type WorkerOptions } from "@claire/orchestrator";
+import type { Clock, EngineEvent, WorkflowEngine } from "@claire/workflow";
 import { Auth, fileMailer, type Mailer } from "./auth.ts";
 import { Documents, type Reader } from "./documents.ts";
 import { buildRequest, filesFor } from "./intake.ts";
@@ -53,9 +53,36 @@ export interface ServiceOptions {
   vaultKey?: string;
   /** Where the person finds their case, for the mail that says there is news. */
   publicUrl?: string;
+  /** The time, for everything the site stamps. Default: the real one. */
   now?: () => Date;
+  /** The engine's clock, when it is not `now`: a practice site's simulated clock, say, that has to be asked. */
+  clock?: Clock;
   models?: SessionOptions["models"];
   log?: (line: string) => void;
+  /** For a host that runs the site inside a world of its own. */
+  host?: ServiceHost;
+}
+
+/**
+ * What a host adds when it runs the site inside a world of its own: an eval
+ * on a practice site, where the browser sessions must be tied to an episode
+ * and every session and model call is counted. None of it changes what the
+ * site does for the person.
+ */
+export interface ServiceHost {
+  /** Added to every browser session's settings: the cookies that tie it to a practice site, and what it does not draw. */
+  browser?: Pick<BrowserOptions, "cookies" | "hide">;
+  /** Settings of the worker that the site leaves at their defaults. */
+  worker?: Pick<WorkerOptions, "timeZone" | "maxTurns" | "timeoutMs" | "keepViews" | "recordShots" | "codeWaitMs" | "askPersonMs" | "syncMail" | "onEvent">;
+  /** Called before each browser session. It may throw to keep the session from starting. */
+  onSessionStart?: (start: SessionStart) => unknown;
+  /** Called when a session has ended, before its video is sealed and the plain copy taken away. */
+  onSession?: (record: SessionRecord) => unknown;
+  triage?: Pick<TriageOptions, "onCall">;
+  agent?: Pick<AgentTurnOptions, "before" | "onCall">;
+  /** Called with each thing the process tells the person, as it is told. */
+  onNotice?: (notice: SentNotice) => void;
+  onEvent?: (event: EngineEvent) => void;
 }
 
 const CONSENT = "I ask Claire to file my claim with EDD for me, and to sign in to my EDD account to do it. What I told you is true.";
@@ -71,7 +98,8 @@ export class Service {
   readonly engine?: WorkflowEngine;
   readonly keySource: KeySource;
   readonly consentText = CONSENT;
-  private readonly now: () => Date;
+  /** The time, as the site stamps it. */
+  readonly now: () => Date;
   private readonly mailer: Mailer;
   /** The browser sessions under way, by case. */
   private readonly working = new Map<string, Set<string>>();
@@ -87,7 +115,8 @@ export class Service {
     const key = loadKey({ env: options.vaultKey, file: join(dir, "vault.key") });
     this.keySource = key.source;
     this.sealer = createSealer(key.key);
-    this.knowledge = eddKnowledge({ store: join(dir, "knowledge.sqlite"), sealer: this.sealer });
+    // One clock for the records and for everything else the site stamps, so that a newer record is always the one written later.
+    this.knowledge = eddKnowledge({ store: join(dir, "knowledge.sqlite"), sealer: this.sealer, now: this.now });
     this.mailer = options.mailer ?? fileMailer(join(dir, "outbox.jsonl"));
     this.auth = new Auth(this.store, this.mailer, this.now);
     this.documents = new Documents(this.store, this.knowledge, this.sealer, options.reader, join(dir, "files"), this.now);
@@ -104,10 +133,13 @@ export class Service {
   private makeEngine(model: AgentModel): WorkflowEngine {
     const dir = this.options.dataDir;
     const log = this.options.log;
+    const host = this.options.host;
     const engine = createOrchestrator({
       store: join(dir, "workflows.sqlite"),
+      clock: this.options.clock ?? { now: this.now },
       knowledge: this.knowledge,
       worker: {
+        ...host?.worker,
         model,
         view: this.options.view ?? "dom",
         stateRoot: join(dir, "sessions"),
@@ -115,23 +147,32 @@ export class Service {
         // The person watches these. A caption would show a typed password in the clear, where the page hides it.
         videoCaptions: false,
         models: this.options.models,
-        browser: (subject) => ({ headless: this.options.headless ?? true, filesDir: this.layOutFiles(subject) }),
+        browser: (subject) => ({ ...host?.browser, headless: this.options.headless ?? true, filesDir: this.layOutFiles(subject) }),
         prepare: (task, who) => this.reveal(who.subject, task),
         conceal: (value, who) => this.conceal(who.subject, value),
-        onSessionStart: (start) => {
+        onSessionStart: async (start) => {
+          await host?.onSessionStart?.(start);
           const labels = this.working.get(start.subject) ?? new Set<string>();
           labels.add(start.label);
           this.working.set(start.subject, labels);
         },
-        onSession: (record) => this.sessionEnded(record),
+        onSession: async (record) => {
+          try {
+            await host?.onSession?.(record);
+          } finally {
+            this.sessionEnded(record);
+          }
+        },
       },
-      triage: { model: this.options.triageModel ?? model, models: this.options.models },
-      agent: { model: this.options.agentModel ?? this.options.triageModel ?? model, models: this.options.models },
+      triage: { ...host?.triage, model: this.options.triageModel ?? model, models: this.options.models },
+      agent: { ...host?.agent, model: this.options.agentModel ?? this.options.triageModel ?? model, models: this.options.models },
       notify: (notice) => {
         this.store.addMessage(notice.subject, notice.kind, notice.text, notice.at);
+        host?.onNotice?.(notice);
         void this.tell(notice.subject, "There is news on your case", "There is news on your case.");
       },
       onEvent: (event) => {
+        host?.onEvent?.(event);
         const line = describeEvent(event);
         if (line) log?.(line);
         if (event.type === "human.requested" && (event.request.data as { audience?: string } | undefined)?.audience === "person") {
@@ -359,6 +400,19 @@ export class Service {
   /** What was said to the person and by them, oldest first, as they may read it. */
   messages(of: Case): Message[] {
     return this.store.messages(of.id).map((message) => ({ ...message, text: this.inWordsForOwner(of.id, message.text) }));
+  }
+
+  /**
+   * A piece of the person's mail: an email or a text EDD sent them. This is
+   * the door a mail service delivers through (a forwarding address, say).
+   * The engine keeps it as a record, wakes the case, and reads a sign-in
+   * code out of it when a session waits for one. The same mail handed over
+   * twice is kept once.
+   */
+  async mail(of: Case, mail: Parameters<typeof mailEvent>[1]): Promise<boolean> {
+    if (!this.engine) return false;
+    await this.engine.ingest(mailEvent(of.id, mail));
+    return true;
   }
 
   view(of: Case): CaseView {

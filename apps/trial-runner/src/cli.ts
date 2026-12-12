@@ -4,6 +4,7 @@
  *
  *   pnpm trial  --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5 --view dom
  *   pnpm trial  --scenario journey-pregnancy-leave --model openrouter/anthropic/claude-haiku-5.5
+ *   pnpm trial  --scenario site-pregnancy-leave --model openrouter/anthropic/claude-sonnet-5.5
  *   pnpm eval   --scenarios tasks --models default --views dom,screenshot --runs 5
  *   pnpm eval   --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017
  *   pnpm review --out runs/my-eval --teacher openrouter/google/gemini-4-neon
@@ -16,12 +17,14 @@ import { PAGE_VIEWS, type PageView } from "@claire/agent";
 import { listScenarios, LOOP_SCENARIOS, summaryOf, type EvalSeed } from "@claire/edd-eval";
 import { codebook, startGym } from "@claire/edd-gym";
 import { GymClient, type FaultConfig } from "@claire/gym-protocol";
+import { DEFAULT_EXTRACT_MODEL } from "@claire/web";
 import { existsSync, readFileSync } from "node:fs";
 import { reviewEval, runEval, writeSummary } from "./eval.ts";
 import { recheckLoopEval, reviewLoopEval, runLoopEval, writeLoopSummary } from "./loops.ts";
 import { mismatch, MODEL_SETS, resolveModels } from "./models.ts";
 import { renderMarkdown } from "./report.ts";
 import { modelName } from "@claire/agent";
+import type { SiteMail } from "./site.ts";
 import { reviewTrial, runTrial, type TrialResult } from "./trial.ts";
 import { teacherWord, type TeacherResult } from "./teacher.ts";
 
@@ -65,9 +68,10 @@ const HELP = `Usage:
             --model <provider/model[@thinking]>   (default openrouter/anthropic/claude-haiku-5.5)
             --view <${PAGE_VIEWS.join("|")}>   (default dom)
   eval    Run every scenario with every model and view, several times.
-            --scenarios <id,id|tasks|long|all>
+            --scenarios <id,id|tasks|long|site|all>
                                     tasks: every scenario that is one defined browser task (the default)
                                     long:  the ones that run over weeks, driven by the leave workflow
+                                    site:  the ones that run over weeks through our own website
             --models <model,model|set name>       (default: the set named "default")
                                     a model thinks as much as its provider's default says; add a level to set it:
                                     openrouter/openai/gpt-6-luna@medium (off, minimal, low, medium, high, xhigh)
@@ -106,6 +110,14 @@ Options for trial and eval:
                          (default ${DEFAULT_TEACHER}; "off" for the checks alone)
   --triage-model <model> for a scenario over weeks: the model that sorts free text for the workflow (default: --model)
   --agent-model <model>  for a scenario over weeks: the model that takes the turns of a loop step (default: --triage-model)
+  --extract-model <model|off>
+                         for a scenario through the website: the model that reads the photos of the person's
+                         papers (default ${DEFAULT_EXTRACT_MODEL}; "off": she types every answer)
+  --mail <person|forwarded>
+                         for a scenario through the website: how EDD's mail to the person reaches the site.
+                         person (the default): it does not, as on the site today. She types each of EDD's sign-in
+                         codes on her case page, and the engine learns EDD's news by looking at EDD's site.
+                         forwarded: her mail is handed to the site as it arrives, as a forwarding address would.
   --out <dir>            where results go (default runs/<time>)
   --gym <url>            use a gym that is already running, instead of starting one
   --seed <n>             first seed (default 1). It drives every made-up value: the site's numbers and the
@@ -204,7 +216,7 @@ async function main(): Promise<void> {
     const scenarios = listScenarios().map(summaryOf);
     if (command === "list") {
       console.log("Scenarios:");
-      for (const s of scenarios) console.log(`  ${s.id.padEnd(32)} ${s.difficulty.padEnd(7)} ${(s.horizonDays ? `${s.horizonDays} days` : "one sitting").padEnd(11)} ${(s.horizonDays ? "process" : "task").padEnd(8)} ${s.title}`);
+      for (const s of scenarios) console.log(`  ${s.id.padEnd(32)} ${s.difficulty.padEnd(7)} ${(s.horizonDays ? `${s.horizonDays} days` : "one sitting").padEnd(11)} ${(s.through === "site" ? "site" : s.horizonDays ? "process" : "task").padEnd(8)} ${s.title}`);
       console.log("\nLoop scenarios (for the loops command):");
       for (const s of LOOP_SCENARIOS) console.log(`  ${s.id.padEnd(32)} ${s.title}`);
       console.log("\nModel sets:");
@@ -234,7 +246,13 @@ async function main(): Promise<void> {
       throw new Error(`--faults needs a JSON object, such as '{"pageSystemErrors":1}', not "${text}".`);
     };
     const teacher = flag("teacher", DEFAULT_TEACHER)!;
+    const extract = flag("extract-model", DEFAULT_EXTRACT_MODEL)!;
+    const mailFlag = flag("mail", "person")!;
+    if (mailFlag !== "person" && mailFlag !== "forwarded") throw new Error(`--mail is "person" or "forwarded", not "${mailFlag}".`);
+    const siteMail: SiteMail = mailFlag;
     const trial = {
+      extractModel: extract === "off" ? undefined : resolveModels(extract)[0],
+      siteMail,
       triageModel: flags.has("triage-model") ? resolveModels(flag("triage-model")!)[0] : undefined,
       agentModel: flags.has("agent-model") ? resolveModels(flag("agent-model")!)[0] : undefined,
       teacher: teacher === "off" ? undefined : resolveModels(teacher)[0],
@@ -265,7 +283,8 @@ async function main(): Promise<void> {
       if (result.stages.length > 1) for (const s of result.stages) console.log(`  ${s.stage}: ${s.passed}/${s.total} checks, score ${s.score.toFixed(2)}`);
       if (result.failedChecks.length) console.log(`failed checks: ${result.failedChecks.join(", ")}`);
       if (result.mode === "task") console.log(`report: ${result.report ? JSON.stringify(result.report, null, 1) : "none"}`);
-      console.log(`${result.mode === "task" ? "one task" : "a process"}: ${result.sessions.length} session(s), ${result.turns} turns, ${result.browserSteps} browser steps, ${result.questions} question(s) to the user`);
+      console.log(`${result.mode === "task" ? "one task" : result.mode === "site" ? "a process, through the website" : "a process"}: ${result.sessions.length} session(s), ${result.turns} turns, ${result.browserSteps} browser steps, ${result.questions} question(s) to the user`);
+      if (result.site) console.log(`on the website: ${result.site.signIns} sign-in(s), ${result.site.codesTyped} of EDD's codes typed on the case page, ${result.site.videos} session(s) listed to watch, ${result.site.errors} page failure(s), ${result.site.leaks} secret(s) shown; EDD's mail: ${result.site.mail === "person" ? "not delivered to the site" : "forwarded to the site"}`);
       console.log(`tokens: ${result.usage.inputTokens + result.usage.cacheReadTokens + result.usage.cacheWriteTokens} in, ${result.usage.outputTokens} out; cost $${result.usage.costUsd.toFixed(4)}; ${(result.wallMs / 60_000).toFixed(1)} min`);
       for (const s of result.sessions) console.log(`  ${s.n}. ${s.reasons.join("; ")}: ${s.reported ?? `no report (${s.outcome})`}, ${s.turns} turns, $${s.usage.costUsd.toFixed(3)}`);
       if (result.steps.total) console.log(`browser actions that did not work: ${result.steps.failed} of ${result.steps.total}`);
@@ -286,7 +305,9 @@ async function main(): Promise<void> {
           : which === "tasks"
             ? scenarios.filter((s) => !s.horizonDays && s.definedTask).map((s) => s.id)
             : which === "long"
-              ? scenarios.filter((s) => s.horizonDays).map((s) => s.id)
+              ? scenarios.filter((s) => s.horizonDays && s.through !== "site").map((s) => s.id)
+              : which === "site"
+                ? scenarios.filter((s) => s.through === "site").map((s) => s.id)
               : known(which.split(",").map((s) => s.trim()));
       const models = resolveModels(flag("models", "default")!);
       const viewList = views(flag("views", "dom")!);

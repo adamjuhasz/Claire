@@ -324,7 +324,7 @@ export function createApp(service: Service, options: AppOptions = {}): Hono<Env>
     if (!upload) return c.html(<Lost {...frame(c)} />, 404);
     if (upload.status === "confirmed") return to(c, onward(c.get("of")));
     // A reading that never came back (the site was restarted half way) is given up on.
-    if (upload.status === "reading" && Date.now() - Date.parse(upload.createdAt) > 120_000) {
+    if (upload.status === "reading" && service.now().getTime() - Date.parse(upload.createdAt) > 120_000) {
       service.store.setUpload(upload.id, { status: "unread" });
       upload = service.store.upload(upload.id)!;
     }
@@ -409,6 +409,9 @@ export function createApp(service: Service, options: AppOptions = {}): Hono<Env>
 
   /* The case */
 
+  /** Today in California, by the site's clock. */
+  const todayIs = (): string => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(service.now());
+
   const live = (of: Case): LiveProps & { html: string; rev: string } => {
     const props: LiveProps = {
       of,
@@ -416,7 +419,7 @@ export function createApp(service: Service, options: AppOptions = {}): Hono<Env>
       messages: service.messages(of),
       videos: service.store.videos(of.id).reverse(),
       madePassword: Boolean(service.knowledge.record(of.id, "service:new-password")),
-      today: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date()),
+      today: todayIs(),
     };
     const html = String(<CaseLive {...props} />);
     return { ...props, html, rev: createHash("sha256").update(html).digest("hex").slice(0, 16) };
@@ -426,7 +429,7 @@ export function createApp(service: Service, options: AppOptions = {}): Hono<Env>
     const of = c.get("of");
     if (of.status === "draft") return to(c, service.knowledge.records(of.id, { kind: "entry" }).length > 1 ? onward(of) : `/cases/${of.id}/intro`);
     const now = live(of);
-    service.store.markSeen(of.id, new Date());
+    service.store.markSeen(of.id, service.now());
     return c.html(<CasePage {...frame(c)} {...now} />);
   });
 
@@ -456,7 +459,7 @@ export function createApp(service: Service, options: AppOptions = {}): Hono<Env>
     const of = c.get("of");
     const body = await c.req.parseBody();
     const date = String(body.date ?? "");
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+    const today = todayIs();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`)) || date > today) return to(c, `/cases/${of.id}`);
     const name = String(body.name ?? "").trim().slice(0, 80);
     const how = body.how === "c-section" ? "a C-section (cesarean)" : "a vaginal";

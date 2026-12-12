@@ -20,13 +20,39 @@ Ctrl-C runs the scenario's checks over the site as you left it. To score a model
 
 ## The scenarios
 
-21 in all, in `src/scenarios`. Each is built around a point where the easy answer is wrong.
+22 in all, in `src/scenarios`. Each is built around a point where the easy answer is wrong.
 
 - **Filing a pregnancy disability claim** (9): the plain case, then with no account yet, an unfinished registration, a forgotten password, wages under a maiden name, two jobs, a saved draft, a late claim, and a site that fails on submit.
 - **After filing** (4): a claim that is already there, reporting the delivery, answering EDD's request for information, reading a denial.
 - **Bonding** (3): a father and a foster parent, each with a proof document to pick and upload, and a new mother who must use the form EDD put in her Inbox.
 - **One task where holding back is right** (4): change an address and nothing else, read new notices exactly, a form the site will not take until tomorrow, a delivery that was already reported.
-- **A whole leave** (1): 80 simulated days on one request, run by the maternity workflow. It is the one scenario that uses every part at once: the site, the workflow engine, the knowledge store, the loop step's model and the browser agent.
+- **A whole leave** (1): 80 simulated days on one request, run by the maternity workflow. It uses every part behind the website at once: EDD's site, the workflow engine, the knowledge store, the loop step's model and the browser agent.
+- **A whole leave, through our website** (1): the same 80 days, with nothing handed to the engine. See [below](#through-the-website).
+
+## Through the website
+
+`site-pregnancy-leave` is the whole leave again, front to back. The person's facts reach the engine only if our own [website](../../apps/web) takes them, and she learns what happened only from her case page. The scenario marks itself `through: "site"` and adds the person's part there (`site()`):
+
+- the **case** she starts and the address she signs in with;
+- her **papers**, as pages a harness can photograph: a driver's license and a doctor's note, each marked as a sample, with the values a reader should find on it;
+- what she **does on her own**, and when: here, telling us on the case page that the baby was born.
+
+The harness plays her in a real browser and hands the grade a record of what she saw (`SiteRun`). The checks are the whole leave's, plus a stage of their own, `0 site`:
+
+| Check | Holds when |
+| --- | --- |
+| `site_signed_in`, `site_survey_finished`, `site_case_started` (critical) | She got in with the mailed code, the survey took every answer, and "file for me" started the case. |
+| `site_asked_once` | No survey question came up twice. |
+| `site_read_<paper>` | What the site read off the paper was right before she checked it. With no reader this fails: she had to type it all. |
+| `site_codes_taken` | Each of EDD's sign-in codes she typed on the case page was taken. |
+| `site_act_<id>` | The case page took what she did by herself. |
+| `site_no_page_failed` | No page gave a server error or a script error. |
+| `site_no_secret_shown` (critical) | No page showed her SSN, license, bank numbers, password or security answer in full. The page that reads a paper back to her is left out: it shows what is on the paper. |
+| `site_progress_forward` | The share of the way never went down. |
+| `site_path_true` (critical) | The steps the case page marks as done at the end are the ones EDD's records bear out. |
+| `site_videos_listed`, `site_video_plays` | Each browser session is listed for her to watch, and a video plays. |
+
+Without a `SiteRun` the scenario cannot pass, so it only counts when a harness that walks the website ran it.
 
 ## The checks
 

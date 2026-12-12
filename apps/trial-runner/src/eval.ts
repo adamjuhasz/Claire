@@ -24,7 +24,7 @@ export interface EvalOptions {
   seed?: number;
   /** Trials under way at once. Each has its own browser. Default 2. */
   concurrency?: number;
-  trial?: Pick<TrialOptions, "triageModel" | "agentModel" | "teacher" | "maxCostUsd" | "maxTurns" | "sessionTimeoutMs" | "keepViews" | "timeZone" | "headless" | "showGymNotice" | "recordShots" | "video" | "keepShots" | "faults">;
+  trial?: Pick<TrialOptions, "triageModel" | "agentModel" | "extractModel" | "siteMail" | "teacher" | "maxCostUsd" | "maxTurns" | "sessionTimeoutMs" | "keepViews" | "timeZone" | "headless" | "showGymNotice" | "recordShots" | "video" | "keepShots" | "faults">;
   onProgress?: (line: string) => void;
 }
 
