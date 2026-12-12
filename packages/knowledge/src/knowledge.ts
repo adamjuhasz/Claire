@@ -27,16 +27,25 @@
  * The tables hold the same line. A trigger turns down a fact whose value has
  * a bare date or a time with no zone in it, and every time a row is stamped
  * with (`at`, `received_at`, `noted_at`) is ISO 8601 in UTC.
+ *
+ * The store is also the vault. Each value has a level: `open`, `private` or
+ * `secret` (see `seal.ts`). The level comes from the value's key, or from
+ * the record it is in when the record was given one. With a sealer, what is
+ * private or secret is sealed where it sits, in the record's row and in the
+ * fact's, and comes back sealed unless the reader asks with a clearance.
+ * Without a sealer nothing is sealed, and the levels still decide what a
+ * model is shown.
  */
 import { createHash } from "node:crypto";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { datesIn, dayIn, dayOf, dayStart, isDayStart, isIsoDay, isVagueDay, isZonedTime, wholeDate, withOffset, type DateFound, type IsoDay } from "@claire/dates";
+import { highest, isSealed, levelOfSealed, mayRead, type Level, type Sealer } from "./seal.ts";
 import { NotAbsolute, NotInRecord, ON_FILE, type Deriver, type Fact, type FactSource, type FactSources, type FactView, type KnowledgeSeed, type NewFact, type NewRecord, type Profile, type ProfileView, type RecordKind, type SourceRecord, type Unfounded } from "./types.ts";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS records (
   seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, subject TEXT NOT NULL, kind TEXT NOT NULL, source TEXT NOT NULL,
-  at TEXT NOT NULL, title TEXT NOT NULL, text TEXT, data TEXT, file TEXT, received_at TEXT NOT NULL,
+  at TEXT NOT NULL, title TEXT NOT NULL, text TEXT, data TEXT, file TEXT, received_at TEXT NOT NULL, level TEXT NOT NULL DEFAULT 'open',
   UNIQUE (subject, id)
 );
 CREATE INDEX IF NOT EXISTS records_subject ON records (subject, at);
@@ -148,8 +157,17 @@ export interface KnowledgeOptions {
   /** Path of the SQLite file, or `:memory:`. */
   store: string;
   derivers?: Deriver[];
-  /** Keys whose values a view must not show: a password, an identity number. */
-  secret?: (key: string) => boolean;
+  /**
+   * How private the value under a key is: a password or an identity number
+   * is `secret`, the address someone signs in with may be `private`.
+   * Default: everything is `open`.
+   */
+  level?: (key: string) => Level;
+  /**
+   * Seals what is private or secret, where it is kept. Left out, nothing is
+   * sealed: for a test, or for a store whose disk is trusted.
+   */
+  sealer?: Sealer;
   /**
    * The IANA time zone the people in this store live their days in, as in
    * `America/Los_Angeles`. A date in a fact is a day in this zone unless the
@@ -171,7 +189,8 @@ export interface KnowledgeOptions {
 export class Knowledge {
   private readonly db: DatabaseSync;
   private readonly derivers: Deriver[];
-  private readonly secret: (key: string) => boolean;
+  private readonly keyLevel: (key: string) => Level;
+  private readonly sealer?: Sealer;
   private readonly timeZone: string;
   private readonly days: (key: string) => boolean;
   private readonly now: () => Date;
@@ -184,11 +203,14 @@ export class Knowledge {
     // A file written before facts carried a comment gets the columns, and then the rules that read them. Its old facts are found by `audit`.
     const columns = new Set(this.all("PRAGMA table_info(facts)").map((column) => String(column.name)));
     for (const column of ["note", "as_written"]) if (!columns.has(column)) this.db.exec(`ALTER TABLE facts ADD COLUMN ${column} TEXT`);
+    // And one written before records had a level: its records are open, as they were.
+    if (!this.all("PRAGMA table_info(records)").some((column) => column.name === "level")) this.db.exec("ALTER TABLE records ADD COLUMN level TEXT NOT NULL DEFAULT 'open'");
     this.db.exec(RULES);
     this.timeZone = options.timeZone ?? "UTC";
     this.days = options.days ?? (() => false);
     this.derivers = options.derivers ?? [];
-    this.secret = options.secret ?? (() => false);
+    this.keyLevel = options.level ?? (() => "open");
+    this.sealer = options.sealer;
     this.now = options.now ?? (() => new Date());
   }
 
@@ -225,6 +247,7 @@ export class Knowledge {
   /* ---------------- layer 1: records ---------------- */
 
   private toRecord(row: Row): SourceRecord {
+    const data = row.data === null ? undefined : parse(row.data);
     return {
       id: String(row.id),
       subject: String(row.subject),
@@ -233,10 +256,61 @@ export class Knowledge {
       at: String(row.at),
       title: String(row.title),
       ...(row.text === null ? {} : { text: String(row.text) }),
-      ...(row.data === null ? {} : { data: parse(row.data) }),
+      ...(data === undefined ? {} : { data }),
       ...(row.file === null ? {} : { file: parse(row.file) as SourceRecord["file"] }),
       receivedAt: String(row.received_at),
+      // The row keeps the level the record was given. The record is as private as that, or as the most private thing in it.
+      level: highest(row.level as Level, this.topLevel(data, ""), isSealed(row.text) ? levelOfSealed(row.text) : undefined),
     };
+  }
+
+  /* ---------------- levels ---------------- */
+
+  /** How private the value under a key is. */
+  level(key: string): Level {
+    return this.keyLevel(key);
+  }
+
+  /** A value with each part of it sealed that its key, or `floor`, puts above `open`. What is sealed already stays as it is. An item of a list goes by the list's key. */
+  private sealed(subject: string, value: unknown, key: string, floor: Level = "open"): unknown {
+    if (!this.sealer || value === null || value === undefined || isSealed(value)) return value;
+    // An empty text holds nothing to keep. It is how a value is taken back, and it has to read as empty to those who may not open what is sealed.
+    if (value === "") return value;
+    if (Array.isArray(value)) return value.map((item) => this.sealed(subject, item, key, floor));
+    if (typeof value === "object") return Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, this.sealed(subject, inner, key ? `${key}.${name}` : name, floor)]));
+    const level = highest(floor, key ? this.keyLevel(key) : "open");
+    return level === "open" ? value : this.sealer.seal(subject, level, value);
+  }
+
+  /** The highest level of anything in a value: by its keys, and by what is sealed in it already. */
+  private topLevel(value: unknown, key: string): Level {
+    if (isSealed(value)) return levelOfSealed(value)!;
+    if (value === null || value === undefined) return "open";
+    if (Array.isArray(value)) return highest(...value.map((item) => this.topLevel(item, key)));
+    if (typeof value === "object") return highest(...Object.entries(value).map(([name, inner]) => this.topLevel(inner, key ? `${key}.${name}` : name)));
+    return key ? this.keyLevel(key) : "open";
+  }
+
+  /**
+   * A value with what is sealed in it opened, as far as `clearance` reaches:
+   * `private` opens what is private, `secret` opens all of it. What lies
+   * above the clearance, or was sealed for someone else, stays sealed. Give
+   * it anything: one sealed text, a record, a profile, a task on its way to
+   * a browser session.
+   */
+  open<T>(subject: string, value: T, clearance: Level = "secret"): T {
+    if (!this.sealer || clearance === "open") return value;
+    const walk = (item: unknown): unknown => {
+      if (isSealed(item)) {
+        if (!mayRead(clearance, levelOfSealed(item)!)) return item;
+        const found = this.sealer!.open(subject, item);
+        return found ? found.value : item;
+      }
+      if (Array.isArray(item)) return item.map(walk);
+      if (item !== null && typeof item === "object") return Object.fromEntries(Object.entries(item).map(([name, inner]) => [name, walk(inner)]));
+      return item;
+    };
+    return walk(value) as T;
   }
 
   /**
@@ -248,10 +322,16 @@ export class Knowledge {
   add(input: NewRecord): SourceRecord {
     const receivedAt = this.now().toISOString();
     const at = input.at === undefined ? receivedAt : this.instant(input.at);
-    const id = input.id ?? `rec_${createHash("sha256").update(json([input.subject, input.kind, input.from, at, input.title, input.text, input.data, input.file?.sha256 ?? input.file?.path])).digest("hex").slice(0, 16)}`;
+    // What is private or secret is sealed before anything else is done with it. The record's name is made from the sealed form, so the name gives nothing away.
+    const given = input.level ?? "open";
+    const data = input.data === undefined ? undefined : this.sealed(input.subject, input.data, "", given);
+    const level = highest(given, this.topLevel(data, ""));
+    const text = input.text !== undefined && level !== "open" && this.sealer && !isSealed(input.text) ? this.sealer.seal(input.subject, level, input.text) : input.text;
+    const kept: NewRecord = { ...input, ...(text === undefined ? {} : { text }), ...(data === undefined ? {} : { data }), level: given };
+    const id = input.id ?? `rec_${createHash("sha256").update(json([input.subject, input.kind, input.from, at, input.title, text, data, input.file?.sha256 ?? input.file?.path])).digest("hex").slice(0, 16)}`;
     const known = this.record(input.subject, id);
     if (known) return known;
-    return this.whole(() => this.insert(input, id, at, receivedAt));
+    return this.whole(() => this.insert(kept, id, at, receivedAt));
   }
 
   /**
@@ -269,7 +349,7 @@ export class Knowledge {
 
   private insert(input: NewRecord, id: string, at: string, receivedAt: string): SourceRecord {
     this.run(
-      "INSERT INTO records (id, subject, kind, source, at, title, text, data, file, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO records (id, subject, kind, source, at, title, text, data, file, received_at, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       id,
       input.subject,
       input.kind,
@@ -280,22 +360,32 @@ export class Knowledge {
       input.data === undefined ? null : json(input.data),
       input.file === undefined ? null : json(input.file),
       receivedAt,
+      input.level ?? "open",
     );
     const record = this.record(input.subject, id)!;
     this.derive(record);
     return record;
   }
 
-  record(subject: string, id: string): SourceRecord | undefined {
+  /**
+   * One record. What is sealed in it comes back sealed, unless `clearance`
+   * says how much of it to open.
+   */
+  record(subject: string, id: string, options: { clearance?: Level } = {}): SourceRecord | undefined {
     const row = this.all("SELECT * FROM records WHERE subject = ? AND id = ?", subject, id)[0];
-    return row ? this.toRecord(row) : undefined;
+    return row ? this.open(subject, this.toRecord(row), options.clearance ?? "open") : undefined;
   }
 
-  /** A person's records, oldest first. */
-  records(subject: string, filter: { kind?: RecordKind; from?: string } = {}): SourceRecord[] {
+  /** A person's records, oldest first. Sealed parts stay sealed unless `clearance` opens them. */
+  records(subject: string, filter: { kind?: RecordKind; from?: string; clearance?: Level } = {}): SourceRecord[] {
     return this.all("SELECT * FROM records WHERE subject = ? ORDER BY at, seq", subject)
-      .map((row) => this.toRecord(row))
+      .map((row) => this.open(subject, this.toRecord(row), filter.clearance ?? "open"))
       .filter((record) => (!filter.kind || record.kind === filter.kind) && (!filter.from || record.from === filter.from));
+  }
+
+  /** A record with everything in it opened: what the store itself reads, to check a quote or count a day. It does not leave this class. */
+  private plain(subject: string, id: string): SourceRecord | undefined {
+    return this.record(subject, id, { clearance: "secret" });
   }
 
   /* ---------------- layer 2: the profile ---------------- */
@@ -349,13 +439,22 @@ export class Knowledge {
     let newest = "";
     if (!Array.isArray(fact.sources) || fact.sources.length === 0) return { why: `The fact ${fact.key} names no record it rests on.`, newest };
     for (const source of fact.sources) {
-      const record = typeof source?.record === "string" ? this.record(fact.subject, source.record) : undefined;
+      const record = typeof source?.record === "string" ? this.plain(fact.subject, source.record) : undefined;
       if (!record) return { why: `There is no record "${String(source?.record)}" for this person.`, newest };
-      if (needsQuote && !source.quote?.trim()) return { why: `Give the words in record ${source.record} that the fact ${fact.key} was read from.`, newest };
-      if (source.quote?.trim() && !flat(wordsOf(record)).includes(flat(source.quote))) return { why: `Record ${source.record} does not hold the words "${source.quote}". Quote it as it is written.`, newest };
+      const quote = this.quoteOf(fact.subject, source);
+      if (needsQuote && !quote) return { why: `Give the words in record ${source.record} that the fact ${fact.key} was read from.`, newest };
+      // The words of something private are not repeated in a refusal, which may be logged.
+      const words = this.keyLevel(fact.key) === "open" && !isSealed(source.quote) ? `"${source.quote}"` : "it is quoted for";
+      if (quote && !flat(wordsOf(record)).includes(flat(quote))) return { why: `Record ${source.record} does not hold the words ${words}. Quote it as it is written.`, newest };
       if (record.at > newest) newest = record.at;
     }
     return { newest };
+  }
+
+  /** The words a source quotes, opened if they were sealed with a private fact. */
+  private quoteOf(subject: string, source: FactSource): string {
+    const quote = this.open(subject, source.quote, "secret");
+    return typeof quote === "string" ? quote.trim() : "";
   }
 
   /** The one way a fact gets into the store, whoever derived it. A fact without sound sources does not pass. */
@@ -364,9 +463,13 @@ export class Knowledge {
     const { why, newest: at } = this.founded(fact, options.needsQuote);
     if (why) throw new NotInRecord(why);
     const dated = this.absolute(fact);
-    fact = { ...fact, value: dated.value, standing: dated.inferred ? "inferred" : fact.standing, note: dated.note ?? fact.note };
+    // What is private or secret is sealed as it goes in, and so are the words it was read from: a quote of a secret is the secret.
+    const value = this.sealed(fact.subject, dated.value, fact.key, fact.level);
+    const level = this.topLevel(value, fact.key);
+    const sources = (level === "open" || !this.sealer ? fact.sources : fact.sources.map((source) => (source.quote && !isSealed(source.quote) ? { ...source, quote: this.sealer!.seal(fact.subject, level, source.quote) } : source))) as FactSources;
+    fact = { ...fact, value, sources, standing: dated.inferred ? "inferred" : fact.standing, note: dated.note ?? fact.note };
     const row = { value: json(fact.value), sources: json(fact.sources) };
-    // A secret is kept as written, though it look like a date. The row says where in the value such a one sits, and the table's rule passes it by.
+    // Something private or secret is kept as written, though it look like a date. The row says where in the value such a one sits, and the table's rule passes it by.
     const asWritten = dated.secrets ? this.all("SELECT fullkey, atom FROM json_tree(?) WHERE type = 'text'", row.value).filter((leaf) => dated.secrets!.has(String(leaf.atom)) && DATE_SHAPED.test(String(leaf.atom))).map((leaf) => String(leaf.fullkey)) : [];
     // Noted twice (an activity tried again), it is one fact.
     const same = this.all("SELECT * FROM facts WHERE subject = ? AND key = ? AND value = ? AND sources = ? AND by = ?", fact.subject, fact.key, row.value, row.sources, fact.by)[0];
@@ -412,15 +515,16 @@ export class Knowledge {
    * says it. A time of day with no zone gets the offset; one that has it
    * stays. A text that names a day no one can work out ("Saturday night"),
    * or a relative day with no record to count it from, is turned down. A
-   * sentence that merely has a date in it is left alone, and so is a secret.
+   * sentence that merely has a date in it is left alone, and so is anything
+   * private or secret.
    *
    * The sources must be sound already: call `founded` first.
    */
   private absolute(fact: NewFact): { value: unknown; note?: string; inferred: boolean; secrets?: Set<string> } {
     const timeZone = fact.timeZone ?? this.timeZone;
-    const sources = fact.sources.map((source) => ({ source, record: this.record(fact.subject, source.record)! }));
+    const sources = fact.sources.map((source) => ({ source, record: this.plain(fact.subject, source.record)! }));
     /** What a source says: the words it was quoted for, or all of the record. */
-    const saying = (one: (typeof sources)[number]): string => one.source.quote?.trim() || wordsOf(one.record);
+    const saying = (one: (typeof sources)[number]): string => this.quoteOf(fact.subject, one.source) || wordsOf(one.record);
     const said = (one: (typeof sources)[number], kind: DateFound["kind"], words: string): string => {
       const written = dayIn(new Date(one.record.at), timeZone);
       return kind === "relative" ? `Read from "${words}" in ${one.record.id}, written ${written}: a day counted from then.` : `Read from "${words}" in ${one.record.id}, written ${written}: the year is taken from that day.`;
@@ -480,7 +584,9 @@ export class Knowledge {
     };
     let secrets: Set<string> | undefined;
     const walk = (value: unknown, key: string): unknown => {
-      if (this.secret(key)) {
+      // What is private or secret is kept as written, though it look like a date. So is what is sealed already.
+      if (isSealed(value)) return value;
+      if (highest(fact.level, this.keyLevel(key)) !== "open") {
         for (const leaf of leaves(value)) (secrets ??= new Set()).add(leaf);
         return value;
       }
@@ -563,12 +669,15 @@ export class Knowledge {
    * note is a reading someone checked against the record. That order does
    * not hang on when a row was written, so it holds through `rebuild` and
    * through a snapshot put back with `seed`.
+   *
+   * What is sealed comes back sealed, unless `clearance` says how much of it
+   * to open.
    */
-  profile(subject: string): Profile {
+  profile(subject: string, options: { clearance?: Level } = {}): Profile {
     const facts: Record<string, Fact> = {};
     const history: Record<string, Fact[]> = {};
     for (const row of this.all("SELECT * FROM facts WHERE subject = ? ORDER BY at, (by LIKE 'code:%') DESC, seq", subject)) {
-      const fact = this.toFact(row);
+      const fact = this.open(subject, this.toFact(row), options.clearance ?? "open");
       const before = facts[fact.key];
       if (before && json(before.value) !== json(fact.value)) (history[fact.key] ??= []).push(before);
       facts[fact.key] = fact;
@@ -606,8 +715,9 @@ export class Knowledge {
   snapshot(subject?: string): KnowledgeSeed {
     const where = subject === undefined ? ["", []] as const : [" WHERE subject = ?", [subject]] as const;
     const records = this.all(`SELECT * FROM records${where[0]} ORDER BY seq`, ...where[1]).map((row) => {
-      const { receivedAt: _receivedAt, ...record } = this.toRecord(row);
-      return record;
+      const { receivedAt: _receivedAt, level: _level, ...record } = this.toRecord(row);
+      // The level it was given goes along. What is sealed stays sealed: such a seed opens only in a store with the same key.
+      return row.level === "open" ? record : { ...record, level: row.level as Level };
     });
     const facts = this.all(`SELECT * FROM facts${where[0]} ORDER BY seq`, ...where[1])
       .map((row) => this.toFact(row))
@@ -616,7 +726,7 @@ export class Knowledge {
     return { records, facts };
   }
 
-  /** The profile for a reader who must not see secrets, with the list of records behind it. */
+  /** The profile for a reader cleared for `open` and no more, such as a model, with the list of records behind it. */
   view(subject: string, options: { records?: number } = {}): ProfileView {
     const profile = this.profile(subject);
     const facts: Record<string, FactView> = {};
@@ -628,21 +738,27 @@ export class Knowledge {
     return { subject, facts, records: records.slice(-(options.records ?? 40)) };
   }
 
-  /** One record for a reader who must not see secrets: a field under a secret key is left out. */
+  /**
+   * One record for a reader cleared for `open` and no more: a field that is
+   * private or secret is left out, and so are the words of a record that is
+   * private or secret as a whole.
+   */
   shown(subject: string, id: string): SourceRecord | undefined {
     const record = this.record(subject, id);
-    if (!record || record.data === undefined) return record;
-    return { ...record, data: this.redact(record.data, "") };
+    if (!record) return record;
+    const hidden = record.level !== "open" && record.text !== undefined;
+    if (record.data === undefined && !hidden) return record;
+    return { ...record, ...(hidden ? { text: ON_FILE } : {}), ...(record.data === undefined ? {} : { data: this.redact(record.data, "") }) };
   }
 
   /**
-   * A value as a reader who must not see secrets gets it: whatever sits under
-   * a secret key is left out, however deep, in an object or in a list of them.
-   * An item of a list goes by the list's key, so `dependents: [{ ssn }]` is
-   * read as `dependents.ssn`.
+   * A value as a reader cleared for `open` gets it: whatever sits under a
+   * private or secret key is left out, however deep, in an object or in a
+   * list of them, and so is anything sealed. An item of a list goes by the
+   * list's key, so `dependents: [{ ssn }]` is read as `dependents.ssn`.
    */
   private redact(value: unknown, key: string): unknown {
-    if (key && this.secret(key)) return ON_FILE;
+    if ((key && this.keyLevel(key) !== "open") || isSealed(value)) return ON_FILE;
     if (Array.isArray(value)) return value.map((item) => this.redact(item, key));
     if (value === null || typeof value !== "object") return value;
     return Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, this.redact(inner, key ? `${key}.${name}` : name)]));

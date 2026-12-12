@@ -16,7 +16,7 @@ const notices: Deriver = {
 
 function knowledge(store = ":memory:") {
   let now = Date.parse("2026-10-14T16:30:00.000Z");
-  const k = new Knowledge({ store, derivers: [intake, notices], secret: (key) => key.startsWith("login.") || key === "me.ssn", timeZone: "America/Los_Angeles", now: () => new Date(now) });
+  const k = new Knowledge({ store, derivers: [intake, notices], level: (key) => (key.startsWith("login.") || key === "me.ssn" ? "secret" : "open"), timeZone: "America/Los_Angeles", now: () => new Date(now) });
   return { k, tick: (ms = 60_000) => (now += ms) };
 }
 
@@ -114,7 +114,7 @@ describe("the profile", () => {
   });
 
   it("hides a secret however deep it sits: in a list, in a fact's value, in what the fact held before", () => {
-    const k = new Knowledge({ store: ":memory:", derivers: [intake], secret: (key) => /ssn|password/i.test(key) });
+    const k = new Knowledge({ store: ":memory:", derivers: [intake], level: (key) => (/ssn|password/i.test(key) ? "secret" : "open") });
     const family = { dependents: [{ name: "Leo", ssn: "000-00-0001" }, { name: "Ana", ids: [{ ssn: "000-00-0002" }] }], accounts: [{ site: "myEDD", password: "pw" }] };
     k.add({ id: "intake-1", subject: "maya", kind: "entry", from: "person", at: "2026-10-14T16:30:00.000Z", title: "Intake", data: family });
     k.add({ id: "fix-1", subject: "maya", kind: "entry", from: "operator", at: "2026-10-15T16:30:00.000Z", title: "Correction", data: { dependents: [{ name: "Leo", ssn: "000-00-0009" }] } });
@@ -341,7 +341,7 @@ describe("a date in a fact", () => {
     const loose = new Knowledge({
       store: ":memory:",
       timeZone: "America/Los_Angeles",
-      secret: (key) => key === "login.password",
+      level: (key) => (key === "login.password" ? "secret" : "open"),
       derivers: [{ name: "form", derive: (record) => Object.entries((record.data ?? {}) as Record<string, unknown>).map(([key, value]) => ({ key: `form.${key}`, value })) }],
     });
     loose.add({ id: "form-1", subject: "maya", kind: "entry", from: "person", at: WROTE, title: "Form", data: { lastDayWorked: "last Friday", babyDueDate: "11/02/2026", stoppedWork: "yesterday", name: "Maya" } });
@@ -378,7 +378,7 @@ describe("a date in a fact", () => {
   });
 
   it("leaves alone what is not a date: a sentence with a day in it, a fraction, a secret that looks like a date", () => {
-    const k = new Knowledge({ store: ":memory:", timeZone: "America/Los_Angeles", secret: (key) => key === "login.password" });
+    const k = new Knowledge({ store: ":memory:", timeZone: "America/Los_Angeles", level: (key) => (key === "login.password" ? "secret" : "open") });
     said(k, "I work 1/2 time. My password is 10/19/2026. I told my boss yesterday.");
     expect(noteOf(k, "1/2", [{ record: "msg-1" }], "work.share").value).toBe("1/2");
     expect(noteOf(k, "10/19/2026", [{ record: "msg-1" }], "login.password").value).toBe("10/19/2026");
@@ -387,7 +387,7 @@ describe("a date in a fact", () => {
 
   it("is written as ISO 8601 writes it, a date and a time with the zone in it, and the tables take no other", () => {
     const store = join(mkdtempSync(join(tmpdir(), "knowledge-")), "k.sqlite");
-    const k = new Knowledge({ store, timeZone: "America/Los_Angeles", secret: (key) => /password|ssn/.test(key) });
+    const k = new Knowledge({ store, timeZone: "America/Los_Angeles", level: (key) => (/password|ssn/.test(key) ? "secret" : "open") });
     said(k, "Born 10/19/2026 at 11:40 at night. Due date was November 2, 2026. My password is 2026-10-19.");
     // A day is the start of that day where she lives. The offset is the one in force on that day: daylight time ends on November 1.
     expect(noteOf(k, "10/19/2026", [{ record: "msg-1" }]).value).toBe("2026-10-19T00:00:00-07:00");

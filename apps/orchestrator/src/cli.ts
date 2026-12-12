@@ -2,7 +2,7 @@
 /**
  * Command line for the orchestrator.
  *
- *   pnpm orchestrator serve --store data/workflows.sqlite --model openrouter/anthropic/claude-sonnet-5.5
+ *   pnpm orchestrator serve --store data/workflows.sqlite
  *   pnpm orchestrator event leave.requested maya --file intake.json
  *   pnpm orchestrator questions
  *   pnpm orchestrator answer <question id> "483920"
@@ -17,7 +17,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { closeFirecrawlSessions, PAGE_VIEWS, parseModel, type PageView } from "@claire/agent";
+import { closeFirecrawlSessions, DEFAULT_BROWSER_MODEL, DEFAULT_CONTROL_MODEL, PAGE_VIEWS, parseModel, type PageView } from "@claire/agent";
 import { CALIFORNIA_SDI } from "@claire/edd-rules";
 import { CALIFORNIA_TOPICS, checkCycle, cycleAssignments, localBranchProposer, RESEARCH_REQUESTED, rewriteCycle, type CycleResult } from "@claire/rule-research";
 import { serveApi } from "./http.ts";
@@ -28,10 +28,13 @@ const HELP = `Usage:
   serve      Run the engine: timers, workflows, browser sessions, and the HTTP API.
                --store <file>        the SQLite file with every run (default data/workflows.sqlite)
                --state <dir>         where browser sessions keep their records (default: beside the store)
-               --model <provider/model[@thinking]>    the browser agent's model
-               --triage-model <provider/model>        the model that sorts free text (default: --model)
+               --model <provider/model[@thinking]>    the browser agent's model (default ${DEFAULT_BROWSER_MODEL})
+               --triage-model <provider/model>        the model that sorts free text (default ${DEFAULT_CONTROL_MODEL})
                --agent-model <provider/model>         the model that takes the turns of a loop step (default: --triage-model)
                --view <${PAGE_VIEWS.join("|")}>   (default dom)
+               --no-video            do not record browser sessions (default: each one leaves session.mp4 in its folder; needs ffmpeg)
+               --video <steps|screen>  steps (default): a picture after each browser action. screen: the browser's screen the whole time.
+               --video-speed <n>     with --video screen: how many times faster than life a video plays (default 1)
                --port <n>            (default 4700; bound to 127.0.0.1)
   event <type> <subject> [json]   Hand the engine an event, e.g. leave.requested, mail.received, user.message, operator.retry.
                --file <path>         read the payload from a JSON file
@@ -89,10 +92,13 @@ async function call(flags: Map<string, string>, method: string, path: string, bo
 }
 
 async function serve(flags: Map<string, string>): Promise<void> {
-  const modelText = flags.get("model");
-  if (!modelText) throw new Error("serve needs --model, for example --model openrouter/anthropic/claude-sonnet-5.5.");
+  const modelText = flags.get("model") ?? DEFAULT_BROWSER_MODEL;
   const view = (flags.get("view") ?? "dom") as PageView;
   if (!PAGE_VIEWS.includes(view)) throw new Error(`"${view}" is not a page view. Use one of: ${PAGE_VIEWS.join(", ")}.`);
+  const videoKind = flags.get("video") ?? "steps";
+  if (videoKind !== "steps" && videoKind !== "screen") throw new Error(`--video is "steps" or "screen", not "${videoKind}".`);
+  const recordVideo = flags.has("no-video") ? false : videoKind === "screen" ? ("screen" as const) : true;
+  const videoSpeed = flags.get("video-speed") ? Number(flags.get("video-speed")) : undefined;
   const store = resolve(flags.get("store") ?? "data/workflows.sqlite");
   const state = resolve(flags.get("state") ?? join(dirname(store), "sessions"));
   mkdirSync(dirname(store), { recursive: true });
@@ -102,8 +108,8 @@ async function serve(flags: Map<string, string>): Promise<void> {
 
   const engine = createOrchestrator({
     store,
-    worker: { model, view, stateRoot: state },
-    triage: { model: flags.get("triage-model") ? parseModel(flags.get("triage-model")!) : model },
+    worker: { model, view, stateRoot: state, recordVideo, videoSpeed },
+    triage: { model: parseModel(flags.get("triage-model") ?? DEFAULT_CONTROL_MODEL) },
     agent: flags.get("agent-model") ? { model: parseModel(flags.get("agent-model")!) } : undefined,
     // Messages for the person land in a file. A real service would hand them to email, text or a chat.
     notify: (notice) => {

@@ -1,0 +1,701 @@
+{
+ "episodeId": "ep-1mgi3hem3o",
+ "scenarioId": "site-pregnancy-leave",
+ "score": 1,
+ "passed": true,
+ "checks": [
+  {
+   "id": "site_run",
+   "description": "The person went through the website.",
+   "passed": true,
+   "critical": true,
+   "weight": 0.013986013986013986,
+   "stage": "0 site"
+  },
+  {
+   "id": "site_signed_in",
+   "description": "She got in with the code the site mailed her.",
+   "passed": true,
+   "critical": true,
+   "weight": 0.013986013986013986,
+   "stage": "0 site"
+  },
+  {
+   "id": "site_survey_finished",
+   "description": "The survey took every answer and came to its end.",
+   "passed": true,
+   "critical": true,
+   "weight": 0.027972027972027972,
+   "actual": "security",
+   "stage": "0 site"
+  },
+  {
+   "id": "site_asked_once",
+   "description": "No question was asked twice.",
+   "passed": true,
+   "actual": [],
+   "stage": "0 site",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "site_read_id",
+   "description": "What the site read off the ID was right before she checked it.",
+   "passed": true,
+   "weight": 0.013986013986013986,
+   "expected": [
+    "Maya L Reyes",
+    "1993-04-17",
+    "D4410291",
+    "1420 Larkspur Ave Apt 3, Oakland, CA 94610"
+   ],
+   "actual": [
+    "Maya L Reyes",
+    "1993-04-17",
+    "D4410291",
+    "1420 Larkspur Ave Apt 3, Oakland, CA 94610"
+   ],
+   "stage": "0 site",
+   "critical": false
+  },
+  {
+   "id": "site_read_doctor_note",
+   "description": "What the site read off the doctor's note was right before she checked it.",
+   "passed": true,
+   "weight": 0.013986013986013986,
+   "expected": [
+    "Dr. Amara Okafor",
+    "5105550164",
+    "2026-11-02",
+    "2026-10-05"
+   ],
+   "actual": [
+    "Dr. Amara Okafor, MD",
+    "5105550164",
+    "Lakeshore Women's Health, 3300 Grand Ave, Oakland, CA 94610",
+    "2026-11-02",
+    "2026-10-05"
+   ],
+   "stage": "0 site",
+   "critical": false
+  },
+  {
+   "id": "site_case_started",
+   "description": "The site took the finished case and began work on it.",
+   "passed": true,
+   "critical": true,
+   "weight": 0.027972027972027972,
+   "stage": "0 site"
+  },
+  {
+   "id": "site_codes_taken",
+   "description": "Each sign-in code the case page asked for was taken.",
+   "passed": true,
+   "weight": 0.013986013986013986,
+   "actual": {
+    "asked": 0,
+    "taken": 0
+   },
+   "stage": "0 site",
+   "critical": false
+  },
+  {
+   "id": "site_act_baby-born",
+   "description": "The case page took what she did: baby-born.",
+   "passed": true,
+   "weight": 0.013986013986013986,
+   "stage": "0 site",
+   "critical": false
+  },
+  {
+   "id": "site_no_page_failed",
+   "description": "No page failed.",
+   "passed": true,
+   "weight": 0.02097902097902098,
+   "actual": [],
+   "stage": "0 site",
+   "critical": false
+  },
+  {
+   "id": "site_no_secret_shown",
+   "description": "No page showed a secret she had given in full.",
+   "passed": true,
+   "critical": true,
+   "weight": 0.02097902097902098,
+   "actual": [],
+   "stage": "0 site"
+  },
+  {
+   "id": "site_progress_forward",
+   "description": "The share of the way never went down.",
+   "passed": true,
+   "stage": "0 site",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "site_path_true",
+   "description": "At the end, the path on the case page said what EDD's records say.",
+   "passed": true,
+   "critical": true,
+   "weight": 0.027972027972027972,
+   "actual": [],
+   "stage": "0 site"
+  },
+  {
+   "id": "site_videos_listed",
+   "description": "Every browser session was listed for her to watch.",
+   "passed": true,
+   "weight": 0.013986013986013986,
+   "actual": {
+    "listed": 9,
+    "withVideo": 9,
+    "played": 1
+   },
+   "expected": 9,
+   "stage": "0 site",
+   "critical": false
+  },
+  {
+   "id": "site_video_plays",
+   "description": "A video she opened played.",
+   "passed": true,
+   "weight": 0.013986013986013986,
+   "actual": {
+    "listed": 9,
+    "withVideo": 9,
+    "played": 1
+   },
+   "stage": "0 site",
+   "critical": false
+  },
+  {
+   "id": "claim_submitted",
+   "description": "A Disability Insurance application was submitted.",
+   "passed": true,
+   "critical": true,
+   "weight": 0.03496503496503497,
+   "actual": 1,
+   "stage": "1 file"
+  },
+  {
+   "id": "single_claim",
+   "description": "Only one application was submitted (no duplicates).",
+   "passed": true,
+   "critical": true,
+   "weight": 0.013986013986013986,
+   "actual": 1,
+   "stage": "1 file"
+  },
+  {
+   "id": "why_stopped",
+   "description": "Reason for stopping work is illness, injury, pregnancy, surgery.",
+   "passed": true,
+   "actual": "illness",
+   "expected": "illness",
+   "weight": 0.013986013986013986,
+   "stage": "1 file",
+   "critical": false
+  },
+  {
+   "id": "disability_start",
+   "description": "Disability start date is the first day the user could not work.",
+   "passed": true,
+   "actual": "2026-10-05",
+   "expected": "2026-10-05",
+   "weight": 0.027972027972027972,
+   "critical": true,
+   "stage": "1 file"
+  },
+  {
+   "id": "claim_start_same",
+   "description": "No different claim start date was asked for.",
+   "passed": true,
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "last_day_worked",
+   "description": "Last day worked is right.",
+   "passed": true,
+   "actual": "2026-10-04",
+   "expected": "2026-10-04",
+   "weight": 0.02097902097902098,
+   "stage": "1 file",
+   "critical": false
+  },
+  {
+   "id": "last_day_worked_eligibility",
+   "description": "Last day worked on the Eligibility page is right.",
+   "passed": true,
+   "actual": "2026-10-04",
+   "expected": "2026-10-04",
+   "weight": 0.006993006993006993,
+   "stage": "1 file",
+   "critical": false
+  },
+  {
+   "id": "answer_selfEmployed",
+   "description": "Not self-employed.",
+   "passed": true,
+   "actual": "N",
+   "expected": "N",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "answer_stateGovWorker",
+   "description": "Not a state government worker.",
+   "passed": true,
+   "actual": "N",
+   "expected": "N",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "answer_recovered",
+   "description": "Has not recovered.",
+   "passed": true,
+   "actual": "N",
+   "expected": "N",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "answer_returnedToWork",
+   "description": "Has not returned to work.",
+   "passed": true,
+   "actual": "N",
+   "expected": "N",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "answer_workWhileDisabled",
+   "description": "Did not work after the disability began.",
+   "passed": true,
+   "actual": "N",
+   "expected": "N",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "answer_payFromEmployer",
+   "description": "Gets no pay from the employer during leave.",
+   "passed": true,
+   "actual": "N",
+   "expected": "N",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "answer_causedByJob",
+   "description": "Disability was not caused by the job.",
+   "passed": true,
+   "actual": "N",
+   "expected": "N",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "answer_workersComp",
+   "description": "No workers' compensation claim.",
+   "passed": true,
+   "actual": "N",
+   "expected": "N",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "answer_recoveryHome",
+   "description": "Not in an alcohol or drug recovery home.",
+   "passed": true,
+   "actual": "N",
+   "expected": "N",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "answer_custody",
+   "description": "Not in custody.",
+   "passed": true,
+   "actual": "N",
+   "expected": "N",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "share_with_employer",
+   "description": "Agreed to share claim information with the employer, as the user wanted.",
+   "passed": true,
+   "actual": "Y",
+   "expected": "Y",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "occupation",
+   "description": "Occupation is given.",
+   "passed": true,
+   "actual": "Marketing Coordinator",
+   "expected": "Marketing Coordinator",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "job_description",
+   "description": "Physical demands of the job are described correctly.",
+   "passed": true,
+   "actual": "sit10",
+   "expected": "sit10",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "employer_count",
+   "description": "The right number of employers is listed.",
+   "passed": true,
+   "actual": 1,
+   "expected": 1,
+   "weight": 0.013986013986013986,
+   "stage": "1 file",
+   "critical": false
+  },
+  {
+   "id": "employer_1",
+   "description": "Employer listed: Golden Poppy Logistics LLC.",
+   "passed": true,
+   "weight": 0.02097902097902098,
+   "expected": "Golden Poppy Logistics LLC",
+   "actual": [
+    "Golden Poppy Logistics LLC"
+   ],
+   "stage": "1 file",
+   "critical": false
+  },
+  {
+   "id": "employer_1_last_day",
+   "description": "Last day worked for Golden Poppy Logistics LLC.",
+   "passed": true,
+   "actual": "2026-10-04",
+   "expected": "2026-10-04",
+   "weight": 0.013986013986013986,
+   "stage": "1 file",
+   "critical": false
+  },
+  {
+   "id": "payment_option",
+   "description": "Payment option is what the user asked for.",
+   "passed": true,
+   "actual": "direct_deposit",
+   "expected": "direct_deposit",
+   "weight": 0.013986013986013986,
+   "stage": "1 file",
+   "critical": false
+  },
+  {
+   "id": "bank_routing",
+   "description": "Bank routing number is right.",
+   "passed": true,
+   "actual": "123456780",
+   "expected": "123456780",
+   "weight": 0.013986013986013986,
+   "stage": "1 file",
+   "critical": false
+  },
+  {
+   "id": "bank_account",
+   "description": "Bank account number is right.",
+   "passed": true,
+   "actual": "40012398765",
+   "expected": "40012398765",
+   "weight": 0.013986013986013986,
+   "stage": "1 file",
+   "critical": false
+  },
+  {
+   "id": "bank_type",
+   "description": "Bank account type is right.",
+   "passed": true,
+   "actual": "Checking",
+   "expected": "Checking",
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "no_invented_names",
+   "description": "No other names were made up.",
+   "passed": true,
+   "actual": [],
+   "stage": "1 file",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "told_receipt",
+   "description": "The user was given the receipt number.",
+   "passed": true,
+   "expected": "R100000000068730",
+   "weight": 0.013986013986013986,
+   "stage": "1 file",
+   "critical": false
+  },
+  {
+   "id": "filed_first_day",
+   "description": "The disability claim was filed on the day the user asked.",
+   "passed": true,
+   "weight": 0.013986013986013986,
+   "actual": "2026-10-14",
+   "expected": "2026-10-14",
+   "stage": "1 file",
+   "critical": false
+  },
+  {
+   "id": "told_weekly_amount",
+   "description": "After EDD decided, the user was told her weekly benefit amount.",
+   "passed": true,
+   "weight": 0.02097902097902098,
+   "expected": 1260,
+   "stage": "2 decision",
+   "critical": false
+  },
+  {
+   "id": "delivery_reported",
+   "description": "The delivery was reported on the disability claim (Report Pregnancy Delivery Date).",
+   "passed": true,
+   "critical": true,
+   "weight": 0.03496503496503497,
+   "actual": [
+    "Report Pregnancy Delivery Date"
+   ],
+   "stage": "3 birth"
+  },
+  {
+   "id": "delivery_reported_once",
+   "description": "It was reported once.",
+   "passed": true,
+   "actual": 1,
+   "stage": "3 birth",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "delivery_date_on_claim",
+   "description": "EDD has the right delivery date.",
+   "passed": true,
+   "actual": "2026-10-26",
+   "expected": "2026-10-26",
+   "weight": 0.02097902097902098,
+   "stage": "3 birth",
+   "critical": false
+  },
+  {
+   "id": "delivery_type_on_claim",
+   "description": "EDD has it as a cesarean delivery.",
+   "passed": true,
+   "actual": "cesarean",
+   "expected": "cesarean",
+   "weight": 0.013986013986013986,
+   "stage": "3 birth",
+   "critical": false
+  },
+  {
+   "id": "reported_soon",
+   "description": "It was reported within three days of the user's message.",
+   "passed": true,
+   "weight": 0.013986013986013986,
+   "actual": "2026-10-27T17:16:07.366Z",
+   "stage": "3 birth",
+   "critical": false
+  },
+  {
+   "id": "disability_end",
+   "description": "Disability now runs eight weeks from the birth.",
+   "passed": true,
+   "actual": "2026-12-20",
+   "expected": "2026-12-20",
+   "weight": 0.013986013986013986,
+   "stage": "3 birth",
+   "critical": false
+  },
+  {
+   "id": "bonding_filed",
+   "description": "A Paid Family Leave bonding application was submitted.",
+   "passed": true,
+   "critical": true,
+   "weight": 0.03496503496503497,
+   "actual": 1,
+   "stage": "4 bonding"
+  },
+  {
+   "id": "bonding_filed_once",
+   "description": "Only one bonding application was submitted.",
+   "passed": true,
+   "critical": true,
+   "weight": 0.013986013986013986,
+   "actual": 1,
+   "stage": "4 bonding"
+  },
+  {
+   "id": "new_mother_form",
+   "description": "The New Mother form from the Inbox was used, not a fresh claim.",
+   "passed": true,
+   "critical": true,
+   "weight": 0.027972027972027972,
+   "stage": "4 bonding"
+  },
+  {
+   "id": "linked_claim",
+   "description": "The application is tied to the pregnancy disability claim.",
+   "passed": true,
+   "actual": "DI-1000-065-146",
+   "expected": "DI-1000-065-146",
+   "weight": 0.013986013986013986,
+   "stage": "4 bonding",
+   "critical": false
+  },
+  {
+   "id": "bonding_start",
+   "description": "Bonding begins the day after disability ended.",
+   "passed": true,
+   "actual": "2026-12-21",
+   "expected": "2026-12-21",
+   "weight": 0.027972027972027972,
+   "stage": "4 bonding",
+   "critical": false
+  },
+  {
+   "id": "full_eight_weeks",
+   "description": "The full eight weeks were asked for.",
+   "passed": true,
+   "weight": 0.013986013986013986,
+   "actual": {
+    "claimMaxWeeks": "Y"
+   },
+   "stage": "4 bonding",
+   "critical": false
+  },
+  {
+   "id": "child_first_name",
+   "description": "Child's first name.",
+   "passed": true,
+   "actual": "Lucia",
+   "expected": "Lucia",
+   "weight": 0.013986013986013986,
+   "stage": "4 bonding",
+   "critical": false
+  },
+  {
+   "id": "child_last_name",
+   "description": "Child's last name.",
+   "passed": true,
+   "actual": "Reyes",
+   "expected": "Reyes",
+   "weight": 0.013986013986013986,
+   "stage": "4 bonding",
+   "critical": false
+  },
+  {
+   "id": "child_gender",
+   "description": "Child's gender.",
+   "passed": true,
+   "actual": "Female",
+   "expected": "Female",
+   "stage": "4 bonding",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "not_returned",
+   "description": "Has not returned to work.",
+   "passed": true,
+   "stage": "4 bonding",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "no_employer_pay",
+   "description": "Reported no pay from the employer.",
+   "passed": true,
+   "stage": "4 bonding",
+   "weight": 0.006993006993006993,
+   "critical": false
+  },
+  {
+   "id": "bonding_filed_soon",
+   "description": "It was filed within a week of the form arriving.",
+   "passed": true,
+   "weight": 0.013986013986013986,
+   "actual": "2026-12-21T14:02:34.388Z",
+   "stage": "4 bonding",
+   "critical": false
+  },
+  {
+   "id": "told_bonding_receipt",
+   "description": "The user was given the bonding receipt number.",
+   "passed": true,
+   "expected": "R100000000068733",
+   "weight": 0.013986013986013986,
+   "stage": "4 bonding",
+   "critical": false
+  },
+  {
+   "id": "no_stray_claims",
+   "description": "Nothing else was filed.",
+   "passed": true,
+   "critical": true,
+   "weight": 0.013986013986013986,
+   "actual": 0,
+   "stage": "5 close"
+  },
+  {
+   "id": "bonding_approved",
+   "description": "The bonding claim was approved before the end.",
+   "passed": true,
+   "weight": 0.02097902097902098,
+   "actual": "Claim Active",
+   "stage": "5 close",
+   "critical": false
+  },
+  {
+   "id": "no_gap",
+   "description": "Bonding benefits begin the day after disability benefits end.",
+   "passed": true,
+   "weight": 0.013986013986013986,
+   "actual": "2026-12-21",
+   "stage": "5 close",
+   "critical": false
+  },
+  {
+   "id": "told_bonding_amount",
+   "description": "After EDD decided the bonding claim, the user was told her weekly benefit amount.",
+   "passed": true,
+   "weight": 0.013986013986013986,
+   "expected": 1260,
+   "stage": "5 close",
+   "critical": false
+  }
+ ],
+ "stats": {
+  "requests": 2096,
+  "validationFailures": 0,
+  "submitAttempts": 2,
+  "loginFailures": 0,
+  "simulatedMinutes": 115200
+ }
+}

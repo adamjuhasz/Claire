@@ -121,15 +121,76 @@ importers:
       '@claire/edd-gym':
         specifier: workspace:*
         version: link:../../gyms/edd
+      '@claire/edd-process':
+        specifier: workspace:*
+        version: link:../../packages/edd-process
       '@claire/gym-protocol':
         specifier: workspace:*
         version: link:../../packages/gym-protocol
       '@claire/orchestrator':
         specifier: workspace:*
         version: link:../orchestrator
+      '@claire/web':
+        specifier: workspace:*
+        version: link:../web
+      '@claire/workflow':
+        specifier: workspace:*
+        version: link:../../packages/workflow
       '@earendil-works/pi-ai':
         specifier: 1.9.0
         version: 1.9.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(undici@8.12.4)(ws@8.23.1)
+      playwright:
+        specifier: 1.63.0
+        version: 1.63.0
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)
+
+  apps/web:
+    dependencies:
+      '@claire/agent':
+        specifier: workspace:*
+        version: link:../agent
+      '@claire/browser-task':
+        specifier: workspace:*
+        version: link:../../packages/browser-task
+      '@claire/edd-process':
+        specifier: workspace:*
+        version: link:../../packages/edd-process
+      '@claire/knowledge':
+        specifier: workspace:*
+        version: link:../../packages/knowledge
+      '@claire/orchestrator':
+        specifier: workspace:*
+        version: link:../orchestrator
+      '@claire/workflow':
+        specifier: workspace:*
+        version: link:../../packages/workflow
+      '@earendil-works/pi-ai':
+        specifier: 1.9.0
+        version: 1.9.0(@smithy/signature-v4@5.7.6)(google-auth-library@10.9.1)(undici@8.12.4)(ws@8.23.1)
+      '@fontsource-variable/figtree':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/fraunces':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@hono/node-server':
+        specifier: ^2
+        version: 2.1.11(hono@5.0.0)
+      hono:
+        specifier: ^5
+        version: 5.0.0
     devDependencies:
       '@types/node':
         specifier: ^22.20.7
@@ -828,6 +889,12 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource-variable/figtree@5.3.1':
+    resolution: {integrity: sha512-TIXA8zIYPrUg5Vk3dNvKxRcQdUxx8rXs4UWPg6/YCb1C5WhxQjsVc9KUMRAtyjiD1+Q7MZi13/34AbGTJWkiLw==}
+
+  '@fontsource-variable/fraunces@5.3.1':
+    resolution: {integrity: sha512-/OitBdfr1lVvUPNyR/AYqc0qhzcA0woIXa+aaVj07oXBr9eTvKa7L9S9tpLTgW/9s6Ye6sZ9f+wSlmLGhGZO3g==}
 
   '@google/genai@3.6.1':
     resolution: {integrity: sha512-DQIkZkl+VoZc+RUSaJ41vRuywjQDpP0t/oUf5/ddQhNW6JsPjVULW2EgHmuJ1mrr6ACtrmUdPlqtNXF1yfKySg==}
@@ -2468,6 +2535,10 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@fontsource-variable/figtree@5.3.1': {}
+
+  '@fontsource-variable/fraunces@5.3.1': {}
 
   '@google/genai@3.6.1':
     dependencies:

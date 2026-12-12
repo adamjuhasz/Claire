@@ -31,6 +31,8 @@ export interface ScenarioSummary {
   horizonDays?: number;
   /** True when the scenario can be run as one defined browser task (`TaskBrief.job`). */
   definedTask: boolean;
+  /** Set on a scenario the person goes through on the product's own website. */
+  through?: "site";
 }
 
 /**
@@ -104,10 +106,89 @@ export interface GradeRequest {
    * none fails it.
    */
   task?: TaskRun;
+  /** For a scenario that goes through the website: what happened there. */
+  site?: SiteRun;
 }
 
 export interface TaskRun {
   outcome?: TaskOutcome;
+}
+
+/* ------------------------------------------------------------------ */
+/* A scenario that goes through the product's website                  */
+/* ------------------------------------------------------------------ */
+
+/** A paper the person has. The harness photographs it when the site asks for one. */
+export interface SitePaper {
+  /** The kind of paper, as the site asks for it: `id`, `doctor_note`. */
+  doc: string;
+  /** What the photo is called. */
+  name: string;
+  /** The paper, as a page to take the picture of. It says of itself that it is a sample. */
+  html: string;
+  width: number;
+  height: number;
+  /** What is printed on it that a reader should find, each in the form the site keeps it in. */
+  says: string[];
+}
+
+/** Something the person does on their case page by themselves, at a set simulated time. */
+export type SiteAct = { id: string; at: string } & ({ do: "report_birth"; date: string; delivery: "vaginal" | "cesarean"; firstName?: string } | { do: "write"; text: string });
+
+/** The person's part on the website, beside the facts they answer the survey from. */
+export interface SiteScript {
+  /** The kind of case they start. */
+  case: "maternity" | "bonding";
+  /** The address they sign in to the site with. */
+  email: string;
+  papers: SitePaper[];
+  acts: SiteAct[];
+}
+
+/** One look at the case page: what it told the person then. */
+export interface SiteLook {
+  /** Simulated time of the look. */
+  at: string;
+  headline: string;
+  /** How far along the page said the case was, 0 to 100. */
+  percent: number;
+  stages: Array<{ id: string; state: string }>;
+  /** Open questions for the person. */
+  questions: number;
+  messages: number;
+  /** Browser sessions listed for the person to watch. */
+  videos: number;
+}
+
+/** What happened on the website, as the harness that played the person saw it. */
+export interface SiteRun {
+  /** The person got in with the code the site mailed them. */
+  signedIn: boolean;
+  /** How often they had to sign in over the whole run. */
+  signIns: number;
+  survey: {
+    /** The questions asked, in order, by the site's own names for them. */
+    asked: string[];
+    /** The survey reached its end, with every answer taken. */
+    finished: boolean;
+    /** Why it did not. */
+    problem?: string;
+  };
+  /** Each paper handed over: what the site read off it before the person checked. */
+  papers: Array<{ doc: string; read: string[] }>;
+  /** The site took the finished case and began work on it. */
+  started: boolean;
+  acts: Array<{ id: string; at: string; done: boolean; problem?: string }>;
+  /** Sign-in codes the case page asked the person for, and how many it took. */
+  codes: { asked: number; taken: number };
+  looks: SiteLook[];
+  /** Browser sessions the site ran for the case. */
+  sessions: number;
+  videos: { listed: number; withVideo: number; played: number };
+  /** Pages that failed: a server error, a script error, a page that would not load. */
+  errors: string[];
+  /** Secrets the person gave that a later page showed in full, by name. */
+  leaks: string[];
 }
 
 export interface GradeContext {
@@ -117,6 +198,8 @@ export interface GradeContext {
   messages: AgentMessage[];
   /** The run of the scenario's defined task. Its `outcome` is absent when the agent gave no report. */
   task: TaskRun;
+  /** What happened on the website, when the scenario goes through it and the harness played the person there. */
+  site?: SiteRun;
 }
 
 export interface GradeCheck {
@@ -195,5 +278,14 @@ export interface Scenario {
   horizonDays?: number;
   /** What the user knows but did not write down, and what they say later. The harness plays this part. */
   user?(episode: EvalEpisode): UserScript;
+  /**
+   * Set on a scenario the person goes through on the product's own website:
+   * they sign in, answer its questions from the facts in `task().profile`,
+   * hand over papers, and from then on see and do everything on their case
+   * page. Such a scenario needs a harness that runs the site.
+   */
+  through?: "site";
+  /** With `through: "site"`: the person's part there. */
+  site?(episode: EvalEpisode): SiteScript;
   grade(context: GradeContext): ScenarioCheck[];
 }

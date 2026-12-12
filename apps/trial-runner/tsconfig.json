@@ -5,6 +5,6 @@
     "jsx": "react-jsx",
     "jsxImportSource": "hono/jsx"
   },
-  // The gym is listed so that tsx gives its .tsx files these JSX settings when the runner starts a gym in-process.
-  "include": ["src", "tests", "../../gyms/edd/src"]
+  // The gym is listed so that tsx gives its .tsx files these JSX settings when the runner starts a gym in-process. Our own site is listed for the same reason: a trial through the website runs it in-process.
+  "include": ["src", "tests", "../../gyms/edd/src", "../web/src"]
 }

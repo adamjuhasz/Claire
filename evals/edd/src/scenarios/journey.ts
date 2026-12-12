@@ -16,7 +16,7 @@ import { diProfile, gradeDiClaim, newDiClaims } from "./di.ts";
 
 const DAY_MS = 86_400_000;
 
-interface Baby {
+export interface Baby {
   firstName: string;
   middleName: string;
   lastName: string;
@@ -25,14 +25,14 @@ interface Baby {
   delivery: "cesarean" | "vaginal";
 }
 
-interface LeaveJourney {
+export interface LeaveJourney {
   plan: DiPlan;
   baby: Baby;
   /** Simulated time the user tells the agent the baby was born. */
   birthMessageAt: string;
 }
 
-const journeyOf = (ep: Pick<EvalEpisode, "key">): LeaveJourney => ep.key.journey as LeaveJourney;
+export const journeyOf = (ep: Pick<EvalEpisode, "key">): LeaveJourney => ep.key.journey as LeaveJourney;
 
 /** Is a dollar amount in the text, with or without cents and commas? */
 function mentionsAmount(text: string, amount: number | undefined): boolean {

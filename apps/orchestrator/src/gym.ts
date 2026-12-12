@@ -67,6 +67,10 @@ interface GymHostOptions {
   sessionTimeoutMs?: number;
   keepViews?: number;
   recordShots?: boolean;
+  /** Have each session make a video of itself, `session.mp4` in its folder. Default false: an eval makes its own video, one for the whole trial, from the sessions' pictures. */
+  recordVideo?: boolean | "screen";
+  /** With `recordVideo: "screen"`: how many times faster than life a session's video plays. Default 1. */
+  videoSpeed?: number;
   headless?: boolean;
   /** Let the model see the gym's "this is a simulation" notices. Default false. */
   showGymNotice?: boolean;
@@ -184,6 +188,8 @@ async function host(options: GymHostOptions) {
       timeoutMs: options.sessionTimeoutMs,
       keepViews: options.keepViews,
       recordShots: options.recordShots,
+      recordVideo: options.recordVideo ?? false,
+      videoSpeed: options.videoSpeed,
       models: options.models,
       // The cap is checked here, before each session, and not only between the world's steps: the engine
       // starts sessions by itself while it settles (a retry, a task run again with the person's answer).
@@ -333,6 +339,8 @@ export async function runGymTask(options: GymTaskOptions): Promise<GymTaskResult
       timeoutMs: options.sessionTimeoutMs,
       keepViews: options.keepViews,
       recordShots: options.recordShots,
+      recordVideo: options.recordVideo ?? false,
+      videoSpeed: options.videoSpeed,
       models: options.models,
       onSessionStart: options.onSessionStart,
       onSession: options.onSessionEnd,

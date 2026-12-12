@@ -16,6 +16,7 @@
  *
  * Nothing in here knows about EDD, or about any one program.
  */
+import type { Level } from "./seal.ts";
 
 /** What sort of primary material a record is. */
 export type RecordKind =
@@ -53,11 +54,21 @@ export interface NewRecord {
   /** Its content as data: the fields of a form, a site's report. */
   data?: unknown;
   file?: RecordFile;
+  /**
+   * How private the record is, when that is more than its fields say: a
+   * photo of an ID, the text read off it. Its words and its file are held at
+   * this level, and so is every field in it that is not held higher by its
+   * own name. Default: `open`. The title is never sealed: write nothing
+   * private in it.
+   */
+  level?: Level;
 }
 
 export interface SourceRecord extends NewRecord {
   id: string;
   at: string;
+  /** How private it is: the level it was given, or that of the most private thing in it, whichever is higher. */
+  level: Level;
   /** When it reached the store. */
   receivedAt: string;
 }
@@ -103,6 +114,8 @@ export interface NewFact {
    * counted from which day.
    */
   note?: string;
+  /** Hold the value at this level, when that is higher than its key's. */
+  level?: Level;
 }
 
 export interface Fact extends NewFact {
@@ -126,7 +139,7 @@ export interface Deriver {
   derive(record: SourceRecord): Array<{ key: string; value: unknown; quote?: string; standing?: FactStanding }>;
 }
 
-/** A fact as a reader who must not see secrets gets it. */
+/** A fact as a reader cleared for `open` and no more gets it: a model. */
 export interface FactView {
   value: unknown;
   /** The ids of the records it rests on. At least one. */
@@ -139,7 +152,7 @@ export interface FactView {
   note?: string;
 }
 
-/** The profile for a reader such as a model: every fact with its sources, secrets left out, and a list of the records. */
+/** The profile for a reader such as a model: every fact with its sources, what is private or secret left out, and a list of the records. */
 export interface ProfileView {
   subject: string;
   facts: Record<string, FactView>;
@@ -183,5 +196,5 @@ export class NotAbsolute extends NotInRecord {
   }
 }
 
-/** What stands in for a secret value in a view. */
+/** What stands in for a private or secret value in a view. */
 export const ON_FILE = "(on file; not shown)";

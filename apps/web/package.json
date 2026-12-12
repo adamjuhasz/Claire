@@ -1,0 +1,35 @@
+{
+  "name": "@claire/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The site people use: sign in, start a maternity or paternity case, answer plain questions, hand over documents, and watch the case move.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "web": "tsx src/cli.ts",
+    "dev": "tsx watch src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@claire/agent": "workspace:*",
+    "@claire/browser-task": "workspace:*",
+    "@claire/edd-process": "workspace:*",
+    "@claire/knowledge": "workspace:*",
+    "@claire/orchestrator": "workspace:*",
+    "@claire/workflow": "workspace:*",
+    "@earendil-works/pi-ai": "1.9.0",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.1",
+    "@hono/node-server": "^2",
+    "hono": "^5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

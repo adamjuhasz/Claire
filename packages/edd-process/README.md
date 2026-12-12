@@ -51,7 +51,7 @@ A date in the profile is always ISO 8601 with California's offset in it (`EDD_TI
 
 The loop step reads her profile and the list of records on every turn, can read one record in full (`look_up`), and can add a fact only with a record and words that record holds (`note_fact`). What the step itself does (its turns, its tasks, what it told whom) is activity: it stays in the run's history and is never a record.
 
-A model is shown no login and no identity or account number (`isSecret`). Browser tasks still build from the request's facts file; moving them onto the profile is the next step.
+Each fact has a level by its name (`eddLevel`): `secret` for passwords, security answers and identity or account numbers, `private` for the rest of the login, `open` for everything else. A model is shown only what is open. With a sealer (`eddKnowledge({ sealer })`) what is private or secret is sealed where it is kept. Browser tasks still build from the request's facts file; moving them onto the profile is the next step.
 
 ## What a caller supplies
 

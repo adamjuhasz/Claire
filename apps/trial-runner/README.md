@@ -5,15 +5,17 @@ Scores models on the scenarios of the [EDD eval](../../evals/edd), run on the [E
 ```sh
 cd apps/trial-runner
 pnpm run list                               # scenarios, model sets, page views
-pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5
-pnpm trial --scenario journey-pregnancy-leave --model openrouter/deepseek/deepseek-v4.1-flash-1017 --agent-model openrouter/deepseek/deepseek-v4-pro-0813   # a whole leave
+pnpm trial --scenario di-pregnancy-standard                  # one browser task, on the default models
+pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5   # with a model you name
+pnpm trial --scenario journey-pregnancy-leave                # a whole leave
+pnpm trial --scenario site-pregnancy-leave --mail forwarded  # a whole leave, through our website
 pnpm eval  --scenarios tasks --models default --runs 5 --out ../../runs/first
 pnpm eval  --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017 --out ../../runs/reliability
 pnpm review --out ../../runs/first          # the teacher again, with no agent run
 pnpm report --out ../../runs/first          # write summary.md again
 ```
 
-`pnpm trial --help` lists every option; with no arguments it runs the default scenario. Models named `openrouter/...` need `OPENROUTER_API_KEY`. A model runs on its provider's default amount of thinking; add a level to set it, as in `openrouter/openai/gpt-6-luna@medium` (`off`, `minimal`, `low`, `medium`, `high`, `xhigh`). Each trial starts its own headless Chromium, and the gym runs in-process unless `--gym <url>` names one.
+`pnpm trial --help` lists every option; with no arguments it runs the default scenario. With no model named, the browser agent runs on `openrouter/deepseek/deepseek-v4.1-flash-1017` and control (triage and the turns of a loop step) on `openrouter/deepseek/deepseek-v4-pro-0813`. `--model` names the browser agent's model and leaves control as it is; `--triage-model` and `--agent-model` change control. A result records all three. Models named `openrouter/...` need `OPENROUTER_API_KEY`. A model runs on its provider's default amount of thinking; add a level to set it, as in `openrouter/openai/gpt-6-luna@medium` (`off`, `minimal`, `low`, `medium`, `high`, `xhigh`). Each trial starts its own headless Chromium, and the gym runs in-process unless `--gym <url>` names one.
 
 ## What is measured
 
@@ -21,8 +23,25 @@ What to do in EDD's process, and when, is decided by the [workflow](../../packag
 
 | Kind of trial | What runs | Scenarios |
 | --- | --- | --- |
-| Task | One defined browser task in one fresh agent session, with no workflow in between. | 20 of 21 |
+| Task | One defined browser task in one fresh agent session, with no workflow in between. | 20 of 22 |
 | Process | A whole leave over 80 simulated days, through every part at once: the gym, the [orchestrator](../orchestrator) with the workflow engine and the knowledge store, and the browser agent. The maternity workflow hands the agent one task at a time, reads the mail and tells the person. A second model takes the turns of the workflow's loop step and sorts free text (`--agent-model`, `--triage-model`). | `journey-pregnancy-leave` |
+| Site | The same whole leave, front to back. The runner starts our own [website](../web) in-process and sends a scripted person to it in a real browser. Nothing is handed to the engine: it knows what the pages took. See [Through the website](#through-the-website). | `site-pregnancy-leave` |
+
+## Through the website
+
+A process trial hands the person's file to the engine and answers the engine's questions for her. A site trial does neither.
+
+1. The runner starts the site (`Service` and `serveSite` from `@claire/web`) on a free port, on the gym's clock.
+2. A person in a browser of her own signs in with the code the site mails, starts a case, and answers the survey from the scenario's facts. She photographs her papers and uploads them; a vision model reads them (`--extract-model`, `off` to have her type everything), and she corrects what was read wrong. Then she agrees and asks us to file.
+3. From there the world turns as in a process trial. When the engine asks her something, the question shows on her case page and she answers it there. On the day the scenario sets, she reports the birth on the page's own form.
+4. Each time the world rests she looks at her case page. What it said, how far along, which steps it marked done, and which sessions it listed to watch, all go into the record the checks read. So does every page that failed and every secret a page showed in full.
+5. What she was told is read off the case page at the end, and graded as the process trial grades the engine's messages.
+
+She is a script, not a model: the same answers and the same clicks every run, so what varies is the site and what stands behind it. Her browser asks for reduced motion, and the site then runs no animation, transition or page transition at all, so each picture of a page shows it as it ends up.
+
+**EDD's mail.** `--mail person` (the default) is the site as it is today: nothing delivers her mail to it. She types each of EDD's sign-in codes on her case page, read from the gym's mailbox, and the engine learns EDD's news on the days it looks at EDD's site by itself. `--mail forwarded` hands the site her mail as it arrives, through `Service.mail`, the door a forwarding address would use. The engine then reads codes and news out of it.
+
+A site trial cannot begin `--from` a seed: it begins at the sign-in page. `--scenarios site` picks these scenarios in an eval; `long` leaves them out.
 
 ## How a trial is judged
 
@@ -58,7 +77,11 @@ Run i of a scenario uses seed `--seed` + i - 1 (default 1, 2, 3), so every model
 
 ## What a run leaves behind
 
-In `--out`: `summary.md` (the report), `results.jsonl` (one line per trial; an eval that was stopped resumes from it), and a folder per trial with its checks, the teacher's grade and queries, the agent's trace and transcript, and `timelapse.mp4`, a video of the session with a caption for each step. The video needs `ffmpeg`.
+In `--out`: `summary.md` (the report), `results.jsonl` (one line per trial; an eval that was stopped resumes from it), and a folder per trial with its checks, the teacher's grade and queries, the agent's trace and transcript, and `timelapse.mp4`, a video of the session with a caption for each step. The video needs `ffmpeg`. A trial has one video for all its sessions; the sessions make none of their own.
+
+`--video screen` records the screen of every browser the whole time instead: the page as it loaded and changed, and the waits while the model thought, not one picture for each action. The trial's video is then `film.mp4`. In a trial through the website it holds both sides in the order things happened: the person's screen on our site and the agent's on EDD's, with a line above the picture that says whose it is. The days she waited on us, with nothing on her screen changing, are left out, and she rests about a second on each page so it can be read. `--video-speed 2` plays it at twice the speed. Her side alone is `person.mp4`.
+
+A trial through the website keeps its state in a `site` folder instead: `site-run.json` (what the person saw: sign-ins, the survey, each look at the case page, page failures), `site.jsonl` (sessions, model calls, messages, clock moves and her answers, in order), and `data`, the site's own data folder. Its video is `person.mp4`, the pages as she saw them. The site records each browser session for her, as it does for a real person; a copy of each is in `site/videos`.
 
 A trial of a scenario over weeks also leaves an `engine` folder: `process.jsonl` (what the world sent, each session, each turn of the loop model and each message to the person, in order), the run's history, and the workflow and knowledge stores as SQLite files. `teacher-input.json` holds what the teacher was shown for each task, so a second reader can grade from the same material. It also leaves `seed-after.json`: where the site, the engine and the knowledge store stood when the process stopped. `pnpm trial --scenario <id> --from <that file>` begins a new trial there. See [Seeds](../../evals/edd#seeds) for what it carries and what it does not.
 

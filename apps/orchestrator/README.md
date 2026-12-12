@@ -16,9 +16,11 @@ The workflow holds the knowledge of the process. A browser session gets one task
 
 ## Run it
 
+With no model named, browser sessions run on `openrouter/deepseek/deepseek-v4.1-flash-1017` (`--model`), and `triage` and `agent.turn` on `openrouter/deepseek/deepseek-v4-pro-0813` (`--triage-model`; `--agent-model` gives loop steps a model of their own).
+
 ```sh
 cd apps/orchestrator
-pnpm orchestrator serve --store data/workflows.sqlite --model openrouter/anthropic/claude-sonnet-5.5
+pnpm orchestrator serve --store data/workflows.sqlite
 
 # in another shell
 pnpm orchestrator event leave.requested maya --file intake.json   # starts her maternity or bonding run
@@ -29,6 +31,30 @@ pnpm orchestrator questions                                       # what is wait
 `pnpm orchestrator` with no arguments lists every command. `serve` picks up unfinished runs from the store, so it can be stopped and started at any time. Messages for the person go to `outbox.jsonl` beside the store; a real service would hand them to email or text.
 
 The HTTP API behind these commands (`src/http.ts`) listens on `127.0.0.1` only and has no authentication. It is for a process on the same machine.
+
+## Session videos
+
+Every browser task session is recorded. When it ends, however it ends, it leaves a video of itself in its folder:
+
+```
+<state>/<run id>/<call id>-<label>/try-<n>/session.mp4
+```
+
+`<state>` is `--state`, by default `sessions` beside the store. Any character in a name that is not a letter, a digit, `.`, `_` or `-` becomes `_`. A step that an operator has run again gets `try-<n>-2`. The video shows the page after each browser step, with a caption for the step. The pictures it is made from are deleted once it is made.
+
+`serve --video screen` records the browser's screen the whole time in place of a picture for each step, and `--video-speed 2` plays it at twice the speed. `serve --no-video` turns recording off. In code it is `recordVideo: false` in the worker's options; the default is true. That one flag decides it for task sessions. Research sessions are never recorded: they read public pages.
+
+The video needs `ffmpeg`, at `FFMPEG_PATH` or on the PATH. Without it sessions run as usual, their pictures stay in `shots/`, and each session's result says why it has no video (`videoError`).
+
+`onSession` gets the video's absolute path as `video` on the session's record, next to `dir`. `result.video` on the same record has its length and size.
+
+A host that shows the videos to the people themselves sets `videoCaptions: false` in the worker's options: a caption writes what was typed, a password too, where the page shows dots.
+
+## Secrets in a task
+
+Two hooks on the worker let a host keep private and secret values out of the engine's store. `prepare(task, who)` runs just before a session starts and may open what is sealed in the task. `conceal(value, who)` runs on the session's report, and on the reason when there is none, before either is stored or thrown. The [web app](../web) does this: its knowledge store seals what is private or secret (`eddKnowledge({ sealer })`), the sealed text travels through the engine, and `prepare` opens it with `knowledge.open`.
+
+The orchestrator's own command line gives the knowledge store no sealer, so it seals nothing. It is for the gym and made-up people.
 
 ## Rule research
 
@@ -56,6 +82,6 @@ Browser task sessions for people are not touched by this: they run on the local 
 
 ## Against a gym
 
-`src/gym.ts` runs the same machinery against a gym episode, where the gym's clock is the clock and its mailbox is the person's mail. `runGymProcess` drives a whole leave through the engine. `runGymTask` hands one task straight to the worker with no engine, so it measures the agent alone. The [trial runner](../trial-runner) uses both.
+`src/gym.ts` runs the same machinery against a gym episode, where the gym's clock is the clock and its mailbox is the person's mail. `runGymProcess` drives a whole leave through the engine. `runGymTask` hands one task straight to the worker with no engine, so it measures the agent alone. The [trial runner](../trial-runner) uses both. Sessions run this way make no video unless `recordVideo: true` is passed: an eval makes one video of the whole trial.
 
 For a test or an eval, `createOrchestrator` and `runGymProcess` take a `seed`: a number that makes the engine's event ids repeat, an engine state to go on from, and records to put in the knowledge store. `runGymProcess` gives back where both stood at the end (`state`, also written to `process-seed.json`), in the same shape.

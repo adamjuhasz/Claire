@@ -38,7 +38,7 @@ export type TimelapseResult = { ok: true; path: string; frames: number; seconds:
 
 let found: { path: string | undefined; captions: boolean } | undefined;
 
-function probe(): { path: string | undefined; captions: boolean } {
+export function probe(): { path: string | undefined; captions: boolean } {
   if (found) return found;
   for (const candidate of [process.env.FFMPEG_PATH, "ffmpeg"]) {
     if (!candidate) continue;
@@ -59,7 +59,7 @@ export function findFfmpeg(): string | undefined {
   return probe().path;
 }
 
-function run(program: string, args: string[], cwd: string): Promise<string | undefined> {
+export function run(program: string, args: string[], cwd: string): Promise<string | undefined> {
   return new Promise((done) => {
     execFile(program, args, { cwd, timeout: 10 * 60_000, maxBuffer: 16 * 1024 * 1024 }, (error, _stdout, stderr) => {
       done(error ? (String(stderr).trim().split("\n").slice(-3).join(" | ") || error.message).slice(0, 600) : undefined);
@@ -67,14 +67,14 @@ function run(program: string, args: string[], cwd: string): Promise<string | und
   });
 }
 
-const clock = (seconds: number): string => {
+export const clock = (seconds: number): string => {
   const ms = Math.round(seconds * 1000);
   const pad = (n: number, width = 2): string => String(n).padStart(width, "0");
   return `${pad(Math.floor(ms / 3_600_000))}:${pad(Math.floor(ms / 60_000) % 60)}:${pad(Math.floor(ms / 1000) % 60)},${pad(ms % 1000, 3)}`;
 };
 
 /** Caption text is plain: nothing in it may read as markup to the subtitle renderer. */
-const plain = (text: string): string =>
+export const plain = (text: string): string =>
   text
     .replace(/[{}\\<>]/g, " ")
     .split("\n")

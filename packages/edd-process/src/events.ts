@@ -37,6 +37,8 @@ export interface LeaveRequestPayload {
   facts: Facts;
   account?: AccountState;
   files?: TaskFile[];
+  /** For `maternity`: apply for bonding leave when disability ends. Default true. */
+  bonding?: boolean;
   timeZone?: string;
   /** Let a model run the steps that are loops. Default true. False runs every step as fixed code, for a caller with no model for it. */
   agent?: boolean;

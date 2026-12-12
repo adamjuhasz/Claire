@@ -123,7 +123,7 @@ export const maternityLeave = defineWorkflow<MaternityInput, MaternityResult, Ed
       when: (event) => (event.payload as LeaveRequestPayload).kind === "maternity",
       input: (event) => {
         const request = event.payload as LeaveRequestPayload;
-        return { site: request.site, facts: request.facts, account: request.account, timeZone: request.timeZone, agent: request.agent };
+        return { site: request.site, facts: request.facts, account: request.account, bonding: request.bonding, timeZone: request.timeZone, agent: request.agent };
       },
     },
   ],

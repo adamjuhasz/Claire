@@ -19,7 +19,7 @@ All three passed the eval's checks and the teacher rated each 5 of 5. Every pers
 
 ## How it fits together
 
-![How it fits together: the product as one line of engines and modules, with the person, EDD's mail and an operator above it, rule research, a workflow the orchestrator also runs, below on the left and the test group below on the right](docs/how-it-fits-together.svg)
+![How it fits together: the product as one line of engines and modules, with the person, EDD's mail and an operator above it and the website between the person and the rest, rule research, a workflow the orchestrator also runs, below on the left and the test group below on the right](docs/how-it-fits-together.svg)
 
 ## Layout
 
@@ -42,6 +42,7 @@ apps/
   agent/           One session of the browser agent
   orchestrator/    Runs the workflows as a service, and rule research on a second engine
   trial-runner/    Scores models on the eval
+  web/             The site people use: sign-in, cases, the survey, the case view and session videos
 rules/             What rule research proposed, cycle by cycle: report, records, and a copy of every page quoted
 ```
 
@@ -58,12 +59,19 @@ pnpm gym                                                 # the simulated site, a
 pnpm --filter @claire/edd-eval serve di-two-employers    # try one scenario by hand
 
 cd apps/trial-runner
-pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5   # one browser task
-pnpm trial --scenario journey-pregnancy-leave --model openrouter/anthropic/claude-haiku-5.5 # a whole leave, every part at once
-pnpm loops --model openrouter/deepseek/deepseek-v4-pro-0813 --runs 3                        # a model in the loop step
+pnpm trial --scenario di-pregnancy-standard                                                 # one browser task
+pnpm trial --scenario journey-pregnancy-leave                                               # a whole leave, every part at once
+pnpm trial --scenario site-pregnancy-leave                                                  # a whole leave, through our website
+pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5   # the same task with a model you name
+pnpm loops --runs 3                                                                         # a model in the loop step
 
 cd ../orchestrator
 pnpm orchestrator research --model openrouter/google/gemini-4-neon                          # one cycle of rule research (needs FIRECRAWL_API_KEY)
+
+cd ../web
+pnpm web serve --site http://127.0.0.1:4010/myedd/s/login --show-codes   # the site for people, filing on the gym
 ```
+
+With no model named, a browser session runs on `openrouter/deepseek/deepseek-v4.1-flash-1017` and control (sorting free text, the turns of a loop step) on `openrouter/deepseek/deepseek-v4-pro-0813`. `--model`, `--triage-model` and `--agent-model` name others.
 
 Packages export TypeScript source and run through `tsx`. There is no build step.

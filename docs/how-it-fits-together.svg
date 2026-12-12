@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1244 752" width="1244" height="752" role="img" aria-labelledby="fit-title fit-desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1244 852" width="1244" height="852" role="img" aria-labelledby="fit-title fit-desc">
 <title id="fit-title">How Claire fits together</title>
-<desc id="fit-desc">The product is a line of engines and modules: rule records feed the EDD process, the orchestrator runs it, keeps what arrives in the knowledge store and hands tasks to the browser agent, which works the EDD website. The person, EDD's mail and an operator are above it. The research group, below on the left, keeps the rule records true to the law: rule research is a workflow the orchestrator runs on a second engine, a browser agent session and its helpers read official sources, and the changes are proposed on a branch that a person reviews. The test group, below on the right, drives the same product against a simulated site.</desc>
+<desc id="fit-desc">The product is a line of engines and modules: rule records feed the EDD process, the orchestrator runs it, keeps what arrives in the knowledge store and hands tasks to the browser agent, which works the EDD website. The person, EDD's mail and an operator are above it. The person works through the website, which keeps what she gives it as records, starts her case with the orchestrator and shows her where it stands. The research group, below on the left, keeps the rule records true to the law: rule research is a workflow the orchestrator runs on a second engine, a browser agent session and its helpers read official sources, and the changes are proposed on a branch that a person reviews. The test group, below on the right, drives the same product against a simulated site. In a trial through the site, the trial runner also plays the person, in a real browser on the website.</desc>
 <defs>
   <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3a3f47"/></marker>
   <marker id="tail" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#3a3f47"/></marker>
@@ -23,14 +23,14 @@
     .key { font-size: 12.5px; fill: #57606a; }
   </style>
 </defs>
-<rect class="bg" width="1244" height="752" rx="6"/>
+<rect class="bg" width="1244" height="852" rx="6"/>
 <!-- The three groups -->
-<rect class="group" x="10" y="196" width="1224" height="178" rx="8"/>
-<text class="gtitle" x="24" y="218">PRODUCT</text>
-<rect class="group" x="522" y="548" width="712" height="146" rx="8"/>
-<text class="gtitle" x="536" y="570">TEST</text>
-<rect class="group" x="10" y="426" width="502" height="268" rx="8"/>
-<text class="gtitle" x="24" y="448">RESEARCH</text>
+<rect class="group" x="10" y="160" width="1224" height="314" rx="8"/>
+<text class="gtitle" x="24" y="182">PRODUCT</text>
+<rect class="group" x="522" y="648" width="712" height="146" rx="8"/>
+<text class="gtitle" x="536" y="670">TEST</text>
+<rect class="group" x="10" y="526" width="502" height="268" rx="8"/>
+<text class="gtitle" x="24" y="548">RESEARCH</text>
 <!-- Outside: the people and the mail -->
 <rect class="outside" x="246" y="22" width="200" height="58" rx="3"/>
 <text class="t title" x="346.0" y="41">The person</text>
@@ -41,133 +41,151 @@
 <rect class="outside" x="798" y="22" width="200" height="58" rx="3"/>
 <text class="t title" x="898.0" y="41">An operator</text>
 <text class="t sub" x="898.0" y="56">a person who runs the service</text>
-<path class="flow" d="M346,80 L346,150 L582,150 L582,240" marker-start="url(#tail)" marker-end="url(#head)"/>
-<text class="lab" x="336" y="106" text-anchor="end">in: intake file, messages,</text>
-<text class="lab" x="336" y="119" text-anchor="end">answers to questions</text>
-<text class="lab" x="336" y="132" text-anchor="end">out: messages, questions</text>
-<path class="flow" d="M622,80 L622,240" marker-end="url(#head)"/>
+<path class="flow" d="M346,80 L346,196" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="336" y="100" text-anchor="end">in: her answers, papers,</text>
+<text class="lab" x="336" y="113" text-anchor="end">messages, sign-in codes</text>
+<text class="lab" x="336" y="126" text-anchor="end">out: where her case stands,</text>
+<text class="lab" x="336" y="139" text-anchor="end">questions, videos</text>
+<path class="flow" d="M622,80 L622,340" marker-end="url(#head)"/>
 <text class="lab" x="630" y="110" text-anchor="start">in: notices,</text>
 <text class="lab" x="630" y="123" text-anchor="start">sign-in codes</text>
-<path class="flow" d="M898,80 L898,150 L662,150 L662,240" marker-start="url(#tail)" marker-end="url(#head)"/>
+<path class="flow" d="M898,80 L898,150 L662,150 L662,340" marker-start="url(#tail)" marker-end="url(#head)"/>
 <text class="lab" x="908" y="106" text-anchor="start">out: what no rule covers,</text>
 <text class="lab" x="908" y="119" text-anchor="start">as a question</text>
 <text class="lab" x="908" y="132" text-anchor="start">in: answers</text>
+<!-- The website: where the person meets the product -->
+<rect class="engine" x="268" y="196" width="156" height="72" rx="36"/>
+<text class="t-engine title" x="346.0" y="215">Website</text>
+<text class="t-engine sub" x="346.0" y="230">sign-in, the survey,</text>
+<text class="t-engine sub" x="346.0" y="244">her case page, videos</text>
+<path class="flow" d="M424,232 L582,232 L582,340" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="503.0" y="211" text-anchor="middle">a case, her answers</text>
+<text class="lab" x="503.0" y="224" text-anchor="middle">as records, there</text>
+<text class="lab" x="503.0" y="251" text-anchor="middle">messages, questions,</text>
+<text class="lab" x="503.0" y="264" text-anchor="middle">sessions, back</text>
+<!-- In a trial through the site, the trial runner is the person -->
+<rect class="engine" x="32" y="22" width="156" height="58" rx="29"/>
+<text class="t-engine title" x="110.0" y="41">Trial runner</text>
+<text class="t-engine sub" x="110.0" y="56">in a trial through the site</text>
+<path class="test" d="M110,80 L110,232 L268,232" marker-end="url(#head)"/>
+<text class="lab" x="189.0" y="211" text-anchor="middle">plays the person,</text>
+<text class="lab" x="189.0" y="224" text-anchor="middle">in a real browser</text>
 <!-- Product -->
-<rect class="module" x="32" y="240" width="156" height="72" rx="3"/>
-<text class="t title" x="110.0" y="259">Rule records</text>
-<text class="t sub" x="110.0" y="274">dated figures and rules,</text>
-<text class="t sub" x="110.0" y="288">each with its source</text>
-<rect class="module" x="288" y="240" width="156" height="72" rx="3"/>
-<text class="t title" x="366.0" y="259">EDD process</text>
-<text class="t sub" x="366.0" y="274">workflows, a loop step,</text>
-<text class="t sub" x="366.0" y="288">the catalog of tasks</text>
-<rect class="engine" x="544" y="240" width="156" height="72" rx="36"/>
-<text class="t-engine title" x="622.0" y="259">Orchestrator</text>
-<text class="t-engine sub" x="622.0" y="274">workflow engine: replay,</text>
-<text class="t-engine sub" x="622.0" y="288">timers, model turns</text>
-<rect class="module" x="800" y="240" width="156" height="72" rx="3"/>
-<text class="t title" x="878.0" y="259">Knowledge store</text>
-<text class="t sub" x="878.0" y="274">records as they came,</text>
-<text class="t sub" x="878.0" y="288">facts derived from them</text>
-<rect class="engine" x="1056" y="240" width="156" height="72" rx="36"/>
-<text class="t-engine title" x="1134.0" y="259">Browser agent</text>
-<text class="t-engine sub" x="1134.0" y="274">a model drives one</text>
-<text class="t-engine sub" x="1134.0" y="288">browser session per task</text>
-<path class="flow" d="M188,276 L288,276" marker-end="url(#head)"/>
-<text class="lab" x="238.0" y="255" text-anchor="middle">dates,</text>
-<text class="lab" x="238.0" y="268" text-anchor="middle">amounts</text>
-<path class="flow" d="M444,276 L544,276" marker-end="url(#head)"/>
-<text class="lab" x="494.0" y="255" text-anchor="middle">workflows,</text>
-<text class="lab" x="494.0" y="268" text-anchor="middle">tasks</text>
-<path class="flow" d="M700,267 L800,267" marker-end="url(#head)"/>
-<path class="flow" d="M800,285 L700,285" marker-end="url(#head)"/>
-<text class="lab" x="750.0" y="246" text-anchor="middle">records, then</text>
-<text class="lab" x="750.0" y="259" text-anchor="middle">checked facts</text>
-<text class="lab" x="750.0" y="306" text-anchor="middle">her profile,</text>
-<text class="lab" x="750.0" y="319" text-anchor="middle">the records</text>
-<path class="flow" d="M1056,276 L956,276" marker-end="url(#head)"/>
-<text class="lab" x="1006.0" y="255" text-anchor="middle">what it read</text>
-<text class="lab" x="1006.0" y="268" text-anchor="middle">on the site</text>
-<path class="flow" d="M652,312 L652,334 L1104,334 L1104,312" marker-start="url(#tail)" marker-end="url(#head)"/>
-<text class="lab" x="878" y="350" text-anchor="middle">a task and its sign-in codes, there  ·  a report, back</text>
+<rect class="module" x="32" y="340" width="156" height="72" rx="3"/>
+<text class="t title" x="110.0" y="359">Rule records</text>
+<text class="t sub" x="110.0" y="374">dated figures and rules,</text>
+<text class="t sub" x="110.0" y="388">each with its source</text>
+<rect class="module" x="288" y="340" width="156" height="72" rx="3"/>
+<text class="t title" x="366.0" y="359">EDD process</text>
+<text class="t sub" x="366.0" y="374">workflows, a loop step,</text>
+<text class="t sub" x="366.0" y="388">the catalog of tasks</text>
+<rect class="engine" x="544" y="340" width="156" height="72" rx="36"/>
+<text class="t-engine title" x="622.0" y="359">Orchestrator</text>
+<text class="t-engine sub" x="622.0" y="374">workflow engine: replay,</text>
+<text class="t-engine sub" x="622.0" y="388">timers, model turns</text>
+<rect class="module" x="800" y="340" width="156" height="72" rx="3"/>
+<text class="t title" x="878.0" y="359">Knowledge store</text>
+<text class="t sub" x="878.0" y="374">records as they came,</text>
+<text class="t sub" x="878.0" y="388">facts derived from them</text>
+<rect class="engine" x="1056" y="340" width="156" height="72" rx="36"/>
+<text class="t-engine title" x="1134.0" y="359">Browser agent</text>
+<text class="t-engine sub" x="1134.0" y="374">a model drives one</text>
+<text class="t-engine sub" x="1134.0" y="388">browser session per task</text>
+<path class="flow" d="M188,376 L288,376" marker-end="url(#head)"/>
+<text class="lab" x="238.0" y="355" text-anchor="middle">dates,</text>
+<text class="lab" x="238.0" y="368" text-anchor="middle">amounts</text>
+<path class="flow" d="M444,376 L544,376" marker-end="url(#head)"/>
+<text class="lab" x="494.0" y="355" text-anchor="middle">workflows,</text>
+<text class="lab" x="494.0" y="368" text-anchor="middle">tasks</text>
+<path class="flow" d="M700,367 L800,367" marker-end="url(#head)"/>
+<path class="flow" d="M800,385 L700,385" marker-end="url(#head)"/>
+<text class="lab" x="750.0" y="346" text-anchor="middle">records, then</text>
+<text class="lab" x="750.0" y="359" text-anchor="middle">checked facts</text>
+<text class="lab" x="750.0" y="406" text-anchor="middle">her profile,</text>
+<text class="lab" x="750.0" y="419" text-anchor="middle">the records</text>
+<path class="flow" d="M1056,376 L956,376" marker-end="url(#head)"/>
+<text class="lab" x="1006.0" y="355" text-anchor="middle">what it read</text>
+<text class="lab" x="1006.0" y="368" text-anchor="middle">on the site</text>
+<path class="flow" d="M652,412 L652,434 L1104,434 L1104,412" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="878" y="450" text-anchor="middle">a task and its sign-in codes, there  ·  a report, back</text>
 <!-- The site -->
-<polygon class="site" points="1062,438 1220,438 1206,490 1048,490"/>
-<text class="t title" x="1134.0" y="454">EDD website</text>
-<text class="t sub" x="1134.0" y="469">myEDD, SDI Online</text>
-<path class="flow" d="M1158,312 L1158,438" marker-start="url(#tail)" marker-end="url(#head)"/>
-<text class="lab" x="1148" y="400" text-anchor="end">clicks, typing, there</text>
-<text class="lab" x="1148" y="413" text-anchor="end">pages, back</text>
+<polygon class="site" points="1062,538 1220,538 1206,590 1048,590"/>
+<text class="t title" x="1134.0" y="554">EDD website</text>
+<text class="t sub" x="1134.0" y="569">myEDD, SDI Online</text>
+<path class="flow" d="M1158,412 L1158,538" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="1148" y="500" text-anchor="end">clicks, typing, there</text>
+<text class="lab" x="1148" y="513" text-anchor="end">pages, back</text>
 <!-- Test -->
-<rect class="engine" x="544" y="592" width="156" height="72" rx="36"/>
-<text class="t-engine title" x="622.0" y="611">Trial runner</text>
-<text class="t-engine sub" x="622.0" y="626">trials, a teacher model,</text>
-<text class="t-engine sub" x="622.0" y="640">reports</text>
-<rect class="module" x="800" y="592" width="156" height="72" rx="3"/>
-<text class="t title" x="878.0" y="611">EDD eval</text>
-<text class="t sub" x="878.0" y="626">scenarios, answer keys,</text>
-<text class="t sub" x="878.0" y="640">checks</text>
-<polygon class="site" points="1062,592 1220,592 1206,664 1048,664"/>
-<text class="t title" x="1134.0" y="611">EDD gym</text>
-<text class="t sub" x="1134.0" y="626">simulated site,</text>
-<text class="t sub" x="1134.0" y="640">back office, clock</text>
-<path class="test" d="M700,619 L800,619" marker-end="url(#head)"/>
-<path class="test" d="M800,637 L700,637" marker-end="url(#head)"/>
-<text class="lab" x="750.0" y="611" text-anchor="middle">which scenario</text>
-<text class="lab" x="750.0" y="658" text-anchor="middle">checks, grade</text>
-<path class="test" d="M956,619 L1048,619" marker-end="url(#head)"/>
-<path class="test" d="M1048,637 L956,637" marker-end="url(#head)"/>
-<text class="lab" x="1002.0" y="598" text-anchor="middle">starting</text>
-<text class="lab" x="1002.0" y="611" text-anchor="middle">records</text>
-<text class="lab" x="1002.0" y="658" text-anchor="middle">its records,</text>
-<text class="lab" x="1002.0" y="671" text-anchor="middle">its log</text>
-<path class="test" d="M632,592 L632,312" marker-start="url(#tail)" marker-end="url(#head)"/>
-<text class="lab" x="642" y="444" text-anchor="start">in a test: a seed, tasks,</text>
-<text class="lab" x="642" y="457" text-anchor="start">her messages and mail, up</text>
-<text class="lab" x="642" y="470" text-anchor="start">reports and the run's</text>
-<text class="lab" x="642" y="483" text-anchor="start">history, down</text>
-<path class="test" d="M1134,592 L1134,490" marker-end="url(#head)"/>
-<text class="lab" x="1144" y="520" text-anchor="start">stands in for</text>
+<rect class="engine" x="544" y="692" width="156" height="72" rx="36"/>
+<text class="t-engine title" x="622.0" y="711">Trial runner</text>
+<text class="t-engine sub" x="622.0" y="726">trials, a teacher model,</text>
+<text class="t-engine sub" x="622.0" y="740">reports</text>
+<rect class="module" x="800" y="692" width="156" height="72" rx="3"/>
+<text class="t title" x="878.0" y="711">EDD eval</text>
+<text class="t sub" x="878.0" y="726">scenarios, answer keys,</text>
+<text class="t sub" x="878.0" y="740">checks</text>
+<polygon class="site" points="1062,692 1220,692 1206,764 1048,764"/>
+<text class="t title" x="1134.0" y="711">EDD gym</text>
+<text class="t sub" x="1134.0" y="726">simulated site,</text>
+<text class="t sub" x="1134.0" y="740">back office, clock</text>
+<path class="test" d="M700,719 L800,719" marker-end="url(#head)"/>
+<path class="test" d="M800,737 L700,737" marker-end="url(#head)"/>
+<text class="lab" x="750.0" y="711" text-anchor="middle">which scenario</text>
+<text class="lab" x="750.0" y="758" text-anchor="middle">checks, grade</text>
+<path class="test" d="M956,719 L1048,719" marker-end="url(#head)"/>
+<path class="test" d="M1048,737 L956,737" marker-end="url(#head)"/>
+<text class="lab" x="1002.0" y="698" text-anchor="middle">starting</text>
+<text class="lab" x="1002.0" y="711" text-anchor="middle">records</text>
+<text class="lab" x="1002.0" y="758" text-anchor="middle">its records,</text>
+<text class="lab" x="1002.0" y="771" text-anchor="middle">its log</text>
+<path class="test" d="M632,692 L632,412" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="642" y="544" text-anchor="start">in a test: a seed, tasks,</text>
+<text class="lab" x="642" y="557" text-anchor="start">her messages and mail, up</text>
+<text class="lab" x="642" y="570" text-anchor="start">reports and the run's</text>
+<text class="lab" x="642" y="583" text-anchor="start">history, down</text>
+<path class="test" d="M1134,692 L1134,590" marker-end="url(#head)"/>
+<text class="lab" x="1144" y="620" text-anchor="start">stands in for</text>
 <!-- Research: a workflow the orchestrator runs on a second engine, with browser agent sessions that only read -->
-<rect class="engine" x="32" y="464" width="156" height="72" rx="36"/>
-<text class="t-engine title" x="110.0" y="483">Browser agent</text>
-<text class="t-engine sub" x="110.0" y="498">a research session:</text>
-<text class="t-engine sub" x="110.0" y="512">a browser that only reads</text>
-<rect class="module" x="332" y="464" width="156" height="72" rx="3"/>
-<text class="t title" x="410.0" y="483">Rule research</text>
-<text class="t sub" x="410.0" y="498">a workflow: what to ask,</text>
-<text class="t sub" x="410.0" y="512">the check of every quote</text>
-<rect class="engine" x="32" y="608" width="156" height="72" rx="36"/>
-<text class="t-engine title" x="110.0" y="627">Helpers</text>
-<text class="t-engine sub" x="110.0" y="642">one per body of law,</text>
-<text class="t-engine sub" x="110.0" y="656">each in its own browser</text>
-<polygon class="site" points="346,608 502,608 488,680 332,680"/>
-<text class="t title" x="417.0" y="627">Official sources</text>
-<text class="t sub" x="417.0" y="642">the law's own sites,</text>
-<text class="t sub" x="417.0" y="656">agency pages, PDFs</text>
-<path class="flow" d="M380,464 L380,412 L110,412 L110,312" marker-end="url(#head)"/>
-<text class="lab" x="120" y="390" text-anchor="start">proposed changes, on a</text>
-<text class="lab" x="120" y="403" text-anchor="start">branch a person reviews</text>
-<path class="flow" d="M440,464 L440,392 L600,392 L600,312" marker-end="url(#head)"/>
-<text class="lab" x="450" y="407" text-anchor="start">a workflow, run on</text>
-<text class="lab" x="450" y="420" text-anchor="start">a second engine</text>
-<path class="flow" d="M332,500 L188,500" marker-start="url(#tail)" marker-end="url(#head)"/>
-<text class="lab" x="260" y="492" text-anchor="middle">an assignment, there</text>
-<text class="lab" x="260" y="516" text-anchor="middle">findings, back</text>
-<path class="flow" d="M110,536 L110,608" marker-start="url(#tail)" marker-end="url(#head)"/>
-<text class="lab" x="100" y="561" text-anchor="end">questions,</text>
-<text class="lab" x="100" y="574" text-anchor="end">answers</text>
-<path class="flow" d="M146,536 L146,580 L410,580 L410,608" marker-start="url(#tail)" marker-end="url(#head)"/>
-<text class="lab" x="278" y="572" text-anchor="middle">reads only  ·  pages, back</text>
-<path class="flow" d="M188,644 L336,644" marker-start="url(#tail)" marker-end="url(#head)"/>
-<text class="lab" x="262" y="636" text-anchor="middle">reads only</text>
-<text class="lab" x="262" y="660" text-anchor="middle">pages, back</text>
+<rect class="engine" x="32" y="564" width="156" height="72" rx="36"/>
+<text class="t-engine title" x="110.0" y="583">Browser agent</text>
+<text class="t-engine sub" x="110.0" y="598">a research session:</text>
+<text class="t-engine sub" x="110.0" y="612">a browser that only reads</text>
+<rect class="module" x="332" y="564" width="156" height="72" rx="3"/>
+<text class="t title" x="410.0" y="583">Rule research</text>
+<text class="t sub" x="410.0" y="598">a workflow: what to ask,</text>
+<text class="t sub" x="410.0" y="612">the check of every quote</text>
+<rect class="engine" x="32" y="708" width="156" height="72" rx="36"/>
+<text class="t-engine title" x="110.0" y="727">Helpers</text>
+<text class="t-engine sub" x="110.0" y="742">one per body of law,</text>
+<text class="t-engine sub" x="110.0" y="756">each in its own browser</text>
+<polygon class="site" points="346,708 502,708 488,780 332,780"/>
+<text class="t title" x="417.0" y="727">Official sources</text>
+<text class="t sub" x="417.0" y="742">the law's own sites,</text>
+<text class="t sub" x="417.0" y="756">agency pages, PDFs</text>
+<path class="flow" d="M380,564 L380,512 L110,512 L110,412" marker-end="url(#head)"/>
+<text class="lab" x="120" y="490" text-anchor="start">proposed changes, on a</text>
+<text class="lab" x="120" y="503" text-anchor="start">branch a person reviews</text>
+<path class="flow" d="M440,564 L440,492 L600,492 L600,412" marker-end="url(#head)"/>
+<text class="lab" x="450" y="507" text-anchor="start">a workflow, run on</text>
+<text class="lab" x="450" y="520" text-anchor="start">a second engine</text>
+<path class="flow" d="M332,600 L188,600" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="260" y="592" text-anchor="middle">an assignment, there</text>
+<text class="lab" x="260" y="616" text-anchor="middle">findings, back</text>
+<path class="flow" d="M110,636 L110,708" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="100" y="661" text-anchor="end">questions,</text>
+<text class="lab" x="100" y="674" text-anchor="end">answers</text>
+<path class="flow" d="M146,636 L146,680 L410,680 L410,708" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="278" y="672" text-anchor="middle">reads only  ·  pages, back</text>
+<path class="flow" d="M188,744 L336,744" marker-start="url(#tail)" marker-end="url(#head)"/>
+<text class="lab" x="262" y="736" text-anchor="middle">reads only</text>
+<text class="lab" x="262" y="760" text-anchor="middle">pages, back</text>
 <!-- Key -->
-<rect class="engine" x="10" y="714" width="34" height="18" rx="9"/>
-<text class="key" x="54" y="727" text-anchor="start">an engine: it runs</text>
-<rect class="module" x="204" y="714" width="34" height="18" rx="2"/>
-<text class="key" x="248" y="727" text-anchor="start">a module: what an engine runs or reads</text>
-<polygon class="site" points="524,714 552,714 546,732 518,732"/>
-<text class="key" x="562" y="727" text-anchor="start">a site</text>
-<path class="test" d="M640,723 L674,723" marker-end="url(#head)"/>
-<text class="key" x="684" y="727" text-anchor="start">happens only in a test</text>
+<rect class="engine" x="10" y="814" width="34" height="18" rx="9"/>
+<text class="key" x="54" y="827" text-anchor="start">an engine: it runs</text>
+<rect class="module" x="204" y="814" width="34" height="18" rx="2"/>
+<text class="key" x="248" y="827" text-anchor="start">a module: what an engine runs or reads</text>
+<polygon class="site" points="524,814 552,814 546,832 518,832"/>
+<text class="key" x="562" y="827" text-anchor="start">a site</text>
+<path class="test" d="M640,823 L674,823" marker-end="url(#head)"/>
+<text class="key" x="684" y="827" text-anchor="start">happens only in a test</text>
 </svg>

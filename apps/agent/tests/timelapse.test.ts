@@ -55,6 +55,16 @@ describe.skipIf(!ffmpeg)("makeTimelapse", () => {
     expect(about).toContain("640x464");
   });
 
+  it("leaves the captions and their band off when the frames carry none", async () => {
+    const dir = session();
+    const frames = sessionFrames(dir).map((frame) => ({ image: frame.image }));
+    const out = join(dir, "plain.mp4");
+    const made = await makeTimelapse({ frames, out, secondsPerFrame: 0.5, holdLastSeconds: 1 });
+    expect(made).toMatchObject({ ok: true, frames: 3, captions: false });
+    // The page alone, made even: no band under it, and so no typed value written on the video.
+    expect(spawnSync(ffmpeg!, ["-hide_banner", "-i", out], { encoding: "utf8" }).stderr).toContain("640x400");
+  });
+
   it("says why when there is nothing to make a video from", async () => {
     const dir = mkdtempSync(join(tmpdir(), "claire-timelapse-test-"));
     expect(sessionFrames(dir)).toEqual([]);

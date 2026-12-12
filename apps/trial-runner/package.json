@@ -22,9 +22,13 @@
     "@claire/browser-task": "workspace:*",
     "@claire/edd-eval": "workspace:*",
     "@claire/edd-gym": "workspace:*",
+    "@claire/edd-process": "workspace:*",
     "@claire/gym-protocol": "workspace:*",
     "@claire/orchestrator": "workspace:*",
-    "@earendil-works/pi-ai": "1.9.0"
+    "@claire/web": "workspace:*",
+    "@claire/workflow": "workspace:*",
+    "@earendil-works/pi-ai": "1.9.0",
+    "playwright": "1.63.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

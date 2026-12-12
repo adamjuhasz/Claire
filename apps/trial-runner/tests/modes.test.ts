@@ -190,6 +190,10 @@ describe("a task trial", () => {
       expect(result.videoError).toMatch(/ffmpeg/);
       expect(readdirSync(join(outDir, "task/try-1/shots"))).toHaveLength(1);
     }
+    // The trial's video is the only one: the session made none of its own.
+    expect(existsSync(join(outDir, "task/try-1/session.mp4"))).toBe(false);
+    expect(result.sessions).toHaveLength(1);
+    expect(JSON.parse(readFileSync(join(outDir, "task/try-1/trace.jsonl"), "utf8").trim().split("\n").at(-1)!)).not.toHaveProperty("result.video");
   });
 
   it("grades a session the agent ended without a report as it stands, with no second try", async () => {

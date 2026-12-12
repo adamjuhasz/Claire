@@ -64,6 +64,13 @@ export interface BrowserOptions {
    */
   blockHosts?: string[];
   /**
+   * Record the browser as video the whole time it is open, into this folder:
+   * one file for each tab, as the page was drawn, not one picture for each
+   * action. Once the browser is closed, `recordings` names the files. A local
+   * browser only: a cloud browser is not recorded.
+   */
+  recordDir?: string;
+  /**
    * A browser for reading only: it types into no password field and uploads
    * nothing. It can still follow links and use a site's search box.
    */
@@ -118,6 +125,16 @@ export function viewTakesCoordinates(view: PageView): boolean {
   return usesCoordinates(view);
 }
 
+/** One tab's video, made with `recordDir`. The times are this machine's clock, in milliseconds. */
+export interface BrowserRecording {
+  /** The WebM file. */
+  path: string;
+  /** When the tab opened, which is when its video starts. */
+  openedAt: number;
+  /** When the tab, or the browser, closed. */
+  closedAt: number;
+}
+
 export class BrowserDriver {
   readonly viewport: { width: number; height: number };
   /** Where this driver's browser runs. */
@@ -127,6 +144,9 @@ export class BrowserDriver {
   private remote?: FirecrawlSession;
   private context?: BrowserContext;
   private pages: Page[] = [];
+  /** With `recordDir`: every tab that was opened, in order, with its times. */
+  private filmed: Array<{ page: Page; openedAt: number; closedAt?: number }> = [];
+  private tapes: BrowserRecording[] = [];
   private active = 0;
   private readonly sessions = new WeakMap<Page, CDPSession>();
   private notices: string[] = [];
@@ -152,6 +172,15 @@ export class BrowserDriver {
     return this.browser !== undefined;
   }
 
+  /** With `recordDir`: the videos of the tabs of every browser this driver has closed, in the order the tabs opened. */
+  get recordings(): BrowserRecording[] {
+    return [...this.tapes];
+  }
+
+  private get recording(): boolean {
+    return this.engine === "local" && Boolean(this.options.recordDir);
+  }
+
   private async ensure(): Promise<Page> {
     if (!this.browser) {
       if (this.engine === "firecrawl") {
@@ -168,7 +197,13 @@ export class BrowserDriver {
         this.context = this.browser.contexts()[0] ?? (await this.browser.newContext());
       } else {
         this.browser = await chromium.launch({ headless: this.options.headless ?? true, executablePath: this.options.executablePath });
-        this.context = await this.browser.newContext({ viewport: this.viewport, deviceScaleFactor: 1, acceptDownloads: true });
+        this.context = await this.browser.newContext({
+          viewport: this.viewport,
+          deviceScaleFactor: 1,
+          acceptDownloads: true,
+          // The video is as large as the page, so nothing in it is scaled.
+          ...(this.recording ? { recordVideo: { dir: this.options.recordDir!, size: this.viewport } } : {}),
+        });
       }
       // A browser can go away on its own: a crash here, or the cloud service ending the session.
       // Forget it then, so the next action starts a new one and says so, in place of failing for good.
@@ -230,6 +265,11 @@ export class BrowserDriver {
   private adopt(page: Page, announce: boolean): void {
     if (this.pages.includes(page)) return;
     this.pages.push(page);
+    const film = this.recording ? { page, openedAt: Date.now(), closedAt: undefined as number | undefined } : undefined;
+    if (film) {
+      this.filmed.push(film);
+      page.on("close", () => (film.closedAt ??= Date.now()));
+    }
     this.active = this.pages.length - 1;
     if (announce) this.notices.push("A new tab opened. It is now the active tab.");
     page.on("close", () => {
@@ -896,10 +936,20 @@ export class BrowserDriver {
 
   async close(): Promise<void> {
     const browser = this.browser;
+    const context = this.context;
     this.browser = undefined;
     this.context = undefined;
     this.pages = [];
     this.pendingChooser = undefined;
+    if (this.filmed.length > 0) {
+      // A tab's video is whole once its context is closed.
+      await context?.close().catch(() => undefined);
+      const closedAt = Date.now();
+      for (const film of this.filmed.splice(0)) {
+        const path = await film.page.video()?.path().catch(() => undefined);
+        if (path && existsSync(path)) this.tapes.push({ path, openedAt: film.openedAt, closedAt: film.closedAt ?? closedAt });
+      }
+    }
     await browser?.close().catch(() => undefined);
     // A cloud session is billed by the minute: end it now, not at its idle limit.
     const remote = this.remote;
