@@ -8,7 +8,7 @@
 [![Pi package](https://img.shields.io/badge/Pi-package-6366F1?style=flat-square)](https://pi.dev/packages)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](https://github.com/adamjuhasz/Claire/blob/main/packages/background-agents/LICENSE)
 
-Background agents for [Pi](https://pi.dev). Pi starts other agents that work while you and Pi go on. You can redirect them and ask them things mid-work, and they can tell Pi things and ask it things. When one is done it reports and goes idle with its history. A message an hour later starts a new loop on that history, the same as typing into a normal Pi session.
+Background agents for [Pi](https://pi.dev/) and [Pi Durable](https://earendil.com/posts/pi-durable/). Pi starts other agents that work while you and Pi go on. You can redirect them and ask them things mid-work, and they can tell Pi things and ask it things. When one is done it reports and goes idle with its history. A message an hour later starts a new loop on that history, the same as typing into a normal Pi session.
 
 That is the difference from a subagent, which is a task handed off and a result handed back.
 
