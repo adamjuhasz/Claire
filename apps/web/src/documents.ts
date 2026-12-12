@@ -188,7 +188,8 @@ export class Documents {
       kind: "document",
       from: "person",
       level: facts.some((fact) => fact.secret) ? "secret" : "private",
-      title: `${spec.title} (${upload.name})`,
+      // The file's own name is left out: the person chose it, it can hold anything, and a title is never sealed.
+      title: spec.title,
       ...(lines.length ? { text: lines.join("\n") } : {}),
       file: { path: upload.path, mediaType: upload.mediaType, sha256: upload.sha256 },
     });

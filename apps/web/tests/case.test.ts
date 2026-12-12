@@ -79,6 +79,16 @@ describe("where a case stands, in words for the person", () => {
     expect(look({ runs: [{ ...RUN, status: "failed" } as RunInfo] }).tone).toBe("care");
   });
 
+  it("names the bonding pay, and not the recovery pay that has ended, when a case with bonding is done", () => {
+    const done = { messages: [told("disability_filed"), told("disability_approved"), told("delivery_reported"), told("disability_ended"), told("bonding_filed"), told("bonding_approved")], runs: [{ ...RUN, status: "completed" } as RunInfo] };
+    const view = look(done, { "claim.di.weeklyBenefitAmount": 1620, "claim.pfl.weeklyBenefitAmount": 1540 });
+    expect(view).toMatchObject({ tone: "good", headline: "You are all set. Your bonding pay is approved.", detail: "EDD pays you $1,540 a week. There is nothing more you need to do." });
+    // The stage where EDD said yes to her recovery pay keeps that pay's own amount.
+    expect(view.stages.find((stage) => stage.id === "decided")!.note).toBe("Approved. You get $1,620 a week.");
+    // When EDD gave no amount for the bonding pay, none is named.
+    expect(look(done, { "claim.di.weeklyBenefitAmount": 1620 }).detail).toBe("There is nothing more you need to do.");
+  });
+
   it("has a short path for a bonding case", () => {
     const view = caseView({ case: { ...CASE, kind: "bonding" }, known: () => undefined, messages: [told("bonding_filed"), told("bonding_approved")], runs: [{ ...RUN, status: "completed" } as RunInfo], questions: [], working: [], needsReview: false });
     expect(view.stages.map((stage) => stage.state)).toEqual(["done", "done", "done"]);

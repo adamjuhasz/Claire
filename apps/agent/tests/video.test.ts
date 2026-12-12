@@ -5,7 +5,7 @@
  * with no ffmpeg.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +15,7 @@ import { createModels } from "@earendil-works/pi-ai/models";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { taskMessage } from "../src/prompt.ts";
 import { runSession, type SessionEvent, type SessionOptions } from "../src/session.ts";
-import { joinFilms, videoSeconds } from "../src/film.ts";
+import { joinFilms, makeFilm, videoSeconds } from "../src/film.ts";
 import { findFfmpeg } from "../src/timelapse.ts";
 
 const ffmpeg = findFfmpeg();
@@ -213,6 +213,21 @@ describe.skipIf(!ffmpeg)("a session whose screen is recorded", () => {
     const joined = await joinFilms({ films: [{ path: once.video!.path, title: "first" }, { path: twice.video!.path, title: "second" }], out: join(plain, "both.mp4") });
     expect(joined).toMatchObject({ ok: true, clips: 2 });
     if (joined.ok) expect(joined.seconds).toBeCloseTo(once.video!.seconds + twice.video!.seconds, 0);
+
+    // A place on another disk than the temporary folder's, where a rename cannot put a file. (Only where the machine has one.)
+    const shm = "/dev/shm";
+    if (existsSync(shm) && statSync(shm).dev !== statSync(tmpdir()).dev) {
+      const far = mkdtempSync(join(shm, "claire-film-"));
+      try {
+        expect(await joinFilms({ films: [{ path: once.video!.path }], out: join(far, "joined.mp4") })).toMatchObject({ ok: true, clips: 1 });
+        expect(await makeFilm({ clips: [{ video: once.video!.path }], out: join(far, "cut.mp4"), speed: 2 })).toMatchObject({ ok: true, clips: 1 });
+        // Both films, and nothing half done beside them.
+        expect(readdirSync(far).sort()).toEqual(["cut.mp4", "joined.mp4"]);
+        expect(videoSeconds(join(far, "cut.mp4"))).toBeGreaterThan(0.5);
+      } finally {
+        rmSync(far, { recursive: true, force: true });
+      }
+    }
   }, 90_000);
 
   it("says why when the browser was never opened", async () => {

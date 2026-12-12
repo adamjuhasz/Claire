@@ -11,7 +11,7 @@
  * `ffmpeg`, found the same way.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { clock, plain, probe, run } from "./timelapse.ts";
@@ -120,13 +120,33 @@ export async function makeFilm(options: FilmOptions): Promise<FilmResult> {
       if (failed) failed = (await joinFilms({ films: parts.map((part) => ({ path: join(work, part) })), out: draft, ffmpeg: tool.path })).ok ? undefined : failed;
       if (failed) return { ok: false, reason: `ffmpeg failed: ${failed}` };
     }
-    renameSync(draft, out);
+    place(draft, out);
     const seconds = videoSeconds(out, tool.path) ?? 0;
     return { ok: true, path: out, clips: clips.length, seconds: Math.round(seconds * 10) / 10, bytes: statSync(out).size, captions: banded };
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) };
   } finally {
     rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Put a finished file in its place. The work is done in the temporary folder, which can be on another disk
+ * than the place (a data volume, say), and a rename does not cross disks. Then the file is copied to the
+ * place's own folder under another name and renamed there, so the place never holds half a file.
+ */
+function place(from: string, to: string): void {
+  try {
+    renameSync(from, to);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EXDEV") throw error;
+    const part = `${to}.part-${process.pid}`;
+    try {
+      copyFileSync(from, part);
+      renameSync(part, to);
+    } finally {
+      rmSync(part, { force: true });
+    }
   }
 }
 
@@ -174,7 +194,7 @@ export async function joinFilms(options: JoinOptions): Promise<FilmResult> {
     writeFileSync(join(work, "graph.txt"), [...fit, joined, last].join(";\n"));
     const failed = await run(tool.path, [...QUIET, ...inputs, "-filter_complex_script", "graph.txt", "-map", "[out]", ...ENCODE, "film.mp4"], work);
     if (failed) return { ok: false, reason: `ffmpeg failed: ${failed}` };
-    renameSync(join(work, "film.mp4"), out);
+    place(join(work, "film.mp4"), out);
     return { ok: true, path: out, clips: known.length, seconds: Math.round((videoSeconds(out, tool.path) ?? at) * 10) / 10, bytes: statSync(out).size, captions: titled };
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) };

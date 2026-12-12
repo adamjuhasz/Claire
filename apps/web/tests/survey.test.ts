@@ -204,6 +204,44 @@ describe("a paper answers questions before they are asked", () => {
     expect(service.survey.state(of).next?.id).toBe("birthday");
   });
 
+  it("keeps a file's own name out of the paper's record, where nothing is sealed", async () => {
+    const { service } = testService({ reader: fixedReader(ID) });
+    const of = service.open(person(service), "maternity");
+    // A name that holds what she would never want read: people name files after what is in them.
+    const taken = service.documents.take(of, "id", { name: "601-55-0142 maya.jpg", mediaType: "image/jpeg", bytes: jpeg });
+    if (!taken.ok) throw new Error(taken.problem);
+    await taken.reading;
+    expect(service.knowledge.record(of.id, `doc:${taken.upload.id}`)!.title).not.toMatch(/601|maya/i);
+    // What the engine's model is shown of the case does not hold it.
+    expect(JSON.stringify(service.knowledge.view(of.id))).not.toContain("601-55-0142");
+    // Her own page still names the file as she did.
+    expect(service.store.upload(taken.upload.id)!.name).toBe("601-55-0142 maya.jpg");
+  });
+
+  it("lets a locked part of an answer stand when it is left empty, and changes the parts beside it", () => {
+    const { service } = testService();
+    const of = service.open(person(service), "maternity");
+    // With nothing on file, an empty locked part is a missing answer.
+    expect(service.survey.save(of, "login", { email: "maya.reyes@example.com", password: "" })).toEqual({ ok: false, problem: 'Please fill in "myEDD password".' });
+    answerAll(service, of);
+    const opened = (key: string) => service.knowledge.profile(of.id, { clearance: "secret" }).facts[key]?.value;
+    // She comes back to change her email. The page does not show her password again, and she leaves that box empty.
+    expect(service.survey.save(of, "login", { email: "Maya@Example.org", password: "" })).toEqual({ ok: true });
+    expect(opened("login.email")).toBe("maya@example.org");
+    expect(opened("login.password")).toBe("Sunflower#2026x");
+    expect(service.knowledge.record(of.id, "survey:login:2", { clearance: "secret" })!.text).toContain("myEDD password: (as it was)");
+    // Her bank: the kind of account changes, and both numbers stay.
+    expect(service.survey.save(of, "bank", { routing: "", account: "", type: "Savings" })).toEqual({ ok: true });
+    expect([opened("payment.accountType"), opened("payment.routingNumber"), opened("payment.accountNumber")]).toEqual(["Savings", "123456780", "40012398765"]);
+    // A new number for one of them replaces that one alone.
+    expect(service.survey.save(of, "bank", { routing: "", account: "5550001234", type: "Savings" })).toEqual({ ok: true });
+    expect([opened("payment.routingNumber"), opened("payment.accountNumber")]).toEqual(["123456780", "5550001234"]);
+    // Nothing is left to ask, and the claim is built from what stands.
+    expect(service.survey.state(of).next).toBeUndefined();
+    const built = buildRequest({ case: of, knowledge: service.knowledge, uploads: [], startUrl: "http://site.test/login" });
+    expect(service.knowledge.open(of.id, built.facts.login)).toMatchObject({ email: "maya@example.org", password: "Sunflower#2026x" });
+  });
+
   it("keeps a paper that could not be read, and asks the questions instead", async () => {
     const { service } = testService({
       reader: async () => {

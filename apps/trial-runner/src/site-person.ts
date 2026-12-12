@@ -606,17 +606,25 @@ export class SitePerson {
       await this.go(() => film.click());
       // As text, not as a function: a function is sent to the page as its source, and the runner's own
       // helpers for named functions do not exist there.
-      const length = (await page.evaluate(`new Promise((done) => {
+      // She presses play. It plays when the picture moves on: a length alone says only that the file's first
+      // bytes were read, and a video whose pictures cannot be decoded has a length too.
+      const seen = (await page.evaluate(`new Promise((done) => {
         const video = document.querySelector("video");
-        if (!video) return done(0);
-        const ready = () => done(Number.isFinite(video.duration) ? video.duration : 0);
-        if (video.readyState >= 1) return ready();
-        video.addEventListener("loadedmetadata", ready, { once: true });
-        video.addEventListener("error", () => done(0), { once: true });
-        setTimeout(() => done(0), 20000);
-      })`)) as number;
-      if (length > 0) this.run.videos.played += 1;
-      this.say(`  video: ${length > 0 ? `${Math.round(length)} s long, plays` : "does not play"}`);
+        if (!video) return done({ length: 0, plays: false });
+        const end = (plays) => {
+          video.pause();
+          done({ length: Number.isFinite(video.duration) ? video.duration : 0, plays });
+        };
+        const from = video.currentTime;
+        video.addEventListener("timeupdate", () => video.currentTime > from && video.videoWidth > 0 && end(true));
+        video.addEventListener("error", () => end(false), { once: true });
+        setTimeout(() => end(false), 20000);
+        video.muted = true;
+        Promise.resolve(video.play()).catch(() => end(false));
+      })`)) as { length: number; plays: boolean };
+      const plays = seen.plays && seen.length > 0;
+      if (plays) this.run.videos.played += 1;
+      this.say(`  video: ${plays ? `${Math.round(seen.length)} s long, plays` : "does not play"}`);
       await this.seen("She watches what we did on EDD's website");
     } catch (error) {
       this.run.errors.push(`The video page: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);

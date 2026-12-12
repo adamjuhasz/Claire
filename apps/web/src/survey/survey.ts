@@ -162,10 +162,16 @@ export class Survey {
   save(of: Case, id: string, raw: Answer): { ok: true } | { ok: false; problem: string } {
     const each = question(id);
     if (!each || (each.kinds && !each.kinds.includes(of.kind))) return { ok: false, problem: "That question is not part of this case." };
-    const checked = check(each, raw);
-    if (!checked.ok) return checked;
     const known = this.known(of);
+    // A locked part of a group that is left empty stays as it is on file. The page does not show it again, so an
+    // empty box there says "no change", and the parts beside it can be changed without typing it once more.
+    const given = each.field.type === "group" && typeof raw === "object" && !Array.isArray(raw) ? raw : undefined;
+    const kept = each.field.type === "group" && given ? each.field.parts.filter((part) => part.kind === "secret" && part.fact !== undefined && !given[part.name] && ![undefined, ""].includes(known(part.fact) as string | undefined)) : [];
+    const keptNames = new Set(kept.map((part) => part.name));
+    const checked = check(each, raw, keptNames);
+    if (!checked.ok) return checked;
     const said = each.facts(checked.answer, known);
+    for (const part of kept) delete said.stated[part.fact!];
     const times = (this.answered(of).get(id)?.times ?? 0) + 1;
     const record = this.knowledge.add({
       id: `survey:${id}:${times}`,
@@ -173,7 +179,7 @@ export class Survey {
       kind: "entry",
       from: "person",
       title: `Answer: ${titleOf(each, known)}`.slice(0, 300),
-      text: inWords(each, checked.answer),
+      text: inWords(each, checked.answer, keptNames),
       data: nestKeys(said.stated),
     });
     for (const [key, value] of Object.entries(said.inferred ?? {})) {
@@ -206,7 +212,7 @@ function withoutSecrets(each: Question, answer: Answer): Answer {
 }
 
 /** An answer as a line of text, for the record. A secret is not written out. */
-export function inWords(each: Question, answer: Answer): string {
+export function inWords(each: Question, answer: Answer, kept: ReadonlySet<string> = new Set()): string {
   const field = each.field;
   if (field.type === "choice") return field.options.find((option) => option.id === answer)?.label ?? String(answer);
   if (field.type === "multi") {
@@ -216,7 +222,7 @@ export function inWords(each: Question, answer: Answer): string {
   if (field.type === "secret") return "(given; kept locked)";
   if (field.type === "group") {
     const given = answer as Record<string, string>;
-    return field.parts.map((part) => `${part.label}: ${part.kind === "secret" ? (given[part.name] ? "(given; kept locked)" : "(left empty)") : given[part.name] || "(left empty)"}`).join("\n");
+    return field.parts.map((part) => `${part.label}: ${part.kind === "secret" ? (given[part.name] ? "(given; kept locked)" : kept.has(part.name) ? "(as it was)" : "(left empty)") : given[part.name] || "(left empty)"}`).join("\n");
   }
   return String(answer);
 }
@@ -227,8 +233,8 @@ const isDay = (value: string): boolean => {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value && date.getUTCFullYear() >= 1900 && date.getUTCFullYear() <= 2100;
 };
 
-/** Check an answer against its question, and tidy it. The words are for the person. */
-export function check(each: Question, raw: Answer): { ok: true; answer: Answer } | { ok: false; problem: string } {
+/** Check an answer against its question, and tidy it. The words are for the person. `kept` names the parts of a group that may be left empty, for what is on file stays. */
+export function check(each: Question, raw: Answer, kept: ReadonlySet<string> = new Set()): { ok: true; answer: Answer } | { ok: false; problem: string } {
   const field = each.field;
   const no = (problem: string) => ({ ok: false as const, problem });
   switch (field.type) {
@@ -268,7 +274,7 @@ export function check(each: Question, raw: Answer): { ok: true; answer: Answer }
         const value = (given[part.name] ?? "").slice(0, 600);
         const trimmed = part.kind === "secret" ? value : value.trim();
         if (!trimmed) {
-          if (part.optional || each.optional) continue;
+          if (part.optional || each.optional || kept.has(part.name)) continue;
           return no(`Please fill in "${part.label}".`);
         }
         if (part.options && !part.options.includes(trimmed)) return no(`Please pick one for "${part.label}".`);

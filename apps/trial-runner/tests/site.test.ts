@@ -202,6 +202,35 @@ describe("the site, for someone who asked for less motion", () => {
   });
 });
 
+describe("the site, where no script runs", () => {
+  it("has the form for the birth open on the page, and folds it away only where a script is there to open it", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "claire-site-noscript-"));
+    const service = new Service({ dataDir: join(dir, "data"), startUrl: "http://127.0.0.1:9/", mailer: () => undefined });
+    const site = await serveSite(service);
+    const browser = await chromium.launch();
+    /** The baby card as the case page writes it, on a page of the site with the site's own styles. */
+    const card = async (javaScriptEnabled: boolean) => {
+      const page = await (await browser.newContext({ javaScriptEnabled, reducedMotion: "reduce" })).newPage();
+      await page.goto(site.url);
+      await page.evaluate(`document.body.insertAdjacentHTML("beforeend", '<section class="card tight baby"><div class="actions opener"><button class="btn soft" type="button">My baby is here</button></div><form><input class="input" name="date"></form></section>')`);
+      const seen = async () => ({ form: await page.locator(".baby form").isVisible(), opener: await page.locator(".baby .opener").isVisible() });
+      const folded = await seen();
+      await page.evaluate(`document.querySelector(".baby").classList.add("open")`);
+      return { folded, open: await seen() };
+    };
+    try {
+      // No script: the button could do nothing, so it is not there, and the form is.
+      expect((await card(false)).folded).toEqual({ form: true, opener: false });
+      // With the script: the button first, and the form once the card is opened.
+      expect(await card(true)).toEqual({ folded: { form: false, opener: true }, open: { form: true, opener: false } });
+    } finally {
+      await browser.close();
+      await site.close();
+      await service.close();
+    }
+  });
+});
+
 describe("a photo the site turns down", () => {
   it("leaves her on the question and says what was wrong, and the next photo goes up", async () => {
     const outbox: Mail[] = [];

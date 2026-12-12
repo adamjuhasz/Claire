@@ -256,18 +256,25 @@ export class Service {
   /**
    * A value as the person whose case it is may see it on a screen. What is
    * private is shown whole. A secret number is shown by its last digits, and
-   * a password or a security answer not at all. `key` is the fact's name.
+   * a password or a security answer not at all. `key` is the fact's name:
+   * without it there is no telling which kind a secret is, and it is covered whole.
    */
   shownToOwner(subject: string, value: unknown, key = ""): unknown {
     if (!isSealed(value)) return value;
     const plain = this.knowledge.open(subject, value, "secret");
     if (plain === value) return "On file";
-    return levelOfSealed(value) === "secret" ? masked(String(plain), showsTail(key) ? 4 : 0) : plain;
+    return levelOfSealed(value) === "secret" ? masked(String(plain), key && showsTail(key) ? 4 : 0) : plain;
   }
 
   /** Words written for the person, with any sealed value in them made readable the same way. A model that words a message cannot read what is sealed, and may pass the sealed text on as it found it. */
   inWordsForOwner(subject: string, text: string): string {
-    return replaceSealed(text, (sealed) => String(this.shownToOwner(subject, sealed)));
+    // Which fact a sealed text is, found by where it is kept. One that is no fact of this case is covered whole.
+    let keys: Map<string, string> | undefined;
+    const keyOf = (sealed: string): string => {
+      keys ??= new Map(Object.entries(this.knowledge.profile(subject).facts).flatMap(([key, fact]): Array<[string, string]> => (typeof fact.value === "string" && isSealed(fact.value) ? [[fact.value, key]] : [])));
+      return keys.get(sealed) ?? "";
+    };
+    return replaceSealed(text, (sealed) => String(this.shownToOwner(subject, sealed, keyOf(sealed))));
   }
 
   /** The password we made for a person's myEDD account, for them to see. Nothing when they gave their own. */

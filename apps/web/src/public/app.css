@@ -1673,14 +1673,16 @@ a.film:hover .play {
 .baby {
   background: linear-gradient(135deg, #fff5ee, #ffeaf2);
 }
-.baby form {
+/* Folded away only where the script is there to open it. Without one the form is simply on the page. */
+.js .baby form {
   display: none;
 }
-.baby.open form {
+.js .baby.open form {
   display: block;
   animation: rise 0.5s var(--ease) both;
 }
-.baby.open .opener {
+.baby.open .opener,
+html:not(.js) .baby .opener {
   display: none;
 }
 .row2 {

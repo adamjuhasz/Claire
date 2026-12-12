@@ -108,7 +108,8 @@ export function caseView(input: ProgressInput): CaseView {
   const filed = told(maternity ? "disability_filed" : "bonding_filed", "disability_already_filed");
   const approved = told(maternity ? "disability_approved" : "bonding_approved");
   const denied = told("denied");
-  const weekly = number(known(maternity ? "claim.di.weeklyBenefitAmount" : "claim.pfl.weeklyBenefitAmount"));
+  const bondingPay = number(known("claim.pfl.weeklyBenefitAmount"));
+  const weekly = maternity ? number(known("claim.di.weeklyBenefitAmount")) : bondingPay;
   const wantsBonding = known("plansAfterTheBirth.wantsBonding") !== false;
 
   const list: Array<{ id: string; title: string; done?: Message | boolean; note?: string; doneNote?: string }> = [];
@@ -163,7 +164,9 @@ export function caseView(input: ProgressInput): CaseView {
   if (now === undefined) {
     tone = "good";
     headline = maternity && wantsBonding ? "You are all set. Your bonding pay is approved." : "You are all set. Your claim is approved.";
-    detail = weekly ? `EDD pays you ${money(weekly)} a week. There is nothing more you need to do.` : "There is nothing more you need to do.";
+    // The pay that runs now. Once recovery pay has ended that is the bonding pay, which EDD may set at another amount.
+    const pay = maternity && wantsBonding ? bondingPay : weekly;
+    detail = pay ? `EDD pays you ${money(pay)} a week. There is nothing more you need to do.` : "There is nothing more you need to do.";
   } else if (now === "filed") {
     headline = doing ? "We are filing your claim right now." : "We are getting your claim ready.";
     detail = doing ? "This takes a few minutes. You can watch a video of it when it is done." : maternity ? "We file it on EDD's website for you. You do not have to do a thing." : "We file it on the day your leave starts. You do not have to do a thing.";

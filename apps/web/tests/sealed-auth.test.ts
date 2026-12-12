@@ -47,6 +47,10 @@ describe("what is private or secret, in the web app", () => {
     const facts = service.knowledge.profile(of.id).facts;
     const text = `We signed in as ${facts["login.email"]!.value}. The number on file is ${facts["me.socialSecurityNumber"]!.value}.`;
     expect(service.inWordsForOwner(of.id, text)).toBe("We signed in as maya.reyes@example.com. The number on file is •••••••0142.");
+    // A password is covered whole in a message too: its last characters give too much away.
+    expect(service.inWordsForOwner(of.id, `The password ${facts["login.password"]!.value} did not work.`)).toBe("The password •••••••• did not work.");
+    // And so is a secret with no name to go by.
+    expect(service.shownToOwner(of.id, facts["me.socialSecurityNumber"]!.value)).toBe("••••••••");
   });
 
   it("makes a key file only the owner can read, and reads it again", () => {

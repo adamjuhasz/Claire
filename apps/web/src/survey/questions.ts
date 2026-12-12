@@ -31,6 +31,8 @@ export interface Part {
   kind: "text" | "date" | "tel" | "email" | "secret";
   /** For a secret: digits only, or anything. */
   digits?: boolean;
+  /** For a secret: the fact it is kept under. The page never shows a secret again, so a part that names its fact may be left empty once it is on file, and what is on file stays. */
+  fact?: string;
   optional?: boolean;
   hint?: string;
   autocomplete?: string;
@@ -156,7 +158,7 @@ export const QUESTIONS: Question[] = [
     title: "What is your California driver's license or ID number?",
     help: "It starts with a letter and has 7 numbers after it.",
     why: "EDD uses it to check who you are. We keep it locked.",
-    field: { type: "group", parts: [{ name: "number", label: "License or ID number", kind: "secret" }] },
+    field: { type: "group", parts: [{ name: "number", label: "License or ID number", kind: "secret", fact: "me.californiaDriverLicense" }] },
     facts: (answer) => ({ stated: { "me.californiaDriverLicense": parts(answer).number?.trim().toUpperCase() ?? "" } }),
   },
   {
@@ -684,8 +686,8 @@ export const QUESTIONS: Question[] = [
     field: {
       type: "group",
       parts: [
-        { name: "routing", label: "Routing number (9 numbers)", kind: "secret", digits: true },
-        { name: "account", label: "Account number", kind: "secret", digits: true },
+        { name: "routing", label: "Routing number (9 numbers)", kind: "secret", digits: true, fact: "payment.routingNumber" },
+        { name: "account", label: "Account number", kind: "secret", digits: true, fact: "payment.accountNumber" },
         { name: "type", label: "What kind of account is it?", kind: "text", options: ["Checking", "Savings"] },
       ],
     },
@@ -723,7 +725,7 @@ export const QUESTIONS: Question[] = [
       type: "group",
       parts: [
         { name: "email", label: "Email", kind: "email", autocomplete: "off" },
-        { name: "password", label: "myEDD password", kind: "secret", autocomplete: "off" },
+        { name: "password", label: "myEDD password", kind: "secret", autocomplete: "off", fact: "login.password" },
       ],
     },
     facts: (answer) => ({ stated: { "login.email": parts(answer).email?.trim().toLowerCase() ?? "", "login.password": parts(answer).password ?? "" } }),
@@ -749,7 +751,7 @@ export const QUESTIONS: Question[] = [
       type: "group",
       parts: [
         { name: "question", label: "The question", kind: "text", optional: true },
-        { name: "answer", label: "Your answer", kind: "secret", optional: true },
+        { name: "answer", label: "Your answer", kind: "secret", optional: true, fact: "login.securityAnswer" },
       ],
     },
     facts: (answer) => {
