@@ -4,18 +4,24 @@ A browser agent that helps people file California State Disability Insurance (SD
 
 ## Demo
 
-The agent files a disability claim on the simulated site. The site fails when the agent submits the application. The agent checks that nothing was filed, reopens the saved draft and files it, once. Each frame is one browser action, with the action named at the bottom.
+A whole pregnancy leave, from the first page of our website to an approved bonding claim. A made-up person signs in, answers the survey and uploads photos of her papers. Then the agent works the simulated EDD site for her through 80 simulated days, in nine browser sessions: it files her disability claim, reads EDD's mail, tells EDD her baby is here and files her bonding claim. She comes back to her case page to see where things stand, to tell us of the birth and to watch what we did. The video is both browsers, recorded the whole time and cut together in the order things happened. The line at the top says whose browser it is.
+
+[![A whole leave through the website: the person's browser and the agent's, cut together](docs/demo/whole-leave-through-the-site.gif)](docs/demo/whole-leave-through-the-site.mp4)
+
+The picture above is a fast preview. [The full video](docs/demo/whole-leave-through-the-site.mp4) runs 4 minutes 35 seconds, at twice the speed it happened. The run passed all 69 of the eval's checks and the teacher rated it 5 of 5. The browser model is DeepSeek V4.1 Flash, and DeepSeek V4 Pro sorts her messages and runs the loop step. The run cost 37 cents. Other runs of this scenario with the same models: [evals/edd/results/2026-12-12-site-models](evals/edd/results/2026-12-12-site-models).
+
+One task up close. The agent files a disability claim on the simulated site. The site fails when the agent submits the application. The agent checks that nothing was filed, reopens the saved draft and files it, once. Each frame is one browser action, with the action named at the bottom.
 
 [![The agent files a claim through a site error](docs/demo/site-error-on-submit.gif)](docs/demo/site-error-on-submit.mp4)
 
-Two more runs from the same eval:
+Two more single tasks from the same eval:
 
 | Run | What it shows | Video |
 | --- | --- | --- |
 | From no account to a filed claim | Creates the myEDD account, confirms the email, sets up sign-in codes, registers for SDI Online, then files. 107 browser actions in one session | [MP4](docs/demo/new-account-to-filed-claim.mp4), [GIF](docs/demo/new-account-to-filed-claim.gif) |
 | A foster parent's bonding claim | Uses the employer's new address, not the old one, uploads the agency's placement letter as proof, and tries again when the first upload fails | [MP4](docs/demo/foster-bonding-with-proof.mp4), [GIF](docs/demo/foster-bonding-with-proof.gif) |
 
-All three passed the eval's checks and the teacher rated each 5 of 5. Every person and every detail in them is made up. The model is DeepSeek V4.1 Flash; a run cost 11 to 18 cents. Results for all 200 trials of that eval: [evals/edd/results/2026-12-10](evals/edd/results/2026-12-10).
+These three passed the eval's checks and the teacher rated each 5 of 5. Every person and every detail in them is made up. The model is DeepSeek V4.1 Flash; a run cost 11 to 18 cents. Results for all 200 trials of that eval: [evals/edd/results/2026-12-10](evals/edd/results/2026-12-10).
 
 ## How it fits together
 
