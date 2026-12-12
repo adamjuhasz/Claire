@@ -67,7 +67,7 @@ export interface TrialOptions {
   faults?: Partial<FaultConfig>;
   /** Start nothing further once the trial's model spend has reached this many dollars. No limit by default. */
   maxCostUsd?: number;
-  /** Most rounds of tool calls in one session. Default 150. */
+  /** Most rounds of tool calls in one session. Default 500. */
   maxTurns?: number;
   /** Real-time limit of one session. Default 30 minutes. */
   sessionTimeoutMs?: number;

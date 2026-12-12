@@ -523,18 +523,17 @@ export class SitePerson {
     if (!(await film.count())) return;
     try {
       await this.go(() => film.click());
-      const length = await page.evaluate(
-        () =>
-          new Promise<number>((done) => {
-            const video = document.querySelector("video");
-            if (!video) return done(0);
-            const ready = (): void => done(Number.isFinite(video.duration) ? video.duration : 0);
-            if (video.readyState >= 1) return ready();
-            video.addEventListener("loadedmetadata", ready, { once: true });
-            video.addEventListener("error", () => done(0), { once: true });
-            setTimeout(() => done(0), 20_000);
-          }),
-      );
+      // As text, not as a function: a function is sent to the page as its source, and the runner's own
+      // helpers for named functions do not exist there.
+      const length = (await page.evaluate(`new Promise((done) => {
+        const video = document.querySelector("video");
+        if (!video) return done(0);
+        const ready = () => done(Number.isFinite(video.duration) ? video.duration : 0);
+        if (video.readyState >= 1) return ready();
+        video.addEventListener("loadedmetadata", ready, { once: true });
+        video.addEventListener("error", () => done(0), { once: true });
+        setTimeout(() => done(0), 20000);
+      })`)) as number;
       if (length > 0) this.run.videos.played += 1;
       this.say(`  video: ${length > 0 ? `${Math.round(length)} s long, plays` : "does not play"}`);
       await this.seen("She watches what we did on EDD's website");

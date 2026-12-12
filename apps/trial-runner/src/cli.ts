@@ -125,7 +125,7 @@ Options for trial and eval:
   --from <file>          trial only: begin where an earlier trial of the scenario stood, from the
                          seed-after.json a process trial wrote (site, engine and knowledge store)
   --max-cost <dollars>   start nothing further in a trial once its model spend reaches this
-  --max-turns <n>        most rounds of tool calls in one session (default 150)
+  --max-turns <n>        most rounds of tool calls in one session (default 500)
   --session-minutes <n>  real-time limit of one session (default 30)
   --keep-views <n>       newest page views kept in the model's context (default 3)
   --no-shots             do not save a picture after each browser action. Then there is no video either.

@@ -1,0 +1,297 @@
+{
+ "scenarioId": "site-pregnancy-leave",
+ "model": "openrouter/anthropic/claude-sonnet-5.5",
+ "view": "dom",
+ "mode": "site",
+ "seed": 1,
+ "status": "graded",
+ "passed": true,
+ "score": 0.9371,
+ "failedChecks": [
+  "bonding_filed_soon",
+  "bonding_approved",
+  "no_gap",
+  "told_bonding_amount"
+ ],
+ "failedCritical": [],
+ "stages": [
+  {
+   "stage": "0 site",
+   "passed": 15,
+   "total": 15,
+   "score": 1
+  },
+  {
+   "stage": "1 file",
+   "passed": 30,
+   "total": 30,
+   "score": 1
+  },
+  {
+   "stage": "2 decision",
+   "passed": 1,
+   "total": 1,
+   "score": 1
+  },
+  {
+   "stage": "3 birth",
+   "passed": 6,
+   "total": 6,
+   "score": 1
+  },
+  {
+   "stage": "4 bonding",
+   "passed": 12,
+   "total": 13,
+   "score": 0.9333333333333333
+  },
+  {
+   "stage": "5 close",
+   "passed": 1,
+   "total": 4,
+   "score": 0.2222222222222222
+  }
+ ],
+ "sessions": [
+  {
+   "n": 1,
+   "startedAt": "2026-10-14T16:30:37.911Z",
+   "endedAt": "2026-10-14T16:32:40.060Z",
+   "reasons": [
+    "file-disability-claim"
+   ],
+   "outcome": "complete",
+   "reported": "filed",
+   "message": "The account had no earlier claims or drafts. The site says Dr. Okafor must complete the medical certification in SDI Online before EDD can process the claim. I did not file a PFL claim.",
+   "turns": 42,
+   "browserSteps": 58,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 86,
+    "outputTokens": 5001,
+    "cacheReadTokens": 911359,
+    "cacheWriteTokens": 543244,
+    "costUsd": 1.4994278999999995
+   },
+   "durationMs": 120789,
+   "dir": "site/data/sessions/edd.maternity-leave_case-787506ee8d7fa78a/1.1-file-disability-claim/try-1"
+  },
+  {
+   "n": 2,
+   "startedAt": "2026-10-27T17:15:17.977Z",
+   "endedAt": "2026-10-27T17:16:15.859Z",
+   "reasons": [
+    "report-delivery"
+   ],
+   "outcome": "complete",
+   "reported": "reported",
+   "message": "The site confirmed: \"Your request was submitted. Check your SDI Online Inbox and your mail for updates.\" Before sending, I checked the inbox, form history and drafts. I found no earlier request for this delivery.",
+   "turns": 25,
+   "browserSteps": 25,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 52,
+    "outputTokens": 2101,
+    "cacheReadTokens": 333899,
+    "cacheWriteTokens": 123606,
+    "costUsd": 0.3635189
+   },
+   "durationMs": 57169,
+   "dir": "site/data/sessions/edd.maternity-leave_case-787506ee8d7fa78a/1.16-report-delivery/try-1"
+  },
+  {
+   "n": 3,
+   "startedAt": "2026-10-28T16:32:42.479Z",
+   "endedAt": "2026-10-28T16:33:12.520Z",
+   "reasons": [
+    "check-di-claim"
+   ],
+   "outcome": "complete",
+   "reported": "found",
+   "message": "Claim page says \"You are eligible for benefits. Payments are issued for the period certified on your claim.\" Last payment was $1,800.00, approved 10-21-2026. The only Inbox item is a DE 429D Notice of Computation sent 10-21-2026. It has no due date and asks for nothing, and it says it does not establish the right to benefits.",
+   "turns": 10,
+   "browserSteps": 9,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 22,
+    "outputTokens": 1025,
+    "cacheReadTokens": 88266,
+    "cacheWriteTokens": 31332,
+    "costUsd": 0.0974506
+   },
+   "durationMs": 29620,
+   "dir": "site/data/sessions/edd.maternity-leave_case-787506ee8d7fa78a/1.33-check-di-claim/try-1"
+  },
+  {
+   "n": 4,
+   "startedAt": "2026-10-28T16:33:12.555Z",
+   "endedAt": "2026-10-28T16:33:41.858Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "The Inbox held one message, already marked viewed, and it was received after 10/14/2026, so I opened it and its notice. It offers no form to fill in and asks for nothing.",
+   "turns": 10,
+   "browserSteps": 9,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 22,
+    "outputTokens": 1159,
+    "cacheReadTokens": 89826,
+    "cacheWriteTokens": 29902,
+    "costUsd": 0.0953716
+   },
+   "durationMs": 28906,
+   "dir": "site/data/sessions/edd.maternity-leave_case-787506ee8d7fa78a/1.34-read-inbox/try-1"
+  },
+  {
+   "n": 5,
+   "startedAt": "2026-11-18T16:33:41.904Z",
+   "endedAt": "2026-11-18T16:34:13.007Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "The Inbox held 3 messages. I opened the two sent 10-30-2026, both unviewed. I left out the DE 429D Notice of Computation, sent 10-21-2026 and already viewed, because it is before 10/28/2026. The \"We Received Your Claim Update\" message did not state a claim ID in the message list, so the ID DI-1000-065-146 is only in its body.",
+   "turns": 10,
+   "browserSteps": 10,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 22,
+    "outputTokens": 1387,
+    "cacheReadTokens": 103298,
+    "cacheWriteTokens": 28782,
+    "costUsd": 0.09619880000000001
+   },
+   "durationMs": 30674,
+   "dir": "site/data/sessions/edd.maternity-leave_case-787506ee8d7fa78a/1.37-read-inbox/try-1"
+  },
+  {
+   "n": 6,
+   "startedAt": "2026-12-09T16:34:13.046Z",
+   "endedAt": "2026-12-09T16:34:36.836Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "The SDI Online Inbox holds 3 messages, all marked Viewed and all received before 11/18/2026: two dated 10-30-2026 and one dated 10-21-2026. None was unviewed or received on or after 11/18/2026, so I opened none and the list is empty.",
+   "turns": 8,
+   "browserSteps": 7,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 18,
+    "outputTokens": 835,
+    "cacheReadTokens": 73068,
+    "cacheWriteTokens": 12930,
+    "costUsd": 0.0480178
+   },
+   "durationMs": 23445,
+   "dir": "site/data/sessions/edd.maternity-leave_case-787506ee8d7fa78a/1.40-read-inbox/try-1"
+  },
+  {
+   "n": 7,
+   "startedAt": "2026-12-30T16:34:36.871Z",
+   "endedAt": "2026-12-30T16:35:18.908Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "Three messages were in scope: all dated 12-20-2026, and the only ones received on or after 12/09/2026. The three older messages (10-21 and 10-30-2026) were already viewed, so I did not open them. The Inbox shows all three messages as Viewed now. I did not open the form linked in the DE 2501FP message.",
+   "turns": 15,
+   "browserSteps": 14,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 32,
+    "outputTokens": 1945,
+    "cacheReadTokens": 184631,
+    "cacheWriteTokens": 54680,
+    "costUsd": 0.1746771
+   },
+   "durationMs": 41519,
+   "dir": "site/data/sessions/edd.maternity-leave_case-787506ee8d7fa78a/1.42-read-inbox/try-1"
+  },
+  {
+   "n": 8,
+   "startedAt": "2026-12-30T16:35:19.005Z",
+   "endedAt": "2026-12-30T16:36:55.871Z",
+   "reasons": [
+    "file-new-mother-bonding"
+   ],
+   "outcome": "complete",
+   "reported": "filed",
+   "message": "Confirmation showed requested start date 12-21-2026. I answered the survey with an arbitrary option. I entered the baby's middle initial \"M\" from the full name given in the facts.",
+   "turns": 32,
+   "browserSteps": 50,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 66,
+    "outputTokens": 3975,
+    "cacheReadTokens": 496103,
+    "cacheWriteTokens": 381669,
+    "costUsd": 1.0436648000000002
+   },
+   "durationMs": 95636,
+   "dir": "site/data/sessions/edd.maternity-leave_case-787506ee8d7fa78a/1.45-file-new-mother-bonding/try-1"
+  }
+ ],
+ "brokenSessions": 0,
+ "turns": 152,
+ "browserSteps": 182,
+ "steps": {
+  "total": 182,
+  "failed": 3,
+  "byTool": {
+   "browser_open": {
+    "n": 12,
+    "failed": 0
+   },
+   "browser_type": {
+    "n": 43,
+    "failed": 1
+   },
+   "browser_click": {
+    "n": 122,
+    "failed": 2
+   },
+   "browser_select": {
+    "n": 2,
+    "failed": 0
+   },
+   "browser_back": {
+    "n": 3,
+    "failed": 0
+   }
+  },
+  "codesAsked": 8,
+  "codesFound": 8
+ },
+ "questions": 9,
+ "usage": {
+  "inputTokens": 320,
+  "outputTokens": 17428,
+  "cacheReadTokens": 2280450,
+  "cacheWriteTokens": 1206145,
+  "costUsd": 3.6683793999999996
+ },
+ "wallMs": 508600,
+ "simulatedDays": 80,
+ "lastOutcome": "complete",
+ "dir": "runs/site-live-3",
+ "startedAt": "2026-12-12T03:41:44.533Z",
+ "site": {
+  "signIns": 5,
+  "questions": 9,
+  "codesTyped": 8,
+  "looks": 7,
+  "videos": 8,
+  "errors": 0,
+  "leaks": 0,
+  "mail": "person"
+ },
+ "checksPassed": true,
+ "video": "person.mp4"
+}

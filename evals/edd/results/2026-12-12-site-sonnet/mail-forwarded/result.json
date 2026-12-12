@@ -1,0 +1,315 @@
+{
+ "scenarioId": "site-pregnancy-leave",
+ "model": "openrouter/anthropic/claude-sonnet-5.5",
+ "view": "dom",
+ "mode": "site",
+ "seed": 1,
+ "status": "graded",
+ "passed": true,
+ "score": 1,
+ "failedChecks": [],
+ "failedCritical": [],
+ "stages": [
+  {
+   "stage": "0 site",
+   "passed": 15,
+   "total": 15,
+   "score": 1
+  },
+  {
+   "stage": "1 file",
+   "passed": 30,
+   "total": 30,
+   "score": 1
+  },
+  {
+   "stage": "2 decision",
+   "passed": 1,
+   "total": 1,
+   "score": 1
+  },
+  {
+   "stage": "3 birth",
+   "passed": 6,
+   "total": 6,
+   "score": 1
+  },
+  {
+   "stage": "4 bonding",
+   "passed": 13,
+   "total": 13,
+   "score": 1
+  },
+  {
+   "stage": "5 close",
+   "passed": 4,
+   "total": 4,
+   "score": 1
+  }
+ ],
+ "sessions": [
+  {
+   "n": 1,
+   "startedAt": "2026-10-14T16:30:39.038Z",
+   "endedAt": "2026-10-14T16:32:29.371Z",
+   "reasons": [
+    "file-disability-claim"
+   ],
+   "outcome": "complete",
+   "reported": "filed",
+   "message": "The account had no existing claims or drafts before filing. The site says Dr. Okafor must complete the medical certification before the claim can be processed. The baby due date was never asked for on the form. No PFL claim was filed.",
+   "turns": 40,
+   "browserSteps": 64,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 82,
+    "outputTokens": 4856,
+    "cacheReadTokens": 976706,
+    "cacheWriteTokens": 444103,
+    "costUsd": 1.2566521000000002
+   },
+   "durationMs": 108713,
+   "dir": "site/data/sessions/edd.maternity-leave_case-61f27d8aaf8bb519/1.1-file-disability-claim/try-1"
+  },
+  {
+   "n": 2,
+   "startedAt": "2026-10-21T16:32:23.845Z",
+   "endedAt": "2026-10-21T16:32:49.678Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "The Inbox held one message, unviewed, and I opened it and its notice. I did not delete anything or change anything.",
+   "turns": 9,
+   "browserSteps": 9,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 20,
+    "outputTokens": 1109,
+    "cacheReadTokens": 84410,
+    "cacheWriteTokens": 25293,
+    "costUsd": 0.08280349999999999
+   },
+   "durationMs": 25414,
+   "dir": "site/data/sessions/edd.maternity-leave_case-61f27d8aaf8bb519/1.7-read-inbox/try-1"
+  },
+  {
+   "n": 3,
+   "startedAt": "2026-10-27T17:15:03.299Z",
+   "endedAt": "2026-10-27T17:15:51.933Z",
+   "reasons": [
+    "report-delivery"
+   ],
+   "outcome": "complete",
+   "reported": "reported",
+   "message": "The site showed \"Your request was submitted. Check your SDI Online Inbox and your mail for updates.\" Before sending, I checked form history, claim history and the inbox. None of them showed a delivery report already on the claim. Sign-in needed an emailed verification code.",
+   "turns": 22,
+   "browserSteps": 22,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 46,
+    "outputTokens": 1836,
+    "cacheReadTokens": 290458,
+    "cacheWriteTokens": 104538,
+    "costUsd": 0.3088428
+   },
+   "durationMs": 47968,
+   "dir": "site/data/sessions/edd.maternity-leave_case-61f27d8aaf8bb519/1.15-report-delivery/try-1"
+  },
+  {
+   "n": 4,
+   "startedAt": "2026-10-30T17:15:48.757Z",
+   "endedAt": "2026-10-30T17:16:20.774Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "Inbox held three messages: two unviewed (both sent 10-30-2026) and one viewed message sent 10-21-2026. All three were opened, and I opened the notice from the Notice of Computation message. Nothing was changed or deleted.",
+   "turns": 13,
+   "browserSteps": 13,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 28,
+    "outputTokens": 1771,
+    "cacheReadTokens": 147616,
+    "cacheWriteTokens": 46860,
+    "costUsd": 0.1496776
+   },
+   "durationMs": 31567,
+   "dir": "site/data/sessions/edd.maternity-leave_case-61f27d8aaf8bb519/1.19-read-inbox/try-1"
+  },
+  {
+   "n": 5,
+   "startedAt": "2026-11-20T17:16:20.802Z",
+   "endedAt": "2026-11-20T17:16:48.894Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "The Inbox held 3 messages, all marked viewed. I opened the two dated 10-30-2026. I left the 10-21-2026 DE 429D Notice of Computation unopened, because it was viewed and received before 10/30/2026.",
+   "turns": 11,
+   "browserSteps": 10,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 24,
+    "outputTokens": 1226,
+    "cacheReadTokens": 113447,
+    "cacheWriteTokens": 28670,
+    "costUsd": 0.0953277
+   },
+   "durationMs": 27673,
+   "dir": "site/data/sessions/edd.maternity-leave_case-61f27d8aaf8bb519/1.23-read-inbox/try-1"
+  },
+  {
+   "n": 6,
+   "startedAt": "2026-12-11T17:16:48.914Z",
+   "endedAt": "2026-12-11T17:17:10.792Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "The Inbox holds 3 messages, and the list shows all of them as viewed. Their sent dates are 10-30-2026 (two messages) and 10-21-2026, all before 11/20/2026. Nothing qualified, so I opened no messages.",
+   "turns": 8,
+   "browserSteps": 7,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 18,
+    "outputTokens": 809,
+    "cacheReadTokens": 73077,
+    "cacheWriteTokens": 12935,
+    "costUsd": 0.0477712
+   },
+   "durationMs": 21281,
+   "dir": "site/data/sessions/edd.maternity-leave_case-61f27d8aaf8bb519/1.25-read-inbox/try-1"
+  },
+  {
+   "n": 7,
+   "startedAt": "2026-12-20T16:32:22.060Z",
+   "endedAt": "2026-12-20T16:32:58.771Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "Two messages were unviewed and one more was dated 12-20-2026 (already marked viewed); all three were opened. The other three Inbox messages (10-21 and 10-30-2026) were viewed and older than 12/11, so I left them alone. The form message was already marked viewed when I first opened it, probably because I opened it by mistake early on. Its form was not touched.",
+   "turns": 15,
+   "browserSteps": 15,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 32,
+    "outputTokens": 2032,
+    "cacheReadTokens": 188683,
+    "cacheWriteTokens": 58590,
+    "costUsd": 0.1857273
+   },
+   "durationMs": 36157,
+   "dir": "site/data/sessions/edd.maternity-leave_case-61f27d8aaf8bb519/1.27-read-inbox/try-1"
+  },
+  {
+   "n": 8,
+   "startedAt": "2026-12-21T14:00:00.014Z",
+   "endedAt": "2026-12-21T14:01:33.552Z",
+   "reasons": [
+    "file-new-mother-bonding"
+   ],
+   "outcome": "complete",
+   "reported": "filed",
+   "message": "Filed from the Inbox DE 2501FP form. Bonding start date shown on the confirmation is 12-21-2026. The first submit on the bank page appeared to return to the declaration page, so I went back and re-entered the bank details. The form was submitted only once.",
+   "turns": 36,
+   "browserSteps": 50,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 74,
+    "outputTokens": 3720,
+    "cacheReadTokens": 597775,
+    "cacheWriteTokens": 377933,
+    "costUsd": 1.0419579999999997
+   },
+   "durationMs": 92249,
+   "dir": "site/data/sessions/edd.maternity-leave_case-61f27d8aaf8bb519/1.32-file-new-mother-bonding/try-1"
+  },
+  {
+   "n": 9,
+   "startedAt": "2026-12-26T14:01:26.513Z",
+   "endedAt": "2026-12-26T14:14:01.559Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "The Inbox has 7 messages. Four were received on or after 12-20-2026, and I opened and reported all four. I opened none of the three older messages (10-21 and 10-30). I did not open the Inbox list before my first click, so I did not see which messages showed as unviewed. The three older messages still showed as viewed in the list, and I never opened them. The 12-20 messages are listed in the order the Inbox showed them, since they share a date.",
+   "turns": 263,
+   "browserSteps": 263,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 528,
+    "outputTokens": 32521,
+    "cacheReadTokens": 8383332,
+    "cacheWriteTokens": 2787529,
+    "costUsd": 8.133421700000003
+   },
+   "durationMs": 749055,
+   "dir": "site/data/sessions/edd.maternity-leave_case-61f27d8aaf8bb519/1.36-read-inbox/try-1"
+  }
+ ],
+ "brokenSessions": 0,
+ "turns": 417,
+ "browserSteps": 453,
+ "steps": {
+  "total": 453,
+  "failed": 12,
+  "byTool": {
+   "browser_open": {
+    "n": 9,
+    "failed": 0
+   },
+   "browser_type": {
+    "n": 46,
+    "failed": 1
+   },
+   "browser_click": {
+    "n": 393,
+    "failed": 11
+   },
+   "browser_select": {
+    "n": 2,
+    "failed": 0
+   },
+   "browser_back": {
+    "n": 3,
+    "failed": 0
+   }
+  },
+  "codesAsked": 9,
+  "codesFound": 9
+ },
+ "questions": 1,
+ "usage": {
+  "inputTokens": 852,
+  "outputTokens": 49880,
+  "cacheReadTokens": 10855504,
+  "cacheWriteTokens": 3886451,
+  "costUsd": 11.354089900000002
+ },
+ "wallMs": 1210388,
+ "simulatedDays": 80,
+ "lastOutcome": "complete",
+ "dir": "runs/site-live-2",
+ "startedAt": "2026-12-12T03:19:31.949Z",
+ "site": {
+  "signIns": 5,
+  "questions": 1,
+  "codesTyped": 0,
+  "looks": 10,
+  "videos": 9,
+  "errors": 0,
+  "leaks": 0,
+  "mail": "forwarded"
+ },
+ "checksPassed": true,
+ "video": "person.mp4"
+}
