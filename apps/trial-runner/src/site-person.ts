@@ -248,11 +248,36 @@ export class SitePerson {
     if (this.options.shots === false) return;
     const image = join(this.options.dir, "shots", `${String(this.frames.length + 1).padStart(4, "0")}.png`);
     try {
-      await this.page.screenshot({ path: image });
+      await this.painted();
+      await this.page.screenshot({ path: image, animations: "disabled" });
       this.frames.push({ image, caption: `${this.options.now().slice(0, 16).replace("T", " ")}  ${caption}`.slice(0, 180) });
     } catch {
       // A picture that could not be taken is not worth a failed run.
     }
+  }
+
+  /**
+   * Wait until the page shows what a person would see. A page that has just
+   * loaded is not there yet: the move from the last page is still being
+   * drawn, and its parts fade in from nothing. A picture taken then is of an
+   * empty page.
+   */
+  private async painted(): Promise<void> {
+    await this.page.waitForLoadState("load").catch(() => undefined);
+    // As text, not as a function: see `watch`.
+    await this.page
+      .evaluate(`(async () => {
+        const soon = (ms) => new Promise((done) => setTimeout(done, ms));
+        const frame = () => new Promise((done) => requestAnimationFrame(() => done()));
+        await Promise.race([document.fonts.ready, soon(2000)]);
+        await frame();
+        // The entrance animations end; the ones that never end (a drifting sky, a spinner) are not waited for.
+        const ending = document.getAnimations().filter((each) => Number.isFinite(each.effect?.getComputedTiming().endTime ?? Infinity));
+        await Promise.race([Promise.allSettled(ending.map((each) => each.finished)), soon(2000)]);
+        await frame();
+        await frame();
+      })()`)
+      .catch(() => undefined);
   }
 
   /** Click something that leads to another page, and wait until that page is there. */
