@@ -46,7 +46,10 @@ export interface ServiceOptions {
   agentModel?: AgentModel;
   /** Reads papers. Left out, papers are kept and the person types the answers. */
   reader?: Reader;
-  recordVideo?: boolean;
+  /** Record each browser session for the person to watch. Default true. `"screen"` records the browser's screen the whole time instead of one picture for each action. */
+  recordVideo?: boolean | "screen";
+  /** With `recordVideo: "screen"`: how many times faster than life a video plays. Default 1. */
+  videoSpeed?: number;
   headless?: boolean;
   mailer?: Mailer;
   /** The key that seals what is private or secret, as base64. Left out, a key file in the data folder is used. */
@@ -144,6 +147,7 @@ export class Service {
         view: this.options.view ?? "dom",
         stateRoot: join(dir, "sessions"),
         recordVideo: this.options.recordVideo ?? true,
+        videoSpeed: this.options.videoSpeed,
         // The person watches these. A caption would show a typed password in the clear, where the page hides it.
         videoCaptions: false,
         models: this.options.models,

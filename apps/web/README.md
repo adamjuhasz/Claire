@@ -26,6 +26,7 @@ Without `--site` the site still runs: cases can be filled in, and none can be fi
 | `--triage-model`, `--agent-model` | The models for control: sorting free text, and taking the turns of a loop step. Default `openrouter/deepseek/deepseek-v4-pro-0813` for both; `--agent-model` falls back to `--triage-model`. |
 | `--extract-model <model\|off>` | The vision model that reads photos of papers. Default `openrouter/google/gemini-3.8-flash`. `off`: people type every answer. |
 | `--no-video` | Do not record browser sessions. |
+| `--video screen`, `--video-speed <n>` | Record the screen of each browser session the whole time, in place of a picture for each step, and play it `n` times faster than life. |
 | `--data <dir>` | Where everything is kept. Default `data/web`. |
 | `--public-url <url>` | The address people reach the site at. With `https`, the session cookie is marked Secure. |
 | `--operator-port <n>` | Also serve the orchestrator's API on `127.0.0.1`, for its command line (`questions`, `answer`, `runs`, `retry`). |

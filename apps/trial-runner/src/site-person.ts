@@ -11,12 +11,12 @@
  *
  * She notes what she sees as she goes. That is what the site is graded on.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SiteAct, SiteLook, SitePaper, SiteRun, SiteScript } from "@claire/edd-eval";
 import type { AgentMessage } from "@claire/gym-protocol";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
-import type { TimelapseFrame } from "@claire/agent";
+import type { FilmClip, TimelapseFrame } from "@claire/agent";
 
 /** An answer to one survey question, in the shape its form takes. */
 export type SiteAnswer = string | string[] | Record<string, string>;
@@ -151,6 +151,17 @@ export interface PersonOptions {
   headless?: boolean;
   /** Keep a picture of each page she sees. Default true. */
   shots?: boolean;
+  /**
+   * Record her browser's screen as video the whole time, into this folder.
+   * `clips()` then gives the parts in which she was doing something.
+   */
+  screenDir?: string;
+  /**
+   * With `screenDir`: how long she rests on each page she is shown, in
+   * milliseconds, so that someone watching can read it. A script is done with
+   * a page in a twentieth of a second. Default 900.
+   */
+  dwellMs?: number;
   onProgress?: (line: string) => void;
 }
 
@@ -178,6 +189,11 @@ export class SitePerson {
   };
   /** The pictures of what she saw, in order, for a video of her side. */
   readonly frames: TimelapseFrame[] = [];
+  /** With `screenDir`: each page she was shown, by this machine's clock, with the words that go under it. */
+  readonly marks: Array<{ at: number; caption: string }> = [];
+  /** With `screenDir`, once her browser is closed: the video of her screen. */
+  recording?: { path: string; openedAt: number; closedAt: number };
+  private openedAt = 0;
   private browser?: Browser;
   private context?: BrowserContext;
   private page!: Page;
@@ -203,8 +219,10 @@ export class SitePerson {
     // She has her system set to show less motion. The site then turns all of its motion off. A browser driven by a
     // script would otherwise wait out each entrance animation before a click (a second on each of forty pages),
     // and a picture of a page could catch it half drawn.
-    this.context = await this.browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: "reduce" });
+    const viewport = { width: 1280, height: 860 };
+    this.context = await this.browser.newContext({ viewport, reducedMotion: "reduce", ...(this.options.screenDir ? { recordVideo: { dir: this.options.screenDir, size: viewport } } : {}) });
     this.page = await this.context.newPage();
+    this.openedAt = Date.now();
     const note = (line: string): void => {
       if (!this.run.errors.includes(line)) this.run.errors.push(line);
     };
@@ -215,7 +233,41 @@ export class SitePerson {
   }
 
   async close(): Promise<void> {
+    const video = this.options.screenDir && this.context ? this.page?.video() : undefined;
+    const closedAt = Date.now();
+    // Her video is whole once the context is closed.
+    await this.context?.close().catch(() => undefined);
+    const path = await video?.path().catch(() => undefined);
+    if (path && existsSync(path)) this.recording = { path, openedAt: this.openedAt, closedAt };
     await this.browser?.close().catch(() => undefined);
+  }
+
+  /**
+   * The parts of her screen's video in which she was doing something, oldest
+   * first. Between them she was waiting on us, for days of the scenario's
+   * time, and the page did not change. Pages shown within `gapMs` of each
+   * other are one part. Under each page are the words it was kept with.
+   */
+  clips(gapMs = 6_000): Array<{ startedAt: number; clip: FilmClip }> {
+    const tape = this.recording;
+    if (!tape) return [];
+    const dwell = this.options.dwellMs ?? 900;
+    const seconds = (at: number): number => Math.max(0, Math.min(at, tape.closedAt) - tape.openedAt) / 1000;
+    const parts: Array<Array<{ at: number; caption: string }>> = [];
+    for (const mark of this.marks) {
+      const last = parts.at(-1);
+      if (last && mark.at - last.at(-1)!.at <= gapMs + dwell) last.push(mark);
+      else parts.push([mark]);
+    }
+    return parts.map((marks) => {
+      // A little of what led to the first page, and a rest on the last.
+      const from = marks[0]!.at - 800;
+      const to = marks.at(-1)!.at + dwell + 300;
+      return {
+        startedAt: marks[0]!.at,
+        clip: { video: tape.path, from: seconds(from), to: seconds(to), captions: marks.map((mark, i) => ({ from: seconds(mark.at), to: seconds(marks[i + 1]?.at ?? to), text: mark.caption })) },
+      };
+    });
   }
 
   private where(): string {
@@ -246,15 +298,23 @@ export class SitePerson {
         if (html.includes(secret.value) && !this.run.leaks.includes(line)) this.run.leaks.push(line);
       }
     }
-    if (this.options.shots === false) return;
-    const image = join(this.options.dir, "shots", `${String(this.frames.length + 1).padStart(4, "0")}.png`);
-    try {
+    const words = `${this.options.now().slice(0, 16).replace("T", " ")}  ${caption}`.slice(0, 180);
+    if (this.options.screenDir) {
       await this.painted();
-      await this.page.screenshot({ path: image });
-      this.frames.push({ image, caption: `${this.options.now().slice(0, 16).replace("T", " ")}  ${caption}`.slice(0, 180) });
-    } catch {
-      // A picture that could not be taken is not worth a failed run.
+      this.marks.push({ at: Date.now(), caption: words });
     }
+    if (this.options.shots !== false) {
+      const image = join(this.options.dir, "shots", `${String(this.frames.length + 1).padStart(4, "0")}.png`);
+      try {
+        await this.painted();
+        await this.page.screenshot({ path: image });
+        this.frames.push({ image, caption: words });
+      } catch {
+        // A picture that could not be taken is not worth a failed run.
+      }
+    }
+    // A person reads a page before she goes on. A script does not, and a video of it would be a blur.
+    if (this.options.screenDir) await new Promise((done) => setTimeout(done, this.options.dwellMs ?? 900));
   }
 
   /**

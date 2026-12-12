@@ -131,6 +131,10 @@ Options for trial and eval:
   --keep-views <n>       newest page views kept in the model's context (default 3)
   --no-shots             do not save a picture after each browser action. Then there is no video either.
   --no-video             do not make timelapse.mp4 from the pictures
+  --video <steps|screen> steps (default): a picture after each browser action, made into timelapse.mp4.
+                         screen: record the screen of every browser the whole time, the waits between
+                         the actions too. The trial's video is then film.mp4.
+  --video-speed <n>      with --video screen: how many times faster than life the film plays (default 1)
   --keep-shots           keep the pictures once the video is made
   --faults <json>        faults for the gym to inject, e.g. '{"pageSystemErrors":1,"submitSystemErrors":1}'
   --headed               show the browser window
@@ -247,6 +251,8 @@ async function main(): Promise<void> {
       throw new Error(`--faults needs a JSON object, such as '{"pageSystemErrors":1}', not "${text}".`);
     };
     const teacher = flag("teacher", DEFAULT_TEACHER)!;
+    const videoKind = flag("video", "steps")!;
+    if (videoKind !== "steps" && videoKind !== "screen") throw new Error(`--video is "steps" or "screen", not "${videoKind}".`);
     const extract = flag("extract-model", DEFAULT_EXTRACT_MODEL)!;
     const mailFlag = flag("mail", "person")!;
     if (mailFlag !== "person" && mailFlag !== "forwarded") throw new Error(`--mail is "person" or "forwarded", not "${mailFlag}".`);
@@ -258,7 +264,8 @@ async function main(): Promise<void> {
       agentModel: flags.has("agent-model") ? resolveModels(flag("agent-model")!)[0] : undefined,
       teacher: teacher === "off" ? undefined : resolveModels(teacher)[0],
       faults: faults(),
-      video: !flags.has("no-video"),
+      video: flags.has("no-video") ? false : videoKind === "screen" ? ("screen" as const) : true,
+      videoSpeed: num("video-speed"),
       keepShots: flags.has("keep-shots"),
       maxCostUsd: num("max-cost"),
       maxTurns: num("max-turns"),

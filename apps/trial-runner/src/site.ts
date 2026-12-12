@@ -20,7 +20,7 @@
  */
 import { appendFileSync, copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describeStep, type AgentModel, type PageView, type SessionOptions, type TimelapseFrame } from "@claire/agent";
+import { describeStep, type AgentModel, type FilmClip, type PageView, type SessionOptions, type TimelapseFrame } from "@claire/agent";
 import type { SiteRun, SiteScript } from "@claire/edd-eval";
 import { personPort } from "@claire/edd-process";
 import { answerFrom, enterCookies, GYM_NOTICE_SELECTOR, type AgentMessage, type Episode, type GymClient, type MailMessage, type UserScript } from "@claire/gym-protocol";
@@ -65,8 +65,16 @@ export interface SiteProcessOptions {
   sessionTimeoutMs?: number;
   keepViews?: number;
   recordShots?: boolean;
-  /** Have the site record each session, as it does for a real person. Default true. */
-  recordVideo?: boolean;
+  /**
+   * Have the site record each session, as it does for a real person. Default
+   * true. `"screen"` records the screen of each session's browser, and of the
+   * person's browser, the whole time, in place of a picture for each action.
+   */
+  recordVideo?: boolean | "screen";
+  /** With `recordVideo: "screen"`: how many times faster than life the videos play. Default 1. */
+  videoSpeed?: number;
+  /** With `recordVideo: "screen"`: how long she rests on each page, in milliseconds. Default 900. */
+  dwellMs?: number;
   headless?: boolean;
   showGymNotice?: boolean;
   maxCostUsd?: number;
@@ -86,6 +94,13 @@ export interface SiteProcessResult {
   site: SiteRun;
   /** Pictures of what she saw, in order. */
   frames: TimelapseFrame[];
+  /**
+   * With `recordVideo: "screen"`: what there is to make one film of the whole
+   * run from. The parts of the video of her screen in which she was doing
+   * something, and the video of each browser session. `at` and `startedAt`
+   * are this machine's clock, so the two can be put in the order they happened.
+   */
+  screen?: { person: Array<{ startedAt: number; clip: FilmClip }>; sessions: Array<{ at: number; path: string; title: string }> };
   /** Each thing the case page asked her, and what she typed. A code is not kept. */
   questions: Array<{ at: string; kind: string; question: string; answer: string; taken: boolean }>;
   /** Her case's workflow runs as they stood at the end. */
@@ -123,6 +138,9 @@ export async function runSiteProcess(options: SiteProcessOptions): Promise<SiteP
 
   const notices: SentNotice[] = [];
   const sessions: SessionRecord[] = [];
+  /** For a film of the whole run: when each session began, by this machine's clock, and the trial's copy of its video. */
+  const sessionBegan = new Map<string, number>();
+  const sessionFilms: Array<{ at: number; path: string; title: string }> = [];
   const outbox: Mail[] = [];
   const spend = { usd: 0, capHit: false };
   const spent = (usd: number): void => {
@@ -167,6 +185,7 @@ export async function runSiteProcess(options: SiteProcessOptions): Promise<SiteP
         })
       : undefined,
     recordVideo: options.recordVideo ?? true,
+    videoSpeed: options.videoSpeed,
     headless: options.headless ?? true,
     models: options.models,
     // Her mail from the site is caught here: this is where she reads her sign-in codes.
@@ -191,6 +210,7 @@ export async function runSiteProcess(options: SiteProcessOptions): Promise<SiteP
       // The cap is checked before each session: the engine starts sessions by itself while it settles.
       onSessionStart: async (start) => {
         if (spend.capHit) throw new NonRetryableError(`The spending cap of $${options.maxCostUsd} for this run is reached. No further session is started.`);
+        sessionBegan.set(start.dir, Date.now());
         await options.onSessionStart?.(start);
       },
       onSession: async (session) => {
@@ -202,7 +222,10 @@ export async function runSiteProcess(options: SiteProcessOptions): Promise<SiteP
         if (session.video) {
           try {
             mkdirSync(videos, { recursive: true });
-            copyFileSync(session.video, join(videos, `${String(sessions.length).padStart(2, "0")}-${session.label}${session.attempt > 1 ? `-try-${session.attempt}` : ""}.mp4`));
+            const copy = join(videos, `${String(sessions.length).padStart(2, "0")}-${session.label}${session.attempt > 1 ? `-try-${session.attempt}` : ""}.mp4`);
+            copyFileSync(session.video, copy);
+            // When the session began, by this machine's clock: its work took `durationMs`, and the video was made after.
+            sessionFilms.push({ at: sessionBegan.get(session.dir) ?? Date.now() - session.result.durationMs, path: copy, title: `The agent on EDD's site, session ${sessions.length}: ${session.label}${session.attempt > 1 ? ` (try ${session.attempt})` : ""}  ·  ${session.startedAt.slice(0, 16).replace("T", " ")}` });
           } catch {
             // The copy is a convenience.
           }
@@ -248,6 +271,8 @@ export async function runSiteProcess(options: SiteProcessOptions): Promise<SiteP
     now: () => now().toISOString(),
     headless: options.headless,
     shots: options.recordShots,
+    screenDir: options.recordVideo === "screen" ? join(options.outDir, "person", "screen") : undefined,
+    dwellMs: options.dwellMs,
     onProgress: say,
   });
   const run = person.run;
@@ -367,6 +392,7 @@ export async function runSiteProcess(options: SiteProcessOptions): Promise<SiteP
     result.costCapHit = spend.capHit;
     writeFileSync(join(options.outDir, "site-run.json"), JSON.stringify({ run, questions: result.questions, mailToHer: outbox.map((mail) => ({ to: mail.to, subject: mail.subject.replace(/\d{6}/, "······") })) }, null, 1));
     await person.close();
+    if (options.recordVideo === "screen") result.screen = { person: person.clips(), sessions: sessionFilms };
     await site.close();
     await service.close().catch(() => undefined);
   }

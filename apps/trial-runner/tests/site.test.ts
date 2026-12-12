@@ -8,6 +8,7 @@
  * grade sees what the website did.
  */
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { findFfmpeg, videoSeconds } from "@claire/agent";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from "@earendil-works/pi-ai";
@@ -103,7 +104,8 @@ describe("a trial through the website", () => {
     const { models, model } = scripted(step);
     const outDir = mkdtempSync(join(tmpdir(), "claire-site-"));
     const lines: string[] = [];
-    const result = await runTrial({ gym, scenarioId: "site-pregnancy-leave", model, view: "dom", outDir, models, recordShots: false, onProgress: (line) => lines.push(line) });
+    // Every screen is recorded the whole time, and the film plays at twice the speed.
+    const result = await runTrial({ gym, scenarioId: "site-pregnancy-leave", model, view: "dom", outDir, models, recordShots: false, video: "screen", videoSpeed: 2, dwellMs: 150, onProgress: (line) => lines.push(line) });
 
     expect(result.error).toBeUndefined();
     expect(result.mode).toBe("site");
@@ -152,6 +154,16 @@ describe("a trial through the website", () => {
     expect(result.passed).toBe(false);
     expect(result.site).toMatchObject({ mail: "person", errors: 0, leaks: 0 });
     for (const file of ["result.json", "grade.json", "site/site-run.json", "site/site.jsonl"]) expect(existsSync(join(outDir, file)), file).toBe(true);
+
+    // The film: her screen, recorded the whole time and cut to the parts in which she was doing something.
+    // The recordings it was made from are gone. (The scripted model never opened a browser, so there is no session in it.)
+    if (findFfmpeg()) {
+      expect(result.videoError).toBeUndefined();
+      expect(result.video).toBe("film.mp4");
+      for (const file of ["film.mp4", "person.mp4"]) expect(existsSync(join(outDir, file)), file).toBe(true);
+      expect(videoSeconds(join(outDir, "film.mp4"))).toBeGreaterThan(3);
+      expect(existsSync(join(outDir, "site", "person", "screen"))).toBe(false);
+    }
   });
 });
 

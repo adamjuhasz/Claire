@@ -15,6 +15,7 @@ import { createModels } from "@earendil-works/pi-ai/models";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { taskMessage } from "../src/prompt.ts";
 import { runSession, type SessionEvent, type SessionOptions } from "../src/session.ts";
+import { joinFilms, videoSeconds } from "../src/film.ts";
 import { findFfmpeg } from "../src/timelapse.ts";
 
 const ffmpeg = findFfmpeg();
@@ -179,5 +180,46 @@ describe.skipIf(!ffmpeg)("a recorded session", () => {
     expect(again.videoError).toBeUndefined();
     expect(again.video).toEqual(first.video);
     expect(existsSync(join(dir, "session.mp4"))).toBe(true);
+  });
+});
+
+describe.skipIf(!ffmpeg)("a session whose screen is recorded", () => {
+  const wait = (seconds: number) => call("browser_wait", { seconds });
+
+  it("makes its video from the whole time the browser was open, not from a picture for each action", async () => {
+    const dir = folder();
+    const result = await session(dir, [open("/start"), wait(2), open("/next"), report()], { recordVideo: "screen" });
+    expect(result.outcome).toBe("complete");
+    expect(result.videoError).toBeUndefined();
+    expect(result.video).toMatchObject({ path: join(dir, "session.mp4"), kind: "screen", speed: 1, frames: 3 });
+    // Three pictures would play for 3.2 seconds. The browser was open for the two seconds of waiting and more.
+    expect(result.video!.seconds).toBeGreaterThan(2);
+    expect(videoSeconds(join(dir, "session.mp4"))).toBeCloseTo(result.video!.seconds, 0);
+    // The recordings and the pictures are gone once the video is made.
+    expect(existsSync(join(dir, "screen"))).toBe(false);
+    expect(shots(dir)).toEqual([]);
+    expect(trace(dir).at(-1)).toMatchObject({ type: "session.end", result: { video: { kind: "screen" } } });
+  }, 60_000);
+
+  it("plays twice as fast when asked to, and joins with another video under titles", async () => {
+    const [plain, fast] = [folder(), folder()];
+    const steps = () => [open("/start"), wait(3), report()];
+    const once = await session(plain, steps(), { recordVideo: "screen" });
+    const twice = await session(fast, steps(), { recordVideo: "screen", videoSpeed: 2 });
+    expect(twice.video).toMatchObject({ kind: "screen", speed: 2 });
+    expect(twice.video!.seconds).toBeLessThan(once.video!.seconds * 0.75);
+    expect(twice.video!.seconds).toBeGreaterThan(1.5);
+
+    const joined = await joinFilms({ films: [{ path: once.video!.path, title: "first" }, { path: twice.video!.path, title: "second" }], out: join(plain, "both.mp4") });
+    expect(joined).toMatchObject({ ok: true, clips: 2 });
+    if (joined.ok) expect(joined.seconds).toBeCloseTo(once.video!.seconds + twice.video!.seconds, 0);
+  }, 90_000);
+
+  it("says why when the browser was never opened", async () => {
+    const dir = folder();
+    const result = await session(dir, [report()], { recordVideo: "screen" });
+    expect(result.outcome).toBe("complete");
+    expect(result.video).toBeUndefined();
+    expect(result.videoError).toBe("there is no recording to make a video from");
   });
 });

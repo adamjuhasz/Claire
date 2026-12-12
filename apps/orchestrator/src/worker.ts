@@ -65,9 +65,12 @@ export interface SessionSettings {
    * Make a video of each session when it ends, however it ends: `session.mp4`
    * in the session's folder. Default true. The pictures it is made from are
    * deleted once it is made. It needs `ffmpeg`; without it the session runs
-   * as usual and its pictures stay.
+   * as usual and its pictures stay. `"screen"` records the browser's screen
+   * the whole time instead of one picture for each action.
    */
-  recordVideo?: boolean;
+  recordVideo?: boolean | "screen";
+  /** With `recordVideo: "screen"`: how many times faster than life the video plays. Default 1. */
+  videoSpeed?: number;
   /** Write under each picture of the video what the step did and typed. Default true. False for videos that the people themselves watch: a caption shows a typed password in the clear. */
   videoCaptions?: boolean;
   models?: SessionOptions["models"];
@@ -219,6 +222,7 @@ export async function runTaskSession(options: TaskSessionOptions): Promise<Sessi
     recordShots: options.recordShots,
     // The product records every task session. Only a caller that says no gets none.
     recordVideo: options.recordVideo ?? true,
+    videoSpeed: options.videoSpeed,
     videoCaptions: options.videoCaptions,
     models: options.models,
     onEvent: (event) => options.onEvent?.(event, where),

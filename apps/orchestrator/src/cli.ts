@@ -33,6 +33,8 @@ const HELP = `Usage:
                --agent-model <provider/model>         the model that takes the turns of a loop step (default: --triage-model)
                --view <${PAGE_VIEWS.join("|")}>   (default dom)
                --no-video            do not record browser sessions (default: each one leaves session.mp4 in its folder; needs ffmpeg)
+               --video <steps|screen>  steps (default): a picture after each browser action. screen: the browser's screen the whole time.
+               --video-speed <n>     with --video screen: how many times faster than life a video plays (default 1)
                --port <n>            (default 4700; bound to 127.0.0.1)
   event <type> <subject> [json]   Hand the engine an event, e.g. leave.requested, mail.received, user.message, operator.retry.
                --file <path>         read the payload from a JSON file
@@ -93,6 +95,10 @@ async function serve(flags: Map<string, string>): Promise<void> {
   const modelText = flags.get("model") ?? DEFAULT_BROWSER_MODEL;
   const view = (flags.get("view") ?? "dom") as PageView;
   if (!PAGE_VIEWS.includes(view)) throw new Error(`"${view}" is not a page view. Use one of: ${PAGE_VIEWS.join(", ")}.`);
+  const videoKind = flags.get("video") ?? "steps";
+  if (videoKind !== "steps" && videoKind !== "screen") throw new Error(`--video is "steps" or "screen", not "${videoKind}".`);
+  const recordVideo = flags.has("no-video") ? false : videoKind === "screen" ? ("screen" as const) : true;
+  const videoSpeed = flags.get("video-speed") ? Number(flags.get("video-speed")) : undefined;
   const store = resolve(flags.get("store") ?? "data/workflows.sqlite");
   const state = resolve(flags.get("state") ?? join(dirname(store), "sessions"));
   mkdirSync(dirname(store), { recursive: true });
@@ -102,7 +108,7 @@ async function serve(flags: Map<string, string>): Promise<void> {
 
   const engine = createOrchestrator({
     store,
-    worker: { model, view, stateRoot: state, recordVideo: !flags.has("no-video") },
+    worker: { model, view, stateRoot: state, recordVideo, videoSpeed },
     triage: { model: parseModel(flags.get("triage-model") ?? DEFAULT_CONTROL_MODEL) },
     agent: flags.get("agent-model") ? { model: parseModel(flags.get("agent-model")!) } : undefined,
     // Messages for the person land in a file. A real service would hand them to email, text or a chat.

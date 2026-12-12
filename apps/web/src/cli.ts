@@ -23,6 +23,8 @@ const HELP = `Usage:
                --extract-model <provider/model|off>   the model that reads photos of papers (default ${DEFAULT_EXTRACT_MODEL})
                --view <${PAGE_VIEWS.join("|")}>   (default dom)
                --no-video            do not record browser sessions
+               --video <steps|screen>  steps (default): a picture after each browser action. screen: the browser's screen the whole time.
+               --video-speed <n>     with --video screen: how many times faster than life a video plays (default 1)
                --data <dir>          where everything is kept (default data/web)
                --port <n>            (default 4800)
                --host <address>      (default 127.0.0.1)
@@ -60,6 +62,10 @@ async function run(flags: Map<string, string>): Promise<void> {
   // With a site to file on, the engine runs, on the default models unless others are named.
   const modelText = site ? (flags.get("model") ?? DEFAULT_BROWSER_MODEL) : undefined;
   const triageText = flags.get("triage-model") ?? DEFAULT_CONTROL_MODEL;
+  const videoKind = flags.get("video") ?? "steps";
+  if (videoKind !== "steps" && videoKind !== "screen") throw new Error(`--video is "steps" or "screen", not "${videoKind}".`);
+  const recordVideo = flags.has("no-video") ? false : videoKind === "screen" ? ("screen" as const) : true;
+  const videoSpeed = flags.get("video-speed") ? Number(flags.get("video-speed")) : undefined;
   const extract = flags.get("extract-model") ?? DEFAULT_EXTRACT_MODEL;
   const host = flags.get("host") ?? "127.0.0.1";
   const port = Number(flags.get("port") ?? 4800);
@@ -76,7 +82,8 @@ async function run(flags: Map<string, string>): Promise<void> {
     triageModel: parseModel(triageText),
     agentModel: flags.get("agent-model") ? parseModel(flags.get("agent-model")!) : undefined,
     reader: extract === "off" ? undefined : modelReader({ model: parseModel(extract), onCall: (call) => console.log(`${stamp()} read ${call.doc}: ${call.found} found, $${call.costUsd.toFixed(4)}`) }),
-    recordVideo: !flags.has("no-video"),
+    recordVideo,
+    videoSpeed,
     vaultKey: process.env.CLAIRE_VAULT_KEY,
     publicUrl: flags.get("public-url"),
     log: (line) => console.log(`${stamp()} ${line}`),

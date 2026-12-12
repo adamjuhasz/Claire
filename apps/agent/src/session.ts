@@ -35,11 +35,12 @@ import { Agents, backgroundAgents, drain, hostReach, Origin, statusOf, TOOLS as 
 import { markTransient } from "./transient.ts";
 import { leaveThinkingToProvider } from "./thinking.ts";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
-import { BrowserDriver, createBrowserExtension, PAGE_VIEW_MARK, type BrowserEngine, type BrowserOptions, type BrowserStep, type PageView } from "@claire/browser";
+import { BrowserDriver, createBrowserExtension, PAGE_VIEW_MARK, type BrowserEngine, type BrowserOptions, type BrowserRecording, type BrowserStep, type PageView } from "@claire/browser";
 import { checkOutcome, type BrowserTask, type TaskOutcome } from "@claire/browser-task";
 import type { Profile } from "./profile.ts";
 import { viewNote } from "./prompt.ts";
-import { makeTimelapse, sessionFrames } from "./timelapse.ts";
+import { makeFilm } from "./film.ts";
+import { describeStep, makeTimelapse, sessionFrames } from "./timelapse.ts";
 import { taskProfile, type VerificationAnswer, type VerificationRequest } from "./tools/control.ts";
 
 export interface AgentModel {
@@ -91,8 +92,15 @@ export interface SessionOptions {
    * be made does not fail the session: `videoError` in the result says why,
    * and the pictures stay. A folder holds one video, so a session that is
    * recorded gets a folder of its own.
+   *
+   * `"screen"` makes the video from a recording of the browser's screen
+   * instead: the whole session as it looked, the waits between the actions
+   * too, not one picture for each action. A local browser only; a session in
+   * a cloud browser gets the pictures.
    */
-  recordVideo?: boolean;
+  recordVideo?: boolean | "screen";
+  /** With `recordVideo: "screen"`: how many times faster than life the video plays. Default 1. */
+  videoSpeed?: number;
   /**
    * With `recordVideo`: keep the pictures once the video is made. Default
    * false: they are deleted, for the video takes far less room. They are kept
@@ -136,8 +144,12 @@ export interface UsageTotals {
 export interface SessionVideo {
   /** The absolute path of the MP4. */
   path: string;
-  /** Pictures in it: one for each browser step that has one. */
+  /** Pictures in it: one for each browser step that has one. In a screen recording: the browser steps it shows. */
   frames: number;
+  /** `screen` when it is a recording of the browser's screen. Left out for a video made of pictures. */
+  kind?: "screen";
+  /** In a screen recording: how many times faster than life it plays. */
+  speed?: number;
   /** How long it plays. */
   seconds: number;
   bytes: number;
@@ -353,14 +365,61 @@ async function film(options: { stateDir: string; ffmpeg?: string; earlier?: Sess
   }
 }
 
+/**
+ * Make the video of a session from the recordings of its browser's tabs,
+ * one after the other in the order the tabs opened, then let the recordings
+ * go. Under the page, each browser step is named from the moment it was
+ * done until the next. It does not throw.
+ */
+async function filmScreen(options: { stateDir: string; sessionId: string; tapes: BrowserRecording[]; recordDir: string; speed: number; ffmpeg?: string; earlier?: SessionVideo; captions: boolean }): Promise<Pick<SessionResult, "video" | "videoError">> {
+  const out = resolve(options.stateDir, VIDEO);
+  const draft = resolve(options.stateDir, "session.part.mp4");
+  try {
+    if (options.tapes.length === 0 && options.earlier && existsSync(out)) return { video: { ...options.earlier, path: out, bytes: statSync(out).size } };
+    // The steps of the session's own browser, by this machine's clock. A helper's steps were in a browser of its own.
+    const steps: Array<{ at: number; n: number; text: string }> = [];
+    const tracePath = join(options.stateDir, "trace.jsonl");
+    for (const line of existsSync(tracePath) ? readFileSync(tracePath, "utf8").split("\n") : []) {
+      if (!line.trim()) continue;
+      try {
+        const event = JSON.parse(line) as { type?: string; sessionId?: string; at?: string; n?: number; by?: string } & Partial<BrowserStep>;
+        if (event.type === "browser.step" && event.sessionId === options.sessionId && !event.by && event.at && typeof event.n === "number") steps.push({ at: Date.parse(event.at), n: event.n, text: describeStep(event) });
+      } catch {
+        /* a line cut off by a crash */
+      }
+    }
+    const total = steps.length;
+    const clips = options.tapes.map((tape) => ({
+      video: tape.path,
+      captions: options.captions
+        ? steps
+            .map((step, i) => ({ from: (step.at - tape.openedAt) / 1000, to: ((steps[i + 1]?.at ?? tape.closedAt) - tape.openedAt) / 1000, text: `step ${step.n} of ${total}\n${step.text}` }))
+            .filter((caption) => caption.to > 0 && caption.from < (tape.closedAt - tape.openedAt) / 1000)
+        : undefined,
+    }));
+    const made = await makeFilm({ clips, out: draft, speed: options.speed, ffmpeg: options.ffmpeg });
+    if (!made.ok) return { videoError: made.reason };
+    renameSync(draft, out);
+    rmSync(options.recordDir, { recursive: true, force: true });
+    return { video: { path: out, frames: total, seconds: made.seconds, bytes: made.bytes, kind: "screen", speed: options.speed } };
+  } catch (error) {
+    return { videoError: error instanceof Error ? error.message : String(error) };
+  } finally {
+    rmSync(draft, { force: true });
+  }
+}
+
 export async function runSession(options: SessionOptions): Promise<SessionResult> {
   const started = Date.now();
   const timeZone = options.timeZone ?? DEFAULT_TIME_ZONE;
   const now = options.now ?? (() => new Date());
   const keepViews = Math.max(1, options.keepViews ?? 4);
-  const recordVideo = options.recordVideo ?? false;
-  // A video is made from the pictures, so a session that is recorded takes them.
-  const recordShots = recordVideo || (options.recordShots ?? true);
+  // A cloud browser is not recorded as video, so its session is filmed from pictures.
+  const recordScreen = options.recordVideo === "screen" && (options.browser?.engine ?? "local") === "local";
+  const recordVideo = Boolean(options.recordVideo ?? false);
+  // A video made of pictures needs them, so such a session takes them.
+  const recordShots = (recordVideo && !recordScreen) || (options.recordShots ?? true);
+  const recordDir = join(options.stateDir, "screen");
   mkdirSync(options.stateDir, { recursive: true });
   const shotsDir = join(options.stateDir, "shots");
   if (recordShots) mkdirSync(shotsDir, { recursive: true });
@@ -375,7 +434,8 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
 
   let browserSteps = 0;
   let nudges = 0;
-  const driver = new BrowserDriver(options.browser);
+  // Only the session's own browser is recorded. A helper's browser is not.
+  const driver = new BrowserDriver(recordScreen ? { ...options.browser, recordDir } : options.browser);
   if (!options.task && !options.profile) throw new Error("A session needs a task or a profile.");
   let harness: Harness | undefined;
   /** Set once the stored conversation is open. Every conversation but this one is a helper's. */
@@ -594,7 +654,11 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
   // The video is made here, with the transcript written and every browser closed: no picture is still to come, and a session that
   // broke in the host gets its video too. The pictures of such a session stay: its run may not be over, and a later run that goes
   // on with it then makes one video of the whole.
-  if (recordVideo) result = { ...result, ...(await film({ stateDir: options.stateDir, ffmpeg: options.ffmpeg, earlier: earlier.video, dropShots: settledRun && !options.keepShots, captions: options.videoCaptions ?? true })) };
+  if (recordScreen) {
+    const filmed = await filmScreen({ stateDir: options.stateDir, sessionId: options.sessionId, tapes: driver.recordings, recordDir, speed: options.videoSpeed && options.videoSpeed > 0 ? options.videoSpeed : 1, ffmpeg: options.ffmpeg, earlier: earlier.video, captions: options.videoCaptions ?? true });
+    result = { ...result, ...filmed };
+    if (filmed.video && settledRun && !options.keepShots) rmSync(shotsDir, { recursive: true, force: true });
+  } else if (recordVideo) result = { ...result, ...(await film({ stateDir: options.stateDir, ffmpeg: options.ffmpeg, earlier: earlier.video, dropShots: settledRun && !options.keepShots, captions: options.videoCaptions ?? true })) };
   emit({ type: "session.end", sessionId: options.sessionId, at: stamp(), result });
   return result;
 }

@@ -42,7 +42,7 @@ Every browser task session is recorded. When it ends, however it ends, it leaves
 
 `<state>` is `--state`, by default `sessions` beside the store. Any character in a name that is not a letter, a digit, `.`, `_` or `-` becomes `_`. A step that an operator has run again gets `try-<n>-2`. The video shows the page after each browser step, with a caption for the step. The pictures it is made from are deleted once it is made.
 
-`serve --no-video` turns recording off. In code it is `recordVideo: false` in the worker's options; the default is true. That one flag decides it for task sessions. Research sessions are never recorded: they read public pages.
+`serve --video screen` records the browser's screen the whole time in place of a picture for each step, and `--video-speed 2` plays it at twice the speed. `serve --no-video` turns recording off. In code it is `recordVideo: false` in the worker's options; the default is true. That one flag decides it for task sessions. Research sessions are never recorded: they read public pages.
 
 The video needs `ffmpeg`, at `FFMPEG_PATH` or on the PATH. Without it sessions run as usual, their pictures stay in `shots/`, and each session's result says why it has no video (`videoError`).
 

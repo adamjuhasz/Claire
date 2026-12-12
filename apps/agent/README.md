@@ -46,6 +46,7 @@ const result = await runSession({ ...options, recordVideo: true });
 ```
 
 - **What it shows.** The picture of the page after each browser step, 0.6 seconds each, with a caption that names the step and what was done. It is H.264 in an MP4, which any player and any browser shows.
+- **Or the whole screen.** `recordVideo: "screen"` records the browser's screen for as long as it is open, and makes the video from that: the page as it loaded and changed, and the waits between the actions, not one picture for each action. Under the page, each step is named from the moment it was done until the next. `videoSpeed: 2` plays it at twice the speed. A tab is one recording; a session with several tabs shows them one after the other, in the order they opened. A cloud browser is not recorded this way, so its session gets the pictures.
 - **Every ending gets one.** The video is made when the session ends: with its report, without one, out of time, or broken.
 - **It cannot fail the session.** The video needs `ffmpeg`, looked for at `FFMPEG_PATH`, then on the PATH; the `ffmpeg` option names another. With no ffmpeg, no pictures or a failed encoding, the session ends as it would have and `videoError` says why.
 - **It takes the pictures it needs.** A recorded session saves a picture after every step, whatever `recordShots` says.
