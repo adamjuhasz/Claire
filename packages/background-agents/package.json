@@ -1,6 +1,6 @@
 {
   "name": "pi-background-agents",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "module",
   "description": "Background agents for Pi and Pi Durable: start several that work while you go on, message them mid-work, and send more work later on the history they keep.",
   "license": "MIT",
