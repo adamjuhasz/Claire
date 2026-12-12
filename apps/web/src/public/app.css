@@ -1887,13 +1887,23 @@ html:active-view-transition-type(back)::view-transition-new(question) {
   }
 }
 
+/*
+ * A person who asked for less motion gets none. Nothing animates, nothing
+ * eases from one state to the next, and one page gives way to the next at
+ * once. Every animation here ends in, or loops around, the state the element
+ * has without it, so with them off each thing is simply where it belongs.
+ * The one exception is the toast, which only its animation takes away: the
+ * script does that instead (app.js).
+ */
 @media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
   *,
   *::before,
   *::after {
-    animation-duration: 0.001s !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001s !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
   ::view-transition-group(*),

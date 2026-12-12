@@ -2,7 +2,7 @@
 
 The site people use. A person signs in, opens a **case** (maternity leave, or bonding leave for a new parent), answers a short survey, and then follows the case: where it stands, what comes next, what we need from them, and a video of everything we did on EDD's site in their name.
 
-The pages and the [orchestrator](../orchestrator)'s engine run in one process. The pages are server-rendered with [Hono](https://hono.dev) JSX. There is no build step and no client framework: motion comes from CSS, cross-document View Transitions and one small script.
+The pages and the [orchestrator](../orchestrator)'s engine run in one process. The pages are server-rendered with [Hono](https://hono.dev) JSX. There is no build step and no client framework. For a person whose system asks for reduced motion, every animation, transition and page transition is off, not just shortened. Motion comes from CSS, cross-document View Transitions and one small script.
 
 ## Run it
 

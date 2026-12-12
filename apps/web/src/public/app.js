@@ -19,6 +19,9 @@
 
   const ready = (run) => (document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", run) : run());
 
+  /* A toast leaves by its animation. With motion off there is none, so it is taken away here after the same four seconds. */
+  if (calm) ready(() => setTimeout(() => document.querySelectorAll(".toast").forEach((toast) => toast.remove()), 4000));
+
   const digits = (text) => text.replace(/\D/g, "");
   const shapes = {
     ssn: (text) => {

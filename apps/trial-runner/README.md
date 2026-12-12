@@ -36,7 +36,7 @@ A process trial hands the person's file to the engine and answers the engine's q
 4. Each time the world rests she looks at her case page. What it said, how far along, which steps it marked done, and which sessions it listed to watch, all go into the record the checks read. So does every page that failed and every secret a page showed in full.
 5. What she was told is read off the case page at the end, and graded as the process trial grades the engine's messages.
 
-She is a script, not a model: the same answers and the same clicks every run, so what varies is the site and what stands behind it. Her browser asks for reduced motion, so the pages skip their entrance animations.
+She is a script, not a model: the same answers and the same clicks every run, so what varies is the site and what stands behind it. Her browser asks for reduced motion, and the site then runs no animation, transition or page transition at all, so each picture of a page shows it as it ends up.
 
 **EDD's mail.** `--mail person` (the default) is the site as it is today: nothing delivers her mail to it. She types each of EDD's sign-in codes on her case page, read from the gym's mailbox, and the engine learns EDD's news on the days it looks at EDD's site by itself. `--mail forwarded` hands the site her mail as it arrives, through `Service.mail`, the door a forwarding address would use. The engine then reads codes and news out of it.
 

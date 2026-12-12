@@ -16,6 +16,7 @@ import { getScenario, prepare, briefOf, viewOf, type GradeResult, type SiteRun }
 import { startGym, type RunningGym } from "@claire/edd-gym";
 import { GymClient } from "@claire/gym-protocol";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { chromium } from "playwright";
 import { serveSite, Service, type Mail } from "@claire/web";
 import { paperFacts, secretsOf, SitePerson, surveyAnswers } from "../src/site-person.ts";
 import { runTrial } from "../src/trial.ts";
@@ -151,6 +152,41 @@ describe("a trial through the website", () => {
     expect(result.passed).toBe(false);
     expect(result.site).toMatchObject({ mail: "person", errors: 0, leaks: 0 });
     for (const file of ["result.json", "grade.json", "site/site-run.json", "site/site.jsonl"]) expect(existsSync(join(outDir, file)), file).toBe(true);
+  });
+});
+
+describe("the site, for someone who asked for less motion", () => {
+  it("runs no animation and no transition at all, and for anyone else it does", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "claire-site-motion-"));
+    const service = new Service({ dataDir: join(dir, "data"), startUrl: "http://127.0.0.1:9/", mailer: () => undefined });
+    const site = await serveSite(service);
+    const browser = await chromium.launch();
+    /** What moves on the first page: animations set to run, and elements with a transition or a page transition. */
+    const motion = async (reducedMotion: "reduce" | "no-preference") => {
+      const page = await (await browser.newContext({ reducedMotion })).newPage();
+      await page.goto(site.url);
+      return page.evaluate(`({
+        animations: document.getAnimations().length,
+        animated: [...document.querySelectorAll("*")].filter((each) => getComputedStyle(each).animationName !== "none").length,
+        eased: [...document.querySelectorAll("*")].filter((each) => parseFloat(getComputedStyle(each).transitionDuration) > 0).length,
+        pageTransitions: [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).filter((rule) => rule.constructor.name === "CSSViewTransitionRule").length,
+        reducedRule: [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).filter((rule) => rule instanceof CSSMediaRule && /reduced-motion/.test(rule.conditionText)).flatMap((rule) => [...rule.cssRules]).map((rule) => rule.cssText.replace(/\\s+/g, " ")).join(" "),
+        cardShows: getComputedStyle(document.querySelector(".card")).opacity,
+      })`) as Promise<{ animations: number; animated: number; eased: number; pageTransitions: number; reducedRule: string; cardShows: string }>;
+    };
+    try {
+      const calm = await motion("reduce");
+      expect(calm).toMatchObject({ animations: 0, animated: 0, eased: 0, cardShows: "1" });
+      // One page does not give way to the next with a transition either.
+      expect(calm.reducedRule).toMatch(/@view-transition \{ navigation: none; \}/);
+      const lively = await motion("no-preference");
+      expect(lively.animated).toBeGreaterThan(0);
+      expect(lively.eased).toBeGreaterThan(0);
+    } finally {
+      await browser.close();
+      await site.close();
+      await service.close();
+    }
   });
 });
 

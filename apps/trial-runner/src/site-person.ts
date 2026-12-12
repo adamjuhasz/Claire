@@ -200,8 +200,9 @@ export class SitePerson {
   async open(): Promise<void> {
     this.browser = await chromium.launch({ headless: this.options.headless ?? true });
     for (const paper of this.options.script.papers) this.photos.set(paper.doc, await this.photograph(paper));
-    // She has her system set to show less motion. The pages then skip their entrance animations, which a browser
-    // driven by a script would otherwise wait out before every click: a second on each of forty pages.
+    // She has her system set to show less motion. The site then turns all of its motion off. A browser driven by a
+    // script would otherwise wait out each entrance animation before a click (a second on each of forty pages),
+    // and a picture of a page could catch it half drawn.
     this.context = await this.browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: "reduce" });
     this.page = await this.context.newPage();
     const note = (line: string): void => {
@@ -249,7 +250,7 @@ export class SitePerson {
     const image = join(this.options.dir, "shots", `${String(this.frames.length + 1).padStart(4, "0")}.png`);
     try {
       await this.painted();
-      await this.page.screenshot({ path: image, animations: "disabled" });
+      await this.page.screenshot({ path: image });
       this.frames.push({ image, caption: `${this.options.now().slice(0, 16).replace("T", " ")}  ${caption}`.slice(0, 180) });
     } catch {
       // A picture that could not be taken is not worth a failed run.
@@ -257,23 +258,18 @@ export class SitePerson {
   }
 
   /**
-   * Wait until the page shows what a person would see. A page that has just
-   * loaded is not there yet: the move from the last page is still being
-   * drawn, and its parts fade in from nothing. A picture taken then is of an
-   * empty page.
+   * Wait until the page shows what a person would see: loaded, its fonts in,
+   * and drawn. Her browser asks for reduced motion, and the site then turns
+   * every animation and page transition off, so once a page is drawn it is
+   * whole. Nothing fades in, and there is no animation to wait out.
    */
   private async painted(): Promise<void> {
     await this.page.waitForLoadState("load").catch(() => undefined);
     // As text, not as a function: see `watch`.
     await this.page
       .evaluate(`(async () => {
-        const soon = (ms) => new Promise((done) => setTimeout(done, ms));
         const frame = () => new Promise((done) => requestAnimationFrame(() => done()));
-        await Promise.race([document.fonts.ready, soon(2000)]);
-        await frame();
-        // The entrance animations end; the ones that never end (a drifting sky, a spinner) are not waited for.
-        const ending = document.getAnimations().filter((each) => Number.isFinite(each.effect?.getComputedTiming().endTime ?? Infinity));
-        await Promise.race([Promise.allSettled(ending.map((each) => each.finished)), soon(2000)]);
+        await Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 2000))]);
         await frame();
         await frame();
       })()`)
