@@ -81,6 +81,10 @@ jobs:
         if: steps.version.outputs.publish == 'true'
         run: pnpm publish --no-git-checks --access public
 
+      # The tag goes on the commit that holds exactly what was published. If
+      # main moved while this job ran, the new commits are merged in after
+      # that commit, never under it, so the next run still sees them as not
+      # published.
       - name: Record the version on main
         if: steps.version.outputs.publish == 'true'
         env:
@@ -90,14 +94,15 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json CHANGELOG.md
           git diff --cached --quiet || git commit -m "Release pi-background-agents $VERSION"
+          git tag "pi-background-agents@$VERSION"
+          git push origin "pi-background-agents@$VERSION"
           pushed=no
           for attempt in 1 2 3; do
-            if git pull --rebase origin main && git push origin HEAD:main; then
+            if git pull --no-rebase --no-edit origin main && git push origin HEAD:main; then
               pushed=yes
               break
             fi
+            git merge --abort 2>/dev/null || true
             sleep 5
           done
           test "$pushed" = yes
-          git tag "pi-background-agents@$VERSION"
-          git push origin "pi-background-agents@$VERSION"
