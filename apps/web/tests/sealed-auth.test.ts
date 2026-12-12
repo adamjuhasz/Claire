@@ -1,45 +1,52 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { levelOfSealed } from "@claire/knowledge";
 import { describe, expect, it } from "vitest";
 import { Auth } from "../src/auth.ts";
-import { isRef, loadKey } from "../src/vault.ts";
-import { testService } from "./helpers.ts";
+import { loadKey } from "../src/key.ts";
+import { Service } from "../src/service.ts";
+import { person, testService } from "./helpers.ts";
 
-describe("the vault", () => {
-  it("gives a reference for a secret, and the secret back only to its owner", () => {
-    const { service } = testService();
-    const ref = service.vault.put("case-a", "601-55-0142");
-    expect(isRef(ref)).toBe(true);
-    expect(ref).not.toContain("601");
-    expect(service.vault.get("case-a", ref)).toBe("601-55-0142");
-    expect(service.vault.get("case-b", ref)).toBeUndefined();
-    expect(service.vault.masked("case-a", ref)).toBe("•••••••0142");
-    expect(service.vault.masked("case-b", ref)).toBe("On file");
-    // A password is covered whole: its last characters would give too much away.
-    expect(service.vault.masked("case-a", ref, 0)).toBe("••••••••");
+describe("what is private or secret, in the web app", () => {
+  /** A case with a login and a Social Security number on file. */
+  const filled = () => {
+    const made = testService();
+    const of = made.service.open(person(made.service), "maternity");
+    made.service.survey.save(of, "ssn", "601550142");
+    made.service.survey.save(of, "login", { email: "Maya.Reyes@example.com", password: "Sunflower#2026x" });
+    return { ...made, of };
+  };
+
+  it("keeps it in the knowledge store, sealed in the record, and nowhere else", () => {
+    const { service, dir, of } = filled();
+    const facts = service.knowledge.profile(of.id).facts;
+    expect(levelOfSealed(facts["me.socialSecurityNumber"]!.value as string)).toBe("secret");
+    expect(levelOfSealed(facts["login.password"]!.value as string)).toBe("secret");
+    expect(levelOfSealed(facts["login.email"]!.value as string)).toBe("private");
+    expect(service.knowledge.record(of.id, "survey:login:1")).toMatchObject({ level: "secret" });
+    // The site's own store has no table for secrets.
+    const disk = readdirSync(dir).filter((name) => name.includes("sqlite")).map((name) => readFileSync(join(dir, name)).toString("latin1")).join("");
+    expect(disk).not.toMatch(/601-?55-?0142|Sunflower|maya\.reyes@example\.com/i);
+    expect(disk).not.toContain("CREATE TABLE IF NOT EXISTS secrets");
   });
 
-  it("puts secrets back however deep they sit, and leaves another owner's reference alone", () => {
-    const { service } = testService();
-    const mine = service.vault.put("case-a", "pw-one");
-    const theirs = service.vault.put("case-b", "pw-two");
-    expect(service.vault.reveal("case-a", { login: { password: mine }, list: [mine, theirs, 3] })).toEqual({ login: { password: "pw-one" }, list: ["pw-one", theirs, 3] });
+  it("shows its owner a private value whole, a secret number by its end, and a password not at all", () => {
+    const { service, of } = filled();
+    const other = service.open(person(service, "sam@example.com"), "bonding");
+    const facts = service.knowledge.profile(of.id).facts;
+    expect(service.shownToOwner(of.id, facts["login.email"]!.value, "login.email")).toBe("maya.reyes@example.com");
+    expect(service.shownToOwner(of.id, facts["me.socialSecurityNumber"]!.value, "me.socialSecurityNumber")).toBe("•••••••0142");
+    expect(service.shownToOwner(of.id, facts["login.password"]!.value, "login.password")).toBe("••••••••");
+    // Another case's sealed value does not open here.
+    expect(service.shownToOwner(other.id, facts["me.socialSecurityNumber"]!.value, "me.socialSecurityNumber")).toBe("On file");
+    expect(service.shownToOwner(of.id, "Oakland", "me.city")).toBe("Oakland");
   });
 
-  it("will not open what was sealed for another place, or changed", () => {
-    const { service } = testService();
-    const sealed = service.vault.seal(Buffer.from("a photo"), "file:case-a:1");
-    expect(service.vault.open(sealed, "file:case-a:1").toString()).toBe("a photo");
-    expect(() => service.vault.open(sealed, "file:case-b:1")).toThrow();
-    sealed[sealed.length - 1]! ^= 1;
-    expect(() => service.vault.open(sealed, "file:case-a:1")).toThrow();
-  });
-
-  it("writes no secret in the clear to the database", () => {
-    const { service, dir } = testService();
-    service.vault.put("case-a", "Sunflower#2026x");
-    const files = ["web.sqlite", "web.sqlite-wal"].filter((name) => existsSync(join(dir, name))).map((name) => readFileSync(join(dir, name)).toString("latin1"));
-    expect(files.join("")).not.toContain("Sunflower#2026x");
+  it("makes a sealed value readable where a message carries it", () => {
+    const { service, of } = filled();
+    const facts = service.knowledge.profile(of.id).facts;
+    const text = `We signed in as ${facts["login.email"]!.value}. The number on file is ${facts["me.socialSecurityNumber"]!.value}.`;
+    expect(service.inWordsForOwner(of.id, text)).toBe("We signed in as maya.reyes@example.com. The number on file is •••••••0142.");
   });
 
   it("makes a key file only the owner can read, and reads it again", () => {
@@ -48,6 +55,19 @@ describe("the vault", () => {
     expect(statSync(file).mode & 0o777).toBe(0o600);
     expect(loadKey({ file }).source).toBe("key file");
     expect(() => loadKey({ env: "c2hvcnQ=", file })).toThrow(/32 bytes/);
+  });
+
+  it("opens nothing when the key is another one", async () => {
+    const { service, dir, of } = filled();
+    const sealed = service.knowledge.profile(of.id).facts["me.socialSecurityNumber"]!.value;
+    // A second copy of the service on the same data, with the wrong key.
+    const again = new Service({ dataDir: dir, startUrl: "http://site.test/login", vaultKey: Buffer.alloc(32, 7).toString("base64") });
+    try {
+      expect(again.knowledge.profile(of.id, { clearance: "secret" }).facts["me.socialSecurityNumber"]!.value).toBe(sealed);
+      expect(again.shownToOwner(of.id, sealed, "me.socialSecurityNumber")).toBe("On file");
+    } finally {
+      await again.close();
+    }
   });
 });
 

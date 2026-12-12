@@ -21,7 +21,7 @@
  * into the records.
  */
 import type { TaskOutcome } from "@claire/browser-task";
-import { entryDeriver, Knowledge, NotInRecord, type Deriver, type NewFact, type NewRecord, type ProfileView, type SourceRecord } from "@claire/knowledge";
+import { entryDeriver, Knowledge, NotInRecord, type Deriver, type Level, type NewFact, type NewRecord, type ProfileView, type Sealer, type SourceRecord } from "@claire/knowledge";
 import type { ActivityContext, ActivityHandlers, EngineEvent, HumanRequest, StoredEvent, WorkflowEngine } from "@claire/workflow";
 import type { TaskReport, TaskRequest } from "./activities.ts";
 import { isSecurityMail, LEAVE_REQUESTED, MAIL_RECEIVED, USER_MESSAGE, type LeaveRequestPayload, type MailPayload, type UserMessagePayload } from "./events.ts";
@@ -59,9 +59,27 @@ const notices: Deriver = {
 
 export const EDD_DERIVERS: Deriver[] = [entries, notices];
 
-/** Keys a model is never shown: how to sign in, and the numbers that identify a person or an account. */
+const SECRET = /password|passcode|ssn|socialsecurity|taxid|driverlicense|stateid|routing|accountnumber|bankaccount|cardnumber|securityanswer/i;
+
+/**
+ * How private a fact is, by its name.
+ *
+ * - `secret`: what signs a person in, and the numbers that identify them or
+ *   their bank account. A leak of one does harm by itself.
+ * - `private`: the rest of how they sign in to EDD: the address they sign in
+ *   with and the question the site asks them.
+ * - `open`: everything else. That takes in the name of the site they sign in
+ *   to, which says nothing about them.
+ */
+export function eddLevel(key: string): Level {
+  const flat = key.replace(/[_\s-]/g, "");
+  if (SECRET.test(flat) || SECRET.test(flat.replace(/\./g, ""))) return "secret";
+  return /^login(\.|$)/i.test(flat) && !/^login\.site$/i.test(flat) ? "private" : "open";
+}
+
+/** Keys a model is never shown: everything that is private or secret. */
 export function isSecret(key: string): boolean {
-  return /^login(\.|$)|password|passcode|ssn|socialsecurity|taxid|driverlicense|stateid|routing|accountnumber|bankaccount|cardnumber|securityanswer/i.test(key.replace(/[_\s-]/g, ""));
+  return eddLevel(key) !== "open";
 }
 
 /** The facts a loop step's model may note from what the person wrote. */
@@ -93,8 +111,13 @@ export function isDay(key: string): boolean {
   return /^(me|baby|child)\.dateOfBirth$|^leave\.(babyDueDate|lastDayWorked|firstDayUnableToWork|firstDayOfBondingLeave|expectedReturnToWork)$|^claim\.(di|pfl)\.(claimStartDate|returnToWorkDate)$/.test(key);
 }
 
-export function eddKnowledge(options: { store: string; now?: () => Date; timeZone?: string }): Knowledge {
-  return new Knowledge({ store: options.store, derivers: EDD_DERIVERS, secret: isSecret, timeZone: options.timeZone ?? EDD_TIME_ZONE, days: isDay, now: options.now });
+/**
+ * The knowledge store for EDD cases. With a `sealer`, what is private or
+ * secret is sealed where it is kept: give one whenever real people's facts
+ * go in.
+ */
+export function eddKnowledge(options: { store: string; now?: () => Date; timeZone?: string; sealer?: Sealer }): Knowledge {
+  return new Knowledge({ store: options.store, derivers: EDD_DERIVERS, level: eddLevel, sealer: options.sealer, timeZone: options.timeZone ?? EDD_TIME_ZONE, days: isDay, now: options.now });
 }
 
 /* ------------------------------------------------------------------ */

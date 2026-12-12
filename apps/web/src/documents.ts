@@ -3,7 +3,9 @@
  *
  * A paper is primary material. The file is sealed and kept, the paper
  * becomes a `document` record, and what a model reads off it becomes facts
- * that rest on that record, each with the words it was read from. The person
+ * that rest on that record, each with the words it was read from. A paper is
+ * private, and secret when a secret was read off it: the record says so, and
+ * the store seals its words. The person
  * is then shown what was read and says whether it is right. Their answer is
  * a record too, and where it differs from the reading it is the newer fact.
  *
@@ -12,11 +14,10 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Knowledge } from "@claire/knowledge";
-import { newId, type Case, type Upload, type WebStore } from "./store.ts";
+import type { Knowledge, Sealer } from "@claire/knowledge";
+import { newId, sha256, type Case, type Upload, type WebStore } from "./store.ts";
 import { nestKeys } from "./survey/survey.ts";
 import type { DocKind } from "./survey/questions.ts";
-import { isRef, lockKey, sha256, type Vault } from "./vault.ts";
 
 export interface DocField {
   /** The fact it is for. */
@@ -117,7 +118,8 @@ export class Documents {
   constructor(
     private readonly store: WebStore,
     private readonly knowledge: Knowledge,
-    private readonly vault: Vault,
+    /** Seals the files themselves. What is read off them is sealed by the knowledge store. */
+    private readonly sealer: Sealer,
     private readonly reader: Reader | undefined,
     /** The folder the sealed files go in. */
     private readonly dir: string,
@@ -138,7 +140,7 @@ export class Documents {
     const id = newId("upl");
     const path = join(this.dir, of.id, `${id}.sealed`);
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-    writeFileSync(path, this.vault.seal(file.bytes, `file:${of.id}:${id}`), { mode: 0o600 });
+    writeFileSync(path, this.sealer.sealBytes(file.bytes, `file:${of.id}:${id}`), { mode: 0o600 });
     const upload: Upload = {
       id,
       caseId: of.id,
@@ -157,7 +159,7 @@ export class Documents {
 
   /** The file as it was handed over. */
   bytes(upload: Upload): Buffer {
-    return this.vault.open(readFileSync(upload.path), `file:${upload.caseId}:${upload.id}`);
+    return this.sealer.openBytes(readFileSync(upload.path), `file:${upload.caseId}:${upload.id}`);
   }
 
   private async read(of: Case, upload: Upload, bytes: Buffer): Promise<void> {
@@ -171,42 +173,41 @@ export class Documents {
         reading = {};
       }
     }
-    // The paper as a record. Its text is what was read off it, a line for each thing found, in the paper's own words. A secret is kept in the vault and the line holds the reference.
+    // The paper as a record. Its text is what was read off it, a line for each thing found, in the paper's own words. A paper is private; one a secret was read off is secret. The store seals the text to match.
     const lines: string[] = [];
-    const facts: Array<{ key: string; value: string; quote: string }> = [];
+    const facts: Array<{ key: string; value: string; quote: string; secret: boolean }> = [];
     for (const field of spec.fields) {
       const found = reading[field.key];
       if (!found) continue;
-      const secret = lockKey(field.key) || field.kind === "secret";
-      const quote = secret ? this.vault.put(of.id, found.value) : found.quote;
-      lines.push(`${field.label}: ${quote}`);
-      facts.push({ key: field.key, value: secret ? quote : found.value, quote });
+      lines.push(`${field.label}: ${found.quote}`);
+      facts.push({ key: field.key, value: found.value, quote: found.quote, secret: field.kind === "secret" || this.knowledge.level(field.key) === "secret" });
     }
     const record = this.knowledge.add({
       id: `doc:${upload.id}`,
       subject: of.id,
       kind: "document",
       from: "person",
+      level: facts.some((fact) => fact.secret) ? "secret" : "private",
       title: `${spec.title} (${upload.name})`,
       ...(lines.length ? { text: lines.join("\n") } : {}),
       file: { path: upload.path, mediaType: upload.mediaType, sha256: upload.sha256 },
     });
     for (const fact of facts) {
       try {
-        this.knowledge.note({ subject: of.id, key: fact.key, value: fact.value, sources: [{ record: record.id, quote: fact.quote }], by: "model:read-document" }, { needsQuote: true });
+        this.knowledge.note({ subject: of.id, key: fact.key, value: fact.value, sources: [{ record: record.id, quote: fact.quote }], by: "model:read-document", ...(fact.secret ? { level: "secret" as const } : {}) }, { needsQuote: true });
       } catch {
         // The store would not take it: the value is not carried by the words read. It is left out, and the person is asked.
         delete reading[fact.key];
       }
     }
     const found = Object.keys(reading).length > 0;
-    this.store.setUpload(upload.id, { status: found ? "read" : "unread", recordId: record.id, reading: this.vault.seal(Buffer.from(JSON.stringify(reading)), `reading:${upload.id}`) });
+    this.store.setUpload(upload.id, { status: found ? "read" : "unread", recordId: record.id, reading: this.sealer.sealBytes(Buffer.from(JSON.stringify(reading)), `reading:${upload.id}`) });
   }
 
   /** What was read off a paper, for its owner to check. */
   reading(upload: Upload): Reading {
     if (!upload.reading) return {};
-    return JSON.parse(this.vault.open(upload.reading, `reading:${upload.id}`).toString("utf8")) as Reading;
+    return JSON.parse(this.sealer.openBytes(upload.reading, `reading:${upload.id}`).toString("utf8")) as Reading;
   }
 
   /**
@@ -222,8 +223,8 @@ export class Documents {
       const value = (given[field.key] ?? "").trim().slice(0, 600);
       if (!value) continue;
       if (field.kind === "date" && !isDay(value)) return { ok: false, problem: `Please pick a day for "${field.label}".` };
-      const secret = lockKey(field.key) || field.kind === "secret";
-      stated[field.key] = secret && !isRef(value) ? this.vault.put(of.id, value) : value;
+      const secret = field.kind === "secret" || this.knowledge.level(field.key) === "secret";
+      stated[field.key] = value;
       words.push(`${field.label}: ${secret ? "(given; kept locked)" : value}`);
     }
     this.knowledge.add({

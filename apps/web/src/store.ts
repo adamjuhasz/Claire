@@ -1,15 +1,16 @@
 /**
- * What the site itself keeps: who can sign in, their cases, the files they
- * handed over, the secrets, the messages sent to them, and the videos of the
+ * What the site itself keeps: who can sign in, their cases, where the files
+ * they handed over are, the messages sent to them, and the videos of the
  * browser sessions.
  *
- * It does not keep what is known about a person. That lives in the knowledge
- * store, as records and the facts derived from them. A case here is little
- * more than a name, an owner and a state.
+ * It does not keep what is known about a person, however private. That lives
+ * in the knowledge store, as records and the facts derived from them. A case
+ * here is little more than a name, an owner and a state. What signs a person
+ * in to this site (a code, a session) is the site's own and is kept here, as
+ * a hash.
  */
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { randomBytes } from "node:crypto";
-import type { SecretRows } from "./vault.ts";
+import { createHash, randomBytes } from "node:crypto";
 
 export type CaseKind = "maternity" | "bonding";
 /** `draft`: still answering. `active`: handed to the process. `closed`: the process has ended. */
@@ -81,9 +82,11 @@ export interface Video {
 type Row = Record<string, unknown>;
 const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
 
+export const sha256 = (bytes: Uint8Array | string): string => createHash("sha256").update(bytes).digest("hex");
+
 export const newId = (prefix: string, bytes = 9): string => `${prefix}_${randomBytes(bytes).toString("base64url")}`;
 
-export class WebStore implements SecretRows {
+export class WebStore {
   private readonly db: DatabaseSync;
 
   constructor(path: string) {
@@ -99,7 +102,6 @@ export class WebStore implements SecretRows {
       CREATE INDEX IF NOT EXISTS cases_user ON cases (user_id, created_at);
       CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases (id), doc TEXT NOT NULL, name TEXT NOT NULL, media_type TEXT NOT NULL, bytes INTEGER NOT NULL, sha256 TEXT NOT NULL, path TEXT NOT NULL, status TEXT NOT NULL, record_id TEXT, reading BLOB, created_at TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS uploads_case ON uploads (case_id, created_at);
-      CREATE TABLE IF NOT EXISTS secrets (id TEXT PRIMARY KEY, owner TEXT NOT NULL, sealed BLOB NOT NULL, created_at TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS forms (case_id TEXT NOT NULL REFERENCES cases (id), question TEXT NOT NULL, sealed BLOB NOT NULL, PRIMARY KEY (case_id, question));
       CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases (id), kind TEXT NOT NULL, text TEXT NOT NULL, at TEXT NOT NULL, seen_at TEXT);
       CREATE INDEX IF NOT EXISTS messages_case ON messages (case_id, id);
@@ -261,17 +263,6 @@ export class WebStore implements SecretRows {
 
   setUpload(id: string, change: { status: UploadStatus; recordId?: string; reading?: Uint8Array }): void {
     this.run("UPDATE uploads SET status = ?, record_id = COALESCE(?, record_id), reading = COALESCE(?, reading) WHERE id = ?", change.status, change.recordId ?? null, change.reading ?? null, id);
-  }
-
-  /* Secrets: the rows the vault seals into */
-
-  put(id: string, owner: string, sealed: Uint8Array): void {
-    this.run("INSERT INTO secrets (id, owner, sealed, created_at) VALUES (?, ?, ?, ?)", id, owner, sealed, new Date().toISOString());
-  }
-
-  get(id: string): { owner: string; sealed: Uint8Array } | undefined {
-    const row = this.one("SELECT owner, sealed FROM secrets WHERE id = ?", id);
-    return row ? { owner: String(row.owner), sealed: row.sealed as Uint8Array } : undefined;
   }
 
   /* The last state of each form, sealed */

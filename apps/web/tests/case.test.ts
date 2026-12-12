@@ -87,17 +87,21 @@ describe("secrets on their way to a browser session, and back", () => {
   it("hands a session the values, and takes them out of what it reports", () => {
     const { service } = testService();
     const of = service.open(person(service), "maternity");
-    const password = service.vault.put(of.id, "Sunflower#2026x");
-    const ssn = service.vault.put(of.id, "601-55-0142");
-    const task = { kind: "sdi.file_di_claim", facts: { login: { email: "maya@example.com", password }, me: { socialSecurityNumber: ssn } } };
+    service.survey.save(of, "ssn", "601550142");
+    service.survey.save(of, "login", { email: "maya@example.com", password: "Sunflower#2026x" });
+    // The engine is handed the facts as the store holds them: sealed.
+    const known = service.knowledge.profile(of.id).facts;
+    const [email, password, ssn] = [known["login.email"]!.value, known["login.password"]!.value, known["me.socialSecurityNumber"]!.value] as string[];
+    const task = { kind: "sdi.file_di_claim", facts: { login: { email, password }, me: { socialSecurityNumber: ssn } } };
+    expect(JSON.stringify(task)).not.toMatch(/Sunflower|601-55-0142|maya@example/);
     const ready = service.reveal(of.id, task);
-    expect(ready.facts.login.password).toBe("Sunflower#2026x");
+    expect(ready.facts.login).toEqual({ email: "maya@example.com", password: "Sunflower#2026x" });
     expect(ready.facts.me.socialSecurityNumber).toBe("601-55-0142");
     // The task the engine holds is untouched.
     expect(task.facts.login.password).toBe(password);
-    const report = { status: "filed", notes: "Signed in with Sunflower#2026x and entered SSN 601-55-0142.", claim: { id: "DI-1" } };
-    expect(service.conceal(of.id, report)).toEqual({ status: "filed", notes: `Signed in with ${password} and entered SSN ${ssn}.`, claim: { id: "DI-1" } });
-    // Another case's session learns nothing from this one's references.
+    const report = { status: "filed", notes: "Signed in as maya@example.com with Sunflower#2026x and entered SSN 601-55-0142.", claim: { id: "DI-1" } };
+    expect(service.conceal(of.id, report)).toEqual({ status: "filed", notes: `Signed in as ${email} with ${password} and entered SSN ${ssn}.`, claim: { id: "DI-1" } });
+    // Another case's session cannot open what was sealed for this one.
     const other = service.open(person(service, "other@example.com"), "bonding");
     expect(service.reveal(other.id, task).facts.login.password).toBe(password);
   });

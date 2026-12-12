@@ -1,6 +1,6 @@
-import { ON_FILE } from "@claire/knowledge";
+import { createSealer, levelOfSealed, nest, ON_FILE } from "@claire/knowledge";
 import { describe, expect, it } from "vitest";
-import { eddKnowledge, isSecret, LEAVE_REQUESTED, reconcileRecords, recordIngested, type LeaveRequestPayload, type TriageResult } from "../src/index.ts";
+import { eddKnowledge, eddLevel, isSecret, LEAVE_REQUESTED, reconcileRecords, recordIngested, type LeaveRequestPayload, type TriageResult } from "../src/index.ts";
 import { DAY, FACTS, NEW_MESSAGE, notice, PERSON, world } from "./support.ts";
 
 const request: LeaveRequestPayload = { kind: "maternity", site: { startUrl: "http://edd.test/myedd/s/login" }, facts: FACTS };
@@ -34,6 +34,10 @@ describe("what the EDD process keeps about a person", () => {
     expect((w.knowledge.shown(PERSON, "evt:intake-1")!.data as typeof FACTS).login).toBe(ON_FILE);
     for (const key of ["login.email", "me.ssn", "me.socialSecurityNumber", "payment.routingNumber", "payment.accountNumber", "me.driverLicense", "payment.bank_account"]) expect(isSecret(key)).toBe(true);
     for (const key of ["me.legalName", "leave.babyDueDate", "payment.method", "doctor.name"]) expect(isSecret(key)).toBe(false);
+    // Three levels: what signs a person in and the numbers that identify them are secret, the rest of the sign-in is private.
+    for (const key of ["me.ssn", "login.password", "login.securityAnswer", "payment.routingNumber", "me.californiaDriverLicense"]) expect(eddLevel(key)).toBe("secret");
+    for (const key of ["login.email", "login.securityQuestion", "login"]) expect(eddLevel(key)).toBe("private");
+    for (const key of ["me.legalName", "payment.method", "payment.accountType", "account.state", "login.site"]) expect(eddLevel(key)).toBe("open");
   });
 
   it("keeps a message, mail and an answer as records as they come in, and no sign-in code", async () => {
@@ -237,5 +241,32 @@ describe("records the store missed", () => {
     answered("missing_fact", "October 26.");
     expect(k.records(PERSON).map((record) => record.id)).toEqual(["ans:q-missing_fact"]);
     expect(JSON.stringify(k.snapshot())).not.toMatch(/482913|token=abc123/);
+  });
+});
+
+describe("with a sealer: private and secret facts on their way through the engine", () => {
+  it("keeps a request built from sealed facts as a record, and the profile as it was", () => {
+    const k = eddKnowledge({ store: ":memory:", sealer: createSealer(Buffer.alloc(32, 3)) });
+    k.add({ id: "survey:1", subject: PERSON, kind: "entry", from: "person", at: "2026-10-14T16:00:00.000Z", title: "Answers", data: { login: { site: "myEDD", email: "maya@example.com", password: "pw-Sunflower" }, me: { legalName: "Maya R Reyes", socialSecurityNumber: "601-55-0142" } } });
+    const before = k.profile(PERSON).facts;
+    expect(levelOfSealed(before["login.password"]!.value as string)).toBe("secret");
+    expect(levelOfSealed(before["login.email"]!.value as string)).toBe("private");
+    expect(before["login.site"]!.value).toBe("myEDD");
+    // A host builds the request from the profile as it reads it with no clearance: sealed.
+    const facts = nest(before) as LeaveRequestPayload["facts"];
+    expect(JSON.stringify(facts)).not.toMatch(/Sunflower|601-55-0142|maya@example/);
+    recordIngested(k, () => PERSON)({ type: "event.ingested", duplicate: false, event: { id: "start-1", seq: 1, type: LEAVE_REQUESTED, subject: PERSON, at: "2026-10-14T16:30:00.000Z", receivedAt: "2026-10-14T16:30:00.000Z", payload: { kind: "maternity", site: { startUrl: "http://edd.test" }, facts } } } as Parameters<ReturnType<typeof recordIngested>>[0]);
+    const record = k.record(PERSON, "evt:start-1")!;
+    expect(record).toMatchObject({ kind: "entry", level: "secret" });
+    // The same values, now resting on the newer record, and still sealed.
+    const after = k.profile(PERSON).facts;
+    for (const key of ["login.password", "login.email", "me.socialSecurityNumber", "me.legalName"]) expect(after[key]!.value).toEqual(before[key]!.value);
+    expect(after["login.password"]!.sources[0]!.record).toBe("evt:start-1");
+    expect(JSON.stringify(k.snapshot())).not.toMatch(/Sunflower|601-55-0142|maya@example/);
+    // The code that types them opens them. A model is shown none of them.
+    expect(k.open(PERSON, facts)).toMatchObject({ login: { email: "maya@example.com", password: "pw-Sunflower" }, me: { socialSecurityNumber: "601-55-0142" } });
+    expect(k.view(PERSON).facts["login.email"]!.value).toBe(ON_FILE);
+    expect(k.audit(PERSON)).toEqual([]);
+    k.close();
   });
 });

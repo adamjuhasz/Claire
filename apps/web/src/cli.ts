@@ -31,7 +31,7 @@ const HELP = `Usage:
                --show-codes          show sign-in codes on the page. Only for a copy with no mail service that no one else can reach.
                --operator-port <n>   also serve the orchestrator's API on 127.0.0.1, for its command line (questions, answer, runs, retry)
 
-The vault's key is read from CLAIRE_VAULT_KEY (32 bytes, base64). Without it, a key file is made in the data folder.`;
+What is private or secret is sealed in the knowledge store. The key is read from CLAIRE_VAULT_KEY (32 bytes, base64). Without it, a key file is made in the data folder.`;
 
 function parse(argv: string[]): { words: string[]; flags: Map<string, string> } {
   const words: string[] = [];
@@ -87,7 +87,7 @@ async function run(flags: Map<string, string>): Promise<void> {
 
   console.log(`Claire is running at http://${host}:${port}`);
   console.log(`  Data: ${data}`);
-  console.log(`  Vault key: ${service.keySource}${service.keySource === "environment" ? "" : ". For real people, set CLAIRE_VAULT_KEY and keep it away from the data."}`);
+  console.log(`  Sealing key: ${service.keySource}${service.keySource === "environment" ? "" : ". For real people, set CLAIRE_VAULT_KEY and keep it away from the data."}`);
   console.log(service.engine ? `  Files claims on: ${site}` : "  No --model: cases can be filled in, and none can be filed.");
   console.log(`  Reads papers with: ${extract === "off" ? "nothing (people type every answer)" : extract}`);
   console.log(`  Sign-in codes: ${showCodes ? "shown on the page" : `mailed into ${data}/outbox.jsonl (no mail service is set up)`}`);

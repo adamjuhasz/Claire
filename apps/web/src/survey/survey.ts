@@ -8,13 +8,13 @@
  * without being said is noted as inferred, resting on the same record. An
  * answer that is changed is a new record. The old one stays.
  *
- * A secret (a Social Security number, a password, a bank account) never
- * reaches the knowledge store. It goes to the vault, and the record holds
- * the reference.
+ * An answer goes in as it was given. The store decides how private each
+ * part is, by its name, and seals what is private or secret inside the
+ * record: a Social Security number, a password, a bank account. The words of
+ * the record never spell a secret out.
  */
-import type { Knowledge } from "@claire/knowledge";
+import { isSealed, levelOfSealed, type Knowledge } from "@claire/knowledge";
 import type { Case } from "../store.ts";
-import { isRef, lockKey, type Vault } from "../vault.ts";
 import { question, questionsFor, SECTIONS, sectionsFor, titleOf, type Answer, type Known, type Question, type SectionId } from "./questions.ts";
 
 const DAY = /^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.000)?(?:Z|[+-]\d{2}:\d{2}))?$/;
@@ -22,9 +22,9 @@ const DAY = /^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.000)?(?:Z|[+-]\d{2}:\d{2}))?$/
 /** A day as the store keeps it (`2027-02-10T00:00:00-08:00`), cut back to the day. Anything else as it is. */
 export const plain = (value: unknown): unknown => (typeof value === "string" ? (DAY.exec(value)?.[1] ?? value) : value);
 
-/** What is known about a case so far, by fact name. */
+/** What is known about a case so far, by fact name. What is private is given as it is. A secret is given sealed: enough to tell that it is on file. */
 export function knownOf(knowledge: Knowledge, subject: string): Known {
-  const facts = knowledge.profile(subject).facts;
+  const facts = knowledge.profile(subject, { clearance: "private" }).facts;
   return (key) => plain(facts[key]?.value);
 }
 
@@ -69,7 +69,6 @@ export interface SurveyState {
 export class Survey {
   constructor(
     private readonly knowledge: Knowledge,
-    private readonly vault: Vault,
     /** Which papers of a case are in and confirmed. */
     private readonly confirmedDocs: (caseId: string) => Set<string>,
     /** Where the last state of each form is kept, to fill it in again when the person goes back. It is a convenience, not a source: the record is. */
@@ -137,19 +136,20 @@ export class Survey {
     return this.forms.get(of.id, each.id);
   }
 
-  /** The last answer to a question, in words, as its record holds it. */
+  /** The last answer to a question, in words, as its record holds it. The words of an answer with something private in it are sealed with it, and are opened here for the person whose answer it is. They never spell a secret out. */
   words(of: Case, id: string): string | undefined {
     const times = this.answered(of).get(id)?.times;
-    return times ? this.knowledge.record(of.id, `survey:${id}:${times}`)?.text : undefined;
+    return times ? this.knowledge.record(of.id, `survey:${id}:${times}`, { clearance: "secret" })?.text : undefined;
   }
 
-  /** What the last answer to a question locked away, in the order it was given: each reference, and the name it was kept under. */
-  locked(of: Case, id: string): Array<{ key: string; ref: string }> {
+  /** The secrets in the last answer to a question, in the order they were given: each still sealed, with the name it was kept under. */
+  locked(of: Case, id: string): Array<{ key: string; sealed: string }> {
     const times = this.answered(of).get(id)?.times;
-    const found: Array<{ key: string; ref: string }> = [];
+    const found: Array<{ key: string; sealed: string }> = [];
     const walk = (value: unknown, key: string): void => {
-      if (isRef(value)) found.push({ key, ref: value });
-      else if (value !== null && typeof value === "object") for (const [name, item] of Object.entries(value)) walk(item, name);
+      if (isSealed(value)) {
+        if (levelOfSealed(value) === "secret") found.push({ key, sealed: value });
+      } else if (value !== null && typeof value === "object") for (const [name, item] of Object.entries(value)) walk(item, key ? `${key}.${name}` : name);
     };
     if (times) walk(this.knowledge.record(of.id, `survey:${id}:${times}`)?.data, "");
     return found;
@@ -166,9 +166,6 @@ export class Survey {
     if (!checked.ok) return checked;
     const known = this.known(of);
     const said = each.facts(checked.answer, known);
-    const lock = (flat: Record<string, unknown>): Record<string, unknown> =>
-      Object.fromEntries(Object.entries(flat).map(([key, value]) => [key, lockKey(key) && typeof value === "string" && value !== "" && !isRef(value) ? this.vault.put(of.id, value) : value]));
-    const stated = lock(said.stated);
     const times = (this.answered(of).get(id)?.times ?? 0) + 1;
     const record = this.knowledge.add({
       id: `survey:${id}:${times}`,
@@ -177,9 +174,9 @@ export class Survey {
       from: "person",
       title: `Answer: ${titleOf(each, known)}`.slice(0, 300),
       text: inWords(each, checked.answer),
-      data: nestKeys(stated),
+      data: nestKeys(said.stated),
     });
-    for (const [key, value] of Object.entries(lock(said.inferred ?? {}))) {
+    for (const [key, value] of Object.entries(said.inferred ?? {})) {
       this.knowledge.note({ subject: of.id, key, value, sources: [{ record: record.id }], by: "code:survey", standing: "inferred", note: `Follows from the answer to "${titleOf(each, known)}".` });
     }
     this.forms.set(of.id, id, withoutSecrets(each, checked.answer));

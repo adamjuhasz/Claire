@@ -8,12 +8,13 @@ What is known about a person, in two layers. One SQLite file (`node:sqlite`), on
 So every fact can be traced to its source, and the whole profile can be thrown away and built again from the records.
 
 ```ts
-import { entryDeriver, Knowledge } from "@claire/knowledge";
+import { createSealer, entryDeriver, Knowledge } from "@claire/knowledge";
 
 const knowledge = new Knowledge({
   store: "data/knowledge.sqlite",
   derivers: [entryDeriver({ name: "entry", when: (record) => record.kind === "entry" })],
-  secret: (key) => /password|ssn/i.test(key),
+  level: (key) => (/password|ssn/i.test(key) ? "secret" : /email/i.test(key) ? "private" : "open"),
+  sealer: createSealer(key), // 32 bytes. Leave it out and nothing is sealed.
   timeZone: "America/Los_Angeles",
 });
 
@@ -46,7 +47,7 @@ knowledge.note({ subject: "maya", key: "baby.firstName", value: "Lucia", by: "mo
   - Words that name no day ("Saturday night", "last week", "last night") are turned down with `NotAbsolute`, as is a relative day that two records of different days would settle differently. The reader has to find the date, or ask.
   - With `days`, whoever runs the store names the keys it knows to be days. Such a fact holds a date and nothing else: "born yesterday" is kept as the day, and "soon" is turned down. For any other key, a value is made a date only when the whole of it reads as one, so a name or a sentence stays as written ("May 5 Bakery", "She told her boss yesterday").
   - A record is kept whatever it says. When a deriver finds in it a date that names no day, that one fact is not made; `leftOut(subject)` lists such gaps with the reason.
-  - A secret is not a date, whatever it looks like: it is kept as written.
+  - A private or secret value is not a date, whatever it looks like: it is kept as written.
   - `audit` also lists a fact whose date is not in this form, for a store written before the rule.
 - **The database holds the same line.** For a write that does not come through this class, triggers turn down:
   - a fact row whose sources are not a list of one or more records of that person;
@@ -57,7 +58,27 @@ knowledge.note({ subject: "maya", key: "baby.firstName", value: "Lucia", by: "mo
 - **Who derived it is kept**: `code:<deriver>`, `model:<step>`, `process:<step>` or `operator`, with a standing of `stated` (the record says it) or `inferred`.
 - **Derivers** are plain functions from a record to facts. They run as a record is added. `rebuild(subject)` drops every fact code derived and derives them again, for when a deriver changes.
 - **The newest record's word stands.** A profile takes, for each key, the fact that rests on the newest record. When two rest on records of the same instant (often the same record), what code derived goes first and what was noted goes over it. The order does not hang on when a row was written, so `rebuild` and a snapshot put back with `seed` give the same profile.
-- **Secrets stay out of a reader's view.** `view(subject)` gives the profile with each secret key's value replaced by a marker, and a list of the records. `shown(subject, id)` gives one record the same way. A secret is hidden however deep it sits: in an object, in a list of them (`dependents: [{ ssn }]`), and in what a fact held before. The store itself keeps everything: `records` and `profile` are for code that needs the real values, such as a task that signs in.
+
+## Levels: the store is the vault
+
+There is no second store for sensitive things. A Social Security number is a fact like a name is, resting on a record like any other. What differs is its **level**:
+
+| Level | On disk | A model (`view`, `shown`) | The person | Code |
+| --- | --- | --- | --- | --- |
+| `open` | as written | sees it | sees it | reads it |
+| `private` | sealed | does not | sees it whole | reads it with `clearance: "private"` |
+| `secret` | sealed | does not | sees part of it, if the host shows any | reads it only with `clearance: "secret"` |
+
+- **The level comes from the key.** `level(key)` is yours to write: the store knows no domain. A record or a fact can also be given a level (`add({ level })`, `note({ level })`), which raises everything in it to at least that. A scanned ID is `private` as a whole, whatever its fields are called.
+- **A sealed value sits where the plain one would**: in the record's `data`, in the fact's `value`, in the record's `text` when the record is above `open`, and in the quote a private fact was read from. It is the text `sealed:<level>:<key id>:<...>`, AES-256-GCM under the sealer's key, bound to the person and the level. Moved to another person's row, it does not open.
+- **The same value seals to the same text**, so a record added twice is still one record and a fact noted twice is one fact. Someone with the file can therefore tell that two sealed values of one person at one level are equal, and nothing more.
+- **Reading asks for a clearance.** `record`, `records` and `profile` give sealed values back sealed. Pass `{ clearance: "private" }` or `{ clearance: "secret" }` to have them opened as far as that reaches. `open(subject, value, clearance)` does the same for any value that carries sealed texts, such as a task a workflow built from the profile: the sealed text can travel through other stores and logs and be opened at the last moment, by the code that types it.
+- **A model never sees past `open`.** `view(subject)` gives the profile with each private or secret value replaced by a marker, and a list of the records. `shown(subject, id)` gives one record the same way, without its text when the record is above `open`. A value is hidden however deep it sits: in an object, in a list of them (`dependents: [{ ssn }]`), and in what a fact held before.
+- **Without a sealer** nothing is sealed, and the levels still decide what a model is shown. That is for tests and evals with made-up people.
+- **Changing the key**: `createSealer(newKey, { retired: [oldKey] })` seals with the new key and still opens what the old one sealed.
+- **Files** are sealed by the host with the same sealer (`sealBytes`, `openBytes`), each bound to its place.
+
+What belongs here is what is known about a person. What a platform needs to run (its own sign-in codes, session tokens, API keys) is not about anyone and does not go in.
 
 ## What is not a record
 

@@ -14,11 +14,11 @@ import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
 import { cleanEmail, SESSION_COOKIE, SESSION_DAYS } from "./auth.ts";
+import { isSealed } from "@claire/knowledge";
 import { DOCS, MAX_BYTES } from "./documents.ts";
 import type { Service } from "./service.ts";
 import type { Case, Upload, User } from "./store.ts";
 import { question, questionsFor, SECTIONS, titleOf, type Answer, type DocKind, type Question } from "./survey/questions.ts";
-import { isRef, showsTail } from "./vault.ts";
 import { CaseLive, CasePage, CasesPage, CodePage, DocPage, IntroPage, KIND_NAME, Lost, QuestionPage, ReviewPage, VideoPage, Welcome, type LiveProps, type SummaryRow } from "./views/pages.tsx";
 import { longDay } from "./views/ui.tsx";
 
@@ -358,7 +358,7 @@ export function createApp(service: Service, options: AppOptions = {}): Hono<Env>
   const summary = (of: Case): Array<{ title: string; rows: SummaryRow[] }> => {
     const known = service.survey.known(of);
     const say = (value: unknown, key = ""): string => {
-      if (isRef(value)) return service.vault.masked(of.id, value, showsTail(key) ? 4 : 0);
+      if (isSealed(value)) return String(service.shownToOwner(of.id, value, key));
       if (typeof value === "boolean") return value ? "Yes" : "No";
       if (Array.isArray(value)) return value.length ? value.map((item) => say(item, key)).join(", ") : "None";
       return typeof value === "string" ? longDay(value) : String(value ?? "");
@@ -376,7 +376,7 @@ export function createApp(service: Service, options: AppOptions = {}): Hono<Env>
         if (holes > 0 && holes === locked.length)
           value = value.replace(/\(given; kept locked\)/g, () => {
             const next = locked.shift()!;
-            return service.vault.masked(of.id, next.ref, showsTail(next.key) ? 4 : 0);
+            return String(service.shownToOwner(of.id, next.sealed, next.key));
           });
         else value = value.replace(/\(given; kept locked\)/g, "On file, kept locked");
       }
@@ -413,7 +413,7 @@ export function createApp(service: Service, options: AppOptions = {}): Hono<Env>
     const props: LiveProps = {
       of,
       view: service.view(of),
-      messages: service.store.messages(of.id),
+      messages: service.messages(of),
       videos: service.store.videos(of.id).reverse(),
       madePassword: Boolean(service.knowledge.record(of.id, "service:new-password")),
       today: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date()),
@@ -470,9 +470,7 @@ export function createApp(service: Service, options: AppOptions = {}): Hono<Env>
 
   app.get("/cases/:id/password", (c) => {
     const of = c.get("of");
-    if (!service.knowledge.record(of.id, "service:new-password")) return c.json({}, 404);
-    const ref = service.knowledge.profile(of.id).facts["login.password"]?.value;
-    const value = isRef(ref) ? service.vault.get(of.id, ref) : undefined;
+    const value = service.madePassword(of.id);
     return value ? c.json({ value }) : c.json({}, 404);
   });
 

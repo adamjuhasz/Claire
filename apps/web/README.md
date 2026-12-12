@@ -52,16 +52,26 @@ Everything is under `--data`:
 
 | Path | Holds |
 | --- | --- |
-| `web.sqlite` | Users, hashed sign-in codes and sessions, cases, the vault's sealed secrets, messages, the list of uploads and videos |
-| `knowledge.sqlite` | Records and facts |
+| `web.sqlite` | Users, hashed sign-in codes and sessions, cases, messages, the list of uploads and videos |
+| `knowledge.sqlite` | Records and facts. What is private or secret is sealed inside them. |
 | `workflows.sqlite` | The engine's runs |
 | `files/`, `videos/` | Papers and session videos, sealed |
 | `sessions/` | The agent's session folders (see the limits below) |
 | `open/` | Papers opened for a browser session to upload. Emptied when the session ends. |
 | `outbox.jsonl` | Mail that would be sent: sign-in codes and "there is news" notes |
-| `vault.key` | The vault's key, when `CLAIRE_VAULT_KEY` is not set |
+| `vault.key` | The sealing key, when `CLAIRE_VAULT_KEY` is not set |
 
-**The vault.** Passwords, Social Security numbers, license and ID numbers, bank numbers and security answers are sealed with AES-256-GCM as soon as they arrive. The knowledge store, the engine's store and the logs hold a reference (`vault:<id>`) in their place. A reference is turned back into its value just before a browser session needs to type it (`prepare` on the worker), and the session's report is swept for those values before it is stored (`conceal`). Uploads, readings and videos are sealed the same way, each bound to its case, so a sealed file moved to another case does not open.
+**The vault is the knowledge store.** There is no separate place for secrets. Everything a person tells us is a record, and each value in it has one of three [levels](../../packages/knowledge#levels-the-store-is-the-vault), set by its name in [`eddLevel`](../../packages/edd-process/src/knowledge.ts):
+
+| Level | What is at it | Kept | Shown |
+| --- | --- | --- | --- |
+| `secret` | Social Security numbers (the person's, a child's), driver's license and state ID numbers, bank routing and account numbers, the myEDD password, the answer to the myEDD security question | Sealed inside the record and the fact | Never to a model. To the person: the last 4 of a number, nothing of a password or an answer. In full only to the browser session that types it. |
+| `private` | The email the person signs in to myEDD with, the myEDD security question, every paper they upload and the words read off it | Sealed | Never to a model. To the person in full. |
+| `open` | The rest: names, dates, the employer, the doctor, the address, how they want to be paid | As written | To the person, and to the models that work the case |
+
+Sealing is AES-256-GCM under one key (`CLAIRE_VAULT_KEY`), bound to the case, so a sealed value copied into another case does not open. The engine's store and the logs get the sealed text as it is. It is opened just before a browser session needs to type it (`prepare` on the worker), and the session's report is swept so that what was handed out goes back sealed before it is stored (`conceal`). A message a model writes around a sealed value is made readable when its owner looks at it. The files beside the store are sealed with the same key: papers, what was read off them, the last state of each form, and videos.
+
+**What is not in it.** The knowledge store holds what is known about a person. What this site needs to let them in is not about them and is kept apart, in `web.sqlite`: the sign-in codes we mail and the session tokens, both as hashes. The myEDD login is a different thing: the person gave it to us so we can act for them, so it is a record of theirs, at the levels above.
 
 **Sign-in and requests.** Codes and session tokens are stored hashed. A code lasts ten minutes and five tries. An email address gets five codes an hour. The session cookie is HttpOnly and SameSite=Lax. A form post from another site is refused. Pages are sent with a strict Content-Security-Policy (no inline script, nothing from other hosts) and `no-store`. An upload's type is decided by its first bytes, never by its name.
 
@@ -69,7 +79,7 @@ Everything is under `--data`:
 
 - **EDD's sign-in codes come through the person.** The engine reads a code from the person's mail when that mail is ingested, and nothing ingests it here yet. So each browser session that has to sign in asks the person for the code on the case page, the daily checks too. Wiring in their mail (a forwarding address, say) takes that away.
 - **No mail service.** Codes and notes go to `outbox.jsonl`. A mail provider has to be wired in at `fileMailer` in `src/auth.ts`.
-- **The agent's session folders are not sealed.** `sessions/` holds each browser session's conversation, and what the agent typed is in it in the clear. Keep `--data` on an encrypted disk, and treat that folder like the vault key.
+- **The agent's session folders are not sealed.** `sessions/` holds each browser session's conversation, and what the agent typed is in it in the clear. Keep `--data` on an encrypted disk, and treat that folder like the sealing key.
 - **The key file sits beside the data** unless `CLAIRE_VAULT_KEY` is set. For real people, set it and keep it somewhere else.
 - **The videos show what was typed**, as the page showed it. Password fields stay dots; an SSN typed into a plain field is readable. They are sealed and only their owner can play them.
 - **Only JPG and PNG are read.** A PDF or HEIC photo is kept as the paper, and the person types the answers.
@@ -79,7 +89,7 @@ Everything is under `--data`:
 ## Tests
 
 ```sh
-pnpm test         # the vault, sign-in, the survey, papers, the case view and the routes
+pnpm test         # what is sealed, sign-in, the survey, papers, the case view and the routes
 ```
 
 A model is never called: the reader is a stand-in and the engine is left out.

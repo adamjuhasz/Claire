@@ -50,7 +50,9 @@ A host that shows the videos to the people themselves sets `videoCaptions: false
 
 ## Secrets in a task
 
-Two hooks on the worker let a host keep secrets out of the stores. `prepare(task, who)` runs just before a session starts and may put real values in the place of references. `conceal(value, who)` runs on the session's report, and on the reason when there is none, before either is stored or thrown. The [web app](../web) keeps passwords and numbers in a vault this way.
+Two hooks on the worker let a host keep private and secret values out of the engine's store. `prepare(task, who)` runs just before a session starts and may open what is sealed in the task. `conceal(value, who)` runs on the session's report, and on the reason when there is none, before either is stored or thrown. The [web app](../web) does this: its knowledge store seals what is private or secret (`eddKnowledge({ sealer })`), the sealed text travels through the engine, and `prepare` opens it with `knowledge.open`.
+
+The orchestrator's own command line gives the knowledge store no sealer, so it seals nothing. It is for the gym and made-up people.
 
 ## Rule research
 

@@ -2,9 +2,9 @@
  * Turns what is known about a case into the request that starts its process.
  *
  * The request is built from the facts in the knowledge store and nothing
- * else: every one of them rests on a record the person gave. Secrets stay as
- * references. The process hands them on untouched, and they are put back
- * only when a browser session is about to use them.
+ * else: every one of them rests on a record the person gave. What is private
+ * or secret stays sealed, as the store holds it. The process hands it on
+ * untouched, and it is opened only when a browser session is about to use it.
  */
 import { randomBytes } from "node:crypto";
 import type { TaskFile } from "@claire/browser-task";
@@ -14,7 +14,6 @@ import { DOCS } from "./documents.ts";
 import type { Case, Upload } from "./store.ts";
 import type { DocKind } from "./survey/questions.ts";
 import { plain } from "./survey/survey.ts";
-import type { Vault } from "./vault.ts";
 
 /** A day as EDD's forms write it. */
 const us = (day: string): string => `${day.slice(5, 7)}/${day.slice(8, 10)}/${day.slice(0, 4)}`;
@@ -49,19 +48,14 @@ export function filesFor(uploads: Upload[]): Array<{ upload: Upload; file: TaskF
     .map((upload) => ({ upload, file: { name: uploadName(upload), description: `${DOCS[upload.doc as DocKind].title}, as the person gave it.` } }));
 }
 
-export function buildRequest(options: { case: Case; knowledge: Knowledge; vault: Vault; uploads: Upload[]; startUrl: string }): LeaveRequestPayload {
-  const { knowledge, vault } = options;
+export function buildRequest(options: { case: Case; knowledge: Knowledge; uploads: Upload[]; startUrl: string }): LeaveRequestPayload {
+  const { knowledge } = options;
   const subject = options.case.id;
-  const profile = knowledge.profile(subject).facts;
-  const facts = nest(Object.fromEntries(Object.entries(profile).map(([key, fact]) => [key, { value: plain(fact.value) }]))) as Record<string, Record<string, unknown> | undefined>;
-
-  const state = facts.account?.state;
+  const known = knowledge.profile(subject).facts;
+  const state = known["account.state"]?.value;
   const account: AccountState = state === "none" || state === "password_forgotten" || state === "login_only" ? state : "registered";
-  const login = (facts.login ??= {});
-  login.site = "myEDD";
-  if (!login.password && account !== "registered") {
-    // The person has no password to give: we make one, and say so in a record of our own.
-    const password = vault.put(subject, newPassword());
+  if (!known["login.password"]?.value && account !== "registered") {
+    // The person has no password to give: we make one, and say so in a record of our own. The store seals it, as it does one the person gave.
     knowledge.add({
       id: "service:new-password",
       subject,
@@ -69,10 +63,14 @@ export function buildRequest(options: { case: Case; knowledge: Knowledge; vault:
       from: "service",
       title: account === "none" ? "A password was made for the new myEDD account" : "A new password was made for the myEDD account",
       text: "The password is kept locked. The person can see it in their case.",
-      data: { login: { password } },
+      data: { login: { password: newPassword() } },
     });
-    login.password = password;
   }
+  // Read with no clearance: what is sealed stays sealed on its way through the process.
+  const profile = knowledge.profile(subject).facts;
+  const facts = nest(Object.fromEntries(Object.entries(profile).map(([key, fact]) => [key, { value: plain(fact.value) }]))) as Record<string, Record<string, unknown> | undefined>;
+  const login = (facts.login ??= {});
+  login.site = "myEDD";
 
   // The site asks for a list of jobs. The survey asks about one.
   const work = (facts.work ??= {});

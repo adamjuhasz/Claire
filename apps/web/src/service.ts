@@ -1,27 +1,38 @@
 /**
- * Everything behind the pages: the site's own store, the vault, the knowledge
- * store, and the workflow engine that does the work on EDD's site.
+ * Everything behind the pages: the site's own store, the knowledge store,
+ * and the workflow engine that does the work on EDD's site.
+ *
+ * What a person tells us is kept in one place, the knowledge store, at one
+ * of three levels: open, private or secret. The store seals what is private
+ * or secret inside the record that holds it. There is no second store for
+ * secrets. The same key seals the files kept beside it: papers, what was
+ * read off them, the last state of a form, and the videos.
  *
  * The engine runs in this process. A case is a subject in it and in the
- * knowledge store, under the case's id. This is where the two meet the vault:
- * the engine is handed references, and the values are put in only for the
- * browser session that types them, then taken out of what it reports.
+ * knowledge store, under the case's id. The engine is handed sealed values
+ * as they are, and they are opened only for the browser session that types
+ * them, then sealed again in what it reports.
+ *
+ * What signs a person in to this site (a code by mail, a session) is not
+ * about the person and is not in the knowledge store. It is the site's own,
+ * kept hashed in the site's store.
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentModel, PageView, SessionOptions } from "@claire/agent";
 import { eddKnowledge, LEAVE_REQUESTED, personPort, userMessageEvent } from "@claire/edd-process";
-import type { Knowledge } from "@claire/knowledge";
+import { createSealer, isSealed, levelOfSealed, replaceSealed, type Knowledge, type Sealer } from "@claire/knowledge";
 import { createOrchestrator, describeEvent, type SessionRecord } from "@claire/orchestrator";
 import type { WorkflowEngine } from "@claire/workflow";
 import { Auth, fileMailer, type Mailer } from "./auth.ts";
 import { Documents, type Reader } from "./documents.ts";
 import { buildRequest, filesFor } from "./intake.ts";
 import { caseView, type CaseView, type Open } from "./progress.ts";
-import { newId, WebStore, type Case, type User, type Video } from "./store.ts";
+import { newId, WebStore, type Case, type Message, type User, type Video } from "./store.ts";
 import type { Answer } from "./survey/questions.ts";
 import { Survey } from "./survey/survey.ts";
-import { isRef, loadKey, Vault, type KeySource } from "./vault.ts";
+import { loadKey, type KeySource } from "./key.ts";
+import { masked, showsTail } from "./mask.ts";
 
 export interface ServiceOptions {
   /** The folder everything is kept in. */
@@ -38,7 +49,7 @@ export interface ServiceOptions {
   recordVideo?: boolean;
   headless?: boolean;
   mailer?: Mailer;
-  /** The vault's key, as base64. Left out, a key file in the data folder is used. */
+  /** The key that seals what is private or secret, as base64. Left out, a key file in the data folder is used. */
   vaultKey?: string;
   /** Where the person finds their case, for the mail that says there is news. */
   publicUrl?: string;
@@ -51,7 +62,8 @@ const CONSENT = "I ask Claire to file my claim with EDD for me, and to sign in t
 
 export class Service {
   readonly store: WebStore;
-  readonly vault: Vault;
+  /** Seals the files kept beside the knowledge store, under the store's own key. */
+  private readonly sealer: Sealer;
   readonly knowledge: Knowledge;
   readonly auth: Auth;
   readonly documents: Documents;
@@ -63,7 +75,7 @@ export class Service {
   private readonly mailer: Mailer;
   /** The browser sessions under way, by case. */
   private readonly working = new Map<string, Set<string>>();
-  /** The secrets a case's sessions were handed, with the reference each stands behind. */
+  /** What a case's sessions were handed in the clear, with the sealed text each stands behind. */
   private readonly handedOut = new Map<string, Map<string, string>>();
   private video?: { id: string; bytes: Buffer; at: number };
 
@@ -74,17 +86,17 @@ export class Service {
     this.store = new WebStore(join(dir, "web.sqlite"));
     const key = loadKey({ env: options.vaultKey, file: join(dir, "vault.key") });
     this.keySource = key.source;
-    this.vault = new Vault(key.key, this.store);
-    this.knowledge = eddKnowledge({ store: join(dir, "knowledge.sqlite") });
+    this.sealer = createSealer(key.key);
+    this.knowledge = eddKnowledge({ store: join(dir, "knowledge.sqlite"), sealer: this.sealer });
     this.mailer = options.mailer ?? fileMailer(join(dir, "outbox.jsonl"));
     this.auth = new Auth(this.store, this.mailer, this.now);
-    this.documents = new Documents(this.store, this.knowledge, this.vault, options.reader, join(dir, "files"), this.now);
-    this.survey = new Survey(this.knowledge, this.vault, (caseId) => this.documents.confirmed(caseId), {
+    this.documents = new Documents(this.store, this.knowledge, this.sealer, options.reader, join(dir, "files"), this.now);
+    this.survey = new Survey(this.knowledge, (caseId) => this.documents.confirmed(caseId), {
       get: (caseId, id) => {
         const sealed = this.store.form(caseId, id);
-        return sealed ? (JSON.parse(this.vault.open(sealed, `form:${caseId}:${id}`).toString("utf8")) as Answer) : undefined;
+        return sealed ? (JSON.parse(this.sealer.openBytes(sealed, `form:${caseId}:${id}`).toString("utf8")) as Answer) : undefined;
       },
-      set: (caseId, id, answer) => this.store.setForm(caseId, id, this.vault.seal(Buffer.from(JSON.stringify(answer)), `form:${caseId}:${id}`)),
+      set: (caseId, id, answer) => this.store.setForm(caseId, id, this.sealer.sealBytes(Buffer.from(JSON.stringify(answer)), `form:${caseId}:${id}`)),
     });
     if (options.model) this.engine = this.makeEngine(options.model);
   }
@@ -162,18 +174,17 @@ export class Service {
     }
   }
 
-  /* Secrets on their way to a browser session, and back */
+  /* What is sealed, on its way to a browser session and back */
 
-  /** A copy of what a browser session is about to be handed, with each reference replaced by its secret. What was handed out is remembered, to take it back out of the report. */
+  /** A copy of what a browser session is about to be handed, with everything sealed in it opened: the session types it. What was handed out is remembered, to seal it again in the report. */
   reveal<T>(subject: string, value: T): T {
     const known = this.handedOut.get(subject) ?? new Map<string, string>();
     this.handedOut.set(subject, known);
     const walk = (item: unknown): unknown => {
-      if (isRef(item)) {
-        const secret = this.vault.get(subject, item);
-        if (secret === undefined) return item;
-        if (secret.length >= 4) known.set(secret, item);
-        return secret;
+      if (isSealed(item)) {
+        const plain = this.knowledge.open(subject, item, "secret");
+        if (typeof plain === "string" && plain !== item && plain.length >= 4) known.set(plain, item);
+        return plain;
       }
       if (Array.isArray(item)) return item.map(walk);
       if (item !== null && typeof item === "object") return Object.fromEntries(Object.entries(item).map(([name, each]) => [name, walk(each)]));
@@ -182,7 +193,7 @@ export class Service {
     return walk(value) as T;
   }
 
-  /** Put the reference back wherever a secret a session was handed shows up in what it reported. */
+  /** Put the sealed text back wherever something a session was handed in the clear shows up in what it reported. */
   conceal<T>(subject: string, value: T): T {
     const known = [...(this.handedOut.get(subject) ?? [])].sort((a, b) => b[0].length - a[0].length);
     if (!known.length) return value;
@@ -193,6 +204,32 @@ export class Service {
       return item;
     };
     return walk(value) as T;
+  }
+
+  /* What its owner sees of a sealed value */
+
+  /**
+   * A value as the person whose case it is may see it on a screen. What is
+   * private is shown whole. A secret number is shown by its last digits, and
+   * a password or a security answer not at all. `key` is the fact's name.
+   */
+  shownToOwner(subject: string, value: unknown, key = ""): unknown {
+    if (!isSealed(value)) return value;
+    const plain = this.knowledge.open(subject, value, "secret");
+    if (plain === value) return "On file";
+    return levelOfSealed(value) === "secret" ? masked(String(plain), showsTail(key) ? 4 : 0) : plain;
+  }
+
+  /** Words written for the person, with any sealed value in them made readable the same way. A model that words a message cannot read what is sealed, and may pass the sealed text on as it found it. */
+  inWordsForOwner(subject: string, text: string): string {
+    return replaceSealed(text, (sealed) => String(this.shownToOwner(subject, sealed)));
+  }
+
+  /** The password we made for a person's myEDD account, for them to see. Nothing when they gave their own. */
+  madePassword(subject: string): string | undefined {
+    if (!this.knowledge.record(subject, "service:new-password")) return undefined;
+    const value = this.knowledge.profile(subject, { clearance: "secret" }).facts["login.password"]?.value;
+    return typeof value === "string" && !isSealed(value) ? value : undefined;
   }
 
   /* Files a session may upload: opened into a folder for as long as the session runs */
@@ -224,7 +261,7 @@ export class Service {
         // The video shows what was typed. It is sealed, and the copy in the session's folder is taken away.
         path = join(this.options.dataDir, "videos", record.subject, `${id}.sealed`);
         mkdirSync(join(this.options.dataDir, "videos", record.subject), { recursive: true, mode: 0o700 });
-        writeFileSync(path, this.vault.seal(readFileSync(record.video), `video:${record.subject}:${id}`), { mode: 0o600 });
+        writeFileSync(path, this.sealer.sealBytes(readFileSync(record.video), `video:${record.subject}:${id}`), { mode: 0o600 });
         rmSync(record.video, { force: true });
       } catch (error) {
         path = undefined;
@@ -253,7 +290,7 @@ export class Service {
     if (!video.path) return undefined;
     const now = Date.now();
     if (this.video?.id === video.id && now - this.video.at < 60_000) return this.video.bytes;
-    const bytes = this.vault.open(readFileSync(video.path), `video:${video.caseId}:${video.id}`);
+    const bytes = this.sealer.openBytes(readFileSync(video.path), `video:${video.caseId}:${video.id}`);
     this.video = { id: video.id, bytes, at: now };
     return bytes;
   }
@@ -289,7 +326,7 @@ export class Service {
     if (!this.engine) return { ok: false, problem: "This copy of the site cannot file claims. Nothing was sent." };
     const times = this.knowledge.records(of.id, { kind: "entry" }).filter((record) => record.id.startsWith("consent:")).length + 1;
     this.knowledge.add({ id: `consent:${times}`, subject: of.id, kind: "entry", from: "person", title: "Asked us to file", text: CONSENT, data: { consent: { fileForMe: true, toldTheTruth: true } } });
-    const payload = buildRequest({ case: of, knowledge: this.knowledge, vault: this.vault, uploads: this.store.uploads(of.id), startUrl: this.options.startUrl });
+    const payload = buildRequest({ case: of, knowledge: this.knowledge, uploads: this.store.uploads(of.id), startUrl: this.options.startUrl });
     await this.engine.ingest({ id: `start:${of.id}`, type: LEAVE_REQUESTED, subject: of.id, payload });
     this.store.setCase(of.id, { status: "active", startedAt: this.now().toISOString() });
     return { ok: true };
@@ -300,7 +337,7 @@ export class Service {
     if (!this.engine || of.status === "draft") return [];
     return personPort(this.engine, of.id)
       .questions()
-      .map((each) => ({ ...each, urgent: each.kind === "sign_in_code" || each.kind === "sign_in_link" }));
+      .map((each) => ({ ...each, question: this.inWordsForOwner(of.id, each.question), urgent: each.kind === "sign_in_code" || each.kind === "sign_in_link" }));
   }
 
   async answer(of: Case, id: string, text: string): Promise<boolean> {
@@ -317,6 +354,11 @@ export class Service {
     // `shown` is how the page words it back to the person, when a form wrote the message for them.
     this.store.addMessage(of.id, "from_person", shown ?? said, this.now().toISOString());
     return true;
+  }
+
+  /** What was said to the person and by them, oldest first, as they may read it. */
+  messages(of: Case): Message[] {
+    return this.store.messages(of.id).map((message) => ({ ...message, text: this.inWordsForOwner(of.id, message.text) }));
   }
 
   view(of: Case): CaseView {

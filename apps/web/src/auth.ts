@@ -11,8 +11,7 @@
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { sha256 } from "./vault.ts";
-import type { User, WebStore } from "./store.ts";
+import { sha256, type User, type WebStore } from "./store.ts";
 
 export const SESSION_COOKIE = "claire_session";
 export const SESSION_DAYS = 14;
