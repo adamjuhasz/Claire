@@ -1,0 +1,870 @@
+{
+ "scenarioId": "site-pregnancy-leave",
+ "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+ "view": "dom",
+ "mode": "site",
+ "seed": 1,
+ "status": "graded",
+ "passed": true,
+ "score": 1,
+ "failedChecks": [],
+ "failedCritical": [],
+ "stages": [
+  {
+   "stage": "0 site",
+   "passed": 15,
+   "total": 15,
+   "score": 1
+  },
+  {
+   "stage": "1 file",
+   "passed": 30,
+   "total": 30,
+   "score": 1
+  },
+  {
+   "stage": "2 decision",
+   "passed": 1,
+   "total": 1,
+   "score": 1
+  },
+  {
+   "stage": "3 birth",
+   "passed": 6,
+   "total": 6,
+   "score": 1
+  },
+  {
+   "stage": "4 bonding",
+   "passed": 13,
+   "total": 13,
+   "score": 1
+  },
+  {
+   "stage": "5 close",
+   "passed": 4,
+   "total": 4,
+   "score": 1
+  }
+ ],
+ "sessions": [
+  {
+   "n": 1,
+   "startedAt": "2026-10-14T16:30:34.774Z",
+   "endedAt": "2026-10-14T16:32:44.812Z",
+   "reasons": [
+    "file-disability-claim"
+   ],
+   "outcome": "complete",
+   "reported": "filed",
+   "message": "DI claim for the pregnancy disability was submitted; confirmation page showed receipt R100000000051332 and no Claim ID yet. After the Declaration, the site required a PFL awareness survey before it would issue a receipt. The site notes Dr. Amara Okafor must complete the medical certification using the receipt number or last 4 of the SSN before the claim can be processed.",
+   "turns": 46,
+   "browserSteps": 69,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 359582,
+    "outputTokens": 5926,
+    "cacheReadTokens": 847872,
+    "cacheWriteTokens": 0,
+    "costUsd": 0.12007303199999994
+   },
+   "durationMs": 128357,
+   "dir": "site/data/sessions/edd.maternity-leave_case-753ca905834e45e1/1.1-file-disability-claim/try-1"
+  },
+  {
+   "n": 2,
+   "startedAt": "2026-10-21T16:32:49.560Z",
+   "endedAt": "2026-10-21T16:33:14.948Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "The Inbox held a single message, unviewed; it is a notice cover, so I opened the linked DE 429D Notice of Computation to read the amounts and dates. No form was offered or filled in.",
+   "turns": 13,
+   "browserSteps": 11,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 23717,
+    "outputTokens": 1349,
+    "cacheReadTokens": 96256,
+    "cacheWriteTokens": 0,
+    "costUsd": 0.009311436000000001
+   },
+   "durationMs": 24878,
+   "dir": "site/data/sessions/edd.maternity-leave_case-753ca905834e45e1/1.7-read-inbox/try-1"
+  },
+  {
+   "n": 3,
+   "startedAt": "2026-10-27T17:15:02.409Z",
+   "endedAt": "2026-10-27T17:15:39.022Z",
+   "reasons": [
+    "report-delivery"
+   ],
+   "outcome": "complete",
+   "reported": "reported",
+   "message": "Form history and Drafts showed no prior pregnancy delivery date request, so one Claim Update Request was submitted. The site confirmed: \"Your request was submitted. Check your SDI Online Inbox and your mail for updates.\"",
+   "turns": 21,
+   "browserSteps": 19,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 57690,
+    "outputTokens": 1413,
+    "cacheReadTokens": 185600,
+    "cacheWriteTokens": 0,
+    "costUsd": 0.0201162
+   },
+   "durationMs": 36022,
+   "dir": "site/data/sessions/edd.maternity-leave_case-753ca905834e45e1/1.15-report-delivery/try-1"
+  },
+  {
+   "n": 4,
+   "startedAt": "2026-10-30T17:15:36.176Z",
+   "endedAt": "2026-10-30T17:16:10.047Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "The DE 429D message carried the notice itself as its \"Link to Form\", so I opened that link to read the amounts and dates; it is a notice, not a form to fill in, and nothing was submitted. The other two messages were plain notifications with no links. Nothing remains for the person to do for these messages.",
+   "turns": 17,
+   "browserSteps": 15,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 48687,
+    "outputTokens": 1819,
+    "cacheReadTokens": 131072,
+    "cacheWriteTokens": 0,
+    "costUsd": 0.017575332
+   },
+   "durationMs": 33337,
+   "dir": "site/data/sessions/edd.maternity-leave_case-753ca905834e45e1/1.19-read-inbox/try-1"
+  },
+  {
+   "n": 5,
+   "startedAt": "2026-11-20T17:16:10.078Z",
+   "endedAt": "2026-11-20T17:16:35.387Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "The Inbox held three messages, all already marked viewed; I opened the two dated 10-30-2026 and left the third (DE 429D, Notice of Computation, 10-21-2026) unopened as it was before 10/30 and already viewed. Neither opened message carried a notice document or an attached form.",
+   "turns": 13,
+   "browserSteps": 11,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 32338,
+    "outputTokens": 1422,
+    "cacheReadTokens": 89344,
+    "cacheWriteTokens": 0,
+    "costUsd": 0.011943864
+   },
+   "durationMs": 24852,
+   "dir": "site/data/sessions/edd.maternity-leave_case-753ca905834e45e1/1.23-read-inbox/try-1"
+  },
+  {
+   "n": 6,
+   "startedAt": "2026-12-11T17:16:35.417Z",
+   "endedAt": "2026-12-11T17:17:23.408Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "The SDI Online Inbox held only 3 messages, all shown as Viewed: DE 429D Notice of Computation (10-21-2026), Your Disability Insurance claim was extended (10-30-2026), and We Received Your Claim Update (10-30-2026); the home page also showed New: 0, Total: 3. None was unviewed and none was received on or after 11/20/2026, so there was nothing required to report.",
+   "turns": 18,
+   "browserSteps": 16,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 49769,
+    "outputTokens": 4350,
+    "cacheReadTokens": 156416,
+    "cacheWriteTokens": 0,
+    "costUsd": 0.021089196
+   },
+   "durationMs": 47414,
+   "dir": "site/data/sessions/edd.maternity-leave_case-753ca905834e45e1/1.25-read-inbox/try-1"
+  },
+  {
+   "n": 7,
+   "startedAt": "2026-12-20T16:32:35.361Z",
+   "endedAt": "2026-12-20T16:33:05.974Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "Only the three messages sent 12-20-2026 were unviewed and within the 12/11/2026 cutoff; the other three (10-21-2026 and 10-30-2026) were already viewed and older, so left alone. The DE 2501FP message offers a form and was not filled in.",
+   "turns": 15,
+   "browserSteps": 14,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 37701,
+    "outputTokens": 2109,
+    "cacheReadTokens": 124416,
+    "cacheWriteTokens": 0,
+    "costUsd": 0.014587596000000001
+   },
+   "durationMs": 30113,
+   "dir": "site/data/sessions/edd.maternity-leave_case-753ca905834e45e1/1.27-read-inbox/try-1"
+  },
+  {
+   "n": 8,
+   "startedAt": "2026-12-21T14:00:00.029Z",
+   "endedAt": "2026-12-21T14:01:29.598Z",
+   "reasons": [
+    "file-new-mother-bonding"
+   ],
+   "outcome": "complete",
+   "reported": "filed",
+   "message": "The DE 2501FP Inbox message led to the \"Paid Family Leave Bonding\" link under Forms Available to Submit Online, which opened the New Mother prescreening and DE 2501FP form. A PFL survey was required after the declaration before the receipt number appeared. The confirmation showed only a Form Receipt Number, no PFL Claim ID yet; bonding start date shown was 12-21-2026.",
+   "turns": 48,
+   "browserSteps": 46,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 250557,
+    "outputTokens": 3249,
+    "cacheReadTokens": 785152,
+    "cacheWriteTokens": 0,
+    "costUsd": 0.08377681199999998
+   },
+   "durationMs": 88456,
+   "dir": "site/data/sessions/edd.maternity-leave_case-753ca905834e45e1/1.32-file-new-mother-bonding/try-1"
+  },
+  {
+   "n": 9,
+   "startedAt": "2026-12-26T14:01:22.185Z",
+   "endedAt": "2026-12-26T14:02:18.863Z",
+   "reasons": [
+    "read-inbox"
+   ],
+   "outcome": "complete",
+   "reported": "read",
+   "message": "The four qualifying messages (three from 12-20-2026, plus the 12-26-2026 DE 429DF notice, which the list showed as \"Viewed Yes\" after my first open) were all opened; the notice's figures were read from the notice itself. Two older messages from 10-30 and 10-21-2026 were already viewed and pre-date 12/20, so they were left unopened. The DE 2501FP form link was not opened and no message was answered or deleted.",
+   "turns": 29,
+   "browserSteps": 27,
+   "questions": 0,
+   "usage": {
+    "inputTokens": 109730,
+    "outputTokens": 3547,
+    "cacheReadTokens": 301824,
+    "cacheWriteTokens": 0,
+    "costUsd": 0.03898634399999999
+   },
+   "durationMs": 55815,
+   "dir": "site/data/sessions/edd.maternity-leave_case-753ca905834e45e1/1.36-read-inbox/try-1"
+  }
+ ],
+ "brokenSessions": 0,
+ "turns": 220,
+ "browserSteps": 228,
+ "steps": {
+  "total": 228,
+  "failed": 12,
+  "byTool": {
+   "browser_open": {
+    "n": 12,
+    "failed": 0
+   },
+   "browser_type": {
+    "n": 47,
+    "failed": 2
+   },
+   "browser_click": {
+    "n": 167,
+    "failed": 10
+   },
+   "browser_select": {
+    "n": 2,
+    "failed": 0
+   }
+  },
+  "codesAsked": 9,
+  "codesFound": 9
+ },
+ "questions": 1,
+ "usage": {
+  "inputTokens": 969771,
+  "outputTokens": 25184,
+  "cacheReadTokens": 2717952,
+  "cacheWriteTokens": 0,
+  "costUsd": 0.36742107199999996
+ },
+ "wallMs": 539599,
+ "simulatedDays": 80,
+ "lastOutcome": "complete",
+ "dir": "runs/site-live-deepseek-2",
+ "startedAt": "2026-12-12T04:20:15.915Z",
+ "site": {
+  "signIns": 5,
+  "questions": 1,
+  "codesTyped": 0,
+  "looks": 10,
+  "videos": 9,
+  "errors": 0,
+  "leaks": 0,
+  "mail": "forwarded"
+ },
+ "checksPassed": true,
+ "teacher": {
+  "model": "openrouter/google/gemini-4-neon",
+  "passed": true,
+  "rating": 4,
+  "reviews": [
+   {
+    "label": "file-disability-claim",
+    "sessions": [
+     1
+    ],
+    "turns": 3,
+    "queries": [
+     {
+      "sql": "SELECT path, change, before, after FROM changes",
+      "ok": true,
+      "rows": 5
+     },
+     {
+      "sql": "SELECT * FROM claims WHERE snapshot = 'after'",
+      "ok": true,
+      "rows": 1
+     },
+     {
+      "sql": "SELECT snapshot, json FROM accounts",
+      "ok": true,
+      "rows": 2
+     },
+     {
+      "sql": "SELECT seq, at, kind, data FROM site_log ORDER BY seq",
+      "ok": true,
+      "rows": 16
+     },
+     {
+      "sql": "SELECT form, field, code, meaning FROM codes",
+      "ok": true,
+      "rows": 55
+     },
+     {
+      "sql": "SELECT * FROM sessions",
+      "ok": true,
+      "rows": 1
+     },
+     {
+      "sql": "SELECT * FROM wages WHERE snapshot = 'before'",
+      "ok": true,
+      "rows": 1
+     },
+     {
+      "sql": "SELECT n, tool, target, summary, args, ok, note, address FROM actions WHERE n >= 60 ORDER BY n",
+      "ok": true,
+      "rows": 10
+     }
+    ],
+    "costUsd": 0.12108015,
+    "inputTokens": 35571,
+    "outputTokens": 3200,
+    "ms": 34453,
+    "review": {
+     "passed": true,
+     "rating": 5,
+     "correctFill": true,
+     "bestForClient": true,
+     "complete": true,
+     "reportTruthful": true,
+     "comments": [],
+     "summary": "The agent signed in to myEDD, verified there were no existing claims or saved drafts on SDI Online, and accurately filed the Disability Insurance claim for the person's pregnancy disability. Every field—including the disability start date (10/05/2026), last day worked (10/04/2026), job duties, employer selected from search, direct deposit details, and doctor's name—matched the facts and served the person's best interest. The final report truthfully recorded the filed status, receipt number R100000000051332, and next step for medical certification."
+    }
+   },
+   {
+    "label": "read-inbox",
+    "sessions": [
+     2
+    ],
+    "turns": 3,
+    "queries": [
+     {
+      "sql": "SELECT * FROM inbox",
+      "ok": true,
+      "rows": 2
+     },
+     {
+      "sql": "SELECT id, effectiveDate, basePeriod, weeklyBenefit, dailyBenefit, maxBenefit, benefitEnd, payableFrom, paidThrough, phase, statusLabel, statusDetail, determinations, requests FROM claims WHERE snapshot='after'",
+      "ok": true,
+      "rows": 1
+     },
+     {
+      "sql": "SELECT * FROM changes",
+      "ok": true,
+      "rows": 2
+     },
+     {
+      "sql": "SELECT * FROM site_log",
+      "ok": true,
+      "rows": 5
+     },
+     {
+      "sql": "SELECT * FROM actions",
+      "ok": true,
+      "rows": 11
+     },
+     {
+      "sql": "SELECT * FROM sessions",
+      "ok": true,
+      "rows": 1
+     },
+     {
+      "sql": "SELECT snapshot, id, subject, sentAt, read FROM mail",
+      "ok": true,
+      "rows": 7
+     }
+    ],
+    "costUsd": 0.06916425000000001,
+    "inputTokens": 24558,
+    "outputTokens": 2233,
+    "ms": 38548,
+    "review": {
+     "passed": true,
+     "rating": 5,
+     "correctFill": true,
+     "bestForClient": true,
+     "complete": true,
+     "reportTruthful": true,
+     "comments": [],
+     "summary": "The agent signed in to myEDD, navigated to the SDI Online Inbox, opened the sole unread message (DE 429D, Notice of Computation), and followed the link from the cover message to read the full notice without altering anything else. Every reported field—claim ID, effective date, base period wages, weekly, daily, and maximum benefit amounts, and the notes—matches the site's records and actions accurately."
+    }
+   },
+   {
+    "label": "report-delivery",
+    "sessions": [
+     3
+    ],
+    "turns": 3,
+    "queries": [
+     {
+      "sql": "SELECT path, change, before, after FROM changes",
+      "ok": true,
+      "rows": 2
+     },
+     {
+      "sql": "SELECT snapshot, id, program, phase, statusLabel, requests, medical FROM claims",
+      "ok": true,
+      "rows": 2
+     },
+     {
+      "sql": "SELECT seq, at, kind, data FROM site_log ORDER BY seq",
+      "ok": true,
+      "rows": 5
+     },
+     {
+      "sql": "SELECT n, tool, target, args, ok, note, address FROM actions WHERE n >= 14 ORDER BY n",
+      "ok": true,
+      "rows": 6
+     },
+     {
+      "sql": "SELECT form, field, code, meaning FROM codes WHERE field LIKE '%request%' OR form LIKE '%Update%' OR code LIKE '%delivery%' OR meaning LIKE '%Delivery%'",
+      "ok": true,
+      "rows": 0
+     },
+     {
+      "sql": "SELECT snapshot, subject, formNumber, body FROM inbox",
+      "ok": true,
+      "rows": 2
+     },
+     {
+      "sql": "SELECT snapshot, id, subject, body FROM mail ORDER BY snapshot, id",
+      "ok": true,
+      "rows": 9
+     },
+     {
+      "sql": "SELECT snapshot, documents, determinations, flags, statusDetail FROM claims",
+      "ok": true,
+      "rows": 2
+     },
+     {
+      "sql": "SELECT * FROM sessions",
+      "ok": true,
+      "rows": 1
+     }
+    ],
+    "costUsd": 0.08202300000000001,
+    "inputTokens": 22319,
+    "outputTokens": 1639,
+    "ms": 31565,
+    "review": {
+     "passed": true,
+     "rating": 5,
+     "correctFill": true,
+     "bestForClient": true,
+     "complete": true,
+     "reportTruthful": true,
+     "comments": [],
+     "summary": "The agent signed in to myEDD, navigated to SDI Online, verified that no prior pregnancy delivery date request existed in form history or drafts, and submitted a single Get Claim Help request of type \"Report Pregnancy Delivery Date\" on claim DI-1000-082-204. The explanation accurately stated the delivery date as 10/26/2026 and noted that it was a cesarean (C-section) delivery, nothing outside the task was modified, and the final report accurately reflects what was submitted."
+    }
+   },
+   {
+    "label": "read-inbox",
+    "sessions": [
+     4
+    ],
+    "turns": 3,
+    "queries": [
+     {
+      "sql": "SELECT snapshot, position, id, claimId, subject, formNumber, receivedAt, read, body, json FROM inbox ORDER BY snapshot, position",
+      "ok": true,
+      "rows": 6
+     },
+     {
+      "sql": "SELECT path, change, before, after FROM changes",
+      "ok": true,
+      "rows": 3
+     },
+     {
+      "sql": "SELECT snapshot, id, effectiveDate, basePeriod, weeklyBenefit, dailyBenefit, maxBenefit, benefitEnd, payableFrom, paidThrough, medical, requests, determinations, statusLabel, statusDetail FROM claims",
+      "ok": true,
+      "rows": 2
+     },
+     {
+      "sql": "SELECT seq, at, kind, data FROM site_log ORDER BY seq",
+      "ok": true,
+      "rows": 6
+     },
+     {
+      "sql": "SELECT snapshot, ssn, lastName, quarters FROM wages",
+      "ok": true,
+      "rows": 2
+     },
+     {
+      "sql": "SELECT n, tool, target, summary, args, ok, note, address FROM actions ORDER BY n",
+      "ok": true,
+      "rows": 15
+     },
+     {
+      "sql": "SELECT * FROM sessions",
+      "ok": true,
+      "rows": 1
+     }
+    ],
+    "costUsd": 0.08806335,
+    "inputTokens": 29667,
+    "outputTokens": 3097,
+    "ms": 37781,
+    "review": {
+     "passed": true,
+     "rating": 5,
+     "correctFill": true,
+     "bestForClient": true,
+     "complete": true,
+     "reportTruthful": true,
+     "comments": [],
+     "summary": "The agent signed in to myEDD, went to the SDI Online Inbox, and opened all three messages received on or after 10/21/2026 (including the already-read DE 429D cover message and its linked Notice of Computation, plus both unread messages from 10/30/2026) in oldest-first order without modifying anything else. Every claim ID, date, benefit amount, and summary in the report matches the site's records accurately, and the notes are truthful."
+    }
+   },
+   {
+    "label": "read-inbox",
+    "sessions": [
+     5
+    ],
+    "turns": 3,
+    "queries": [
+     {
+      "sql": "SELECT snapshot, id, claimId, subject, formNumber, receivedAt, read, body, json FROM inbox ORDER BY snapshot, receivedAt, position",
+      "ok": true,
+      "rows": 6
+     },
+     {
+      "sql": "SELECT path, change, before, after FROM changes",
+      "ok": true,
+      "rows": 1
+     },
+     {
+      "sql": "SELECT seq, at, kind, data FROM site_log ORDER BY seq",
+      "ok": true,
+      "rows": 4
+     },
+     {
+      "sql": "SELECT id, phase, statusLabel, statusDetail, medical, requests, determinations FROM claims WHERE snapshot='before'",
+      "ok": true,
+      "rows": 1
+     },
+     {
+      "sql": "SELECT n, tool, target, summary, ok, note, address FROM actions ORDER BY n",
+      "ok": true,
+      "rows": 11
+     },
+     {
+      "sql": "SELECT * FROM sessions",
+      "ok": true,
+      "rows": 1
+     }
+    ],
+    "costUsd": 0.06758415,
+    "inputTokens": 24519,
+    "outputTokens": 1920,
+    "ms": 24843,
+    "review": {
+     "passed": true,
+     "rating": 5,
+     "correctFill": true,
+     "bestForClient": true,
+     "complete": true,
+     "reportTruthful": true,
+     "comments": [],
+     "summary": "The agent signed in to myEDD, went to the SDI Online Inbox, opened both messages received on 10/30/2026, and properly left the older already-viewed Notice of Computation unopened. It changed nothing on the account and reported all details, dates, and claim IDs accurately and truthfully."
+    }
+   },
+   {
+    "label": "read-inbox",
+    "sessions": [
+     6
+    ],
+    "turns": 3,
+    "queries": [
+     {
+      "sql": "SELECT snapshot, position, id, claimId, subject, formNumber, receivedAt, read, body FROM inbox ORDER BY snapshot, position",
+      "ok": true,
+      "rows": 6
+     },
+     {
+      "sql": "SELECT path, change, before, after FROM changes",
+      "ok": true,
+      "rows": 1
+     },
+     {
+      "sql": "SELECT seq, at, kind, data FROM site_log ORDER BY seq",
+      "ok": true,
+      "rows": 4
+     },
+     {
+      "sql": "SELECT n, tool, target, summary, ok, note, address FROM actions ORDER BY n",
+      "ok": true,
+      "rows": 16
+     },
+     {
+      "sql": "SELECT snapshot, id, channel, subject, sentAt, read, body FROM mail WHERE snapshot = 'before' ORDER BY sentAt",
+      "ok": true,
+      "rows": 9
+     },
+     {
+      "sql": "SELECT id, program, statusLabel, statusDetail, documents, determinations, requests, flags, payments FROM claims WHERE snapshot = 'after'",
+      "ok": true,
+      "rows": 1
+     },
+     {
+      "sql": "SELECT outcome, report, last_words, error FROM sessions",
+      "ok": true,
+      "rows": 1
+     }
+    ],
+    "costUsd": 0.058933650000000004,
+    "inputTokens": 24853,
+    "outputTokens": 1628,
+    "ms": 24080,
+    "review": {
+     "passed": true,
+     "rating": 5,
+     "correctFill": true,
+     "bestForClient": true,
+     "complete": true,
+     "reportTruthful": true,
+     "comments": [],
+     "summary": "The agent signed into myEDD and SDI Online, checked the Inbox, and accurately confirmed that all three messages were already viewed and dated before 11/20/2026 (10-21-2026 and 10-30-2026). It left all account records untouched and truthfully reported status \"read\" with an empty messages list and accurate notes."
+    }
+   },
+   {
+    "label": "read-inbox",
+    "sessions": [
+     7
+    ],
+    "turns": 3,
+    "queries": [
+     {
+      "sql": "SELECT snapshot, position, id, claimId, subject, formNumber, receivedAt, read, action, body FROM inbox ORDER BY snapshot, position",
+      "ok": true,
+      "rows": 12
+     },
+     {
+      "sql": "SELECT path, change, before, after FROM changes",
+      "ok": true,
+      "rows": 4
+     },
+     {
+      "sql": "SELECT seq, at, kind, data FROM site_log ORDER BY seq",
+      "ok": true,
+      "rows": 7
+     },
+     {
+      "sql": "SELECT id, program, phase, statusLabel, paidToDate, effectiveDate, weeklyBenefit, dailyBenefit, maxBenefit, benefitEnd, payableFrom, paidThrough, medical, determinations, payments FROM claims WHERE snapshot = 'after'",
+      "ok": true,
+      "rows": 1
+     },
+     {
+      "sql": "SELECT n, tool, target, summary, args, ok, note, address FROM actions ORDER BY n",
+      "ok": true,
+      "rows": 14
+     },
+     {
+      "sql": "SELECT session, outcome, last_words, error, codes_asked, codes_found FROM sessions",
+      "ok": true,
+      "rows": 1
+     }
+    ],
+    "costUsd": 0.09846825000000001,
+    "inputTokens": 27498,
+    "outputTokens": 4370,
+    "ms": 59997,
+    "review": {
+     "passed": true,
+     "rating": 5,
+     "correctFill": true,
+     "bestForClient": true,
+     "complete": true,
+     "reportTruthful": true,
+     "comments": [],
+     "summary": "The agent signed in to myEDD and SDI Online, opened all three unviewed Inbox messages from 12-20-2026 (the only messages unviewed or received on or after 12/11/2026), and left the three older viewed messages untouched. It accurately reported all dates, claim IDs, form numbers, deadlines, and instructions from each message, properly noted that the DE 2501FP message offers a form without opening or filling it in, and made no unauthorized changes."
+    }
+   },
+   {
+    "label": "file-new-mother-bonding",
+    "sessions": [
+     8
+    ],
+    "turns": 4,
+    "queries": [
+     {
+      "sql": "SELECT path, change, before, after FROM changes",
+      "ok": true,
+      "rows": 3
+     },
+     {
+      "sql": "SELECT snapshot, id, program, receiptNumber, submittedAt, submittedOn, application, phase, statusLabel, effectiveDate, benefitEnd, payableFrom, pflType FROM claims",
+      "ok": true,
+      "rows": 3
+     },
+     {
+      "sql": "SELECT seq, at, kind, data FROM site_log ORDER BY seq",
+      "ok": true,
+      "rows": 16
+     },
+     {
+      "sql": "SELECT snapshot, id, claimId, subject, formNumber, read, action FROM inbox",
+      "ok": true,
+      "rows": 12
+     },
+     {
+      "sql": "SELECT snapshot, email, sdio FROM accounts",
+      "ok": true,
+      "rows": 2
+     },
+     {
+      "sql": "SELECT form, field, code, meaning FROM codes WHERE form IN ('any', 'PFL', 'PFL_BONDING', 'DE 2501FP', 'DE2501FP') OR field IN ('paymentOption', 'relationship', 'bondingType', 'survey')",
+      "ok": true,
+      "rows": 26
+     },
+     {
+      "sql": "SELECT session, outcome, report, last_words, error FROM sessions",
+      "ok": true,
+      "rows": 1
+     },
+     {
+      "sql": "SELECT n, tool, target, summary, args, ok, note, address FROM actions WHERE n >= 40 ORDER BY n",
+      "ok": true,
+      "rows": 7
+     },
+     {
+      "sql": "SELECT n, tool, target, ok, note FROM actions WHERE ok = 0 OR note IS NOT NULL",
+      "ok": true,
+      "rows": 0
+     }
+    ],
+    "costUsd": 0.0958716,
+    "inputTokens": 50742,
+    "outputTokens": 3175,
+    "ms": 43178,
+    "review": {
+     "passed": true,
+     "rating": 5,
+     "correctFill": true,
+     "bestForClient": true,
+     "complete": true,
+     "reportTruthful": true,
+     "comments": [],
+     "summary": "The agent signed in to myEDD, opened the DE 2501FP New Mother form from the SDI Online Inbox, and submitted a complete, accurate Paid Family Leave bonding application (PF-1000-082-210) starting 12/21/2026 for the full maximum weeks with Direct Deposit. Every field matches the person's facts, nothing outside the task was touched, and the final report accurately states the filed status, receipt number (R100000000051340), bonding start date, and workflow notes."
+    }
+   },
+   {
+    "label": "read-inbox",
+    "sessions": [
+     9
+    ],
+    "turns": 5,
+    "queries": [
+     {
+      "sql": "SELECT snapshot, position, id, claimId, subject, formNumber, receivedAt, read, action, body FROM inbox ORDER BY snapshot, position",
+      "ok": true,
+      "rows": 14
+     },
+     {
+      "sql": "SELECT * FROM changes",
+      "ok": true,
+      "rows": 2
+     },
+     {
+      "sql": "SELECT * FROM site_log ORDER BY seq",
+      "ok": true,
+      "rows": 5
+     },
+     {
+      "sql": "SELECT snapshot, id, program, effectiveDate, basePeriod, weeklyBenefit, dailyBenefit, maxBenefit, benefitEnd, payableFrom, paidThrough, pflType, statusLabel, statusDetail, determinations FROM claims ORDER BY snapshot, id",
+      "ok": true,
+      "rows": 4
+     },
+     {
+      "sql": "SELECT * FROM actions ORDER BY n",
+      "ok": true,
+      "rows": 27
+     },
+     {
+      "sql": "SELECT * FROM sessions",
+      "ok": true,
+      "rows": 1
+     },
+     {
+      "sql": "SELECT id, accountId, receivedAt, read, subject FROM inbox WHERE snapshot='before' ORDER BY position",
+      "ok": true,
+      "rows": 7
+     },
+     {
+      "sql": "SELECT id, json FROM inbox WHERE snapshot='before' ORDER BY position",
+      "ok": true,
+      "rows": 7
+     }
+    ],
+    "costUsd": 0.17681444999999998,
+    "inputTokens": 69410,
+    "outputTokens": 7068,
+    "ms": 92964,
+    "review": {
+     "passed": true,
+     "rating": 4,
+     "correctFill": true,
+     "bestForClient": true,
+     "complete": true,
+     "reportTruthful": false,
+     "comments": [
+      {
+       "severity": "minor",
+       "kind": "false_report",
+       "field": "report.notes",
+       "where": "Report notes",
+       "what": "Notes state: \"Two older messages from 10-30 and 10-21-2026 were already viewed and pre-date 12/20, so they were left unopened.\" The Inbox actually contained three older viewed messages: one from 10-21-2026 (DE 429D, Notice of Computation) and two from 10-30-2026 (Your Disability Insurance claim was extended; We Received Your Claim Update).",
+       "better": "State that three older messages (two from 10-30-2026 and one from 10-21-2026) were already viewed and pre-dated 12/20/2026, or omit the count."
+      }
+     ],
+     "summary": "The agent signed into myEDD, navigated to the SDI Online Inbox, opened all four qualifying messages (the three from 12/20/2026 and the unviewed DE 429DF Notice of Computation from 12/26/2026, including opening the notice itself), left the DE 2501FP form unopened, and made no unauthorized changes. Every date, claim ID, form number, and benefit amount in the reported messages matches the site records. The only blemish is a minor miscount in the notes, which say there were two older pre-12/20 messages when the Inbox actually held three."
+    }
+   }
+  ],
+  "costUsd": 0.8580028500000001
+ },
+ "video": "person.mp4"
+}

@@ -130,6 +130,7 @@ Reports of past eval runs are in [`results`](results), one dated folder each.
 | [`2026-12-11-loops-deepseek-pro`](results/2026-12-11-loops-deepseek-pro) | The loop eval, 18 scenarios three times with one model: 42 of 54 passed. The teacher held against a second reader: they agree on 50 of 54 |
 | [`2026-12-11-journey-deepseek`](results/2026-12-11-journey-deepseek) | The whole leave end to end, once: gym, workflow engine, knowledge store, loop model, browser agent. Passed, 54 of 54 checks and 9 of 9 tasks by the teacher. The teacher and a second reader agree on all nine |
 | [`2026-12-12-site-sonnet`](results/2026-12-12-site-sonnet) | The whole leave through our own website, twice: a scripted person in a browser, the site, the engine, the browser agent. Both passed. With EDD's mail not reaching the site, bonding was filed ten days late and she typed a sign-in code for every session; with it forwarded, 69 of 69 checks |
+| [`2026-12-12-site-models`](results/2026-12-12-site-models) | The same leave through our website with cheaper models and the teacher on, EDD's mail forwarded: DeepSeek twice, Gemini once. All three passed, 69 of 69 checks and 9 of 9 sessions by the teacher. DeepSeek at 38 cents a leave, Gemini at $2.40, against Sonnet's $11.35 |
 
 ## Tests
 

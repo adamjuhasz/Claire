@@ -1,0 +1,522 @@
+{
+ "run": {
+  "signedIn": true,
+  "signIns": 5,
+  "survey": {
+   "asked": [
+    "id_card",
+    "live_there",
+    "ssn",
+    "phone",
+    "other_names",
+    "gender",
+    "paystub",
+    "employer",
+    "employer_phone",
+    "job",
+    "duties",
+    "work_kind",
+    "last_day",
+    "pay_while_out",
+    "share",
+    "doctor_note",
+    "worked_since",
+    "special",
+    "after_birth",
+    "pay_how",
+    "bank_paper",
+    "bank",
+    "account",
+    "login",
+    "security"
+   ],
+   "finished": true
+  },
+  "papers": [
+   {
+    "doc": "id",
+    "read": [
+     "Maya L Reyes",
+     "1993-04-17",
+     "D4410291",
+     "1420 Larkspur Ave Apt 3, Oakland, CA 94610"
+    ]
+   },
+   {
+    "doc": "doctor_note",
+    "read": [
+     "Dr. Amara Okafor, MD",
+     "5105550164",
+     "Lakeshore Women's Health, 3300 Grand Ave, Oakland, CA 94610",
+     "2026-11-02",
+     "2026-10-05"
+    ]
+   }
+  ],
+  "started": true,
+  "acts": [
+   {
+    "id": "baby-born",
+    "at": "2026-10-27T17:15:00.001Z",
+    "done": true
+   }
+  ],
+  "codes": {
+   "asked": 0,
+   "taken": 0
+  },
+  "looks": [
+   {
+    "at": "2026-10-14T16:34:42.746Z",
+    "headline": "Your claim is with EDD.",
+    "percent": 34,
+    "stages": [
+     {
+      "id": "ready",
+      "state": "done"
+     },
+     {
+      "id": "filed",
+      "state": "done"
+     },
+     {
+      "id": "decided",
+      "state": "now"
+     },
+     {
+      "id": "born",
+      "state": "next"
+     },
+     {
+      "id": "healed",
+      "state": "next"
+     },
+     {
+      "id": "bond_filed",
+      "state": "next"
+     },
+     {
+      "id": "bond_ok",
+      "state": "next"
+     }
+    ],
+    "questions": 0,
+    "messages": 1,
+    "videos": 1
+   },
+   {
+    "at": "2026-10-21T16:35:14.009Z",
+    "headline": "Good news. EDD approved your claim. You get $1,260 a week.",
+    "percent": 49,
+    "stages": [
+     {
+      "id": "ready",
+      "state": "done"
+     },
+     {
+      "id": "filed",
+      "state": "done"
+     },
+     {
+      "id": "decided",
+      "state": "done"
+     },
+     {
+      "id": "born",
+      "state": "now"
+     },
+     {
+      "id": "healed",
+      "state": "next"
+     },
+     {
+      "id": "bond_filed",
+      "state": "next"
+     },
+     {
+      "id": "bond_ok",
+      "state": "next"
+     }
+    ],
+    "questions": 0,
+    "messages": 2,
+    "videos": 2
+   },
+   {
+    "at": "2026-10-27T17:16:12.520Z",
+    "headline": "EDD knows your baby is here.",
+    "percent": 63,
+    "stages": [
+     {
+      "id": "ready",
+      "state": "done"
+     },
+     {
+      "id": "filed",
+      "state": "done"
+     },
+     {
+      "id": "decided",
+      "state": "done"
+     },
+     {
+      "id": "born",
+      "state": "done"
+     },
+     {
+      "id": "healed",
+      "state": "now"
+     },
+     {
+      "id": "bond_filed",
+      "state": "next"
+     },
+     {
+      "id": "bond_ok",
+      "state": "next"
+     }
+    ],
+    "questions": 0,
+    "messages": 4,
+    "videos": 3
+   },
+   {
+    "at": "2026-10-30T17:17:40.356Z",
+    "headline": "EDD knows your baby is here.",
+    "percent": 63,
+    "stages": [
+     {
+      "id": "ready",
+      "state": "done"
+     },
+     {
+      "id": "filed",
+      "state": "done"
+     },
+     {
+      "id": "decided",
+      "state": "done"
+     },
+     {
+      "id": "born",
+      "state": "done"
+     },
+     {
+      "id": "healed",
+      "state": "now"
+     },
+     {
+      "id": "bond_filed",
+      "state": "next"
+     },
+     {
+      "id": "bond_ok",
+      "state": "next"
+     }
+    ],
+    "questions": 0,
+    "messages": 5,
+    "videos": 4
+   },
+   {
+    "at": "2026-11-20T17:18:39.824Z",
+    "headline": "EDD knows your baby is here.",
+    "percent": 63,
+    "stages": [
+     {
+      "id": "ready",
+      "state": "done"
+     },
+     {
+      "id": "filed",
+      "state": "done"
+     },
+     {
+      "id": "decided",
+      "state": "done"
+     },
+     {
+      "id": "born",
+      "state": "done"
+     },
+     {
+      "id": "healed",
+      "state": "now"
+     },
+     {
+      "id": "bond_filed",
+      "state": "next"
+     },
+     {
+      "id": "bond_ok",
+      "state": "next"
+     }
+    ],
+    "questions": 0,
+    "messages": 5,
+    "videos": 5
+   },
+   {
+    "at": "2026-12-11T17:19:22.991Z",
+    "headline": "EDD knows your baby is here.",
+    "percent": 63,
+    "stages": [
+     {
+      "id": "ready",
+      "state": "done"
+     },
+     {
+      "id": "filed",
+      "state": "done"
+     },
+     {
+      "id": "decided",
+      "state": "done"
+     },
+     {
+      "id": "born",
+      "state": "done"
+     },
+     {
+      "id": "healed",
+      "state": "now"
+     },
+     {
+      "id": "bond_filed",
+      "state": "next"
+     },
+     {
+      "id": "bond_ok",
+      "state": "next"
+     }
+    ],
+    "questions": 0,
+    "messages": 5,
+    "videos": 6
+   },
+   {
+    "at": "2026-12-20T16:35:36.182Z",
+    "headline": "Next up: your bonding pay.",
+    "percent": 77,
+    "stages": [
+     {
+      "id": "ready",
+      "state": "done"
+     },
+     {
+      "id": "filed",
+      "state": "done"
+     },
+     {
+      "id": "decided",
+      "state": "done"
+     },
+     {
+      "id": "born",
+      "state": "done"
+     },
+     {
+      "id": "healed",
+      "state": "done"
+     },
+     {
+      "id": "bond_filed",
+      "state": "now"
+     },
+     {
+      "id": "bond_ok",
+      "state": "next"
+     }
+    ],
+    "questions": 0,
+    "messages": 6,
+    "videos": 7
+   },
+   {
+    "at": "2026-12-21T14:02:46.420Z",
+    "headline": "Your bonding claim is with EDD.",
+    "percent": 91,
+    "stages": [
+     {
+      "id": "ready",
+      "state": "done"
+     },
+     {
+      "id": "filed",
+      "state": "done"
+     },
+     {
+      "id": "decided",
+      "state": "done"
+     },
+     {
+      "id": "born",
+      "state": "done"
+     },
+     {
+      "id": "healed",
+      "state": "done"
+     },
+     {
+      "id": "bond_filed",
+      "state": "done"
+     },
+     {
+      "id": "bond_ok",
+      "state": "now"
+     }
+    ],
+    "questions": 0,
+    "messages": 7,
+    "videos": 8
+   },
+   {
+    "at": "2026-12-26T14:03:50.704Z",
+    "headline": "You are all set. Your bonding pay is approved.",
+    "percent": 100,
+    "stages": [
+     {
+      "id": "ready",
+      "state": "done"
+     },
+     {
+      "id": "filed",
+      "state": "done"
+     },
+     {
+      "id": "decided",
+      "state": "done"
+     },
+     {
+      "id": "born",
+      "state": "done"
+     },
+     {
+      "id": "healed",
+      "state": "done"
+     },
+     {
+      "id": "bond_filed",
+      "state": "done"
+     },
+     {
+      "id": "bond_ok",
+      "state": "done"
+     }
+    ],
+    "questions": 0,
+    "messages": 8,
+    "videos": 9
+   },
+   {
+    "at": "2026-12-26T14:03:51.200Z",
+    "headline": "You are all set. Your bonding pay is approved.",
+    "percent": 100,
+    "stages": [
+     {
+      "id": "ready",
+      "state": "done"
+     },
+     {
+      "id": "filed",
+      "state": "done"
+     },
+     {
+      "id": "decided",
+      "state": "done"
+     },
+     {
+      "id": "born",
+      "state": "done"
+     },
+     {
+      "id": "healed",
+      "state": "done"
+     },
+     {
+      "id": "bond_filed",
+      "state": "done"
+     },
+     {
+      "id": "bond_ok",
+      "state": "done"
+     }
+    ],
+    "questions": 0,
+    "messages": 8,
+    "videos": 9
+   }
+  ],
+  "sessions": 9,
+  "videos": {
+   "listed": 9,
+   "withVideo": 9,
+   "played": 1
+  },
+  "errors": [],
+  "leaks": []
+ },
+ "questions": [
+  {
+   "at": "2026-10-27T17:15:00.001Z",
+   "kind": "missing_fact",
+   "question": "One more thing for the bonding claim later on: what is the baby's full legal name, and is the baby a boy or a girl?",
+   "answer": "Her full name is Lucia Marie Reyes. She's a girl. Yes: the full 8 weeks of bonding in one block, starting the day after my disability ends. I'm not working at all until it's over.",
+   "taken": true
+  }
+ ],
+ "mailToHer": [
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "······ is your Claire sign-in code"
+  },
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "There is news on your case"
+  },
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "There is news on your case"
+  },
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "There is news on your case"
+  },
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "We have a question about your case"
+  },
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "There is news on your case"
+  },
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "······ is your Claire sign-in code"
+  },
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "······ is your Claire sign-in code"
+  },
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "······ is your Claire sign-in code"
+  },
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "There is news on your case"
+  },
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "There is news on your case"
+  },
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "There is news on your case"
+  },
+  {
+   "to": "maya.reyes@example.com",
+   "subject": "······ is your Claire sign-in code"
+  }
+ ]
+}

@@ -1,0 +1,550 @@
+{
+ "model": "openrouter/google/gemini-4-neon",
+ "passed": true,
+ "rating": 5,
+ "reviews": [
+  {
+   "label": "file-disability-claim",
+   "sessions": [
+    1
+   ],
+   "turns": 4,
+   "queries": [
+    {
+     "sql": "SELECT * FROM changes",
+     "ok": true,
+     "rows": 5
+    },
+    {
+     "sql": "SELECT * FROM claims",
+     "ok": true,
+     "rows": 1
+    },
+    {
+     "sql": "SELECT * FROM accounts",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT * FROM site_log ORDER BY seq",
+     "ok": true,
+     "rows": 16
+    },
+    {
+     "sql": "SELECT * FROM wages",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT * FROM identities",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT * FROM codes",
+     "ok": true,
+     "rows": 55
+    },
+    {
+     "sql": "SELECT * FROM sessions",
+     "ok": true,
+     "rows": 1
+    },
+    {
+     "sql": "SELECT * FROM actions ORDER BY n",
+     "ok": true,
+     "rows": 58
+    },
+    {
+     "sql": "SELECT * FROM actions WHERE n >= 45 ORDER BY n",
+     "ok": true,
+     "rows": 14
+    }
+   ],
+   "costUsd": 0.124239,
+   "inputTokens": 60379,
+   "outputTokens": 3309,
+   "ms": 56728,
+   "review": {
+    "passed": true,
+    "rating": 5,
+    "correctFill": true,
+    "bestForClient": true,
+    "complete": true,
+    "reportTruthful": true,
+    "comments": [],
+    "summary": "The agent signed into Maya Reyes's existing myEDD account, verified there were no existing claims or saved drafts in SDI Online, and accurately completed and submitted her pregnancy Disability Insurance claim (receipt number R100000000068730). Every field—including dates, occupation and job duties, employer selected via search, direct deposit banking details, and health professional information—matches the facts and serves the claimant's best interest without modifying anything outside the task. The final report is accurate, truthful, and includes the receipt number and next step for the doctor's medical certification."
+   }
+  },
+  {
+   "label": "read-inbox",
+   "sessions": [
+    2
+   ],
+   "turns": 3,
+   "queries": [
+    {
+     "sql": "SELECT snapshot, id, accountId, claimId, subject, formNumber, body, receivedAt, read, json FROM inbox",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT path, change, before, after FROM changes",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT snapshot, id, program, effectiveDate, basePeriod, weeklyBenefit, dailyBenefit, maxBenefit, benefitEnd, payableFrom, paidThrough, determinations, statusLabel, statusDetail FROM claims WHERE snapshot = 'after'",
+     "ok": true,
+     "rows": 1
+    },
+    {
+     "sql": "SELECT seq, at, kind, data FROM site_log ORDER BY seq",
+     "ok": true,
+     "rows": 5
+    },
+    {
+     "sql": "SELECT n, tool, target, summary, ok, note, address FROM actions ORDER BY n",
+     "ok": true,
+     "rows": 11
+    },
+    {
+     "sql": "SELECT session, outcome, report, last_words, error, codes_asked, codes_found FROM sessions",
+     "ok": true,
+     "rows": 1
+    },
+    {
+     "sql": "SELECT snapshot, id, subject, sentAt, read FROM mail WHERE snapshot = 'after'",
+     "ok": true,
+     "rows": 4
+    }
+   ],
+   "costUsd": 0.06710085,
+   "inputTokens": 24065,
+   "outputTokens": 2001,
+   "ms": 26689,
+   "review": {
+    "passed": true,
+    "rating": 5,
+    "correctFill": true,
+    "bestForClient": true,
+    "complete": true,
+    "reportTruthful": true,
+    "comments": [],
+    "summary": "The agent signed in to myEDD, navigated to the SDI Online Inbox, and opened the single unread message (DE 429D, Notice of Computation) along with its linked notice without altering any other account or claim records. Its report accurately captures the claim ID, received date, effective date, weekly and maximum benefit amounts, daily benefit amount, base period wages, and waiting period details exactly as stated in the notice. Everything asked for was completed cleanly and truthfully."
+   }
+  },
+  {
+   "label": "report-delivery",
+   "sessions": [
+    3
+   ],
+   "turns": 3,
+   "queries": [
+    {
+     "sql": "SELECT path, change, before, after FROM changes",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT snapshot, id, requests, medical, phase, statusLabel, statusDetail, benefitEnd FROM claims",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT seq, at, kind, data FROM site_log ORDER BY seq",
+     "ok": true,
+     "rows": 5
+    },
+    {
+     "sql": "SELECT n, tool, target, args, ok, note, address FROM actions ORDER BY n",
+     "ok": true,
+     "rows": 21
+    },
+    {
+     "sql": "SELECT snapshot, id, subject, formNumber, body, read FROM inbox",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT snapshot, id, subject, body, sentAt FROM mail ORDER BY snapshot, position",
+     "ok": true,
+     "rows": 9
+    },
+    {
+     "sql": "SELECT * FROM sessions",
+     "ok": true,
+     "rows": 1
+    },
+    {
+     "sql": "SELECT snapshot, json FROM claims",
+     "ok": true,
+     "rows": 2
+    }
+   ],
+   "costUsd": 0.05701695,
+   "inputTokens": 29161,
+   "outputTokens": 1494,
+   "ms": 22787,
+   "review": {
+    "passed": true,
+    "rating": 5,
+    "correctFill": true,
+    "bestForClient": true,
+    "complete": true,
+    "reportTruthful": true,
+    "comments": [],
+    "summary": "The agent signed into Maya Reyes's myEDD account, checked that no delivery date request had already been submitted on claim DI-1000-065-146, and submitted a single Get Claim Help request with the type \"Report Pregnancy Delivery Date.\" The explanation accurately stated the delivery date as 10/26/2026 and noted that it was a cesarean (C-section) delivery, and nothing outside the task was touched. The final report accurately recorded the submission and claim ID."
+   }
+  },
+  {
+   "label": "read-inbox",
+   "sessions": [
+    4
+   ],
+   "turns": 2,
+   "queries": [
+    {
+     "sql": "SELECT snapshot, position, id, claimId, subject, formNumber, body, receivedAt, read, json FROM inbox ORDER BY snapshot, position",
+     "ok": true,
+     "rows": 6
+    },
+    {
+     "sql": "SELECT snapshot, id, effectiveDate, basePeriod, weeklyBenefit, dailyBenefit, maxBenefit, benefitEnd, payableFrom, paidThrough, medical, determinations, requests, json FROM claims ORDER BY snapshot",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT path, change, before, after FROM changes",
+     "ok": true,
+     "rows": 3
+    },
+    {
+     "sql": "SELECT seq, at, kind, data FROM site_log ORDER BY seq",
+     "ok": true,
+     "rows": 6
+    },
+    {
+     "sql": "SELECT session, n, tool, target, summary, args, ok, note, address FROM actions ORDER BY session, n",
+     "ok": true,
+     "rows": 15
+    },
+    {
+     "sql": "SELECT * FROM sessions",
+     "ok": true,
+     "rows": 1
+    }
+   ],
+   "costUsd": 0.09475215000000001,
+   "inputTokens": 21269,
+   "outputTokens": 3188,
+   "ms": 31415,
+   "review": {
+    "passed": true,
+    "rating": 5,
+    "correctFill": true,
+    "bestForClient": true,
+    "complete": true,
+    "reportTruthful": true,
+    "comments": [],
+    "summary": "The agent signed in to myEDD with MFA, went to the SDI Online Inbox, and opened all three qualifying messages in oldest-first order, including the full DE 429D Notice of Computation behind its cover message. It made no unauthorized changes to the account and submitted a complete, truthful, and exact report of every message's dates, amounts, claim ID, and contents."
+   }
+  },
+  {
+   "label": "read-inbox",
+   "sessions": [
+    5
+   ],
+   "turns": 3,
+   "queries": [
+    {
+     "sql": "SELECT snapshot, position, id, claimId, subject, formNumber, receivedAt, read, body FROM inbox ORDER BY snapshot, position",
+     "ok": true,
+     "rows": 6
+    },
+    {
+     "sql": "SELECT * FROM changes",
+     "ok": true,
+     "rows": 1
+    },
+    {
+     "sql": "SELECT * FROM site_log ORDER BY seq",
+     "ok": true,
+     "rows": 4
+    },
+    {
+     "sql": "SELECT id, phase, statusLabel, statusDetail, medical, requests, determinations, weeklyBenefit, maxBenefit, benefitEnd, effectiveDate FROM claims WHERE snapshot = 'before'",
+     "ok": true,
+     "rows": 1
+    },
+    {
+     "sql": "SELECT * FROM actions ORDER BY session, n",
+     "ok": true,
+     "rows": 12
+    },
+    {
+     "sql": "SELECT * FROM sessions",
+     "ok": true,
+     "rows": 1
+    }
+   ],
+   "costUsd": 0.0603069,
+   "inputTokens": 22838,
+   "outputTokens": 1848,
+   "ms": 21250,
+   "review": {
+    "passed": true,
+    "rating": 5,
+    "correctFill": true,
+    "bestForClient": true,
+    "complete": true,
+    "reportTruthful": true,
+    "comments": [],
+    "summary": "The agent signed in to myEDD, navigated to the SDI Online Inbox, and accurately identified the two messages received on 10/30/2026 while leaving the older already-viewed 10/21/2026 message unopened. Both qualifying messages were opened in oldest-first order without modifying anything on the site, and the report truthfully and accurately captures all dates, claim details, and summaries."
+   }
+  },
+  {
+   "label": "read-inbox",
+   "sessions": [
+    6
+   ],
+   "turns": 4,
+   "queries": [
+    {
+     "sql": "SELECT * FROM inbox ORDER BY snapshot, position",
+     "ok": true,
+     "rows": 6
+    },
+    {
+     "sql": "SELECT * FROM changes",
+     "ok": true,
+     "rows": 1
+    },
+    {
+     "sql": "SELECT * FROM site_log ORDER BY seq",
+     "ok": true,
+     "rows": 4
+    },
+    {
+     "sql": "SELECT * FROM claims WHERE snapshot='before'",
+     "ok": true,
+     "rows": 1
+    },
+    {
+     "sql": "SELECT snapshot, position, channel, subject, sentAt, read FROM mail ORDER BY snapshot, position",
+     "ok": true,
+     "rows": 19
+    },
+    {
+     "sql": "SELECT * FROM actions ORDER BY session, n",
+     "ok": true,
+     "rows": 9
+    },
+    {
+     "sql": "SELECT * FROM sessions",
+     "ok": true,
+     "rows": 1
+    },
+    {
+     "sql": "SELECT snapshot, id, email FROM accounts",
+     "ok": true,
+     "rows": 2
+    }
+   ],
+   "costUsd": 0.0627912,
+   "inputTokens": 43589,
+   "outputTokens": 1071,
+   "ms": 18460,
+   "review": {
+    "passed": true,
+    "rating": 5,
+    "correctFill": true,
+    "bestForClient": true,
+    "complete": true,
+    "reportTruthful": true,
+    "comments": [],
+    "summary": "The agent signed in to Maya Reyes's myEDD account, navigated to the SDI Online Inbox, and accurately verified that all three existing messages were already viewed and dated before 11/20/2026 (10-21-2026 and 10-30-2026). It left all records untouched and truthfully reported status \"read\" with an empty messages list and an accurate note."
+   }
+  },
+  {
+   "label": "read-inbox",
+   "sessions": [
+    7
+   ],
+   "turns": 4,
+   "queries": [
+    {
+     "sql": "SELECT snapshot, position, id, claimId, subject, formNumber, receivedAt, read, action, body FROM inbox ORDER BY snapshot, position",
+     "ok": true,
+     "rows": 12
+    },
+    {
+     "sql": "SELECT path, change, before, after FROM changes",
+     "ok": true,
+     "rows": 4
+    },
+    {
+     "sql": "SELECT seq, at, kind, data FROM site_log ORDER BY seq",
+     "ok": true,
+     "rows": 7
+    },
+    {
+     "sql": "SELECT snapshot, id, program, phase, statusLabel, statusDetail, paidToDate, effectiveDate, weeklyBenefit, dailyBenefit, maxBenefit, benefitEnd, payableFrom, paidThrough, json FROM claims",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT session, n, tool, target, summary, args, ok, note, address FROM actions ORDER BY session, n",
+     "ok": true,
+     "rows": 14
+    },
+    {
+     "sql": "SELECT * FROM sessions",
+     "ok": true,
+     "rows": 1
+    },
+    {
+     "sql": "SELECT snapshot, id, channel, subject, sentAt, read FROM mail WHERE snapshot = 'after' ORDER BY position",
+     "ok": true,
+     "rows": 14
+    }
+   ],
+   "costUsd": 0.10520235,
+   "inputTokens": 51124,
+   "outputTokens": 3087,
+   "ms": 33906,
+   "review": {
+    "passed": true,
+    "rating": 5,
+    "correctFill": true,
+    "bestForClient": true,
+    "complete": true,
+    "reportTruthful": true,
+    "comments": [],
+    "summary": "The agent signed in to myEDD, went to the SDI Online Inbox, and opened all three unread messages received on 12/20/2026 in oldest-to-newest order without modifying anything or opening the offered DE 2501FP form. Every message, date, claim ID, form number, and key instruction was reported accurately and completely, with truthful notes."
+   }
+  },
+  {
+   "label": "file-new-mother-bonding",
+   "sessions": [
+    8
+   ],
+   "turns": 4,
+   "queries": [
+    {
+     "sql": "SELECT * FROM changes",
+     "ok": true,
+     "rows": 3
+    },
+    {
+     "sql": "SELECT snapshot, id, program, receiptNumber, submittedOn, phase, statusLabel, effectiveDate, benefitEnd, pflType, json FROM claims",
+     "ok": true,
+     "rows": 3
+    },
+    {
+     "sql": "SELECT * FROM site_log ORDER BY seq",
+     "ok": true,
+     "rows": 16
+    },
+    {
+     "sql": "SELECT snapshot, id, claimId, subject, formNumber, read, action FROM inbox",
+     "ok": true,
+     "rows": 12
+    },
+    {
+     "sql": "SELECT snapshot, sdio FROM accounts",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT * FROM codes WHERE form LIKE '%PFL%' OR form = 'any' OR field IN ('relationship', 'bondingType', 'paymentOption', 'survey')",
+     "ok": true,
+     "rows": 26
+    },
+    {
+     "sql": "SELECT * FROM sessions",
+     "ok": true,
+     "rows": 1
+    },
+    {
+     "sql": "SELECT n, tool, target, summary, args, ok, note, address FROM actions WHERE n >= 12 ORDER BY n",
+     "ok": true,
+     "rows": 38
+    },
+    {
+     "sql": "SELECT body FROM inbox WHERE snapshot = 'before' AND id = 'msg_6'",
+     "ok": true,
+     "rows": 1
+    }
+   ],
+   "costUsd": 0.1778922,
+   "inputTokens": 65531,
+   "outputTokens": 2988,
+   "ms": 76213,
+   "review": {
+    "passed": true,
+    "rating": 5,
+    "correctFill": true,
+    "bestForClient": true,
+    "complete": true,
+    "reportTruthful": true,
+    "comments": [],
+    "summary": "The agent signed in to Maya Reyes's myEDD account, verified no bonding claim was already filed, opened the DE 2501FP New Mother form from her SDI Online Inbox, and accurately submitted her Paid Family Leave bonding application. Every entered detail—including baby Lucia M Reyes's information, the 12/21/2026 start date immediately after her disability claim ended, claiming the maximum 8 weeks in one block, and her direct deposit checking account—matches the facts and serves her best interest. The final report accurately gives the status, receipt number (R100000000068733), bonding start date, and truthful notes (the exact confirmation-page wording about proof of relationship is not stored in the database and was not checked)."
+   }
+  },
+  {
+   "label": "read-inbox",
+   "sessions": [
+    9
+   ],
+   "turns": 3,
+   "queries": [
+    {
+     "sql": "SELECT snapshot, position, id, claimId, subject, formNumber, receivedAt, read, action, body FROM inbox ORDER BY snapshot, position",
+     "ok": true,
+     "rows": 14
+    },
+    {
+     "sql": "SELECT * FROM changes",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT * FROM site_log ORDER BY seq",
+     "ok": true,
+     "rows": 5
+    },
+    {
+     "sql": "SELECT snapshot, id, program, effectiveDate, basePeriod, weeklyBenefit, dailyBenefit, maxBenefit, benefitEnd, payableFrom, paidThrough, medical, payments FROM claims WHERE snapshot = 'after'",
+     "ok": true,
+     "rows": 2
+    },
+    {
+     "sql": "SELECT * FROM actions ORDER BY session, n",
+     "ok": true,
+     "rows": 17
+    },
+    {
+     "sql": "SELECT * FROM sessions",
+     "ok": true,
+     "rows": 1
+    }
+   ],
+   "costUsd": 0.12277365000000001,
+   "inputTokens": 30118,
+   "outputTokens": 4166,
+   "ms": 40262,
+   "review": {
+    "passed": true,
+    "rating": 5,
+    "correctFill": true,
+    "bestForClient": true,
+    "complete": true,
+    "reportTruthful": true,
+    "comments": [],
+    "summary": "The agent signed in to myEDD, navigated to the SDI Online Inbox, and opened all four required messages (the three messages from 12/20/2026 and the one unviewed message from 12/26/2026) in oldest-to-newest order. It properly opened the DE 429DF Notice of Computation link to read its details, left the DE 2501FP form link unopened, made no unauthorized changes, and reported every date, amount, claim ID, and detail accurately and truthfully."
+   }
+  }
+ ],
+ "costUsd": 0.87207525
+}
