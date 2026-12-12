@@ -1,0 +1,84 @@
+# web
+
+The site people use. A person signs in, opens a **case** (maternity leave, or bonding leave for a new parent), answers a short survey, and then follows the case: where it stands, what comes next, what we need from them, and a video of everything we did on EDD's site in their name.
+
+The pages and the [orchestrator](../orchestrator)'s engine run in one process. The pages are server-rendered with [Hono](https://hono.dev) JSX. There is no build step and no client framework: motion comes from CSS, cross-document View Transitions and one small script.
+
+## Run it
+
+Against the gym, with made-up people:
+
+```sh
+pnpm gym                              # the practice site, at http://127.0.0.1:4010
+
+cd apps/web
+pnpm web serve --site http://127.0.0.1:4010/myedd/s/login --model openrouter/anthropic/claude-sonnet-5.5 --show-codes
+```
+
+Then open http://127.0.0.1:4800. `--show-codes` puts the sign-in code on the page, since no mail service is set up. It only runs on `127.0.0.1`.
+
+Without `--model` the site still runs: cases can be filled in, and none can be filed. `pnpm web` with no arguments lists every flag.
+
+| Flag | Does |
+| --- | --- |
+| `--site`, `--model` | Where browser sessions start on EDD's site, and the browser agent's model. Both are needed to file. |
+| `--extract-model <model\|off>` | The vision model that reads photos of papers. Default `openrouter/google/gemini-3.8-flash`. `off`: people type every answer. |
+| `--no-video` | Do not record browser sessions. |
+| `--data <dir>` | Where everything is kept. Default `data/web`. |
+| `--public-url <url>` | The address people reach the site at. With `https`, the session cookie is marked Secure. |
+| `--operator-port <n>` | Also serve the orchestrator's API on `127.0.0.1`, for its command line (`questions`, `answer`, `runs`, `retry`). |
+
+## What a person sees
+
+1. **Sign in.** An email address, then a six-digit code. No password to make or forget.
+2. **Open a case.** Maternity leave or bonding leave.
+3. **The survey.** One question to a page, in plain words for a fifth or sixth grade reader. Papers come first: a photo of an ID, a pay stub, a doctor's note, a check. A vision model reads each one, the person sees what it read and fixes what is wrong, and the questions those values answer are never asked. One answer can settle several facts: "No, I have not worked since that day" also sets the last day worked. A person can leave at any point and come back to the same place.
+4. **Review and start.** Everything they told us, with numbers like the SSN shown by their last digits only, and one box to agree that we file for them.
+5. **The case.** A headline in plain words, how far along the case is, the path with the step it is on, questions we need answered (a sign-in code that EDD mailed them, for one), messages, a box to write to us, a button for "my baby is here", and the videos. The page keeps itself current: it asks the server every four seconds and blends in what changed.
+
+## Every input is a record
+
+Nothing a person gives us is written as a fact. Each answer, upload, confirmed reading, consent, message and case opening is added to the [knowledge store](../../packages/knowledge) as a **record**, and facts are derived from records, each with the record it came from. A changed answer is a new record; the old one stays. What a model read off a paper becomes a record only when the person confirms it, and the paper itself is the first record.
+
+The survey asks its next question by looking at the facts that are still missing, so it never needs a draft of its own. The questions and what each one settles are in `src/survey/questions.ts`.
+
+## Videos
+
+Every browser session on a case is recorded by the [agent](../agent) (`recordVideo`), and this app turns the captions off (`videoCaptions: false`): a caption would write a typed password on the video, where the page itself hides it. When a session ends the video is sealed, the plain copy is removed, and the person finds it under "Watch what we did". Only the person who owns the case can play it. `--no-video` turns recording off.
+
+## What is kept, and how
+
+Everything is under `--data`:
+
+| Path | Holds |
+| --- | --- |
+| `web.sqlite` | Users, hashed sign-in codes and sessions, cases, the vault's sealed secrets, messages, the list of uploads and videos |
+| `knowledge.sqlite` | Records and facts |
+| `workflows.sqlite` | The engine's runs |
+| `files/`, `videos/` | Papers and session videos, sealed |
+| `sessions/` | The agent's session folders (see the limits below) |
+| `open/` | Papers opened for a browser session to upload. Emptied when the session ends. |
+| `outbox.jsonl` | Mail that would be sent: sign-in codes and "there is news" notes |
+| `vault.key` | The vault's key, when `CLAIRE_VAULT_KEY` is not set |
+
+**The vault.** Passwords, Social Security numbers, license and ID numbers, bank numbers and security answers are sealed with AES-256-GCM as soon as they arrive. The knowledge store, the engine's store and the logs hold a reference (`vault:<id>`) in their place. A reference is turned back into its value just before a browser session needs to type it (`prepare` on the worker), and the session's report is swept for those values before it is stored (`conceal`). Uploads, readings and videos are sealed the same way, each bound to its case, so a sealed file moved to another case does not open.
+
+**Sign-in and requests.** Codes and session tokens are stored hashed. A code lasts ten minutes and five tries. An email address gets five codes an hour. The session cookie is HttpOnly and SameSite=Lax. A form post from another site is refused. Pages are sent with a strict Content-Security-Policy (no inline script, nothing from other hosts) and `no-store`. An upload's type is decided by its first bytes, never by its name.
+
+## Limits to know before real people use it
+
+- **No mail service.** Codes and notes go to `outbox.jsonl`. A mail provider has to be wired in at `fileMailer` in `src/auth.ts`.
+- **The agent's session folders are not sealed.** `sessions/` holds each browser session's conversation, and what the agent typed is in it in the clear. Keep `--data` on an encrypted disk, and treat that folder like the vault key.
+- **The key file sits beside the data** unless `CLAIRE_VAULT_KEY` is set. For real people, set it and keep it somewhere else.
+- **The videos show what was typed**, as the page showed it. Password fields stay dots; an SSN typed into a plain field is readable. They are sealed and only their owner can play them.
+- **Only JPG and PNG are read.** A PDF or HEIC photo is kept as the paper, and the person types the answers.
+- **Operator questions are not on the site.** A step that needs one of us waits in the orchestrator's queue; `--operator-port` lets its command line answer.
+- **California only**, and it has only ever filed on the gym.
+
+## Tests
+
+```sh
+pnpm test         # the vault, sign-in, the survey, papers, the case view and the routes
+```
+
+A model is never called: the reader is a stand-in and the engine is left out.

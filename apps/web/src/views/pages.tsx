@@ -594,7 +594,8 @@ export const CaseLive: FC<LiveProps> = ({ of, view, messages, videos, madePasswo
     {view.questions.map((question) => (
       <section class="card tight need">
         <p class="eyebrow">{question.urgent ? "We need this soon" : "A question for you"}</p>
-        <h2>{question.question}</h2>
+        <h2>{question.kind === "sign_in_code" ? "Type the code EDD sent you" : question.kind === "sign_in_link" ? "EDD sent you a link to sign in. Copy it and paste it here." : question.question}</h2>
+        {question.kind === "sign_in_code" ? <p>It is 6 numbers.</p> : null}
         <form method="post" action={`/cases/${of.id}/answer/${question.id}`}>
           {question.urgent && question.kind === "sign_in_code" ? (
             <input class="input code" name="answer" inputmode="numeric" autocomplete="one-time-code" data-shape="code" maxlength={6} placeholder="••••••" aria-label="The code from EDD" required />

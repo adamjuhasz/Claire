@@ -100,6 +100,13 @@ export interface SessionOptions {
    * host before its run had ended, for that session may be run again and go on.
    */
   keepShots?: boolean;
+  /**
+   * With `recordVideo`: write under each picture what the step did and what
+   * it typed. Default true. Set it to false for a video that people other
+   * than operators watch: a caption shows a typed password in the clear,
+   * where the page itself hides it.
+   */
+  videoCaptions?: boolean;
   /** The ffmpeg program that makes the video. Default: the one at `FFMPEG_PATH`, then `ffmpeg` on the PATH. */
   ffmpeg?: string;
   /** For tests: the model collection to use in place of the built-in providers. */
@@ -326,12 +333,12 @@ function earlierRuns(tracePath: string, sessionId: string): { steps: number; vid
  * later run all the same, the new video is of the later ones alone and takes
  * the place of the first.
  */
-async function film(options: { stateDir: string; ffmpeg?: string; earlier?: SessionVideo; dropShots: boolean }): Promise<Pick<SessionResult, "video" | "videoError">> {
+async function film(options: { stateDir: string; ffmpeg?: string; earlier?: SessionVideo; dropShots: boolean; captions: boolean }): Promise<Pick<SessionResult, "video" | "videoError">> {
   const out = resolve(options.stateDir, VIDEO);
   // ffmpeg writes beside the video and the file is moved when it is whole, so a failed encoding leaves an earlier video as it was.
   const draft = resolve(options.stateDir, "session.part.mp4");
   try {
-    const frames = sessionFrames(options.stateDir);
+    const frames = sessionFrames(options.stateDir).map((frame) => (options.captions ? frame : { image: frame.image }));
     // A session run again after it ended does nothing new: it took no pictures this time, and those of its first run are gone. The video made then stands.
     if (frames.length === 0 && options.earlier && existsSync(out)) return { video: { ...options.earlier, path: out, bytes: statSync(out).size } };
     const made = await makeTimelapse({ frames, out: draft, ffmpeg: options.ffmpeg });
@@ -587,7 +594,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
   // The video is made here, with the transcript written and every browser closed: no picture is still to come, and a session that
   // broke in the host gets its video too. The pictures of such a session stay: its run may not be over, and a later run that goes
   // on with it then makes one video of the whole.
-  if (recordVideo) result = { ...result, ...(await film({ stateDir: options.stateDir, ffmpeg: options.ffmpeg, earlier: earlier.video, dropShots: settledRun && !options.keepShots })) };
+  if (recordVideo) result = { ...result, ...(await film({ stateDir: options.stateDir, ffmpeg: options.ffmpeg, earlier: earlier.video, dropShots: settledRun && !options.keepShots, captions: options.videoCaptions ?? true })) };
   emit({ type: "session.end", sessionId: options.sessionId, at: stamp(), result });
   return result;
 }

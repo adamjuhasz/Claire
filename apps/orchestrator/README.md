@@ -46,6 +46,12 @@ The video needs `ffmpeg`, at `FFMPEG_PATH` or on the PATH. Without it sessions r
 
 `onSession` gets the video's absolute path as `video` on the session's record, next to `dir`. `result.video` on the same record has its length and size.
 
+A host that shows the videos to the people themselves sets `videoCaptions: false` in the worker's options: a caption writes what was typed, a password too, where the page shows dots.
+
+## Secrets in a task
+
+Two hooks on the worker let a host keep secrets out of the stores. `prepare(task, who)` runs just before a session starts and may put real values in the place of references. `conceal(value, who)` runs on the session's report, and on the reason when there is none, before either is stored or thrown. The [web app](../web) keeps passwords and numbers in a vault this way.
+
 ## Rule research
 
 `pnpm orchestrator research` runs [rule research](../../packages/rule-research): it reads official pages, checks the figures the rules hold, and proposes the result on a branch. It runs on an engine of its own (`src/research.ts`, `createResearchEngine`), with its own store, apart from the engine that runs people's cases. That engine has two activities and nothing else:

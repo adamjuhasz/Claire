@@ -143,15 +143,15 @@ export class Survey {
     return times ? this.knowledge.record(of.id, `survey:${id}:${times}`)?.text : undefined;
   }
 
-  /** The references to what the last answer to a question locked away, in the order it was given. */
-  locked(of: Case, id: string): string[] {
+  /** What the last answer to a question locked away, in the order it was given: each reference, and the name it was kept under. */
+  locked(of: Case, id: string): Array<{ key: string; ref: string }> {
     const times = this.answered(of).get(id)?.times;
-    const found: string[] = [];
-    const walk = (value: unknown): void => {
-      if (isRef(value)) found.push(value);
-      else if (value !== null && typeof value === "object") Object.values(value).forEach(walk);
+    const found: Array<{ key: string; ref: string }> = [];
+    const walk = (value: unknown, key: string): void => {
+      if (isRef(value)) found.push({ key, ref: value });
+      else if (value !== null && typeof value === "object") for (const [name, item] of Object.entries(value)) walk(item, name);
     };
-    if (times) walk(this.knowledge.record(of.id, `survey:${id}:${times}`)?.data);
+    if (times) walk(this.knowledge.record(of.id, `survey:${id}:${times}`)?.data, "");
     return found;
   }
 

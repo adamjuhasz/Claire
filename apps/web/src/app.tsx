@@ -18,7 +18,7 @@ import { DOCS, MAX_BYTES } from "./documents.ts";
 import type { Service } from "./service.ts";
 import type { Case, Upload, User } from "./store.ts";
 import { question, questionsFor, SECTIONS, titleOf, type Answer, type DocKind, type Question } from "./survey/questions.ts";
-import { isRef } from "./vault.ts";
+import { isRef, showsTail } from "./vault.ts";
 import { CaseLive, CasePage, CasesPage, CodePage, DocPage, IntroPage, KIND_NAME, Lost, QuestionPage, ReviewPage, VideoPage, Welcome, type LiveProps, type SummaryRow } from "./views/pages.tsx";
 import { longDay } from "./views/ui.tsx";
 
@@ -357,10 +357,10 @@ export function createApp(service: Service, options: AppOptions = {}): Hono<Env>
 
   const summary = (of: Case): Array<{ title: string; rows: SummaryRow[] }> => {
     const known = service.survey.known(of);
-    const say = (value: unknown): string => {
-      if (isRef(value)) return service.vault.masked(of.id, value);
+    const say = (value: unknown, key = ""): string => {
+      if (isRef(value)) return service.vault.masked(of.id, value, showsTail(key) ? 4 : 0);
       if (typeof value === "boolean") return value ? "Yes" : "No";
-      if (Array.isArray(value)) return value.length ? value.map(say).join(", ") : "None";
+      if (Array.isArray(value)) return value.length ? value.map((item) => say(item, key)).join(", ") : "None";
       return typeof value === "string" ? longDay(value) : String(value ?? "");
     };
     const sections: Array<{ title: string; rows: SummaryRow[] }> = [];
@@ -370,13 +370,17 @@ export function createApp(service: Service, options: AppOptions = {}): Hono<Env>
       if (each.field.type === "doc") value = step.status === "answered" ? "Photo on file" : "No photo";
       else if (step.status === "answered") {
         value = (service.survey.words(of, each.id) ?? "").replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (day) => longDay(day));
-        // What is locked is shown by its last characters, so the person can tell it is the right one.
+        // A locked number is shown by its last digits, so the person can tell it is the right one. A password is not shown at all.
         const locked = service.survey.locked(of, each.id);
         const holes = value.match(/\(given; kept locked\)/g)?.length ?? 0;
-        if (holes > 0 && holes === locked.length) value = value.replace(/\(given; kept locked\)/g, () => service.vault.masked(of.id, locked.shift()!));
+        if (holes > 0 && holes === locked.length)
+          value = value.replace(/\(given; kept locked\)/g, () => {
+            const next = locked.shift()!;
+            return service.vault.masked(of.id, next.ref, showsTail(next.key) ? 4 : 0);
+          });
         else value = value.replace(/\(given; kept locked\)/g, "On file, kept locked");
       }
-      else if (step.status === "known") value = (each.fills ?? []).map((key) => say(known(key))).join(", ");
+      else if (step.status === "known") value = (each.fills ?? []).map((key) => say(known(key), key)).join(", ");
       else value = "Skipped";
       const title = SECTIONS[each.section].title;
       const section = sections.at(-1)?.title === title ? sections.at(-1)! : (sections.push({ title, rows: [] }), sections.at(-1)!);

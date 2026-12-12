@@ -100,6 +100,8 @@ export class Service {
         view: this.options.view ?? "dom",
         stateRoot: join(dir, "sessions"),
         recordVideo: this.options.recordVideo ?? true,
+        // The person watches these. A caption would show a typed password in the clear, where the page hides it.
+        videoCaptions: false,
         models: this.options.models,
         browser: (subject) => ({ headless: this.options.headless ?? true, filesDir: this.layOutFiles(subject) }),
         prepare: (task, who) => this.reveal(who.subject, task),

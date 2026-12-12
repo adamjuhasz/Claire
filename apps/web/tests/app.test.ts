@@ -176,6 +176,9 @@ describe("a case on the site", () => {
     expect(review).toContain("Look it over. Then we file for you.");
     expect(review).toContain("•••••••0142");
     expect(review).not.toContain("601-55-0142");
+    // A password is covered whole. Not even its last characters show.
+    expect(review).toContain("myEDD password: ••••••••");
+    expect(review).not.toContain("026x");
     expect(review).toContain("December 31, 2026");
     const no = await me.post(`${home}/start`, {});
     expect(no.status).toBe(422);

@@ -15,6 +15,8 @@ describe("the vault", () => {
     expect(service.vault.get("case-b", ref)).toBeUndefined();
     expect(service.vault.masked("case-a", ref)).toBe("•••••••0142");
     expect(service.vault.masked("case-b", ref)).toBe("On file");
+    // A password is covered whole: its last characters would give too much away.
+    expect(service.vault.masked("case-a", ref, 0)).toBe("••••••••");
   });
 
   it("puts secrets back however deep they sit, and leaves another owner's reference alone", () => {

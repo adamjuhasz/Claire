@@ -110,14 +110,22 @@ export class Vault {
     return value;
   }
 
-  /** A secret as a person may see it on a screen: the last characters, the rest covered. */
+  /**
+   * A secret as a person may see it on a screen: the last characters, the
+   * rest covered. `keep` 0 covers all of it, for what a few characters would
+   * give away: a password, the answer to a security question.
+   */
   masked(owner: string, ref: string, keep = 4): string {
     const value = this.get(owner, ref);
     if (value === undefined) return "On file";
     const plain = value.replace(/\s/g, "");
+    if (keep <= 0) return "•".repeat(8);
     if (plain.length <= keep) return "•".repeat(plain.length);
     return `${"•".repeat(Math.min(plain.length - keep, 8))}${plain.slice(-keep)}`;
   }
 }
+
+/** A number is told apart by its last digits. A password or a security answer is not shown at all. */
+export const showsTail = (key: string): boolean => !/password|passcode|answer/i.test(key);
 
 export const sha256 = (bytes: Uint8Array | string): string => createHash("sha256").update(bytes).digest("hex");

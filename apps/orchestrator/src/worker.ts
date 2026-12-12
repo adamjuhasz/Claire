@@ -68,6 +68,8 @@ export interface SessionSettings {
    * as usual and its pictures stay.
    */
   recordVideo?: boolean;
+  /** Write under each picture of the video what the step did and typed. Default true. False for videos that the people themselves watch: a caption shows a typed password in the clear. */
+  videoCaptions?: boolean;
   models?: SessionOptions["models"];
   /** Called before a session begins. The session waits for it. */
   onSessionStart?: (start: SessionStart) => unknown;
@@ -217,6 +219,7 @@ export async function runTaskSession(options: TaskSessionOptions): Promise<Sessi
     recordShots: options.recordShots,
     // The product records every task session. Only a caller that says no gets none.
     recordVideo: options.recordVideo ?? true,
+    videoCaptions: options.videoCaptions,
     models: options.models,
     onEvent: (event) => options.onEvent?.(event, where),
   });

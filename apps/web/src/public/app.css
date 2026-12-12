@@ -220,7 +220,14 @@ h3 {
   align-items: center;
   gap: 0.4rem;
 }
+.top nav form {
+  display: flex;
+  margin: 0;
+}
 .ghost {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.2;
   appearance: none;
   border: 0;
   background: transparent;
@@ -1638,7 +1645,9 @@ a.film:hover .play {
   background: #14121c;
   box-shadow: var(--shadow-lift);
   margin-top: 1.3rem;
-  aspect-ratio: 16 / 10;
+  /* The video's own shape once it is known. Until then, the shape of the browser window the agent works in. */
+  aspect-ratio: auto 16 / 10;
+  height: auto;
   view-transition-name: player;
 }
 

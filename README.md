@@ -42,6 +42,7 @@ apps/
   agent/           One session of the browser agent
   orchestrator/    Runs the workflows as a service, and rule research on a second engine
   trial-runner/    Scores models on the eval
+  web/             The site people use: sign-in, cases, the survey, the case view and session videos
 rules/             What rule research proposed, cycle by cycle: report, records, and a copy of every page quoted
 ```
 
@@ -64,6 +65,9 @@ pnpm loops --model openrouter/deepseek/deepseek-v4-pro-0813 --runs 3            
 
 cd ../orchestrator
 pnpm orchestrator research --model openrouter/google/gemini-4-neon                          # one cycle of rule research (needs FIRECRAWL_API_KEY)
+
+cd ../web
+pnpm web serve --site http://127.0.0.1:4010/myedd/s/login --model openrouter/anthropic/claude-sonnet-5.5 --show-codes   # the site for people, filing on the gym
 ```
 
 Packages export TypeScript source and run through `tsx`. There is no build step.
