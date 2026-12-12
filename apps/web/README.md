@@ -12,16 +12,18 @@ Against the gym, with made-up people:
 pnpm gym                              # the practice site, at http://127.0.0.1:4010
 
 cd apps/web
-pnpm web serve --site http://127.0.0.1:4010/myedd/s/login --model openrouter/anthropic/claude-sonnet-5.5 --show-codes
+pnpm web serve --site http://127.0.0.1:4010/myedd/s/login --show-codes
 ```
 
 Then open http://127.0.0.1:4800. `--show-codes` puts the sign-in code on the page, since no mail service is set up. It only runs on `127.0.0.1`.
 
-Without `--model` the site still runs: cases can be filled in, and none can be filed. `pnpm web` with no arguments lists every flag.
+Without `--site` the site still runs: cases can be filled in, and none can be filed. `pnpm web` with no arguments lists every flag.
 
 | Flag | Does |
 | --- | --- |
-| `--site`, `--model` | Where browser sessions start on EDD's site, and the browser agent's model. Both are needed to file. |
+| `--site` | Where browser sessions start on EDD's site. Needed to file. |
+| `--model` | The browser agent's model. Default `openrouter/deepseek/deepseek-v4.1-flash-1017`. |
+| `--triage-model`, `--agent-model` | The models for control: sorting free text, and taking the turns of a loop step. Default `openrouter/deepseek/deepseek-v4-pro-0813` for both; `--agent-model` falls back to `--triage-model`. |
 | `--extract-model <model\|off>` | The vision model that reads photos of papers. Default `openrouter/google/gemini-3.8-flash`. `off`: people type every answer. |
 | `--no-video` | Do not record browser sessions. |
 | `--data <dir>` | Where everything is kept. Default `data/web`. |

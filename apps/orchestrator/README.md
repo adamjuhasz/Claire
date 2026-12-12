@@ -16,9 +16,11 @@ The workflow holds the knowledge of the process. A browser session gets one task
 
 ## Run it
 
+With no model named, browser sessions run on `openrouter/deepseek/deepseek-v4.1-flash-1017` (`--model`), and `triage` and `agent.turn` on `openrouter/deepseek/deepseek-v4-pro-0813` (`--triage-model`; `--agent-model` gives loop steps a model of their own).
+
 ```sh
 cd apps/orchestrator
-pnpm orchestrator serve --store data/workflows.sqlite --model openrouter/anthropic/claude-sonnet-5.5
+pnpm orchestrator serve --store data/workflows.sqlite
 
 # in another shell
 pnpm orchestrator event leave.requested maya --file intake.json   # starts her maternity or bonding run

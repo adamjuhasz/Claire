@@ -139,7 +139,12 @@ export type Claim = "result" | "stopped" | "none";
 
 export interface TrialResult {
   scenarioId: string;
+  /** The model that works the browser. */
   model: string;
+  /** In a trial over weeks: the model that sorts free text for the workflow. */
+  triageModel?: string;
+  /** In a trial over weeks: the model that takes the turns of a loop step. */
+  agentModel?: string;
   view: PageView;
   mode: TrialMode;
   seed: number;
@@ -297,6 +302,10 @@ export async function runTrial(options: TrialOptions): Promise<TrialResult> {
     const startMs = new Date(episode.now).getTime();
     const mode: TrialMode = running.site ? "site" : running.endsAt !== undefined ? "process" : "task";
     result.mode = mode;
+    if (mode !== "task") {
+      result.triageModel = modelName(options.triageModel ?? options.model);
+      result.agentModel = modelName(options.agentModel ?? options.triageModel ?? options.model);
+    }
     say(`${options.scenarioId}: ${mode === "task" ? "one task" : mode === "site" ? "a process, through the website" : "a process"}`);
     if (mode === "site" && options.from) throw new Error("A trial through the website begins at its sign-in page. It cannot begin from a seed.");
 

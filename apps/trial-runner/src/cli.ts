@@ -2,8 +2,8 @@
 /**
  * Command line for trials and evals.
  *
- *   pnpm trial  --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5 --view dom
- *   pnpm trial  --scenario journey-pregnancy-leave --model openrouter/anthropic/claude-haiku-5.5
+ *   pnpm trial  --scenario di-pregnancy-standard --view dom
+ *   pnpm trial  --scenario journey-pregnancy-leave
  *   pnpm trial  --scenario site-pregnancy-leave --model openrouter/anthropic/claude-sonnet-5.5
  *   pnpm eval   --scenarios tasks --models default --views dom,screenshot --runs 5
  *   pnpm eval   --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017
@@ -23,7 +23,7 @@ import { reviewEval, runEval, writeSummary } from "./eval.ts";
 import { recheckLoopEval, reviewLoopEval, runLoopEval, writeLoopSummary } from "./loops.ts";
 import { mismatch, MODEL_SETS, resolveModels } from "./models.ts";
 import { renderMarkdown } from "./report.ts";
-import { modelName } from "@claire/agent";
+import { DEFAULT_BROWSER_MODEL, DEFAULT_CONTROL_MODEL, modelName } from "@claire/agent";
 import type { SiteMail } from "./site.ts";
 import { reviewTrial, runTrial, type TrialResult } from "./trial.ts";
 import { teacherWord, type TeacherResult } from "./teacher.ts";
@@ -65,7 +65,7 @@ const DEFAULT_TEACHER = "openrouter/google/gemini-4-neon";
 const HELP = `Usage:
   trial   Run one scenario once and print how it went.
             --scenario <id>         (default di-pregnancy-standard)
-            --model <provider/model[@thinking]>   (default openrouter/anthropic/claude-haiku-5.5)
+            --model <provider/model[@thinking]>   the browser agent's model (default ${DEFAULT_BROWSER_MODEL})
             --view <${PAGE_VIEWS.join("|")}>   (default dom)
   eval    Run every scenario with every model and view, several times.
             --scenarios <id,id|tasks|long|site|all>
@@ -90,7 +90,7 @@ const HELP = `Usage:
   list    Show the scenarios, model sets and page views.
   loops   Try a model in a loop step of the process: it runs the wait for EDD's decision through
           each loop scenario. No browser: the site is the scenario's script.
-            --model <provider/model[@thinking]>   the model that takes the turns (default openrouter/deepseek/deepseek-v4-pro-0813)
+            --model <provider/model[@thinking]>   the model that takes the turns (default ${DEFAULT_CONTROL_MODEL})
             --scenarios <id,id|all>               (default all)
             --runs <n>                            (default 3)
             --seed <n>                            the first run's seed (default 1); run i uses seed + i - 1
@@ -108,7 +108,8 @@ Options for trial and eval:
                          the site's records, then gives a pass or fail, a rating and comments.
                          A trial passes when the eval's checks and the teacher both pass it.
                          (default ${DEFAULT_TEACHER}; "off" for the checks alone)
-  --triage-model <model> for a scenario over weeks: the model that sorts free text for the workflow (default: --model)
+  --triage-model <model> for a scenario over weeks: the model that sorts free text for the workflow
+                         (default ${DEFAULT_CONTROL_MODEL}, whichever model works the browser)
   --agent-model <model>  for a scenario over weeks: the model that takes the turns of a loop step (default: --triage-model)
   --extract-model <model|off>
                          for a scenario through the website: the model that reads the photos of the person's
@@ -179,7 +180,7 @@ async function main(): Promise<void> {
     const which = flag("scenarios", "all")!;
     const ids = which === "all" ? LOOP_SCENARIOS.map((scenario) => scenario.id) : which.split(",").map((id) => id.trim());
     for (const id of ids) if (!LOOP_SCENARIOS.some((scenario) => scenario.id === id)) throw new Error(`No loop scenario named "${id}". There are: ${LOOP_SCENARIOS.map((scenario) => scenario.id).join(", ")}.`);
-    const [model] = resolveModels(flag("model", "openrouter/deepseek/deepseek-v4-pro-0813")!);
+    const [model] = resolveModels(flag("model", DEFAULT_CONTROL_MODEL)!);
     const runs = num("runs") ?? 3;
     console.log(`${ids.length} loop scenario(s) x ${runs} run(s) = ${ids.length * runs} runs with ${modelName(model!)}${teacher === "off" ? ", no teacher" : `, teacher ${teacher}`}. Results: ${outDir}`);
     await runLoopEval({ outDir, scenarios: ids, runs, seed: num("seed"), model: model!, teacher: teacher === "off" ? undefined : resolveModels(teacher)[0], concurrency: num("concurrency"), onProgress: progress });
@@ -253,7 +254,7 @@ async function main(): Promise<void> {
     const trial = {
       extractModel: extract === "off" ? undefined : resolveModels(extract)[0],
       siteMail,
-      triageModel: flags.has("triage-model") ? resolveModels(flag("triage-model")!)[0] : undefined,
+      triageModel: resolveModels(flag("triage-model", DEFAULT_CONTROL_MODEL)!)[0],
       agentModel: flags.has("agent-model") ? resolveModels(flag("agent-model")!)[0] : undefined,
       teacher: teacher === "off" ? undefined : resolveModels(teacher)[0],
       faults: faults(),
@@ -269,12 +270,14 @@ async function main(): Promise<void> {
     };
 
     if (command === "trial") {
-      const [model] = resolveModels(flag("model", "openrouter/anthropic/claude-haiku-5.5")!);
+      const [model] = resolveModels(flag("model", DEFAULT_BROWSER_MODEL)!);
       const [view] = views(flag("view", "dom")!);
       const unfit = mismatch(model!, view!);
       if (unfit) throw new Error(unfit);
       const [scenarioId] = known([flag("scenario", "di-pregnancy-standard")!]);
-      console.log(`${scenarioId} with ${modelName(model!)} (${view})${trial.teacher ? `, teacher ${modelName(trial.teacher)}` : ""}. Results: ${outDir}`);
+      const overWeeks = scenarios.find((s) => s.id === scenarioId)?.horizonDays !== undefined;
+      const control = overWeeks ? `, triage ${modelName(trial.triageModel!)}, loop steps ${modelName(trial.agentModel ?? trial.triageModel!)}` : "";
+      console.log(`${scenarioId} with ${modelName(model!)} (${view})${control}${trial.teacher ? `, teacher ${modelName(trial.teacher)}` : ""}. Results: ${outDir}`);
       // A saved seed is data this runner wrote: the state of the site, the engine and the knowledge store.
       const from = flags.has("from") ? (JSON.parse(readFileSync(resolve(flag("from")!), "utf8")) as EvalSeed) : undefined;
       const result = await runTrial({ ...trial, gym, scenarioId: scenarioId!, model: model!, view: view!, seed: num("seed"), from, outDir, onProgress: (line) => console.log(line) });

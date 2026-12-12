@@ -5,16 +5,17 @@ Scores models on the scenarios of the [EDD eval](../../evals/edd), run on the [E
 ```sh
 cd apps/trial-runner
 pnpm run list                               # scenarios, model sets, page views
-pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5
-pnpm trial --scenario journey-pregnancy-leave --model openrouter/deepseek/deepseek-v4.1-flash-1017 --agent-model openrouter/deepseek/deepseek-v4-pro-0813   # a whole leave
-pnpm trial --scenario site-pregnancy-leave --model openrouter/anthropic/claude-sonnet-5.5   # a whole leave, through our website
+pnpm trial --scenario di-pregnancy-standard                  # one browser task, on the default models
+pnpm trial --scenario di-pregnancy-standard --model openrouter/anthropic/claude-haiku-5.5   # with a model you name
+pnpm trial --scenario journey-pregnancy-leave                # a whole leave
+pnpm trial --scenario site-pregnancy-leave --mail forwarded  # a whole leave, through our website
 pnpm eval  --scenarios tasks --models default --runs 5 --out ../../runs/first
 pnpm eval  --reliability --models openrouter/deepseek/deepseek-v4.1-flash-1017 --out ../../runs/reliability
 pnpm review --out ../../runs/first          # the teacher again, with no agent run
 pnpm report --out ../../runs/first          # write summary.md again
 ```
 
-`pnpm trial --help` lists every option; with no arguments it runs the default scenario. Models named `openrouter/...` need `OPENROUTER_API_KEY`. A model runs on its provider's default amount of thinking; add a level to set it, as in `openrouter/openai/gpt-6-luna@medium` (`off`, `minimal`, `low`, `medium`, `high`, `xhigh`). Each trial starts its own headless Chromium, and the gym runs in-process unless `--gym <url>` names one.
+`pnpm trial --help` lists every option; with no arguments it runs the default scenario. With no model named, the browser agent runs on `openrouter/deepseek/deepseek-v4.1-flash-1017` and control (triage and the turns of a loop step) on `openrouter/deepseek/deepseek-v4-pro-0813`. `--model` names the browser agent's model and leaves control as it is; `--triage-model` and `--agent-model` change control. A result records all three. Models named `openrouter/...` need `OPENROUTER_API_KEY`. A model runs on its provider's default amount of thinking; add a level to set it, as in `openrouter/openai/gpt-6-luna@medium` (`off`, `minimal`, `low`, `medium`, `high`, `xhigh`). Each trial starts its own headless Chromium, and the gym runs in-process unless `--gym <url>` names one.
 
 ## What is measured
 
