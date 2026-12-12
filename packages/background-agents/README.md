@@ -53,7 +53,7 @@ Pi decides when to call the tools. The agents keep what they learned, so the las
 - **Messages as cards.** What an agent sends shows as a card in the transcript. If Pi is idle the message starts a turn. If Pi is working it lands after the current tool round.
 - **A widget** above the editor while any agent works, waits its turn or waits for an answer.
 - **`/background-agents`** to pick an agent and read its latest answer or stop it. Also `/background-agents list`, `read <name>` and `stop <name>`.
-- **Agents that last.** They are kept next to Pi's own files, under `pi-background-agents/sessions` in Pi's agent folder. Resume the session and they are there, with what they know.
+- **Agents that last.** They are kept next to Pi's own files, under `pi-background-agents/sessions` in Pi's agent folder. Resume the session and they are there, with what they know. Delete the session in Pi and its agents are deleted too, the next time Pi starts a day or more later.
 - **Their spend in Pi's totals.** The footer and `/session` count it.
 
 When you quit or switch sessions while agents work, Pi waits for them to finish their loop, up to `drainMinutes`. After that they are paused, and the next time the session opens Pi is told. What they reported in the meantime is shown then.
@@ -131,7 +131,6 @@ In Pi's `settings.json`:
 - An agent gets `read`, `write`, `edit` and `bash`, and of those only the ones that are on in the session. It does not get Pi's `grep`, `find` and `ls`, or tools from other extensions or MCP servers.
 - Agents do not start agents.
 - A forked Pi session starts without the agents of the session it was forked from.
-- Nothing deletes an agent's files. They stay after you delete the Pi session they belong to. To clear them, delete that session's folder under `pi-background-agents/sessions` in Pi's agent folder.
 - Open a session in one Pi at a time. Two Pi processes on one session would both run its agents.
 
 ## For other extensions
