@@ -69,6 +69,15 @@ describe("cleaning up after deleted sessions", () => {
     expect(existsSync(join(root, "away"))).toBe(true);
   });
 
+  it("keeps the agents when the session file cannot be looked at", async () => {
+    const { root, sessions, later } = await setup();
+    // A path through a file fails with an error that is not "no such file", as a folder without permission does.
+    writeFileSync(join(sessions, "blocked"), "x");
+    await noteSession(join(root, "unsure"), join(sessions, "blocked", "session.jsonl"));
+    expect(await sweep(root, "open", { now: later })).toEqual([]);
+    expect(existsSync(join(root, "unsure"))).toBe(true);
+  });
+
   it("does nothing when there is no folder of agents yet", async () => {
     const { base } = await setup();
     expect(await sweep(join(base, "none"), "open")).toEqual([]);
