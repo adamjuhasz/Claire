@@ -8,7 +8,7 @@
 [![Pi package](https://img.shields.io/badge/Pi-package-6366F1?style=flat-square)](https://pi.dev/packages)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](https://github.com/adamjuhasz/Claire/blob/main/packages/background-agents/LICENSE)
 
-Background agents for [Pi](https://pi.dev). Pi starts other agents that work while you and Pi go on. You can redirect them and ask them things mid-work, and they can tell Pi things and ask it things. When one is done it reports and goes idle with its history. A message an hour later starts a new loop on that history, the same as typing into a normal Pi session.
+Background agents for [Pi](https://pi.dev/) and [Pi Durable](https://earendil.com/posts/pi-durable/). Pi starts other agents that work while you and Pi go on. You can redirect them and ask them things mid-work, and they can tell Pi things and ask it things. When one is done it reports and goes idle with its history. A message an hour later starts a new loop on that history, the same as typing into a normal Pi session.
 
 That is the difference from a subagent, which is a task handed off and a result handed back.
 
@@ -53,7 +53,7 @@ Pi decides when to call the tools. The agents keep what they learned, so the las
 - **Messages as cards.** What an agent sends shows as a card in the transcript. If Pi is idle the message starts a turn. If Pi is working it lands after the current tool round.
 - **A widget** above the editor while any agent works, waits its turn or waits for an answer.
 - **`/background-agents`** to pick an agent and read its latest answer or stop it. Also `/background-agents list`, `read <name>` and `stop <name>`.
-- **Agents that last.** They are kept next to Pi's own files, under `pi-background-agents/sessions` in Pi's agent folder. Resume the session and they are there, with what they know.
+- **Agents that last.** They are kept next to Pi's own files, under `pi-background-agents/sessions` in Pi's agent folder. Resume the session and they are there, with what they know. Delete the session in Pi and its agents are deleted too, the next time Pi starts a day or more later.
 - **Their spend in Pi's totals.** The footer and `/session` count it.
 
 When you quit or switch sessions while agents work, Pi waits for them to finish their loop, up to `drainMinutes`. After that they are paused, and the next time the session opens Pi is told. What they reported in the meantime is shown then.
@@ -237,13 +237,7 @@ The package lives in the [Claire](https://github.com/adamjuhasz/Claire) reposito
 pnpm --filter pi-background-agents test
 ```
 
-The core's tests run a real Pi Durable harness with a scripted model, and hold agents in the middle of their work to look at what is true at that moment. Among them: three work at once; a steer is the next thing an agent sees after its tool; a note reaches the spawner while the agent still works; a question holds an agent until it is answered, and stays open across a restart on file storage; a later message starts a new loop on the same history; a type narrows tools and can fork the spawner's conversation; work past the limit waits its turn, and is dropped when its agent is stopped; a long report is cut and read in pages; at a session's end one agent finishes and the other is paused and later carried on.
-
-The terminal extension's tests put a stand-in in Pi's place and keep everything under it real. Among them: answers reach Pi's session and the last one wakes it; a question goes to Pi and the answer back; a type from a file narrows tools and forks Pi's conversation; a message Pi dropped is sent again; a wait ends when an answer comes or the person steers; a resumed session finds its agents and does not count their spend twice.
-
-The stand-in does not show that Pi calls the extension the same way. For that the extension was run in Pi 1.9.0 with a real model, in print mode and in the terminal UI: two agents started in one step and their answers summed; a resumed session sent an agent a follow-up it answered from memory; a forking type read a fact from Pi's conversation that was not in its task, asked a question and used the answer; the widget, the cards and the command were looked at on screen; and a quit waited for a working agent, whose report showed when the session was resumed. The packed 1.0.0 package was also run in Pi 1.10.0, in print mode: two agents started, were waited for, and both answers were right.
-
-The banner in `media/` was drawn by an image model (`google/gemini-3-pro-image`) from the prompt in `media/banner-prompt.txt`. The words on it were set in code.
+A push to `main` that changes what the package ships publishes a new version to npm. The last number of the version goes up by itself. For a feature or a breaking change, raise the version in `package.json` in the same change.
 
 Changes are listed in the [changelog](https://github.com/adamjuhasz/Claire/blob/main/packages/background-agents/CHANGELOG.md).
 

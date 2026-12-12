@@ -13,7 +13,7 @@
  */
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type AssistantMessage, type FauxResponseStep } from "@earendil-works/pi-ai";
 import { createModels } from "@earendil-works/pi-ai/models";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -366,6 +366,27 @@ describe("in Pi's terminal agent", () => {
     // What the first session counted is not counted again.
     const notes = second.entries.filter((entry) => entry.type === "usage" && entry.note === "keeper@0123abcd");
     expect(notes).toHaveLength(2);
+  });
+
+  it("notes which session its agents belong to, and deletes the agents of a session that is gone", async () => {
+    const agentDir = mkdtempSync(join(tmpdir(), "pba-agent-"));
+    const root = join(agentDir, "pi-background-agents", "sessions");
+    const longAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+    // Two folders from sessions of two days ago: one whose session file is still there, and one whose file was deleted.
+    for (const name of ["kept", "gone"]) {
+      mkdirSync(join(root, name, "storage"), { recursive: true });
+      writeFileSync(join(root, name, "session.json"), JSON.stringify({ sessionFile: join(agentDir, `${name}.jsonl`) }));
+      utimesSync(join(root, name, "session.json"), longAgo, longAgo);
+    }
+    writeFileSync(join(agentDir, "kept.jsonl"), "{}\n");
+
+    const session = pi(async () => answer("Done."), { agentDir, sessionFile: true });
+    await session.startSession();
+    await session.until(() => !existsSync(join(root, "gone")), "the folder of the deleted session is gone");
+    expect(existsSync(join(root, "kept", "storage"))).toBe(true);
+    expect(JSON.parse(readFileSync(join(root, "0123abcd-session", "session.json"), "utf8"))).toEqual({ sessionFile: join(agentDir, "session.jsonl") });
+    expect(existsSync(join(root, "0123abcd-session", "storage"))).toBe(true);
+    await session.endSession();
   });
 
   it("does not wait on a reload: the work carries on in the store when it opens again", async () => {

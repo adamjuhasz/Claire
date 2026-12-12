@@ -110,6 +110,7 @@ The session waits for working agents to finish their loop and report, up to a se
 Built. What it does:
 
 - One store per Pi session, under `<agent dir>/pi-background-agents/sessions/<session id>/storage`. A session Pi does not save keeps its agents in memory. A resumed session finds its agents with their histories. A forked Pi session starts with none.
+- A store goes when its Pi session does. Each session's folder holds a note, `session.json`, with the path of the session's file. When a session starts, every other folder is looked at, and one whose session file is gone is deleted. A folder stays if it has no note, if its note is less than a day old (Pi writes a session's file only after the first answer), if the folder the session file was in is gone too (a drive that is not plugged in), or if the session file cannot be looked at (no permission).
 - The Pi session stands in for the spawner. The store's root conversation owns the agents and never runs. Agents' messages wait in an outbox on it, and the extension hands them to Pi with `pi.sendMessage`. The last message of a batch is sent with `{ triggerTurn: true, deliverAs: "steer" }`: a turn if Pi is idle, a steer if it is working.
 - A message leaves the outbox only once an entry of Pi's session carries it. One that Pi dropped (an Escape drops queued steers) is sent again, and after an Escape without waking Pi. What agents reported while no session was open is shown when the session opens, and starts no turn.
 - Messages render as cards. A widget above the editor lists working and waiting agents.
@@ -133,4 +134,4 @@ Agents that start agents. Messages between sibling agents. Worktrees and sandbox
 
 1. The core on `pi-durable`, with tests on a real in-memory harness. Claire can use it at once. Done.
 2. The terminal bridge. Done.
-3. Ready to publish: README, changelog, license, a package that installs, and what Pi's package gallery asks for. Done. Publishing waits for a yes.
+3. Ready to publish: README, changelog, license, a package that installs, and what Pi's package gallery asks for. Done. Published to npm as 1.0.0 on 2026-12-11.

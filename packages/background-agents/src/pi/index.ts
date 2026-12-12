@@ -12,6 +12,7 @@
  * Besides the tools there is a widget above the editor that shows who is
  * working, a card for each message, and one command, `/background-agents`.
  */
+import { basename, dirname, resolve } from "node:path";
 import type { Message, Usage } from "@earendil-works/pi-ai";
 import { buildSessionContext, convertToLlm, getAgentDir, loadProjectContextFiles, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { AssistantEntry, ToolResultEntry, UserEntry } from "@earendil-works/pi-durable";
@@ -19,6 +20,7 @@ import { Text } from "@earendil-works/pi-tui";
 import { Type, type TSchema } from "typebox";
 import { ABOUT, agentInstructions, Agents, confirm, drain, line, outbox, readLine, statusOf, TOOLS, usageOf, type AgentStatus, type AgentType, type History, type LineKind, type Said } from "../index.ts";
 import { CONTEXT, modelsOf, openSessionAgents, storeDir, type SessionAgents } from "./host.ts";
+import { noteSession, sweep } from "./cleanup.ts";
 import { loadAgentTypes, typeDirs, type FileType } from "./types.ts";
 
 /** The custom type of a message from a background agent in Pi's session. */
@@ -300,15 +302,24 @@ export default function backgroundAgentsExtension(pi: ExtensionAPI): void {
       const slot = `${entry.note}|${entry.provider}/${entry.model}`;
       counted.set(slot, add(counted.get(slot), entry.usage));
     }
+    // A session Pi does not save keeps its agents in memory.
+    const sessionFile = ctx.sessionManager.getSessionFile();
+    const dir = sessionFile ? storeDir(getAgentDir(), sessionId) : undefined;
     try {
       const session = await openSessionAgents({
-        // A session Pi does not save keeps its agents in memory.
-        ...(ctx.sessionManager.getSessionFile() ? { dir: storeDir(getAgentDir(), sessionId) } : {}),
+        ...(dir ? { dir } : {}),
         models: await modelsOf(ctx.modelRegistry),
         cwd: ctx.cwd,
         limits: { maxWorking: settings.maxWorking, maxAgents: settings.maxAgents, reportChars: settings.reportChars, instructions },
       });
       agents = session;
+      if (dir && sessionFile) {
+        // Agents of sessions that were deleted in Pi go too. Not waited for, and a failure costs nothing but disk.
+        const folder = dirname(dir);
+        void noteSession(folder, resolve(sessionFile))
+          .then(() => sweep(dirname(folder), basename(folder)))
+          .catch(() => undefined);
+      }
       // The outbox and the agents' states live in one document. A change to it is something to show or to hand over.
       const watch = await session.harness.observeDoc(Agents, session.root.id, { advance: () => kick(), end: () => undefined }, CONTEXT);
       stopWatching = () => watch?.detach();
