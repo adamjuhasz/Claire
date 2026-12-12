@@ -19,7 +19,7 @@ All three passed the eval's checks and the teacher rated each 5 of 5. Every pers
 
 ## How it fits together
 
-![How it fits together: the product as one line of engines and modules, with the person, EDD's mail and an operator above it, rule research, a workflow the orchestrator also runs, below on the left and the test group below on the right](docs/how-it-fits-together.svg)
+![How it fits together: the product as one line of engines and modules, with the person, EDD's mail and an operator above it and the website between the person and the rest, rule research, a workflow the orchestrator also runs, below on the left and the test group below on the right](docs/how-it-fits-together.svg)
 
 ## Layout
 
