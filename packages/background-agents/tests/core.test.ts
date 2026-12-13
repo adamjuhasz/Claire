@@ -413,6 +413,40 @@ describe("background agents", () => {
     expect(await w.tell(T.spawn, { name: "odd", task: "x", type: "nobody" })).not.toContain("Started odd");
   });
 
+  it("keeps a denied tool from every agent, and a type's denied tool from that type, whatever a spawn asks for", async () => {
+    const w = await world(() => undefined, {
+      denyTools: ["work", "no-such-tool"],
+      types: [
+        { name: "blind", description: "Does not look", instructions: "You do not look.", denyTools: ["look"] },
+        // A deny list wins over the same type's allow list.
+        { name: "torn", description: "Is given a tool and refused it", instructions: "You have nothing.", tools: ["look", "work"], denyTools: ["look"] },
+      ],
+    });
+    // The spawner keeps the tool: the list is about its agents.
+    expect(await w.tell(T.spawn, { name: "plain", task: "Look at the form." })).toBe("RESULT Started plain. It works in the background. Its answer will arrive as a message.");
+    await w.settle();
+    expect([...w.offered.spawner!]).toContain("work");
+    expect([...w.offered.plain!].sort()).toEqual([T.ask, T.note, "look"]);
+
+    await w.tell(T.spawn, { name: "typed", task: "Do not look.", type: "blind" });
+    await w.settle();
+    expect([...w.offered.typed!].sort()).toEqual([T.ask, T.note]);
+    await w.tell(T.spawn, { name: "both", task: "Have nothing.", type: "torn" });
+    await w.settle();
+    expect([...w.offered.both!].sort()).toEqual([T.ask, T.note]);
+
+    // A spawn that names a denied tool is told so, and the agent starts without it.
+    expect(await w.tell(T.spawn, { name: "asked", task: "Work.", tools: ["work", "look", "gone"] })).toBe(
+      "RESULT Started asked. It works in the background. Its answer will arrive as a message. Not available to it: gone. Background agents may not have: work.",
+    );
+    await w.settle();
+    expect([...w.offered.asked!].sort()).toEqual([T.ask, T.note, "look"]);
+
+    // A list that is not names is refused when the extension is made. Read as "nothing denied", it would hand a tool out.
+    expect(() => backgroundAgents({ denyTools: "work" as never })).toThrow("denyTools must be a list of tool names.");
+    expect(() => backgroundAgents({ types: [{ name: "odd", description: "x", instructions: "x", denyTools: [1] as never }] })).toThrow('denyTools of the type "odd" must be a list of tool names.');
+  });
+
   it("lets only so many work at once, and the rest wait their turn", async () => {
     const w = await world(
       async ({ who, hold }) => {

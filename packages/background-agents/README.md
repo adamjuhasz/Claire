@@ -64,7 +64,7 @@ Pi's model gets six:
 
 | Tool | Input | What it does |
 | --- | --- | --- |
-| `background_agent_spawn` | `name`, `task`, `type?`, `tools?`, `model?` | Starts an agent and returns at once. `tools` can only narrow what it would get. |
+| `background_agent_spawn` | `name`, `task`, `type?`, `tools?`, `model?` | Starts an agent and returns at once. `tools` can only narrow what it would get, and cannot name a denied tool. |
 | `background_agent_send` | `name`, `message`, `mode?`, `reply_to?` | Sends a message. An idle agent starts a new loop on it. |
 | `background_agent_wait` | `names?`, `seconds?` | Returns when something from an agent is waiting, or nobody is working, or time is up. Stops nothing. |
 | `background_agent_status` | `name?` | What each agent is doing right now. Asks the agent nothing. |
@@ -105,6 +105,7 @@ You find code. Answer with paths and line numbers.
 | `description` | Required. What the model reads when it chooses a type. |
 | `name` | Left out: the file's name. |
 | `tools` | The only tools it gets. Left out: the session's. Empty (`tools: []`): none. |
+| `denyTools` | Tools it never gets, such as `denyTools: write, edit`. It wins over `tools` and over what a spawn names. |
 | `model` | `provider/model`, or a model id only one provider has. Left out: the session's. |
 | `thinking` | `off`, `minimal`, `low`, `medium`, `high` or `xhigh`. Left out: the session's. |
 | `context` | `fresh` (default): it sees only its task. `fork`: it starts with a copy of the conversation so far. |
@@ -116,7 +117,7 @@ The body is added to what every agent is told. Other fields are ignored, so a fi
 In Pi's `settings.json`:
 
 ```json
-{ "backgroundAgents": { "maxWorking": 8, "maxAgents": 32, "drainMinutes": 5, "reportChars": 32000 } }
+{ "backgroundAgents": { "maxWorking": 8, "maxAgents": 32, "drainMinutes": 5, "reportChars": 32000, "denyTools": [] } }
 ```
 
 | Setting | Default | |
@@ -125,6 +126,13 @@ In Pi's `settings.json`:
 | `maxAgents` | 32 | The most agents one session may have. A spawn past it is refused. |
 | `drainMinutes` | 5 | How long a quit waits for working agents before it pauses them. |
 | `reportChars` | 32000 | The most characters of an answer a "done" report carries. |
+| `denyTools` | none | Tools no background agent gets, such as `["bash"]`. The session keeps them. |
+
+### Keeping a tool from agents
+
+There are two lists, and they do different jobs. `tools` is an allow list: the agent gets these and nothing else. `denyTools` is a deny list: the agent gets what it would have had, without these. Use the deny list when you want to take one tool away and keep whatever else there is, now and later.
+
+A denied tool stays denied. A type's `tools`, or the `tools` a spawn names, cannot give it back. A spawn that names one is told so, and the agent starts without it. The settings list holds for every agent, a type's list for agents of that type. A name no tool has is not an error, so a list can name a tool that is not installed yet.
 
 ## Limits
 
@@ -180,6 +188,7 @@ await drain(harness, root.id, context, { minutes: 5 });
 | `maxWaitSeconds` | 600 | The longest one wait may last. |
 | `reportChars` | 32,000 | The most characters of an answer a "done" report carries. |
 | `types` | none | The kinds of agent a spawner can start by name. |
+| `denyTools` | none | Tools no agent gets, by name, whatever its type or its spawn names. The spawner keeps them. |
 | `instructions` | name, whose requests it answers, how to reach its spawner | What every agent is told about itself. |
 
 An agent type:
@@ -189,6 +198,7 @@ An agent type:
 | `name`, `description` | Required. The description is what the spawner reads when it chooses. |
 | `instructions` | Added to what every agent is told. |
 | `tools` | The only tools it gets. Left out: the spawner's. Empty: none. |
+| `denyTools` | Tools it never gets. It wins over `tools` and over what a spawn names. |
 | `model`, `thinking` | Left out: the spawner's. |
 | `context` | `fresh` (default): it sees only its task. `fork`: it starts with a copy of the spawner's conversation. Only a type can ask for a fork. |
 | `maxTurns` | The most tool rounds one loop of it takes. Left out: the spawner's limit. A loop that reaches it reports `failed: turn_limit` and keeps its history. |

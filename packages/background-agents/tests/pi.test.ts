@@ -157,6 +157,11 @@ describe("agent type files", () => {
     for (const none of ["tools: []", "tools:", 'tools: ""']) expect(readAgentType("/x/thinker.md", `---\ndescription: Thinks.\n${none}\n---\nYou think.\n`)).toMatchObject({ name: "thinker", tools: [] });
     expect(readAgentType("/x/thinker.md", "---\ndescription: Thinks.\n---\nYou think.\n")).not.toHaveProperty("tools");
     expect(readAgentType("/x/thinker.md", "---\ndescription: Thinks.\ntools: 3\n---\nYou think.\n")).toBe("/x/thinker.md: tools is a list of tool names.");
+    // Tools a type never gets. A list that cannot be read stops the type from loading.
+    expect(readAgentType("/x/reader.md", "---\ndescription: Reads.\ndenyTools: write, edit\n---\nYou read.\n")).toMatchObject({ name: "reader", denyTools: ["write", "edit"] });
+    expect(readAgentType("/x/reader.md", "---\ndescription: Reads.\ndenyTools:\n  - bash\n---\nYou read.\n")).toMatchObject({ denyTools: ["bash"] });
+    expect(readAgentType("/x/reader.md", "---\ndescription: Reads.\ndenyTools: []\n---\nYou read.\n")).not.toHaveProperty("denyTools");
+    expect(readAgentType("/x/reader.md", "---\ndescription: Reads.\ndenyTools: 3\n---\nYou read.\n")).toBe("/x/reader.md: denyTools is a list of tool names.");
     expect(readAgentType("/x/a.md", "---\nname: a\n---\nBody")).toMatch(/needs a description/);
     expect(readAgentType("/x/a.md", "---\ndescription: d\n---\n")).toMatch(/needs instructions/);
     expect(readAgentType("/x/Bad Name.md", "---\ndescription: d\n---\nBody")).toMatch(/cannot be a type's name/);
@@ -180,10 +185,17 @@ describe("agent type files", () => {
 
 describe("settings, widget and usage", () => {
   it("reads settings, and keeps the default for a value it cannot use", () => {
-    expect(readSettings({}).settings).toEqual({ maxWorking: 8, maxAgents: 32, drainMinutes: 5, reportChars: 32000 });
-    const read = readSettings({ backgroundAgents: { maxWorking: 2, drainMinutes: 0, maxAgents: "many", reportChars: 0.5 } });
-    expect(read.settings).toEqual({ maxWorking: 2, maxAgents: 32, drainMinutes: 0, reportChars: 32000 });
+    expect(readSettings({}).settings).toEqual({ maxWorking: 8, maxAgents: 32, drainMinutes: 5, reportChars: 32000, denyTools: [] });
+    const read = readSettings({ backgroundAgents: { maxWorking: 2, drainMinutes: 0, maxAgents: "many", reportChars: 0.5, denyTools: ["bash", " write "] } });
+    expect(read.settings).toEqual({ maxWorking: 2, maxAgents: 32, drainMinutes: 0, reportChars: 32000, denyTools: ["bash", "write"] });
     expect(read.problems).toHaveLength(2);
+    // A deny list with an entry that is no name still denies the names it has, and says what is wrong.
+    const odd = readSettings({ backgroundAgents: { denyTools: ["bash", 3] } });
+    expect(odd.settings.denyTools).toEqual(["bash"]);
+    expect(odd.problems).toEqual(['backgroundAgents.denyTools must be a list of tool names, not ["bash",3].']);
+    expect(readSettings({ backgroundAgents: { denyTools: "bash" } })).toMatchObject({ settings: { denyTools: [] }, problems: ['backgroundAgents.denyTools must be a list of tool names, not "bash".'] });
+    // One read does not change what the next one starts from.
+    expect(readSettings({}).settings.denyTools).toEqual([]);
     expect(readSettings({ backgroundAgents: [] }).problems).toEqual(["backgroundAgents must be an object."]);
   });
 
@@ -297,6 +309,26 @@ describe("in Pi's terminal agent", () => {
     const rev = p.seen.find((asked) => asked.who === "rev")!;
     expect(rev.tools.sort()).toEqual([TOOLS.ask, TOOLS.note, "read"].sort());
     expect(rev.instructions).toContain("You review. Be exact.");
+  });
+
+  it("keeps the tools the settings deny from every agent, and those a type's file denies from that type", async () => {
+    const agentDir = mkdtempSync(join(tmpdir(), "pba-agent-"));
+    mkdirSync(join(agentDir, "agents"));
+    writeFileSync(join(agentDir, "agents", "reader.md"), "---\ndescription: Reads, and changes nothing.\ndenyTools: write, edit\n---\nYou read.");
+    const p = pi(async () => answer("Done."), { agentDir, settings: { denyTools: ["bash"] } });
+    await p.startSession();
+    const event = { systemPromptOptions: { sections: {} as Record<string, string> } };
+    await p.emit("before_agent_start", event);
+    expect(event.systemPromptOptions.sections["pi-background-agents"]).toContain("- reader: Reads, and changes nothing. Never: write, edit.");
+
+    await p.use(TOOLS.spawn, { name: "plain", task: "Go." });
+    expect(await p.use(TOOLS.spawn, { name: "typed", task: "Go.", type: "reader" })).toMatch(/^Started typed\./);
+    expect(await p.use(TOOLS.spawn, { name: "asked", task: "Go.", tools: ["bash", "read"] })).toMatch(/Background agents may not have: bash\.$/);
+    await p.until(() => p.arrived().length === 3, "all three answered");
+    const tools = (who: string) => p.seen.find((asked) => asked.who === who)!.tools.sort();
+    expect(tools("plain")).toEqual([TOOLS.ask, TOOLS.note, "edit", "read", "write"].sort());
+    expect(tools("typed")).toEqual([TOOLS.ask, TOOLS.note, "read"].sort());
+    expect(tools("asked")).toEqual([TOOLS.ask, TOOLS.note, "read"].sort());
   });
 
   it("sends a message again that Pi dropped, and after an Escape without waking Pi", async () => {

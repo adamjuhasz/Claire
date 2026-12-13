@@ -80,6 +80,7 @@ A type is a role: instructions, and optionally tools, a model and how it starts.
 | --- | --- |
 | `name`, `description` | Required. The description is what the spawner reads when it chooses. |
 | `tools` | Allowlist. Left out: the spawner's tools. |
+| `denyTools` | Denylist. It wins over every allowlist: the type's and a spawn's. |
 | `model`, `thinking` | Left out: the spawner's. |
 | `context` | `fresh` (default) or `fork`. `fork` starts the agent with a copy of the spawner's conversation. Only a type can ask for it. |
 | body | The agent's instructions. |
@@ -87,6 +88,7 @@ A type is a role: instructions, and optionally tools, a model and how it starts.
 - In the terminal they are Markdown files with frontmatter, in the folders Pi's other packages use: `~/.pi/agent/agents/*.md` and `.pi/agents/*.md`. Project files load only in a trusted project, and win over personal ones. Fields we do not know are ignored, so files written for other packages load.
 - A `pi-durable` host passes the same shape in code.
 - A spawn with no type: fresh history, the spawner's tools, the spawner's model.
+- A host can also deny tools to every agent (`denyTools` in the options, `backgroundAgents.denyTools` in Pi's settings). An agent's tools are the spawner's, narrowed by the allowlists, then without the denied ones. A spawn that names a denied tool is told so. A denied name no tool has is not an error.
 
 ## Limits (our call)
 
@@ -116,7 +118,7 @@ Built. What it does:
 - Messages render as cards. A widget above the editor lists working and waiting agents.
 - One command, `/background-agents`: list, read an agent's last answer, stop.
 - Agent types come from `<agent dir>/agents/*.md` and, in a trusted project, `.pi/agents/*.md`. They are read at each turn and listed in a section of the system prompt, so an edit takes effect at the next turn.
-- Settings under one key, `backgroundAgents`: `maxWorking`, `maxAgents`, `drainMinutes`, `reportChars`.
+- Settings under one key, `backgroundAgents`: `maxWorking`, `maxAgents`, `drainMinutes`, `reportChars`, `denyTools`.
 - Events for other extensions on `pi.events`: `background-agents:spawned`, `:done`, `:note`, `:asked`, `:failed`, `:stopped`.
 - Spend is added to Pi's session as usage entries of kind `pi-background-agents:agent`, one per agent and model each time it grew.
 - A type with `context: fork` starts with a copy of the messages Pi's model has been shown, up to the step that holds the spawn call.

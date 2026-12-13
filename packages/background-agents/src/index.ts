@@ -57,6 +57,8 @@ export interface AgentType {
   instructions: string;
   /** The only tools it gets, by name. Left out: the spawner's tools. */
   tools?: string[];
+  /** Tools it never gets, by name, whatever `tools` or a spawn names. A name no tool has is not an error. */
+  denyTools?: string[];
   /** Left out: the spawner's model. */
   model?: { provider: string; modelId: string };
   /** Left out: the spawner's. */
@@ -78,6 +80,8 @@ export interface BackgroundAgentOptions {
   reportChars?: number;
   /** The kinds of agent a spawner can start by name. */
   types?: AgentType[];
+  /** Tools no background agent gets, by name, whatever its type or its spawn names. A name no tool has is not an error. */
+  denyTools?: string[];
   /** What every background agent is told about itself. Default: its name, whose requests it answers, and how to reach its spawner. */
   instructions?: (name: string) => string;
 }
@@ -86,6 +90,12 @@ const NAME = /^[a-z][a-z0-9-]{0,30}$/;
 const say = (text: string, isError = false) => ({ output: [{ type: "text" as const, text }], ...(isError ? { isError: true } : {}) });
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 const own = <T>(record: Record<string, T>, key: string): T | undefined => (Object.hasOwn(record, key) ? record[key] : undefined);
+/** A deny list as a host gave it. A list that is not names is refused aloud: read as "nothing denied", it would hand out a tool. */
+const notNames = (list: unknown, what: string): string[] => {
+  if (list === undefined) return [];
+  if (!Array.isArray(list) || list.some((name) => typeof name !== "string")) throw new TypeError(`${what} must be a list of tool names.`);
+  return list as string[];
+};
 const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
 
 /** What every background agent is told about itself, unless a host says otherwise. */
@@ -299,6 +309,8 @@ export function backgroundAgents(options: BackgroundAgentOptions = {}): { extens
   const types = new Map((options.types ?? []).map((type) => [type.name, type]));
   for (const type of types.values()) if (!NAME.test(type.name)) throw new TypeError(`"${type.name}" cannot be an agent type's name. Use lower-case letters, digits and hyphens, starting with a letter.`);
   const names = new Set<string>(Object.values(TOOLS));
+  const denied = notNames(options.denyTools, "denyTools");
+  for (const type of types.values()) notNames(type.denyTools, `denyTools of the type "${type.name}"`);
   // The agent's two tools are defined after the spawner's six, which set an agent up with them.
   const agentTools: ToolRegistration[] = [];
 
@@ -310,11 +322,16 @@ export function backgroundAgents(options: BackgroundAgentOptions = {}): { extens
       if (!task.trim()) return { text: "A background agent needs a task.", isError: true };
       const model = args.model ?? type?.model;
       const thinking = args.thinking ?? type?.thinking;
-      // What the agent gets: the spawner's tools without the eight, narrowed by its type and by this call.
+      // What the agent gets: the spawner's tools without the eight, narrowed by its type and by this call,
+      // and then without the denied ones. A deny list wins over every allow list.
       const mine = args.offered.filter((tool) => !names.has(tool.name));
       const allow = [type?.tools, args.tools].filter((list): list is string[] => list !== undefined);
-      const given = mine.filter((tool) => allow.every((list) => list.includes(tool.name)));
-      const missing = [...new Set(allow.flat())].filter((wanted) => !mine.some((tool) => tool.name === wanted));
+      const deny = new Set([...denied, ...(type?.denyTools ?? [])]);
+      const given = mine.filter((tool) => !deny.has(tool.name) && allow.every((list) => list.includes(tool.name)));
+      const wanted = [...new Set(allow.flat())];
+      const missing = wanted.filter((each) => !deny.has(each) && !mine.some((tool) => tool.name === each));
+      // Only what this call asked for by name: a type's own lists are not the model's doing.
+      const refused = [...new Set(args.tools ?? [])].filter((each) => deny.has(each));
       const wantsFork = type?.context === "fork" && args.history !== undefined;
 
       const result = await reach.commit(async (tx) => {
@@ -350,7 +367,8 @@ export function backgroundAgents(options: BackgroundAgentOptions = {}): { extens
         text:
           `Started ${name}. It works in the background. Its answer will arrive as a message.` +
           (type?.context === "fork" && !result.forked ? " It started without a copy of this conversation: there was nothing to copy yet." : "") +
-          (missing.length > 0 ? ` Not available to it: ${missing.join(", ")}.` : ""),
+          (missing.length > 0 ? ` Not available to it: ${missing.join(", ")}.` : "") +
+          (refused.length > 0 ? ` Background agents may not have: ${refused.join(", ")}.` : ""),
         // A UI can attach to the agent's conversation through the call's details.
         details: { name, conversationId: result.conversationId },
       };

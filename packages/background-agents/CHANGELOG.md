@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A deny list of tools. `denyTools` in the options or in Pi's `backgroundAgents` settings names tools no background agent gets. `denyTools` on an agent type, or in a type file's frontmatter, names tools agents of that type never get. A deny list wins over every allow list, and a spawn that names a denied tool is told so.
+
 ## 1.1.1 - 2026-12-12
 
 - Add pi-durable to the keywords of pi-background-agents

@@ -6,6 +6,7 @@
  *   name: scout
  *   description: Finds where things are in a codebase. Read-only.
  *   tools: read, bash
+ *   denyTools: write, edit
  *   model: anthropic/claude-haiku-4-5
  *   thinking: low
  *   context: fresh
@@ -59,11 +60,15 @@ export function readAgentType(path: string, content: string): FileType | string 
   if (front.context !== undefined && front.context !== "fresh" && front.context !== "fork") return `${path}: context is fresh or fork.`;
   const tools = list(front.tools);
   if (tools === "not a list") return `${path}: tools is a list of tool names.`;
+  // A deny list that cannot be read stops the type from loading. Skipped, it would hand out what it was written to keep back.
+  const denyTools = list(front.denyTools);
+  if (denyTools === "not a list") return `${path}: denyTools is a list of tool names.`;
   return {
     name,
     description: front.description.trim().replace(/\s+/g, " "),
     instructions: body.trim(),
     ...(tools ? { tools } : {}),
+    ...(denyTools && denyTools.length > 0 ? { denyTools } : {}),
     ...(typeof front.model === "string" && front.model.trim() ? { model: front.model.trim() } : {}),
     ...(thinking ? { thinking } : {}),
     ...(front.context === "fork" ? { context: "fork" as const } : {}),

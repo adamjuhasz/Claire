@@ -50,22 +50,33 @@ export interface Settings {
   drainMinutes: number;
   /** The most characters of an answer a "done" message carries. The rest is read in pages. */
   reportChars: number;
+  /** Tools no background agent gets, by name. */
+  denyTools: string[];
 }
-export const DEFAULTS: Settings = { maxWorking: 8, maxAgents: 32, drainMinutes: 5, reportChars: 32_000 };
+type Limit = Exclude<keyof Settings, "denyTools">;
+const LIMITS: Record<Limit, number> = { maxWorking: 8, maxAgents: 32, drainMinutes: 5, reportChars: 32_000 };
+export const DEFAULTS: Settings = { ...LIMITS, denyTools: [] };
 
 /** Reads `backgroundAgents` from Pi's settings. A value that cannot be used is named and the default stays. */
 export function readSettings(all: unknown): { settings: Settings; problems: string[] } {
-  const settings = { ...DEFAULTS };
+  const settings: Settings = { ...DEFAULTS, denyTools: [] };
   const problems: string[] = [];
   const section = typeof all === "object" && all !== null ? (all as Record<string, unknown>)[SETTINGS_KEY] : undefined;
   if (section === undefined) return { settings, problems };
   if (typeof section !== "object" || section === null || Array.isArray(section)) return { settings, problems: [`${SETTINGS_KEY} must be an object.`] };
-  for (const key of Object.keys(DEFAULTS) as Array<keyof Settings>) {
+  for (const key of Object.keys(LIMITS) as Limit[]) {
     const value = (section as Record<string, unknown>)[key];
     if (value === undefined) continue;
     const least = key === "drainMinutes" ? 0 : 1;
     if (typeof value !== "number" || !Number.isFinite(value) || value < least || (key !== "drainMinutes" && !Number.isInteger(value))) problems.push(`${SETTINGS_KEY}.${key} must be a number of at least ${least}, not ${JSON.stringify(value)}.`);
     else settings[key] = value;
+  }
+  const deny = (section as Record<string, unknown>).denyTools;
+  if (deny !== undefined) {
+    // Names that can be read are still denied when another entry cannot be: the list is there to keep tools back.
+    const names = Array.isArray(deny) ? deny.flatMap((name) => (typeof name === "string" && name.trim() ? [name.trim()] : [])) : [];
+    if (!Array.isArray(deny) || names.length !== deny.length) problems.push(`${SETTINGS_KEY}.denyTools must be a list of tool names, not ${JSON.stringify(deny)}.`);
+    settings.denyTools = names;
   }
   return { settings, problems };
 }
@@ -310,7 +321,7 @@ export default function backgroundAgentsExtension(pi: ExtensionAPI): void {
         ...(dir ? { dir } : {}),
         models: await modelsOf(ctx.modelRegistry),
         cwd: ctx.cwd,
-        limits: { maxWorking: settings.maxWorking, maxAgents: settings.maxAgents, reportChars: settings.reportChars, instructions },
+        limits: { maxWorking: settings.maxWorking, maxAgents: settings.maxAgents, reportChars: settings.reportChars, denyTools: settings.denyTools, instructions },
       });
       agents = session;
       if (dir && sessionFile) {
@@ -415,7 +426,7 @@ export default function backgroundAgentsExtension(pi: ExtensionAPI): void {
       ...(types.length > 0
         ? [
             "Agent types:",
-            ...types.map((type) => `- ${type.name}: ${type.description}${type.tools ? ` Tools: ${type.tools.join(", ")}.` : ""}${type.context === "fork" ? " Starts with a copy of this conversation." : ""}`),
+            ...types.map((type) => `- ${type.name}: ${type.description}${type.tools ? ` Tools: ${type.tools.join(", ")}.` : ""}${type.denyTools ? ` Never: ${type.denyTools.join(", ")}.` : ""}${type.context === "fork" ? " Starts with a copy of this conversation." : ""}`),
           ]
         : []),
       ...(once ? [`This run ends with your answer. Before you answer, call ${TOOLS.wait} until every agent you still need has reported.`] : []),
@@ -489,7 +500,7 @@ export default function backgroundAgentsExtension(pi: ExtensionAPI): void {
       // An agent gets the tools this package has for it that are also on in Pi's session.
       const on = new Set(pi.getActiveTools());
       const core: AgentType | undefined = type
-        ? { name: type.name, description: type.description, instructions: type.instructions, ...(type.tools ? { tools: type.tools } : {}), ...(type.context ? { context: type.context } : {}) }
+        ? { name: type.name, description: type.description, instructions: type.instructions, ...(type.tools ? { tools: type.tools } : {}), ...(type.denyTools ? { denyTools: type.denyTools } : {}), ...(type.context ? { context: type.context } : {}) }
         : undefined;
       const history: History<Message[]> = {
         find: async () => {
