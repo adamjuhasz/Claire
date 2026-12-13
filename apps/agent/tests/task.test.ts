@@ -124,6 +124,8 @@ describe("a task session", () => {
     expect(seen[0]!.tools).toEqual(expect.arrayContaining(["browser_open", "get_verification", "report_outcome", "current_time"]));
     expect(seen[0]!.tools).not.toContain("ask_user");
     expect(seen[0]!.tools).not.toContain("end_session");
+    // A session that does one task for a person has no code mode: the model sees every page it acts on.
+    expect(seen[0]!.tools).not.toContain("codemode");
     // The code came through the host, and the first report was sent back with the reason.
     expect(asked).toEqual([{ kind: "code", about: "code to the email on file" }]);
     expect(seen[2]!.last).toContain("The code is: 482913 It came by email a moment ago.");

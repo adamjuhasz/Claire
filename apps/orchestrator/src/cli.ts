@@ -56,6 +56,7 @@ const HELP = `Usage:
                --per-session <n>     figures asked for in one session (default 6)
                --at-once <n>         sessions run at once (default 2)
                --no-helpers          each session works alone (default: it may start helpers, each with a browser of its own)
+               --no-codemode         a session with helpers writes no scripts (default: it may, with code mode)
   research list                   The assignments of one cycle.
   research report <folder>        Write a cycle folder's report and records again, and check it.
 
@@ -168,6 +169,7 @@ async function research(words: string[], flags: Map<string, string>): Promise<vo
     perSession,
     atOnce: flags.get("at-once") ? Number(flags.get("at-once")) : undefined,
     helpers: !flags.has("no-helpers"),
+    ...(flags.has("no-codemode") ? { codemode: false } : {}),
     onEvent: (event) => {
       const line = describeEvent(event);
       if (line) console.log(`${stamp()} ${line}`);

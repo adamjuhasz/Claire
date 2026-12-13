@@ -71,6 +71,11 @@ export interface ResearchOptions {
    * much, more of it from the law itself, in less time and at more cost.
    */
   helpers?: boolean | { maxWorking?: number; maxAgents?: number };
+  /**
+   * Whether a session's own agent has code mode: scripts that call its tools, with only their output coming back to
+   * it. Left out: on for a session with helpers, off for one that works alone. A helper never has it.
+   */
+  codemode?: boolean;
   /** Figures asked for in one recheck session. Default 6. */
   perSession?: number;
   /** Sessions run at once. Default 2. */
@@ -114,7 +119,7 @@ export function researchSessionActivity(options: ResearchOptions): (input: Sessi
       stateDir: join(options.workRoot, safe(work), safe(assignment.id), "session"),
       sessionId: "research",
       input: assignmentMessage(assignment, today),
-      profile: researchProfile({ dir, assignment, pdf, helpers: options.helpers ?? true }),
+      profile: researchProfile({ dir, assignment, pdf, helpers: options.helpers ?? true, ...(options.codemode !== undefined ? { codemode: options.codemode } : {}) }),
       model: options.model,
       view: options.view ?? "dom",
       browser: { engine: RESEARCH_ENGINE, firecrawl: options.firecrawl, reading: true, blockHosts },

@@ -9,7 +9,19 @@ One session of the browser agent, on [Pi Durable](https://www.npmjs.com/package/
 
 The model loop, the trimming of old page views, the retries, the trace and the pictures are the same for every profile. [Rule research](../../packages/rule-research) brings the second profile: it reads public pages and ends with what it found.
 
-A profile may let its agent start helpers (`helpers` in `src/profile.ts`): [background agents](../../packages/background-agents) that work beside it. Each is a conversation of its own in the session's store, with a browser of its own, opened when the helper first acts and closed when its work ends. A helper is told the profile's `helpers.role` in place of the profile's role, and has the tools its type names. The profile's tools learn who called through the host: `driverOf(conversationId)` gives the caller's browser and `helperOf(conversationId)` its name. The session is over when its own agent's run ends. Helpers still at work then are stopped, and `result.helpers` says what each did. The task profile has no helpers.
+A profile may let its agent start helpers (`helpers` in `src/profile.ts`): [background agents](../../packages/background-agents) that work beside it. Each is a conversation of its own in the session's store, with a browser of its own, opened when the helper first acts and closed when its work ends. A helper is told the profile's `helpers.role` in place of the profile's role, and has the tools its type names. The profile's tools learn who called through the host: `driverOf(conversationId)` gives the caller's browser and `helperOf(conversationId)` its name. The session is over when its own agent's run ends. Helpers still at work then are stopped, and `result.helpers` says what each did. The task profile has no helpers. `helpers.denyTools` names tools no helper gets, whatever its type says.
+
+A profile may give its agent code mode (`codemode: true`): Pi Durable's `codemode` tool, which runs a script the model wrote. The script calls the agent's tools as `await tools.<name>(args)`, and only what it prints comes back to the model. The pages it read on the way do not enter the model's context. It is for a session that controls: one that starts helpers and waits for them, or looks through much to keep little. What holds, whatever the model writes:
+
+| | |
+| --- | --- |
+| A script reaches the agent's tools and nothing else. | It runs in a QuickJS sandbox ([`@earendil-works/pi-codemode`](https://www.npmjs.com/package/@earendil-works/pi-codemode)), in a worker of its own: no network, no files, no clock, at most 256 MB. It cannot call other models (`models: false`). |
+| A script cannot end the session. | The closing tool takes calls from the model alone (`callers: ["model"]`). The session reads its end from that call. |
+| A helper has no code mode. | `codemode` is always on the helpers' deny list. |
+| One browser does one thing at a time. | A script may call several browser tools at once. They wait their turn, in [`@claire/browser`](../../packages/browser). |
+| A step in a script is a step. | It is in the trace, the pictures and the count of browser steps like any other. |
+
+A script gets a tool's words, not its picture. So code mode suits a page view of words (`dom`, `aria`, `outline`), and not one the model reads from a picture. The task profile has no code mode: a session that acts for a person sees every page it acts on.
 
 ```ts
 import { runSession, taskMessage } from "@claire/agent";

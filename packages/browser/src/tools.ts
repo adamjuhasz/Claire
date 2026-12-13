@@ -92,9 +92,21 @@ export function createBrowserExtension(options: BrowserToolsOptions): Extension 
    */
   const staleShown = new WeakSet<BrowserDriver>();
 
-  /** Run one action, then show the page as the view has it. */
-  const act = async (tool: string, args: unknown, api: Caller, action: (driver: BrowserDriver) => Promise<string | undefined | void>, look = true): Promise<ToolExecutionResult> => {
+  /**
+   * One browser does one thing at a time. A model's calls come one after another, but a script (code mode) can make
+   * several at once, and two page loads in one tab cut each other off. So the actions on one browser wait their turn,
+   * in the order they came. Each still answers with the page as it was right after its own action.
+   */
+  const turns = new WeakMap<BrowserDriver, Promise<void>>();
+  const act = (tool: string, args: unknown, api: Caller, action: (driver: BrowserDriver) => Promise<string | undefined | void>, look = true): Promise<ToolExecutionResult> => {
     const driver = driverOf(api);
+    const mine = (turns.get(driver) ?? Promise.resolve()).then(() => actNow(driver, tool, args, api, action, look));
+    turns.set(driver, mine.then(() => undefined, () => undefined));
+    return mine;
+  };
+
+  /** Run one action, then show the page as the view has it. */
+  const actNow = async (driver: BrowserDriver, tool: string, args: unknown, api: Caller, action: (driver: BrowserDriver) => Promise<string | undefined | void>, look: boolean): Promise<ToolExecutionResult> => {
     const started = Date.now();
     let note = "";
     let ok = true;

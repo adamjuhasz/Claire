@@ -80,10 +80,20 @@ const helperRules = (limits: HelperLimits): string => `Helpers
 - A helper saves its own sources and records its own findings, and they count for your assignment. Never record a figure because a helper told you: a finding is taken only from a page its recorder saved. Do not record again what a helper recorded from the same page.
 - Before you finish, call ${TOOLS.wait} until every helper has answered. ${FINISH_TOOL} is refused while one still works.`;
 
+/** The name of code mode's tool, as Pi Durable has it. Written out here: this package does not depend on Pi Durable's code mode. */
+const SCRIPT_TOOL = "codemode";
+
+const SCRIPT_RULES = `Scripts
+- ${SCRIPT_TOOL} runs a script you write. The script calls your tools, and only what it prints comes back to you. The pages it reads do not fill your memory. What it prints stays in front of you, so print the passage you need and not the page.
+- Use it for work with many steps and little to keep: looking through several pages or saved sources for one passage, or starting helpers and waiting for them.
+- The browser shows one page at a time. In a script, finish with a page (open it, save it, search it) before the script opens the next.
+- A script cannot record a finding, and cannot end the research. ${RECORD_TOOL} and ${FINISH_TOOL} are yours to call. Have the script print the source id and the passage, read them, and then record the finding yourself.
+- Read a page yourself, without a script, when you have to judge who publishes it or what a passage means.`;
+
 const parts = (...list: Array<string | false>): string => list.filter(Boolean).join("\n\n");
 
 /** What the session's own agent is told. With `helpers`, it is told when to start one and what a helper's word is worth. */
-export function researchRole(options: { pdf?: boolean; helpers?: HelperLimits } = {}): string {
+export function researchRole(options: { pdf?: boolean; helpers?: HelperLimits; codemode?: boolean } = {}): string {
   return parts(
     `You are Claire's rule researcher. ${INTRO}`,
     `What you get
@@ -95,6 +105,7 @@ export function researchRole(options: { pdf?: boolean; helpers?: HelperLimits } 
     options.pdf === true && PDF_RULES,
     MEMORY,
     options.helpers !== undefined && helperRules(options.helpers),
+    options.codemode === true && SCRIPT_RULES,
     `Ending
 - End by calling ${FINISH_TOOL} once. List what you could not find, each with what you tried, and anything worth following up that you did not get to.`,
   );

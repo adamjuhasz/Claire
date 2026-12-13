@@ -310,6 +310,30 @@ describe("the research tools", () => {
     expect(helped.helpers!.role).not.toContain("finish_research");
   });
 
+  it("gives a session with helpers code mode, and keeps recording and ending for the model itself", () => {
+    // A session that works alone reads every page itself.
+    const alone = researchProfile({ dir: temp(), assignment });
+    expect(alone).not.toHaveProperty("codemode");
+    expect(alone.role).not.toContain("codemode");
+    expect(researchProfile({ dir: temp(), assignment, codemode: true })).toMatchObject({ codemode: true });
+
+    // One with helpers controls more than it reads, and is told what a script is for and what it cannot do.
+    const helped = researchProfile({ dir: temp(), assignment, helpers: true });
+    expect(helped.codemode).toBe(true);
+    expect(helped.role).toContain("codemode runs a script you write.");
+    expect(helped.role).toContain("A script cannot record a finding, and cannot end the research. record_finding and finish_research are yours to call.");
+    expect(researchProfile({ dir: temp(), assignment, helpers: true, codemode: false })).not.toHaveProperty("codemode");
+    expect(researchProfile({ dir: temp(), assignment, helpers: true, codemode: false }).role).not.toContain("codemode");
+    // A helper is told nothing of scripts and is not given the tool.
+    expect(helped.helpers!.role).not.toContain("codemode");
+    expect(helped.helpers!.types[0]!.tools).not.toContain("codemode");
+
+    // Who may call each tool: a script can read, save and search. Only the model records a finding or ends the session.
+    const extension = createResearchExtension({ dir: temp(), assignment, host: {} as never });
+    const callers = Object.fromEntries((extension.tools ?? []).map((tool) => [tool.name, (tool as { callers?: string[] }).callers]));
+    expect(callers).toEqual({ save_source: undefined, search_source: undefined, record_finding: ["model"], finish_research: ["model"] });
+  });
+
   it("gives back passages as the copy has them", () => {
     expect(passages("One.\n\nThe waiting period is seven days.\n\nThree.\n\nFour.", "seven waiting", { around: 0 })).toEqual(["The waiting period is seven days."]);
     expect(passages("One.\nTwo.", "nine")).toEqual([]);

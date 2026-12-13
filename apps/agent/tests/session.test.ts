@@ -62,6 +62,15 @@ describe("old page views", () => {
     expect(messages[0]!.content).toHaveLength(2);
   });
 
+  it("leaves what a script printed alone, also when it printed a page", () => {
+    const script = { role: "toolResult", toolName: "codemode", content: [{ type: "text", text: `Script completed\nOutput:\n\n${PAGE_VIEW_MARK}\nPage: Fees\nAddress: http://x/fees\n\nlong outline of the fees\nThe sum is 276.` }] };
+    const messages = [script, view(1), view(2), view(3), view(4), view(5), view(6)];
+    const trimmed = trimOldViews(messages, 3);
+    expect(trimmed[0]).toEqual(script);
+    // It does not count as a view either: the three newest page views stay whole.
+    expect(bodies(trimmed.slice(1))).toBe(3);
+  });
+
   it("moves the cut in steps, so the start of the context holds still between steps", () => {
     const upTo = (n: number) => Array.from({ length: n }, (_, i) => view(i + 1));
     const kept = (n: number) => bodies(trimOldViews(upTo(n), 3));

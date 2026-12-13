@@ -15,6 +15,12 @@
  * that work beside it, each in a conversation and a browser of its own. A
  * helper has the profile's tools, narrowed by its type, and never the closing
  * tool's power to end the session: only the session's own agent ends it.
+ *
+ * A profile may give its agent code mode (`codemode`): the agent writes a
+ * script that calls its tools, and only what the script prints comes back to
+ * it. That suits an agent that controls: it starts helpers, waits for them,
+ * and reads much to keep little. A helper never has code mode, and a script
+ * cannot call the closing tool.
  */
 import type { BrowserDriver, BrowserToolName } from "@claire/browser";
 import type { Extension } from "@earendil-works/pi-durable";
@@ -52,6 +58,12 @@ export interface Profile {
   nudge: string;
   /** The browser tools the model gets. Default: all of them. */
   browserTools?: readonly BrowserToolName[];
+  /**
+   * Code mode for the session's own agent: a `codemode` tool that runs a script the model wrote, in a sandbox whose
+   * only reach is the agent's tools. Left out: off. The closing tool stays the model's own call, so a script cannot end
+   * the session, and helpers do not get the tool.
+   */
+  codemode?: boolean;
   /** Left out: the session's agent works alone. */
   helpers?: Helpers;
 }
@@ -66,4 +78,6 @@ export interface Helpers {
   role: string;
   /** The kinds of helper the agent can start by name. A type's `tools` should leave out the closing tool. */
   types: AgentType[];
+  /** Tools no helper gets, by name, whatever its type or the call that starts it names. The session adds `codemode` to them. */
+  denyTools?: string[];
 }

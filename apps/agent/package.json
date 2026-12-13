@@ -17,6 +17,7 @@
     "pi-background-agents": "workspace:*",
     "@earendil-works/chord": "1.9.0",
     "@earendil-works/pi-ai": "1.9.0",
+    "@earendil-works/pi-codemode": "1.9.0",
     "@earendil-works/pi-durable": "1.9.0",
     "@earendil-works/pi-schema": "1.9.0",
     "playwright": "1.63.0"

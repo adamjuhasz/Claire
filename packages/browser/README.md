@@ -24,6 +24,10 @@ new BrowserDriver({ engine: "firecrawl", reading: true });
 
 `@claire/browser/testing` has `fakeFirecrawl()`: a stand-in for the service on this machine, so a test can run the `firecrawl` engine with no network and no key.
 
+## One action at a time
+
+A browser shows one page at a time, so its tools take one action at a time. A model's calls come one after another. A script in [code mode](../../apps/agent) can make several at once, and two page loads in one tab would cut each other off. So the actions on one browser wait their turn, in the order they came, and each answers with the page as it was right after its own action. Two browsers (a session's own and a helper's) do not wait for each other.
+
 ## A browser that only reads
 
 Research on the open web gets a narrower browser, set by three options:

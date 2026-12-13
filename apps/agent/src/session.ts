@@ -18,6 +18,12 @@
  * closed when its work ends. The session is over when its own agent's run
  * ends: helpers still at work then are stopped.
  *
+ * A profile with `codemode` gives the session's own agent Pi Durable's code
+ * mode: it writes a script that calls its tools, the script runs in a sandbox
+ * (QuickJS, with no network, files or clock of its own), and only what the
+ * script prints comes back to the model. Helpers are denied the tool, and the
+ * closing tool can be called by the model alone, so no script ends a session.
+ *
  * Deciding *when* to start or restart a session is not done here. That is the
  * job of whatever calls `runSession`: a workflow engine in the product, the
  * trial runner in an eval.
@@ -26,11 +32,13 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync
 import { join, resolve } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { createModels, type Models } from "@earendil-works/pi-ai/models";
+import { CodemodeSandbox } from "@earendil-works/pi-codemode";
 import { anthropicProvider } from "@earendil-works/pi-ai/providers/anthropic";
 import { googleProvider } from "@earendil-works/pi-ai/providers/google";
 import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
 import { openrouterProvider } from "@earendil-works/pi-ai/providers/openrouter";
 import { createRegistry, defineExtension, GenerationTask, Harness, hook, section, type Conversation, type ConversationId } from "@earendil-works/pi-durable";
+import { CODEMODE_TOOL_NAME, createCodemodeExtension } from "@earendil-works/pi-durable/codemode";
 import { Agents, backgroundAgents, drain, hostReach, Origin, statusOf, TOOLS as HELPER_TOOLS, usageOf, type Reach } from "pi-background-agents";
 import { markTransient } from "./transient.ts";
 import { leaveThinkingToProvider } from "./thinking.ts";
@@ -227,6 +235,8 @@ export function trimOldViews<M extends AnyMessage>(messages: readonly M[], keep:
   const withView: number[] = [];
   messages.forEach((message, index) => {
     if (message.role !== "toolResult" || !Array.isArray(message.content)) return;
+    // What a script printed is what the model chose to keep. A page it echoed is not a view to cut: the cut would take the script's other lines with it.
+    if (message.toolName === CODEMODE_TOOL_NAME) return;
     const holdsView = message.content.some((part: { type?: string; text?: string }) => part.type === "image" || (part.type === "text" && typeof part.text === "string" && part.text.includes(PAGE_VIEW_MARK)));
     if (holdsView) withView.push(index);
   });
@@ -455,7 +465,12 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
       onVerification: (request, answer) => emit({ type: "verification.asked", sessionId: options.sessionId, at: stamp(), kind: request.kind, found: Boolean(answer.value) }),
     });
 
-  const helpers = profile.helpers ? backgroundAgents({ maxWorking: profile.helpers.maxWorking, maxAgents: profile.helpers.maxAgents, types: profile.helpers.types }) : undefined;
+  // A helper never gets code mode, whatever its type says: it is the controlling agent's tool.
+  const helpers = profile.helpers
+    ? backgroundAgents({ maxWorking: profile.helpers.maxWorking, maxAgents: profile.helpers.maxAgents, types: profile.helpers.types, denyTools: [...new Set([CODEMODE_TOOL_NAME, ...(profile.helpers.denyTools ?? [])])] })
+    : undefined;
+  // Scripts run in a worker of their own, with a heap of at most 256 MB. Made only for a profile that asks for code mode.
+  const sandbox = profile.codemode ? new CodemodeSandbox({ memoryLimitBytes: 256 * 1024 * 1024 }) : undefined;
   const isHelper = (conversationId: string): boolean => helpers !== undefined && rootId !== "" && conversationId !== "" && conversationId !== rootId;
   const driverOf = (conversationId: string): BrowserDriver => {
     if (!isHelper(conversationId)) return driver;
@@ -541,19 +556,22 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     }),
   );
   if (helpers) registry.install(helpers.extension);
-  registry.install(
-    profile.tools({
-      driver,
-      driverOf,
-      helperOf,
-      working,
-      stateDir: options.stateDir,
-      sessionId: options.sessionId,
-      now,
-      timeZone,
-      note: (name, data) => emit({ type: "note", sessionId: options.sessionId, at: stamp(), name, data }),
-    }),
-  );
+  const own = profile.tools({
+    driver,
+    driverOf,
+    helperOf,
+    working,
+    stateDir: options.stateDir,
+    sessionId: options.sessionId,
+    now,
+    timeZone,
+    note: (name, data) => emit({ type: "note", sessionId: options.sessionId, at: stamp(), name, data }),
+  });
+  // The session ends when the model itself calls the closing tool: that call is what the outcome is read from.
+  // So with code mode the tool is the model's alone, and a script that calls it is refused.
+  registry.install(sandbox ? { ...own, tools: (own.tools ?? []).map((tool) => (tool.name === profile.closingTool ? { ...tool, callers: ["model"] as const } : tool)) } : own);
+  // `models: false`: a script calls the agent's tools and nothing else. It does not reach other models.
+  if (sandbox) registry.install(createCodemodeExtension({ sandbox, models: false }));
 
   emit({ type: "session.start", sessionId: options.sessionId, at: stamp(), model: options.model, view: options.view, engine: driver.engine, input: options.input });
 
@@ -650,6 +668,7 @@ export async function runSession(options: SessionOptions): Promise<SessionResult
     await driver.close();
     await Promise.all([...closing, ...[...helperBrowsers.values()].map((own) => own.close().catch(() => undefined))]);
     await harness?.close(context).catch(() => undefined);
+    await sandbox?.close().catch(() => undefined);
   }
   // The video is made here, with the transcript written and every browser closed: no picture is still to come, and a session that
   // broke in the host gets its video too. The pictures of such a session stay: its run may not be over, and a later run that goes

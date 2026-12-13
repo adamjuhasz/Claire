@@ -147,6 +147,9 @@ describe("the research engine", () => {
     // This session works alone.
     expect(seen[0]!.tools).not.toContain("background_agent_spawn");
     expect(seen[0]!.system).not.toContain("Helpers");
+    // A session that works alone has no code mode: it reads every page itself.
+    expect(seen[0]!.tools).not.toContain("codemode");
+    expect(seen[0]!.system).not.toContain("codemode");
     // The message hides the values the pack holds.
     expect(seen[0]!.last).toContain("[t.late-after-days] (figure, in days)");
     expect(seen[0]!.last).not.toMatch(/\b49\b/);
@@ -202,7 +205,17 @@ describe("the research engine", () => {
       }
       mine.push(seen);
       const closing = { summary: "A helper read the claim page.", notFound: [{ id: "t.late-after-days", tried: "The claim page says only to file as soon as one can." }] };
-      if (mine.length === 1) return call("background_agent_spawn", { name: "claim-pages", type: "law-reader", task: `Question [t.waiting-days]: how many days at the start of a claim are not paid? Start at ${origin}/claim-process.` });
+      // The session's agent starts its helper from a script, and the script tries what only the model may do.
+      if (mine.length === 1) {
+        const task = `Question [t.waiting-days]: how many days at the start of a claim are not paid? Start at ${origin}/claim-process.`;
+        const code = `
+          text(await tools.background_agent_spawn({ name: "claim-pages", type: "law-reader", task: ${JSON.stringify(task)} }));
+          for (const name of ["record_finding", "finish_research"]) {
+            try { await tools[name]({}); text(name + " ran in a script"); } catch (error) { text(String(error.message).split(" Available:")[0]); }
+          }
+        `;
+        return call("codemode", { code });
+      }
       // Too early: the helper has not answered.
       if (mine.length === 2) return call("finish_research", closing);
       if (all.includes("[background agent claim-pages done]") && !seen.last.includes("Still at work")) return call("finish_research", closing);
@@ -241,6 +254,15 @@ describe("the research engine", () => {
     // The session's agent can start helpers and is told when. A helper cannot start one, and cannot end the session.
     expect(mine[0]!.tools).toEqual(expect.arrayContaining(["background_agent_spawn", "background_agent_send", "background_agent_wait", "finish_research"]));
     expect(mine[0]!.tools).not.toContain("background_agent_ask");
+    // It has code mode and is told what a script is for. Its script started the helper. Recording and ending are not a script's to do.
+    expect(mine[0]!.tools).toContain("codemode");
+    expect(mine[0]!.system).toContain("codemode runs a script you write.");
+    expect(mine[1]!.last).toContain("Started claim-pages.");
+    expect(mine[1]!.last).toContain("tools.record_finding does not exist.");
+    expect(mine[1]!.last).toContain("tools.finish_research does not exist.");
+    expect(mine[1]!.last).not.toContain("ran in a script");
+    expect(helpers[0]!.tools).not.toContain("codemode");
+    expect(helpers[0]!.system).not.toContain("codemode");
     expect(mine[0]!.system).toContain("You are Claire's rule researcher");
     expect(mine[0]!.system).toContain('Start one helper for each with background_agent_spawn, type "law-reader"');
     expect(helpers[0]!.tools).toEqual(expect.arrayContaining(["browser_open", "save_source", "record_finding", "background_agent_note", "background_agent_ask"]));

@@ -59,6 +59,7 @@ What code holds, whatever the model does:
 | At most 3 helpers at work and 6 in a session (`HELPER_LIMITS`). Each holds a cloud browser that is paid by the minute. | `pi-background-agents` |
 | A finding is taken only from a copy its recorder saved. | `record_finding`, in `src/tools.ts` |
 | A helper cannot end the session, start helpers of its own, or take more than 500 tool rounds on one piece of work. | its type, in `researchProfile` |
+| A script cannot record a finding or end the session. A helper cannot run scripts. | `callers` on the two tools, in `src/tools.ts`, and [`runSession`](../../apps/agent) |
 | `finish_research` is refused while a helper is at work or its answer is on its way. | `src/tools.ts` |
 | A helper's browser is closed when its work ends, and every browser when the session ends. A helper still at work when the session ends is stopped. | [`runSession`](../../apps/agent) |
 
@@ -67,6 +68,14 @@ The report lists each helper with its answers, findings, steps and cost.
 Two sessions, or a session and its helper, often record the same sentence of the same page. When the sessions' work is merged (`mergeWork`), a finding that repeats an earlier one exactly is dropped: the same question, kind, value, unit and day it holds from, the same saved page, and the same quote. The same value from another page, or from other words, is kept. The report says how many were dropped.
 
 A finding is a `figure` (a number, with its unit and the day it holds from when the page gives one) or a `principle` (what the law does, in plain words). Principles are part of the rules: [`Principle`](../leave-rules/src/principle.ts) is a record beside `Param` and `Rule`.
+
+## Scripts
+
+A session with helpers controls more than it reads, so its own agent has [code mode](../../apps/agent): a `codemode` tool that runs a script the agent wrote. The script calls the session's tools, and only what it prints comes back. It is for work with many steps and little to keep: looking through several saved sources for one passage, or starting helpers and waiting for them. A session that works alone has none, and neither has a helper. `--no-codemode` turns it off, and `researchProfile({ codemode })` is the switch in code.
+
+A script can open pages, save them, search saved copies, read PDFs, and start and reach helpers. It cannot record a finding or end the session: `record_finding` and `finish_research` take calls from the model alone. A finding says who publishes a page and what a passage means, and the model has to have read both. The gate on a finding is the same as before, whoever found the passage.
+
+Code mode has been tested with a scripted model, and tried once with a real one on made-up pages. No research cycle has been run with it yet, so whether it finds more, or the same for less, is not known.
 
 ## What a cycle leaves
 
@@ -127,6 +136,7 @@ pnpm orchestrator research list
 pnpm orchestrator research --model openrouter/deepseek/deepseek-v4-pro-0813
 pnpm orchestrator research --model ... --only recheck-us-ca.sdi-1      # one assignment
 pnpm orchestrator research --model ... --no-helpers                    # each session works alone
+pnpm orchestrator research --model ... --no-codemode                   # a session with helpers writes no scripts
 pnpm orchestrator research --model ... --every 30                      # stay running, go again every 30 days
 pnpm orchestrator research report rules/us-ca/research/2026-12-11      # after adding second-reader.json
 ```

@@ -21,6 +21,12 @@
  * findings carries its name. A finding is taken only from a copy its
  * recorder saved. `finish_research` is refused while a helper still works.
  *
+ * With `codemode` (on when the session has helpers, unless told otherwise),
+ * the session's own agent may also write scripts that call these tools. A
+ * script can read, save and search. It cannot record a finding or end the
+ * session: those two are the model's own calls (`callers: ["model"]`), since
+ * a finding carries a judgment on a page the model has to have read.
+ *
  * Everything is written to one work folder: `sources/` and `findings.jsonl`.
  * The profile is plain data and a function, and fits the agent's `Profile`
  * by shape. This package does not know the agent.
@@ -78,6 +84,8 @@ export interface ResearchProfile {
   closingTool: string;
   nudge: string;
   browserTools: readonly BrowserToolName[];
+  /** The session's own agent may write scripts that call its tools. The agent's `Profile` reads it. */
+  codemode?: boolean;
   helpers?: HelperPlan;
 }
 
@@ -100,6 +108,11 @@ export interface ResearchProfileOptions {
   pdf?: PdfAccess;
   /** Let the session start helpers. `true` takes `HELPER_LIMITS`. Default: none. */
   helpers?: boolean | Partial<HelperLimits>;
+  /**
+   * Give the session's own agent code mode: scripts that call its tools, with only their output coming back to it.
+   * Default: on for a session with helpers, which controls more than it reads, and off for one that works alone.
+   */
+  codemode?: boolean;
 }
 
 export interface NotFound {
@@ -168,13 +181,15 @@ export function researchProfile(options: ResearchProfileOptions): ResearchProfil
       },
     ],
   };
+  const codemode = options.codemode ?? limits !== undefined;
   return {
     name: "research",
-    role: researchRole({ pdf, helpers: limits }),
+    role: researchRole({ pdf, helpers: limits, codemode }),
     tools: (host) => createResearchExtension({ ...options, host }),
     closingTool: FINISH_TOOL,
     nudge: RESEARCH_NUDGE,
     browserTools: READING_TOOLS,
+    ...(codemode ? { codemode } : {}),
     ...(helpers ? { helpers } : {}),
   };
 }
@@ -282,6 +297,8 @@ export function createResearchExtension(options: ResearchProfileOptions & { host
     }),
     defineTool({
       name: RECORD_TOOL,
+      // The model's own call, never a script's: a finding says who publishes a page and what a passage means, and the model has to have read both.
+      callers: ["model"],
       description: "Hand in one finding: one thing an official page establishes, with the words on the page that establish it. A program checks the quote against the saved copy and tells you if it does not stand.",
       parameters: obj({
         kind: oneOf(["figure", "principle"], { description: "figure: a number in the law (days, weeks, dollars, a rate, a count). principle: what the law does, in words." }),
@@ -325,6 +342,8 @@ export function createResearchExtension(options: ResearchProfileOptions & { host
     }),
     defineTool({
       name: FINISH_TOOL,
+      // The model's own call: the session reads its end from it.
+      callers: ["model"],
       description: "End the research. Say in a few sentences what you found, list every question you could not answer from an official page with what you tried, and name anything worth following up. This ends the session.",
       parameters: obj({
         summary: str({ description: "What you found and where, in a few plain sentences." }),

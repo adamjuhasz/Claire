@@ -72,6 +72,7 @@ pnpm orchestrator research list                                   # the assignme
 pnpm orchestrator research --model openrouter/deepseek/deepseek-v4-pro-0813
 pnpm orchestrator research --model ... --every 30                 # stay running; go again every 30 days
 pnpm orchestrator research --model ... --no-helpers               # each session works alone, without helpers
+pnpm orchestrator research --model ... --no-codemode              # a session with helpers writes no scripts
 ```
 
 Research needs `FIRECRAWL_API_KEY` in the environment. The proposal is a commit on a local branch `rules/research-<day>`. Nothing is pushed. Session work is kept under `runs/research/`, outside git.
